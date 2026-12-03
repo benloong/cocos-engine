@@ -6,7 +6,7 @@
 
 ## 2026-12-01 重定计划：后端无关核心、脚本抽象与 SWIG
 
-**2026-12-02 阶段进展。** R1 生命周期调用结果合同与原有 se 融合已按既有可用后端规则完成，[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)。下一阶段为原计划 R2。该结论不关闭11项生命周期/诊断差异、真实非 V8、生成绑定、SDK指纹移除或整帧发布门禁；下述完整目标与依赖保持不变。
+**2026-12-03 阶段进展。** R1 已完成[生命周期调用结果合同](acceptance/native-r1-20261202/r1-closeout.json)，R2 已按新增代码约束验收 [Object/Node/Component 核心](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。下一阶段为 R3 的真实生成绑定与跨后端闭环。Asset 子类差异、SDK 指纹及整帧发布各按所属阶段验收。
 
 后续实施按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)执行：se 与 Native C++ 对象保持原有融合，保留原始共享缓冲区、actor、包装身份及包含关系，不为隔离拆分对象或增加接口；生命周期调用通过明确结果合同沿用原始 se；公开 API 优先由 SWIG/CMake 生成，manual 只保留必要边界，JSB 保留原型/元数据及 TS 序列化接入。Windows/V8 是已测配置，不是架构前提。
 

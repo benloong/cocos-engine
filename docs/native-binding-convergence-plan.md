@@ -1,6 +1,6 @@
 # Native 对象系统、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。本文替代同日 G0–G7 的实施顺序，当前阶段为 R0–R8；组件 P0–P7、整帧阶段 0–6 及历史验收保留原范围。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。用户已恢复实施，R1 已完成，R2 正在实施；已交付[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)及[候选补丁复核与当前基线](native-r0-candidate-baseline-review.md)、[基线差分关闭报告](native-r0-baseline-diff-closure.md)。R1 收口见[生命周期调用结果合同与 se 融合](native-r1-script-contract.md)及[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)。R0 未改运行时；当前 R1 已实施帧调用、hook 查询、清理提交及批次取消结果合同，宿主和激活/清理事件的失败后续已补齐，失败 Node 的直接父引用保活及进程退出门禁已验证；公开72项复测58同/11异/3双方入口不可用，关闭6项差异、无新增差异，R1原退出门禁已通过；11项行为差异与其他阶段门禁继续跟踪。b0fb946ac3 核心隔离节点已撤回，按原有 se/Native 融合继续；R0 基线差分已逐项归类关闭，仅剩真实非 V8 环境取证未关，按下文规则继续 R0 环境取证并推进 R2。
+2026-12-01 重定。当前按 R0–R8 实施，组件 P0–P7 与整帧阶段 0–6 保留各自的验收范围。R0 已提交[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)、[候选补丁复核](native-r0-candidate-baseline-review.md)和[基线差分归属](native-r0-baseline-diff-closure.md)。R1 已完成[生命周期调用结果合同与原有 se 融合](native-r1-script-contract.md)。R2 已验收 Object/Node/Component 核心，下一阶段是 R3 生成绑定与真实跨后端验证。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。
 
 ## 新增代码的语言约束
 
@@ -12,7 +12,34 @@
 | 原始代码与完整玩家 | 保持原构建配置编译、链接并执行阶段回归。全玩家强制关闭 RTTI/异常的历史结果仅供定位。原始实现或既有依赖产生的诊断记录其来源，不能据此要求修改原始代码、调整 Platform 接口或扩大阶段范围。 |
 | 既有迁移提交 | 对曾仅为全量严格编译而修改原始实现的差分，登记提交、对应基准和修改理由，区分生命周期或所有权所需变更与仅为消除原始诊断的变更。后者按节点恢复基准行为并复验。 |
 
-**R2 当前状态**　原始 Platform 查询已从语言阻塞项中移出。57 个失败翻译单元、255 条诊断和 45 处位置是旧配置的实测结果，不能直接认定为新增违规或全部豁免。R2 待按增量口径核验本阶段新增实现、复核已改原始代码，并按原门禁验收正常 Native 构建、所有权和 Web 生命周期。下列历次节点保留当时的构建结果与判断。
+### R2 核心验收（2026-12-03）
+
+验收源码为 `1dfb4460b6`。Node 的挂载数组用 `ccstd::vector<IntrusivePtr<Component>>` 持有组件。已验证失败回滚、嵌套挂载、脚本异常原值、激活栈恢复、帧内修改、克隆和延迟销毁，以及外部仍持有包装对象时的清理结果。两个编译配置各通过 10 项无 VM 的 C++ 合同。对照 R1 收口源码，Node 原有共享缓冲区字段及 getter 保持一致，脚本产品变更限于 Native 的 JSB 文件。[合同、生成绑定与构建证据](acceptance/native-r2-20261202/incremental-object-lifecycle.json)
+
+| Windows x64 / V8 / Release 配置 | 正常退出 | 72 项主表（相同 / 有差异 / 双方入口不可用） | 专项 |
+| --- | ---: | --- | --- |
+| Native Component 与 Director，记录 JSB 调用 | 99 | 65 / 4 / 3 | 27 项一致 |
+| 仅启用 Native Component，记录 JSB 调用 | 99 | 62 / 7 / 3 | 25 项一致，两个纹理基类入口归 R4 |
+| Native Component 与 Director，普通发布编译参数 | 72 | 65 / 4 / 3 | 复核主表 |
+
+主表两项激活失败用例的差异字段来自 TS 私有 `_activatingStack`。直接读取实际激活器后，嵌套、批次失败及 purge 的三个专项在两种路径均与 Web 一致。Material 重复销毁、Mask 内部 Graphics 的清理归 R4。仅组件配置另有 Texture2D、TextureCube、RenderTexture 三项主表差异，以及 TextureBase、SimpleTexture 两项继承入口差异。三项双方均无法公开构造的用例单列。首轮有六个进程以 `0xC0000008` 退出，整组复跑两份主表及三项预销毁专项后均正常退出。每套结果、原始失败和复测摘要见[玩家验收记录](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。
+
+| 节点 | 已验证的变更 |
+| --- | --- |
+| `14754fdb71`、`07100b1609` | 恢复仅为全玩家严格编译而改写的原始诊断、哈希与类型查询。按原配置构建玩家，保留生命周期所需的所有权变更。 |
+| `4a897936e6`、`b531fbaead` | 在仅组件配置下，对齐已销毁 Node 的组件数组及可写生命周期标志，复测默认清理、用户覆盖、克隆和 Prefab 实例化。 |
+| `7c2620a4ee`、`1dfb4460b6` | 对齐激活器清理、跳过基类清理后的组件查询，以及 C++ 添加组件时现有脚本监听器的顺序、重入和异常。 |
+
+**增量语言检查。** 旧全量严格构建的 45 处诊断中，27 处映射到 `d0a2554f5` 的相同源码行，18 处落在基准后的绑定、2D 或 Root 实现。当前原生源码差分中有 76 个词法候选，包含移动或保留的原始表达式、测试和其他阶段代码。Object、Node、Component 所在的三个核心目录新增行中无命中。六个新增核心翻译单元在 MSVC 禁用 RTTI 与 C++ 异常的定向配置下编译通过。另查五个混合单元，唯一诊断为 `Node.cpp:457`，该查询与原始 `Node.cpp:167` 完全一致。整个玩家使用原编译选项。后续绑定、2D、Prefab、Root 和验证代码的新增候选随对应阶段逐项审查。[源码行映射与候选清单](acceptance/native-r2-20261202/language-delta.json)
+
+在包含验收工具的工作树根目录，执行以下命令可审计当前提交。原始报告记录的产品提交为 `1dfb4460b6`，文档提交复跑时报告会记录新的 HEAD。玩家复跑使用 `native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs`，按验收记录每组的 `command`、夹具及对应 SDK 执行。SDK 指纹 `0xceeccdbd549194bb` 仅用于识别此次功能样本，发布登记仍开放。R3 尚需在真实非 V8 后端验证相同生命周期和生成绑定。
+
+```powershell
+node native/tests/2d-poc/audit-r0-cpp-constraints.cjs native/tests/2d-poc/build/r2-incremental-inventory.json
+node native/tests/2d-poc/audit-r2-language-delta.cjs native/tests/2d-poc/build/r2-incremental-inventory.json native/tests/2d-poc/build/r2-language-recheck.json
+```
+
+以下节点按当时被测提交保留。
 
 **R2 首个代码节点（2026-12-02）**　提交 `87931b3b80` 修正 CCObject 延迟销毁的嵌套调用。每次清理固定本轮长度，按索引读取当前队列；回调期间持有当前请求，嵌套清空队列后仍能安全返回。无 VM 合同验证重入、回调中新入队的对象、失败重试和队列引用释放。沿用 R1 的 SDK 与冻结 Web 夹具，Windows Release 玩家 72 个进程均正常退出。7 个基类用例全部一致；全表 59 同、10 异、3 个双方构造入口不可用。与 R1 收口逐字段相比，仅 `object-nested-flush` 转为一致。[Native 原始结果](acceptance/native-r2-20261202/ccobject-native.json) · [逐项对比](acceptance/native-r2-20261202/ccobject-comparison.json)
 
@@ -347,7 +374,7 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 | --- | --- | --- | --- |
 | R0 审计、合同与基线 | 已恢复，进行中（基线差分已关闭，仅剩真实非 V8 环境取证） | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权有交接方案，语言候选按基准归属，仅为新增违规制定替代方案；明确真实非 V8 目标。 |
 | R1 生命周期调用结果合同与原有 se 融合（已完成，2026-12-02） | R0 输入已具备；真实非 V8 取证按既有可用后端规则续作，不阻止本阶段 | 沿用原始 se 现有功能和对象融合，不新增 se API、不改原有共享缓冲区；查询/调用/取消/清理、显式注册、失败后续及 CCObject Web 基线/差异已交付，见[收口记录](native-r1-script-contract.md) | 结果可传播，失败时不继续调用脚本或回放；RefCounted 不由 shared_ptr 管理；无新增 C++ RTTI/Exception；原有共享缓冲区实现保持原样，包装身份保留原有融合；可用真实后端执行合同测试，缺口可追踪。 本阶段逐项通过，见[证据](acceptance/native-r1-20261202/r1-closeout.json)；R2/R3/R7/R8门禁保持开放。 |
-| R2 Object/Node/Component 核心闭环 | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 本阶段新增 C++ 代码未引入 RTTI/Exception，原配置 Native 玩家构建及运行通过（保留原有 se 融合与 SDK/库依赖）；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或 V8 依赖。 |
+| R2 Object/Node/Component 核心闭环（已完成，2026-12-03） | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 本阶段新增 C++ 代码未引入 RTTI/Exception，原配置 Native 玩家构建及运行通过（保留原有 se 融合与 SDK/库依赖）；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或核心算法对 V8 的依赖。[阶段验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。 |
 | R3 SWIG 与跨后端纵向闭环 | R1、R2 | 真实 C++ 头文件/继承、公开接口、必要 typemap 和构造钩子；Node + 一个内置组件 + 用户 ScriptComponent；替换对应 manual 入口 | CMake 可再生绑定；包装/原型/拒绝继承、构造和生命周期顺序通过；同一闭环在 V8 及至少一个真实非 V8 后端运行；对应旧分派不再参与。 |
 | R4 2D 与 Asset 扩展 | R3 | 按资源依赖逐批覆盖既定组件和相关 Asset；接通 Camera/RenderRoot2D 后完成 Canvas 组合；逐 Asset 子类对齐 Web 的 destroy、引用/共享资源与清理顺序 | 每批 Native 对象、真实生成绑定、资源共享、像素、GC/VM 重建通过；适用的既有无 VM 场景保留；所选后端运行相同合同与行为场景，并删除对应手写业务分支。 |
 | R5 Prefab 与 Scene 状态收口 | R2、R3；R4 供实际图验证 | 原生实例状态、缓存、嵌套/覆盖、目标映射、根重定向；Scene/SceneGlobals 加载激活；用户字段与构造适配；对齐恢复后激活、常驻节点及场景替换/销毁的 Web 行为 | 纯内置图直接由 Native 执行、不进入引擎 JS；真实混合图在所选后端验证共享/环、异常重试、重入和销毁/重建；序列化往返单列，状态不依赖 VM 字典。 |

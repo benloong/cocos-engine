@@ -1,0 +1,858 @@
+{
+  "baseline": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "source": "1dfb4460b63c9ead1cc7fd24915e116b7d85f347",
+  "historicalBuildSource": "01748ca8bdbbfe3c6beece3fe9a62322449ab800",
+  "historicalBuildEvidence": "docs/acceptance/native-r2-20261202/diagnostic-type-dependencies.json",
+  "formerDiagnostics": [
+    {
+      "file": "native/cocos/2d/components/Label.cpp",
+      "line": 358,
+      "code": "C4530",
+      "baselineLine": 318,
+      "text": "try { _fontSize = std::stof(size); } catch (...) {}"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "line": 221,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "line": 327,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Button.cpp",
+      "line": 104,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Toggle.cpp",
+      "line": 43,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/ToggleContainer.cpp",
+      "line": 27,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "line": 188,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "line": 211,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "line": 181,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "line": 275,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try { run(); }"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "line": 66,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try { widget->align(); widget->setDirtyValue(false); }"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "line": 83,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/renderer/GraphicsMesh.cpp",
+      "line": 33,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/base/Scheduler.cpp",
+      "line": 175,
+      "code": "C4541",
+      "baselineLine": 175,
+      "text": "auto *timer = dynamic_cast<TimerTargetCallback *>(e);"
+    },
+    {
+      "file": "native/cocos/base/Scheduler.cpp",
+      "line": 203,
+      "code": "C4541",
+      "baselineLine": 203,
+      "text": "auto *timer = dynamic_cast<TimerTargetCallback *>(t);"
+    },
+    {
+      "file": "native/cocos/base/Scheduler.cpp",
+      "line": 251,
+      "code": "C4541",
+      "baselineLine": 251,
+      "text": "auto *timer = dynamic_cast<TimerTargetCallback *>(t);"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_classtype.h",
+      "line": 43,
+      "code": "C4541",
+      "baselineLine": 43,
+      "text": "const char *typeNameFromValue = typeid(*nativeObj).name();"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_frame_maintenance.cpp",
+      "line": 119,
+      "code": "C4530",
+      "baselineLine": null,
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp",
+      "line": 668,
+      "code": "C4541",
+      "baselineLine": null,
+      "text": "if (auto* script = dynamic_cast<ScriptProcessor*>(entry)) list->setArrayElement(index++, script->receiver);"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "line": 652,
+      "code": "C4541",
+      "baselineLine": null,
+      "text": "const auto pool = _modelPools.find(std::type_index(typeid(*model)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "line": 659,
+      "code": "C4541",
+      "baselineLine": null,
+      "text": "return model && _modelPools.find(std::type_index(typeid(*model))) != _modelPools.end();"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "line": 662,
+      "code": "C4541",
+      "baselineLine": null,
+      "text": "return light && _lightPools.find(std::type_index(typeid(*light))) != _lightPools.end();"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "line": 666,
+      "code": "C4541",
+      "baselineLine": null,
+      "text": "const auto pool = _lightPools.find(std::type_index(typeid(*light)));"
+    },
+    {
+      "file": "native/cocos/platform/BasePlatform.h",
+      "line": 112,
+      "code": "C4541",
+      "baselineLine": 112,
+      "text": "T *intf = dynamic_cast<T *>(it.get());"
+    },
+    {
+      "file": "native/cocos/platform/BasePlatform.h",
+      "line": 124,
+      "code": "C4541",
+      "baselineLine": 124,
+      "text": "T *intf = dynamic_cast<T *>(it.get());"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp",
+      "line": 392,
+      "code": "C4541",
+      "baselineLine": 392,
+      "text": "const auto &mainLight = dynamic_cast<const scene::DirectionalLight &>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp",
+      "line": 461,
+      "code": "C4541",
+      "baselineLine": 461,
+      "text": "const auto &spotLight = dynamic_cast<const scene::SpotLight &>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp",
+      "line": 565,
+      "code": "C4541",
+      "baselineLine": 565,
+      "text": "const auto &spotLight = dynamic_cast<const scene::SpotLight &>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp",
+      "line": 798,
+      "code": "C4541",
+      "baselineLine": 798,
+      "text": "const auto &ppl = dynamic_cast<const NativePipeline &>(pplRuntime);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeBuiltinUtils.cpp",
+      "line": 880,
+      "code": "C4541",
+      "baselineLine": 880,
+      "text": "const auto &ppl = dynamic_cast<const NativePipeline &>(pplRuntime);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeFactory.cpp",
+      "line": 63,
+      "code": "C4541",
+      "baselineLine": 63,
+      "text": "auto* ptr = dynamic_cast<NativeRenderingModule*>(renderingModule);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativePipeline.cpp",
+      "line": 164,
+      "code": "C4541",
+      "baselineLine": 164,
+      "text": "programLibrary(dynamic_cast<NativeProgramLibrary *>(getProgramLibrary())),"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 756,
+      "code": "C4541",
+      "baselineLine": 756,
+      "text": "dynamic_cast<const scene::DirectionalLight *>(pLight));"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 806,
+      "code": "C4541",
+      "baselineLine": 806,
+      "text": "sceneData.camera, dynamic_cast<const scene::DirectionalLight *>(light.get()), csmLevel);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 810,
+      "code": "C4541",
+      "baselineLine": 810,
+      "text": "dynamic_cast<const scene::SpotLight *>(light.get()));"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 838,
+      "code": "C4541",
+      "baselineLine": 838,
+      "text": "const auto *pDirLight = dynamic_cast<const scene::DirectionalLight *>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 842,
+      "code": "C4541",
+      "baselineLine": 842,
+      "text": "const auto *pSphereLight = dynamic_cast<const scene::SphereLight *>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 846,
+      "code": "C4541",
+      "baselineLine": 846,
+      "text": "const auto *pSpotLight = dynamic_cast<const scene::SpotLight *>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeRenderGraph.cpp",
+      "line": 850,
+      "code": "C4541",
+      "baselineLine": 850,
+      "text": "const auto *pPointLight = dynamic_cast<const scene::PointLight *>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp",
+      "line": 394,
+      "code": "C4541",
+      "baselineLine": 394,
+      "text": "dynamic_cast<const scene::SpotLight*>(light)->getFrustum(),"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp",
+      "line": 401,
+      "code": "C4541",
+      "baselineLine": 401,
+      "text": "const auto* mainLight = dynamic_cast<const scene::DirectionalLight*>(light);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp",
+      "line": 524,
+      "code": "C4541",
+      "baselineLine": 524,
+      "text": "const auto* light = dynamic_cast<const scene::SphereLight*>(key.cullingLight);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp",
+      "line": 529,
+      "code": "C4541",
+      "baselineLine": 529,
+      "text": "const auto* light = dynamic_cast<const scene::SpotLight*>(key.cullingLight);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp",
+      "line": 534,
+      "code": "C4541",
+      "baselineLine": 534,
+      "text": "const auto* light = dynamic_cast<const scene::PointLight*>(key.cullingLight);"
+    },
+    {
+      "file": "native/cocos/renderer/pipeline/custom/NativeSceneCulling.cpp",
+      "line": 539,
+      "code": "C4541",
+      "baselineLine": 539,
+      "text": "const auto* light = dynamic_cast<const scene::RangedDirectionalLight*>(key.cullingLight);"
+    }
+  ],
+  "candidates": [
+    {
+      "file": "native/cocos/2d/components/Label.cpp",
+      "scope": "engine",
+      "line": 526,
+      "token": "dynamic_cast",
+      "text": "if (dynamic_cast<BitmapFontAsset *>(_fontAsset.get()))"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "scope": "engine",
+      "line": 221,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "scope": "engine",
+      "line": 225,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "scope": "engine",
+      "line": 227,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "scope": "engine",
+      "line": 327,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "scope": "engine",
+      "line": 329,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/components/RichText.cpp",
+      "scope": "engine",
+      "line": 331,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/Button.cpp",
+      "scope": "engine",
+      "line": 104,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Button.cpp",
+      "scope": "engine",
+      "line": 108,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Button.cpp",
+      "scope": "engine",
+      "line": 110,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/Toggle.cpp",
+      "scope": "engine",
+      "line": 43,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Toggle.cpp",
+      "scope": "engine",
+      "line": 47,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Toggle.cpp",
+      "scope": "engine",
+      "line": 49,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/ToggleContainer.cpp",
+      "scope": "engine",
+      "line": 27,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/ToggleContainer.cpp",
+      "scope": "engine",
+      "line": 31,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/framework/ToggleContainer.cpp",
+      "scope": "engine",
+      "line": 33,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "scope": "engine",
+      "line": 188,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "scope": "engine",
+      "line": 194,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "scope": "engine",
+      "line": 196,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "scope": "engine",
+      "line": 211,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "scope": "engine",
+      "line": 215,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/framework/UITransform.cpp",
+      "scope": "engine",
+      "line": 217,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "scope": "engine",
+      "line": 181,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "scope": "engine",
+      "line": 204,
+      "token": "catch",
+      "text": "} catch (...) { if (retained) release(); throw; }"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "scope": "engine",
+      "line": 204,
+      "token": "throw",
+      "text": "} catch (...) { if (retained) release(); throw; }"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "scope": "engine",
+      "line": 275,
+      "token": "try",
+      "text": "try { run(); }"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "scope": "engine",
+      "line": 276,
+      "token": "catch",
+      "text": "catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/framework/Widget.cpp",
+      "scope": "engine",
+      "line": 277,
+      "token": "throw",
+      "text": "if (keepTarget) targetLayout->release(); if (keepLayout) layout->release(); if (keepHost) host->release(); if (keepSelf) release(); throw;"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "scope": "engine",
+      "line": 66,
+      "token": "try",
+      "text": "try { widget->align(); widget->setDirtyValue(false); }"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "scope": "engine",
+      "line": 67,
+      "token": "catch",
+      "text": "catch (...) { widget->release(); throw; }"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "scope": "engine",
+      "line": 67,
+      "token": "throw",
+      "text": "catch (...) { widget->release(); throw; }"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "scope": "engine",
+      "line": 83,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "scope": "engine",
+      "line": 88,
+      "token": "catch",
+      "text": "} catch (...) { for (const auto& entry : chain) if (entry.retained) entry.node->release(); throw; }"
+    },
+    {
+      "file": "native/cocos/2d/framework/WidgetManager.cpp",
+      "scope": "engine",
+      "line": 88,
+      "token": "throw",
+      "text": "} catch (...) { for (const auto& entry : chain) if (entry.retained) entry.node->release(); throw; }"
+    },
+    {
+      "file": "native/cocos/2d/renderer/GraphicsMesh.cpp",
+      "scope": "engine",
+      "line": 33,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/2d/renderer/GraphicsMesh.cpp",
+      "scope": "engine",
+      "line": 35,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/2d/renderer/GraphicsMesh.cpp",
+      "scope": "engine",
+      "line": 37,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "scope": "binding",
+      "line": 4659,
+      "token": "type_index",
+      "text": "const auto alias = [&](auto* type) { using T = std::remove_pointer_t<decltype(type)>; owner->aliasScriptLightPool(id, std::type_index(typeid(T)), [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); }); };"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "scope": "binding",
+      "line": 4659,
+      "token": "typeid",
+      "text": "const auto alias = [&](auto* type) { using T = std::remove_pointer_t<decltype(type)>; owner->aliasScriptLightPool(id, std::type_index(typeid(T)), [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); }); };"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_frame_maintenance.cpp",
+      "scope": "binding",
+      "line": 119,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_frame_maintenance.cpp",
+      "scope": "binding",
+      "line": 121,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_frame_maintenance.cpp",
+      "scope": "binding",
+      "line": 123,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp",
+      "scope": "binding",
+      "line": 668,
+      "token": "dynamic_cast",
+      "text": "if (auto* script = dynamic_cast<ScriptProcessor*>(entry)) list->setArrayElement(index++, script->receiver);"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 647,
+      "token": "type_index",
+      "text": "const auto pool = _modelPools.find(std::type_index(typeid(*model)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 647,
+      "token": "typeid",
+      "text": "const auto pool = _modelPools.find(std::type_index(typeid(*model)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 654,
+      "token": "type_index",
+      "text": "return model && _modelPools.find(std::type_index(typeid(*model))) != _modelPools.end();"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 654,
+      "token": "typeid",
+      "text": "return model && _modelPools.find(std::type_index(typeid(*model))) != _modelPools.end();"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 657,
+      "token": "type_index",
+      "text": "return light && _lightPools.find(std::type_index(typeid(*light))) != _lightPools.end();"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 657,
+      "token": "typeid",
+      "text": "return light && _lightPools.find(std::type_index(typeid(*light))) != _lightPools.end();"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 661,
+      "token": "type_index",
+      "text": "const auto pool = _lightPools.find(std::type_index(typeid(*light)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 661,
+      "token": "typeid",
+      "text": "const auto pool = _lightPools.find(std::type_index(typeid(*light)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 703,
+      "token": "type_index",
+      "text": "const auto found = _modelPools.find(std::type_index(typeid(scene::Model)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 703,
+      "token": "typeid",
+      "text": "const auto found = _modelPools.find(std::type_index(typeid(scene::Model)));"
+    },
+    {
+      "file": "native/cocos/core/Root.cpp",
+      "scope": "engine",
+      "line": 709,
+      "token": "type_index",
+      "text": "bool Root::aliasScriptLightPool(uint64_t key, const std::type_index &type, std::function<scene::Light *()> factory) {"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "scope": "engine",
+      "line": 207,
+      "token": "type_index",
+      "text": "bool aliasScriptLightPool(uint64_t key, const std::type_index &type, std::function<scene::Light *()> factory);"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "scope": "engine",
+      "line": 344,
+      "token": "type_index",
+      "text": "const std::type_index key(typeid(T));"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "scope": "engine",
+      "line": 344,
+      "token": "typeid",
+      "text": "const std::type_index key(typeid(T));"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "scope": "engine",
+      "line": 379,
+      "token": "type_index",
+      "text": "std::unordered_map<std::type_index, RootObjectPool<scene::Model> *> _modelPools;"
+    },
+    {
+      "file": "native/cocos/core/Root.h",
+      "scope": "engine",
+      "line": 380,
+      "token": "type_index",
+      "text": "std::unordered_map<std::type_index, RootObjectPool<scene::Light> *> _lightPools;"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "scope": "tests",
+      "line": 152,
+      "token": "dynamic_cast",
+      "text": "if (dynamic_cast<cc::core::Scheduler*>(system)) found = true;"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "scope": "tests",
+      "line": 229,
+      "token": "dynamic_cast",
+      "text": "auto* entity = dynamic_cast<cc::RenderEntity*>(node->getUserData());"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "scope": "tests",
+      "line": 832,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "scope": "tests",
+      "line": 834,
+      "token": "catch",
+      "text": "} catch (...) {"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "scope": "tests",
+      "line": 836,
+      "token": "throw",
+      "text": "throw;"
+    },
+    {
+      "file": "native/tests/2d-poc/component-perf-probe.h",
+      "scope": "tests",
+      "line": 952,
+      "token": "dynamic_cast",
+      "text": "auto* prefab = dynamic_cast<cc::Prefab*>(ownershipClaims[index]);"
+    },
+    {
+      "file": "native/tests/2d-poc/test-button-core.cpp",
+      "scope": "tests",
+      "line": 194,
+      "token": "throw",
+      "text": "on(button->getClickHandlers(), [](const cc::RuntimeEventTarget::Event &) -> bool { throw std::runtime_error(\"user callback\"); });"
+    },
+    {
+      "file": "native/tests/2d-poc/test-button-core.cpp",
+      "scope": "tests",
+      "line": 197,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/tests/2d-poc/test-button-core.cpp",
+      "scope": "tests",
+      "line": 199,
+      "token": "catch",
+      "text": "} catch (const std::runtime_error &) {"
+    },
+    {
+      "file": "native/tests/2d-poc/test-root-object-pools.cpp",
+      "scope": "tests",
+      "line": 121,
+      "token": "try",
+      "text": "try {"
+    },
+    {
+      "file": "native/tests/2d-poc/test-root-object-pools.cpp",
+      "scope": "tests",
+      "line": 123,
+      "token": "throw",
+      "text": "if (++attempts == 4) throw std::runtime_error(\"factory failed\");"
+    },
+    {
+      "file": "native/tests/2d-poc/test-root-object-pools.cpp",
+      "scope": "tests",
+      "line": 126,
+      "token": "catch",
+      "text": "} catch (const std::runtime_error &) {"
+    },
+    {
+      "file": "native/tests/2d-poc/test-root-object-pools.cpp",
+      "scope": "tests",
+      "line": 267,
+      "token": "type_index",
+      "text": "require(root.aliasScriptLightPool(101, std::type_index(typeid(Light)), [] { return new Light(); }));"
+    },
+    {
+      "file": "native/tests/2d-poc/test-root-object-pools.cpp",
+      "scope": "tests",
+      "line": 267,
+      "token": "typeid",
+      "text": "require(root.aliasScriptLightPool(101, std::type_index(typeid(Light)), [] { return new Light(); }));"
+    },
+    {
+      "file": "native/tests/2d-poc/test-widget-core.cpp",
+      "scope": "tests",
+      "line": 124,
+      "token": "throw",
+      "text": "first = layout.on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) { layout.off(first); throw std::runtime_error(\"expected observer failure\"); });"
+    },
+    {
+      "file": "native/tests/2d-poc/test-widget-core.cpp",
+      "scope": "tests",
+      "line": 126,
+      "token": "try",
+      "text": "try { layout.emit<cc::UITransform::LayoutChanged>(); } catch (const std::runtime_error&) { caught = true; }"
+    },
+    {
+      "file": "native/tests/2d-poc/test-widget-core.cpp",
+      "scope": "tests",
+      "line": 126,
+      "token": "catch",
+      "text": "try { layout.emit<cc::UITransform::LayoutChanged>(); } catch (const std::runtime_error&) { caught = true; }"
+    }
+  ],
+  "scope": "Changed tracked native sources and SWIG inputs. Changed lines are lexical candidates for ownership and semantic review. Historical compiler locations map to identical baseline lines or changed lines. Neither list covers all macro and template instantiations."
+}

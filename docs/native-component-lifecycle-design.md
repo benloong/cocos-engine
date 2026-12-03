@@ -6,7 +6,7 @@
 
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
-**当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，R1 已按既有可用后端规则完成（[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)），R0非V8取证继续，下一阶段为R2；[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
+**当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。R1 已完成[结果合同验收](acceptance/native-r1-20261202/r1-closeout.json)，R2 已完成[Object/Node/Component 核心验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。当前下一阶段为 R3，真实非 V8 工具链取证继续。
 
 状态：Windows 2D M0–M6 已签收。P1 已建立 Node 与 Component 的 C++ 对象模型。P2 的 JSB 实例与 API 已在受控 Windows/V8 播放器验证。P3 的 C++ 激活与启停已接入同一受控路径。P4 已在 Windows/V8 Release 验证 C++ 帧调度。P5 已在同一配置验证从创建到销毁的完整生命周期。P4、P5 的提交为 `803d9ee19e`。P6 已在 Windows/V8 验收 UITransform、UIOpacity、Label、Graphics、Mask 和 RichText。第四批已在同一配置接入 Camera、RenderRoot2D 和 Canvas。
 
@@ -27,13 +27,13 @@
 | 门禁 | 状态 |
 | --- | --- |
 | 生命周期调用结果合同（R1） | 已完成：查询、调用、取消、清理、显式注册及失败后续在可用真实V8后端通过；原se融合/共享缓冲区保留。[记录](acceptance/native-r1-20261202/r1-closeout.json)。本表其他项是完整目标门禁，不能据R1完成将其重标通过。 |
-| Node 组件数组使用 `IntrusivePtr` | 未做，仍为 `ccstd::vector<Component *>`，R2 |
-| 新增 C++ 代码无 RTTI、无 C++ Exception | 待按 `d0a2554f5` 逐项归属。历史全核心诊断见[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理/取消节点复查异常降至36，全量诊断只作参考，见 [最新记录](acceptance/native-r1-20261202/interruption-public-verification.json) |
+| Node 组件数组使用 `IntrusivePtr` | R2 已验收挂载、卸载、遍历快照、克隆回滚及销毁期间的引用交接。实际槽位为 `ccstd::vector<IntrusivePtr<Component>>`。[合同记录](acceptance/native-r2-20261202/incremental-object-lifecycle.json) |
+| 新增 C++ 代码无 RTTI、无 C++ Exception | R2 核心通过增量核验。六个新增翻译单元定向编译通过，混合单元保留原始查询。其余阶段按 `d0a2554f5` 继续核实新增行。[差分清单](acceptance/native-r2-20261202/language-delta.json) |
 | 保持原有 se/Native 融合与共享缓冲区 | b0fb946ac3 已撤回；原有 se/绑定包含边仅诊断，不作清零或无 VM SDK/库门禁；R1 保留生命周期结果合同 |
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
 | 可复跑的回归套件 | 未满足：`native/tests/unit-test/src/component_test.cpp` 仍整体在注释块中，2d-poc 用例依赖冻结材料且未接入仓库的 ON/OFF 持续验证 |
-| 整个 CCObject 对象系统生命周期与 Web 一致 | 未对齐；2026-12-02 已采集 72 项 Web/Native ON/OFF 基线、完整 Web 复跑和无 VM C++ 基类探针，原 ON 基线有17项差异；本轮结果合同复测为58同/11异/3双方入口不可用，6项差异关闭、无新增差异，详见[最终对照](acceptance/native-r1-20261202/ccobject-r1-results-comparison.json)；另有8项类型入口补采全部相同。逐子类及其他配置仍开放，见 [R1 实测记录](native-r1-script-contract.md#ccobject-全对象系统的-web-实测基线与-native-差异2026-12-02)、§6.0、§6.6 |
+| 整个 CCObject 对象系统生命周期与 Web 一致 | R2 已验收基类与 Node/Component 核心。Windows Release 主表 65 同 / 4 异 / 3 双方入口不可用，仅组件配置为 62 / 7 / 3。实际激活栈专项一致，Asset、Mask 及后续配置继续按所属阶段验收。[用例与差异字段](acceptance/native-r2-20261202/incremental-object-lifecycle.json) |
 
 P2 实现基线为 v4 提交 `52f799d64d`（2026-11-25）。P3 本地验收记录见第 11 节。第 2 节记录当前运行路径，第 3–10 节描述目标职责，第 11 节列出各阶段的交付与验收。整帧目标及阶段依赖见[总计划](native-frame-runtime-plan.md)。
 
@@ -189,7 +189,7 @@ Sprite 等 C++ 组件显式声明能力；ScriptComponent 检测 JS 实例及原
 
 目标存储为 `ccstd::vector<cc::IntrusivePtr<Component>>`。Node 内部位于 cc 命名空间时可写为 `ccstd::vector<IntrusivePtr<Component>>`。数组元素管理其强引用，Component 到 Node 的反向裸指针不增加节点引用，避免环。
 
-2026-12-01 更新：当前源码仍为 `ccstd::vector<Component *>` 与手工引用管理，尚待 R2 迁移。迁移需同步查询、快照、挂载/移除、克隆、销毁和绑定转换；不得保留数组原有手工 addRef/release 再由 IntrusivePtr 重复管理同一份引用。工厂返回给调用者的引用、Node 数组引用、事务/包装临时引用分开交接和验证。
+2026-12-01 审计发现 Node 使用 `ccstd::vector<Component *>` 和手工引用管理。R2 已在 `c886b62c7a` 迁为 `IntrusivePtr` 数组，并验证查询、快照、挂载/移除、克隆与销毁中的引用交接。工厂返回引用、Node 槽位及事务临时引用分别验证。[阶段验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)
 
 激活任务、更新遍历和延迟销毁任务必须保证待调用对象在使用期间存活，RefCounted 子类优先使用引擎 IntrusivePtr，不使用 shared_ptr。回调期间可能修改数组时采用稳定保活快照；逻辑销毁和从数组移除仍在规定阶段完成，不能因外部引用延后。物理析构由剩余引用决定。非 RefCounted 对象可以按实际所有权使用标准库智能指针；查询与弱关联使用借用裸指针。
 

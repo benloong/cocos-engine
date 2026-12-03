@@ -1,0 +1,1265 @@
+{
+  "source": "1dfb4460b63c9ead1cc7fd24915e116b7d85f347",
+  "phaseStart": "b557fdfcdded411490ebc12bee778c7607ec3408",
+  "baseline": "d0a2554f5c7bf049d234e2905e4048cd3154c01e",
+  "productTree": "26f765d4f1fb0806e733596599d637a2b320a5ad",
+  "runs": [
+    {
+      "tag": "on",
+      "kind": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-recheck-on-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data"
+      ],
+      "cases": 72,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "differences": [
+        {
+          "case": "activation-enable-batch-error",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.afterFailure.taskDepth",
+              "web": 1,
+              "native": 0
+            },
+            {
+              "field": "$.states.afterRecovery.taskDepth",
+              "web": 1,
+              "native": 0
+            }
+          ]
+        },
+        {
+          "case": "activation-enable-error-recovery",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.afterFailure.taskDepth",
+              "web": 1,
+              "native": 0
+            },
+            {
+              "field": "$.states.afterRecovery.taskDepth",
+              "web": 1,
+              "native": 0
+            }
+          ]
+        },
+        {
+          "case": "asset-Material",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.trace.5.1",
+              "web": "throw",
+              "native": "return"
+            },
+            {
+              "field": "$.trace.5.2",
+              "web": "Cannot set properties of null (setting 'length')",
+              "native": false
+            }
+          ]
+        },
+        {
+          "case": "builtin-Mask",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.remainingTypes.1",
+              "web": "cc.Graphics",
+              "native": "<missing>"
+            }
+          ]
+        }
+      ],
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "b3cac4b9eaced49738b276756df1b115be92bab10835b7f897cd2e2e57a8ba53"
+    },
+    {
+      "tag": "on",
+      "kind": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-public",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "counts": {
+        "equal": 8,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "7cc82aad534b4cdc5f8cf13633b2b59e87a12912448576a15aefa18e67f2cb2e"
+    },
+    {
+      "tag": "on",
+      "kind": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-recheck-on-pre",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "dd022d4528c6a6eb7d614c2176cfdc344d81eb1049a79b2e9871ce62239077c4"
+    },
+    {
+      "tag": "on",
+      "kind": "events",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-events",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-component-added-fixture.js"
+      ],
+      "cases": 6,
+      "counts": {
+        "equal": 6,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "bcab146850cdb3a29e618e6e72ab480397cd3156d9eb327f54670a2a3cfd30eb",
+      "resultsSHA256": "5b24a4c7225c4194462a4d88eb16afecacd38d8a527f5c260504063d7f5b086b"
+    },
+    {
+      "tag": "on",
+      "kind": "origin",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-origin",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-native-added-fixture.js"
+      ],
+      "cases": 1,
+      "counts": {
+        "equal": 1,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "09b1c130a03b330344850e4a000704688bd0b0f9b0201a76ebdba95636cdeb8d",
+      "resultsSHA256": "fc3eb9d857af0ef267da758c5cb0478c69de526e082f2ed217caf85abfabbe99"
+    },
+    {
+      "tag": "on",
+      "kind": "depth",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-depth",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-activation-depth-fixture.js"
+      ],
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "a0caa73fff2bf59511b9d0a254050665f03c6a08b4148bbc822e77cbcd77dca8",
+      "resultsSHA256": "9b636dfff754553701b28a65ef9a4ee39be5816e0e3f1a180b0cab320e0c7107"
+    },
+    {
+      "tag": "on",
+      "kind": "list",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-list",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-node-list-cleanup-fixture.js"
+      ],
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "e4fb47392166950f78b66f09926839707d2ead0eee83a12cd5588f95141fa142",
+      "resultsSHA256": "0f599986cc8725fd1a013a20e4b17d3043efa870a668d526f7fa2fd068a439dc"
+    },
+    {
+      "tag": "on",
+      "kind": "retained",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-retained",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-retained-node-fixture.js"
+      ],
+      "cases": 1,
+      "counts": {
+        "equal": 1,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "a5a52f693e994eb32a6fdcc4c8805575f407235ffaa927ed875c868f297c5b4e",
+      "resultsSHA256": "9a941011238e4342fc96237bc21559c21a6cf98292932bb04f501c380a059c3b"
+    },
+    {
+      "tag": "on",
+      "kind": "observers",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-on-observers",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-native-added-observers-fixture.js"
+      ],
+      "cases": 2,
+      "counts": {
+        "equal": 2,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "55df0d77720c84d7bd4bc55fabeafd45b092826e43e8cbc4372fc383f4c4a329",
+      "resultsSHA256": "9d49fc266a9a85a920ad2aa350063ace7f31d126b1aea9283461e03a8bcdb77d"
+    },
+    {
+      "tag": "generic",
+      "kind": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-recheck-generic-main",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data"
+      ],
+      "cases": 72,
+      "counts": {
+        "equal": 62,
+        "different": 7,
+        "unavailable-both": 3
+      },
+      "differences": [
+        {
+          "case": "activation-enable-batch-error",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.afterFailure.taskDepth",
+              "web": 1,
+              "native": 0
+            },
+            {
+              "field": "$.states.afterRecovery.taskDepth",
+              "web": 1,
+              "native": 0
+            }
+          ]
+        },
+        {
+          "case": "activation-enable-error-recovery",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.afterFailure.taskDepth",
+              "web": 1,
+              "native": 0
+            },
+            {
+              "field": "$.states.afterRecovery.taskDepth",
+              "web": 1,
+              "native": 0
+            }
+          ]
+        },
+        {
+          "case": "asset-Texture2D",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.committed.valid",
+              "web": false,
+              "native": true
+            },
+            {
+              "field": "$.states.committed.flags",
+              "web": 5,
+              "native": 4
+            }
+          ]
+        },
+        {
+          "case": "asset-TextureCube",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.committed.valid",
+              "web": false,
+              "native": true
+            },
+            {
+              "field": "$.states.committed.flags",
+              "web": 5,
+              "native": 4
+            }
+          ]
+        },
+        {
+          "case": "asset-RenderTexture",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.committed.valid",
+              "web": false,
+              "native": true
+            },
+            {
+              "field": "$.states.committed.flags",
+              "web": 5,
+              "native": 4
+            }
+          ]
+        },
+        {
+          "case": "asset-Material",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.trace.5.1",
+              "web": "throw",
+              "native": "return"
+            },
+            {
+              "field": "$.trace.5.2",
+              "web": "Cannot set properties of null (setting 'length')",
+              "native": false
+            }
+          ]
+        },
+        {
+          "case": "builtin-Mask",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.remainingTypes.1",
+              "web": "cc.Graphics",
+              "native": "<missing>"
+            }
+          ]
+        }
+      ],
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "2e14d7f31965369162591132c68324e453c07d502a236eefc23d05206d5eaacb"
+    },
+    {
+      "tag": "generic",
+      "kind": "public",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-public",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-lifecycle-public-types-fixture.js"
+      ],
+      "cases": 8,
+      "counts": {
+        "equal": 6,
+        "different": 2
+      },
+      "differences": [
+        {
+          "case": "asset-TextureBase-inherited",
+          "differences": [
+            {
+              "field": "$.states.committed.valid",
+              "web": false,
+              "native": true
+            },
+            {
+              "field": "$.states.committed.flags",
+              "web": 5,
+              "native": 4
+            }
+          ]
+        },
+        {
+          "case": "asset-SimpleTexture-inherited",
+          "differences": [
+            {
+              "field": "$.states.committed.valid",
+              "web": false,
+              "native": true
+            },
+            {
+              "field": "$.states.committed.flags",
+              "web": 5,
+              "native": 4
+            }
+          ]
+        }
+      ],
+      "fixtureSHA256": "ae8bbfa2b6dc46686f2f3ba01569b20490200c95870d3bbf55a8604e7a6cee1b",
+      "resultsSHA256": "9a3e917e5526c0bc2e3791912e0173f5e05de047c96944c3eab1f09b2a8f9c4b"
+    },
+    {
+      "tag": "generic",
+      "kind": "pre",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-pre",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "fbf2f6a00c2ff7a07ffa715217499eb756fabc9a7482864b483096f9e3dc9a72",
+      "resultsSHA256": "8e503d0efb953300546bd4a9f7f6ca4ffbe52f6717dfdb6aed3da5cfe2d4200a"
+    },
+    {
+      "tag": "generic",
+      "kind": "events",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-events",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-component-added-fixture.js"
+      ],
+      "cases": 6,
+      "counts": {
+        "equal": 6,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "bcab146850cdb3a29e618e6e72ab480397cd3156d9eb327f54670a2a3cfd30eb",
+      "resultsSHA256": "f073e1e5ca4315984f3c5d8aad391e538bb4d32bc0d6ebc6d6fa26db6a0bb133"
+    },
+    {
+      "tag": "generic",
+      "kind": "origin",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-origin",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-native-added-fixture.js"
+      ],
+      "cases": 1,
+      "counts": {
+        "equal": 1,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "09b1c130a03b330344850e4a000704688bd0b0f9b0201a76ebdba95636cdeb8d",
+      "resultsSHA256": "b44ffa73e6974fdfb1f4bd5a291ad3de6bea544004b0d39c8cc461a7b8ade3da"
+    },
+    {
+      "tag": "generic",
+      "kind": "depth",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-depth",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-activation-depth-fixture.js"
+      ],
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "a0caa73fff2bf59511b9d0a254050665f03c6a08b4148bbc822e77cbcd77dca8",
+      "resultsSHA256": "d0085b40eab40c37c27e99d204f2a5d63f65f1df6ba5f9c341f9446ca2c0c966"
+    },
+    {
+      "tag": "generic",
+      "kind": "list",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-list",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-node-list-cleanup-fixture.js"
+      ],
+      "cases": 3,
+      "counts": {
+        "equal": 3,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "e4fb47392166950f78b66f09926839707d2ead0eee83a12cd5588f95141fa142",
+      "resultsSHA256": "df9cf5ac5c7e70ad8cc846b0d0df7a6ad36c6a4827bc6610a6d2df657a9dbae2"
+    },
+    {
+      "tag": "generic",
+      "kind": "retained",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-retained",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-retained-node-fixture.js"
+      ],
+      "cases": 1,
+      "counts": {
+        "equal": 1,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "a5a52f693e994eb32a6fdcc4c8805575f407235ffaa927ed875c868f297c5b4e",
+      "resultsSHA256": "d0e67592cf24f9db5d630690b031809d7d2583a5cc5f05a6bb8660d7884c9ae2"
+    },
+    {
+      "tag": "generic",
+      "kind": "observers",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-generic-observers",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-native-added-observers-fixture.js"
+      ],
+      "cases": 2,
+      "counts": {
+        "equal": 2,
+        "different": 0
+      },
+      "differences": [],
+      "fixtureSHA256": "55df0d77720c84d7bd4bc55fabeafd45b092826e43e8cbc4372fc383f4c4a329",
+      "resultsSHA256": "c7173b097806341ec978dd12d3dcb4e7eaf058e4ec325645363c8dbce32637f9"
+    },
+    {
+      "tag": "ordinary",
+      "kind": "main",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-incremental-ordinary-main",
+        "native/tests/2d-poc/build/gpu-win-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data"
+      ],
+      "cases": 72,
+      "counts": {
+        "equal": 65,
+        "different": 4,
+        "unavailable-both": 3
+      },
+      "differences": [
+        {
+          "case": "activation-enable-batch-error",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.afterFailure.taskDepth",
+              "web": 1,
+              "native": 0
+            },
+            {
+              "field": "$.states.afterRecovery.taskDepth",
+              "web": 1,
+              "native": 0
+            }
+          ]
+        },
+        {
+          "case": "activation-enable-error-recovery",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.afterFailure.taskDepth",
+              "web": 1,
+              "native": 0
+            },
+            {
+              "field": "$.states.afterRecovery.taskDepth",
+              "web": 1,
+              "native": 0
+            }
+          ]
+        },
+        {
+          "case": "asset-Material",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.trace.5.1",
+              "web": "throw",
+              "native": "return"
+            },
+            {
+              "field": "$.trace.5.2",
+              "web": "Cannot set properties of null (setting 'length')",
+              "native": false
+            }
+          ]
+        },
+        {
+          "case": "builtin-Mask",
+          "status": "different",
+          "differences": [
+            {
+              "field": "$.states.remainingTypes.1",
+              "web": "cc.Graphics",
+              "native": "<missing>"
+            }
+          ]
+        }
+      ],
+      "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+      "resultsSHA256": "6121ae6dc4db57f0b81e564db9de98c8230eaa17ae1cfa1b70011713a1b8c98d"
+    }
+  ],
+  "builds": [
+    {
+      "tag": "on",
+      "cache": "native/tests/2d-poc/build/component-lifecycle-player-release",
+      "config": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=ON",
+        "CMAKE_BUILD_TYPE:STRING=Release",
+        "CMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG /DRECORD_JSB_INVOKING"
+      ],
+      "exit": 0,
+      "logSHA256": "8343c389c469271e62f3b16cc5e3b0a2642300272779f798c627cdb514cb4d25",
+      "executableSHA256": "88d8b24a979580ca364c3041e8f46c69df28be1ea3e65b0352e3546c760d24d1"
+    },
+    {
+      "tag": "generic",
+      "cache": "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release",
+      "config": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=OFF",
+        "CMAKE_BUILD_TYPE:STRING=Release",
+        "CMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG /DRECORD_JSB_INVOKING"
+      ],
+      "exit": 0,
+      "logSHA256": "cb70213b9cf13322392d6ce379d89962899b3eb742a217d7cc87d7d005f0ad81",
+      "executableSHA256": "b2623fc734c473a4db165d62e5e9d869e17b9a4b76a4540623af66a99bbd4ba5"
+    },
+    {
+      "tag": "ordinary",
+      "cache": "native/tests/2d-poc/build/gpu-win-release",
+      "config": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=ON",
+        "CMAKE_BUILD_TYPE:STRING=Release",
+        "CMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG"
+      ],
+      "exit": 0,
+      "logSHA256": "553447aa0b0282dd035465492efdb068edf8de72dbdbbf091bfa47432de24794",
+      "executableSHA256": "8597abe3b626b04b6708d239e16017bcb0b08fb874cb3d2a87021a7b8357e30a"
+    }
+  ],
+  "freshWeb": {
+    "list": {
+      "fixture": {
+        "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+        "sha256": "e4fb47392166950f78b66f09926839707d2ead0eee83a12cd5588f95141fa142",
+        "extension": "native\\tests\\2d-poc\\ccobject-node-list-cleanup-fixture.js",
+        "extensionSHA256": "3cebfc6a6659b72ad62e0720bffec38b9aa827abf6a2b7559ca72463607b1758"
+      },
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r2-projection-web-real",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-node-list-cleanup-fixture.js"
+      ],
+      "resultsSHA256": "fb9b216c71ce8c34097b561c726c6bb14097bf0a969ed18c21529f7d94997f6d",
+      "source": "4a897936e624375c5db940b9430139a0ba2049cc",
+      "rows": [
+        {
+          "case": "list-default",
+          "status": "observed",
+          "trace": [
+            "returned"
+          ],
+          "states": {
+            "cleared": true,
+            "array": false,
+            "ownDataField": true,
+            "writable": true,
+            "configurable": true,
+            "enumerable": true
+          }
+        },
+        {
+          "case": "list-skip-default",
+          "status": "observed",
+          "trace": [
+            "override",
+            "returned"
+          ],
+          "states": {
+            "cleared": false,
+            "array": true
+          }
+        },
+        {
+          "case": "list-throw-after-default",
+          "status": "observed",
+          "trace": [
+            "override",
+            "sentinel"
+          ],
+          "states": {
+            "cleared": true,
+            "array": false,
+            "ownDataField": true,
+            "writable": true,
+            "configurable": true,
+            "enumerable": true
+          }
+        }
+      ]
+    },
+    "observers": {
+      "fixture": {
+        "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+        "sha256": "55df0d77720c84d7bd4bc55fabeafd45b092826e43e8cbc4372fc383f4c4a329",
+        "extension": "native\\tests\\2d-poc\\ccobject-native-added-observers-fixture.js",
+        "extensionSHA256": "827367fee9c5408ec4d06fbef00c1cda87751c3798f2565f35548164258bb363"
+      },
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r2-incremental-web-observers",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-native-added-observers-fixture.js"
+      ],
+      "resultsSHA256": "a1d557da7b58351660e101e822635a6e2837ce8af6038c92810d8a4c36475c41",
+      "source": "1dfb4460b63c9ead1cc7fd24915e116b7d85f347",
+      "rows": [
+        {
+          "case": "native-added-reentry",
+          "status": "observed",
+          "trace": [
+            [
+              "outer",
+              true
+            ],
+            [
+              "inner",
+              true
+            ],
+            [
+              "inner-return",
+              true
+            ],
+            [
+              "returned",
+              true
+            ]
+          ],
+          "states": {
+            "attached": true,
+            "listening": false
+          }
+        },
+        {
+          "case": "native-added-throw",
+          "status": "observed",
+          "trace": [
+            [
+              "outer",
+              true
+            ],
+            [
+              "threw",
+              true
+            ]
+          ],
+          "states": {
+            "attached": true,
+            "listening": false
+          }
+        }
+      ]
+    }
+  },
+  "contracts": [
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_object_baseline",
+      "exit": 0,
+      "exeSHA256": "37cdf626aaef195f27ef094465541671ed317cc8db86867b27a861c678fc07a1",
+      "logSHA256": "283c84c2ad1e2eb476d3e54c97ca6163ece13dc198cb6526fd7a08e80c74ee0a"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_callback_contract",
+      "exit": 0,
+      "exeSHA256": "17212e434db1273f67c073d0ae991a4a9bbd58950cf22071b0668ae5440d6e70",
+      "logSHA256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_cleanup_contract",
+      "exit": 0,
+      "exeSHA256": "891cddf74fe4e0b91c5f68eb6b4dda896e766b5115f637d7e3fb6a33d7bf4f57",
+      "logSHA256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_component_model",
+      "exit": 0,
+      "exeSHA256": "c62faf13a9eb0dadca7029b122fb0938b331ede9070d93b1a2d1f4c2e9565df5",
+      "logSHA256": "08a9ea7278b59f256574ca8fdc2e75e718e0046b3f90b366c9c65ae8eff7a2a6"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_node_lifetime",
+      "exit": 0,
+      "exeSHA256": "368e10f9d46df057ab8bbfb8eee3da9fc657c3c3fee96664809081b5354495bd",
+      "logSHA256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_node_clone_core",
+      "exit": 0,
+      "exeSHA256": "eb9788670835eb2fd7acc8f29c4d38fac5443e2e944f862dc4d51aa1878e223f",
+      "logSHA256": "04538658c03351692d5c29dd3a1201e05274dc97726a6b91676501853680f3a5"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_prefab_core",
+      "exit": 0,
+      "exeSHA256": "54030d92d4f15cd890a24aa738a1c903a27f6068a82f25e3fb9c33a8a94c1a6d",
+      "logSHA256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_runtime_events",
+      "exit": 0,
+      "exeSHA256": "342c38f735d2cd7b59f346dee7c463d00b71fa452ad76bd75354c76bbd24e618",
+      "logSHA256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_root_pipeline",
+      "exit": 0,
+      "exeSHA256": "3e0cefa5f895f1779ccfbf49b725bacc059cee9cd11c43f448d2cc7a5fe181fd",
+      "logSHA256": "0358f55f4bbbb1551a1a53aa4e97d99f58fe7a082418b39c30135e3216faa940"
+    },
+    {
+      "cache": "native-director-stage3/frame-runtime-cohort-after-prefab/core",
+      "target": "cc2d_root_object_pools",
+      "exit": 0,
+      "exeSHA256": "f2fdc78963b6eb4da004a7d338bab4d7ba8c4d284cbc550cecaacb99aa2674d6",
+      "logSHA256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_object_baseline",
+      "exit": 0,
+      "exeSHA256": "37cdf626aaef195f27ef094465541671ed317cc8db86867b27a861c678fc07a1",
+      "logSHA256": "6d539ad106f4d8e831dbe862b516ea1bf7c269f7b69396ae5652589e6d06aa6d"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_callback_contract",
+      "exit": 0,
+      "exeSHA256": "62eb55b86efd04ba243a4deea1c3c73e854ae840f69bcdfb97ee8ee71da86827",
+      "logSHA256": "5c454153cb86e0fde88bd8790a7ceb842a1fc7934b004f8bceeff02c4a407e58"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_cleanup_contract",
+      "exit": 0,
+      "exeSHA256": "ab05d8aab5acd52228582822c3b9b98e167b86b59544decc12d8da18e116cea4",
+      "logSHA256": "92fe1caddde176609f62c738d01cbc328412dc976eadc6501e8b603f693b3d72"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_component_model",
+      "exit": 0,
+      "exeSHA256": "6b606ce134df101f73196fcdbef45db16d216693c84b95b14c60748ca0721c05",
+      "logSHA256": "464b5eef05baf7bae50b9026c5f51b06e8d79505d40acce2849c5dc915567333"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_node_lifetime",
+      "exit": 0,
+      "exeSHA256": "0503d3602dc998b2d7bd6975a015c7918b487021976a95fb0b3220247cd9598f",
+      "logSHA256": "47254a7913bc76f67b05e4bf5d2d5bdae81d93efc61451a369921fd3b5edcf82"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_node_clone_core",
+      "exit": 0,
+      "exeSHA256": "aefb35cffd9270d0aff57d58e0889661467dda13106b0419eb0a97eea1937da2",
+      "logSHA256": "c71e51f71068ec960a3bd1b294cd3618542f3cb7caa28714020df68a19be5247"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_prefab_core",
+      "exit": 0,
+      "exeSHA256": "d84fe7b4a310f3c14305e1bd9df8f66d7c3471b168ba9967092e2a140bcc45b0",
+      "logSHA256": "7307e1538351df28208e574deb36842582c4d7b0bc9f43778fd52356e08a4dec"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_runtime_events",
+      "exit": 0,
+      "exeSHA256": "65a9fb7d8f5df1f892c6903ab7a78e847493cc753f59e6a5a8e43f0411bd6da6",
+      "logSHA256": "f57663e6c85da9ffde28182085750d76aed55c7ef9b121a95a0c8a3b888e0f55"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_root_pipeline",
+      "exit": 0,
+      "exeSHA256": "0fda0d1d46154583c775bd846e6dae947d9d56e3e3b04d5c56523805725d3d80",
+      "logSHA256": "74151609826d6096c508f93cb251c30229a82fcd9240bc727a6f031d2c96f165"
+    },
+    {
+      "cache": "component-enable-release",
+      "target": "cc2d_root_object_pools",
+      "exit": 0,
+      "exeSHA256": "693be2ad79cce48623808393fc73b93c987b34a4f57b131ec8d4fafc7f050158",
+      "logSHA256": "6a3ee867240b153e27f441f2723098afffc5c37894be6c1dfa598ad9d2aece99"
+    }
+  ],
+  "repeated": [
+    {
+      "tag": "on",
+      "kind": "main",
+      "resultsSHA256": "b0def5f00b099427b52f10ab0a860c917055cac4355cca682dca94d46451f24c",
+      "outcomes": [
+        {
+          "case": "component-disabled-load",
+          "code": 3221225480,
+          "status": "process-error",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "tag": "on",
+      "kind": "pre",
+      "resultsSHA256": "6184d99b808636ef19cfeddaa9e48de2ed6a6a21cadf886a170be37640f889ff",
+      "outcomes": [
+        {
+          "case": "script-pre-after-super",
+          "code": 3221225480,
+          "status": "process-error",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "case": "script-pre-no-super",
+          "code": 3221225480,
+          "status": "process-error",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "tag": "generic",
+      "kind": "main",
+      "resultsSHA256": "c9c0891f8bcb68c927e316077c0645a37cba0ebef013f796a4ef4b2419f739b6",
+      "outcomes": [
+        {
+          "case": "component-disable-error-immediate",
+          "code": 3221225480,
+          "status": "process-error",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "case": "component-removed-error",
+          "code": 3221225480,
+          "status": "process-error",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "case": "builtin-Label",
+          "code": 3221225480,
+          "status": "process-error",
+          "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    }
+  ],
+  "language": {
+    "report": "language-delta.json",
+    "coreDirectories": [
+      "native/cocos/core/component",
+      "native/cocos/core/scene-graph",
+      "native/cocos/core/data"
+    ],
+    "historicalBaselineSites": 27,
+    "historicalChangedSites": 18,
+    "changedLexicalTokens": 76,
+    "focused": [
+      {
+        "target": "CMakeFiles\\cocos_engine.dir\\C_\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\core\\component\\ComponentScheduler.cpp.obj",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541"
+        ],
+        "objectSHA256": "7f7320f1ca25d8c7afbbd36cbd6336da0da8dc6d4bdd424c0f83ac1d7a91540e"
+      },
+      {
+        "target": "CMakeFiles\\cocos_engine.dir\\C_\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\core\\component\\NodeActivator.cpp.obj",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541"
+        ],
+        "objectSHA256": "c26c4b77367dbece392ead2b62d145d9e4186d134c264f0e08550fc91b5c704d"
+      },
+      {
+        "target": "CMakeFiles\\cocos_engine.dir\\C_\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\core\\scene-graph\\NodeCloneContext.cpp.obj",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541"
+        ],
+        "objectSHA256": "f0b8e11ee4d0a198a2dc1e6059792c5a2b5aaf152ee730f71f873870c6447d43"
+      },
+      {
+        "target": "CMakeFiles\\cocos_engine.dir\\C_\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\core\\scene-graph\\NodeCloneProgram.cpp.obj",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541"
+        ],
+        "objectSHA256": "5dca04eb92ff7692c850fbea967cc857adb19e84d14c3bb52e3ff82241237a9d"
+      },
+      {
+        "target": "CMakeFiles\\cocos_engine.dir\\C_\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\core\\scene-graph\\NodeCloneTopology.cpp.obj",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541"
+        ],
+        "objectSHA256": "e998d5fbd955b51ebf2e9861e6ec0935c209752953d94689b2262c47bec51e57"
+      },
+      {
+        "target": "CMakeFiles\\cocos_engine.dir\\C_\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\cocos\\core\\scene-graph\\NodeEventProcessor.cpp.obj",
+        "flags": [
+          "/GR-",
+          "/EHs-c-",
+          "/D_HAS_EXCEPTIONS=0",
+          "/we4530",
+          "/we4541"
+        ],
+        "objectSHA256": "26b0c6a61bae917cb507eb0f96a79b2ecea2ab15588a5d19f30788dcdabab9f1"
+      }
+    ],
+    "mixed": {
+      "targets": [
+        "Object",
+        "Component",
+        "Node",
+        "Scene",
+        "Director"
+      ],
+      "diagnostics": [
+        [
+          "core\\scene-graph\\Node.cpp",
+          457,
+          "C4541"
+        ]
+      ],
+      "baselineNodeLine": 167,
+      "sourceText": "auto *scene = dynamic_cast<Scene *>(newParent);",
+      "logSHA256": "e8d3567673d73db6a2f34d08a9356bdb3251b11fcb316cc055821d0f3f1007b1"
+    }
+  },
+  "scope": {
+    "byteIdenticalToBaseline": [
+      "native/cocos/base/RefCounted.cpp",
+      "native/cocos/base/RefCounted.h",
+      "native/cocos/core/platform/Debug.cpp",
+      "native/cocos/core/platform/Debug.h",
+      "native/cocos/base/std/hash/hash.h",
+      "native/cocos/scene/RenderWindow.cpp"
+    ],
+    "scriptFiles": [
+      "cocos/2d/framework/canvas.jsb.ts",
+      "cocos/scene-graph/component.jsb.ts",
+      "cocos/scene-graph/node.jsb.ts"
+    ],
+    "generated": {
+      "jsb_scene_auto.cpp": "78010ff3ccdeb0c629a795e4549b3ff9a92a7e65ef75c2adaa96d7dd39c44044",
+      "jsb_2d_auto.cpp": "66911330eaf91a82e56abdef86cf71a54555cd16b8e4f2c98cefdf597d702c8b"
+    },
+    "scriptRequest": "Non-RefCounted ScriptRequest stores a callback and its completion bit. Node slots and in-flight CCObject requests own IntrusivePtr references."
+  },
+  "sdk": {
+    "sha256": "27aa3e5f07b4fb7bb9a32b7cb4f9bfe7487bf880840bc801a531c1037a9192ee",
+    "fingerprint": "0xceeccdbd549194bb",
+    "length": 2623637,
+    "registered": false,
+    "scope": "functional comparisons only"
+  },
+  "regressions": [
+    {
+      "source": "07100b160982deb40ca7900964e599aa3deb00ab",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-delta-components-only-retained",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data",
+        "--extension=ccobject-retained-node-fixture.js"
+      ],
+      "resultsSHA256": "dacac0a88e28d2e509bd7fdbda7712f80925bcf4562d7121c643f3c63ebc2082",
+      "case": "retained-node-components",
+      "status": "observed",
+      "trace": [
+        [
+          "getComponent",
+          "returned"
+        ],
+        [
+          "getComponents",
+          "returned"
+        ]
+      ],
+      "states": {
+        "mounted": true,
+        "pending": true,
+        "retained": false
+      }
+    },
+    {
+      "source": "07100b160982deb40ca7900964e599aa3deb00ab",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-delta-components-only-main",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data"
+      ],
+      "resultsSHA256": "562cd0cb0f7f29b0bad2839739b4a4c6b25c9a795d97a4b69133060f48cc38df",
+      "case": "clone-lifecycle",
+      "status": "fixture-error",
+      "error": "TypeError: Cannot assign to read only property '_objFlags' of object '[object Object]'"
+    },
+    {
+      "source": "07100b160982deb40ca7900964e599aa3deb00ab",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-delta-components-only-main",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-added-data"
+      ],
+      "resultsSHA256": "562cd0cb0f7f29b0bad2839739b4a4c6b25c9a795d97a4b69133060f48cc38df",
+      "case": "prefab-instantiate",
+      "status": "fixture-error",
+      "error": "TypeError: Cannot assign to read only property '_objFlags' of object '[object Object]'"
+    },
+    {
+      "source": "b531fbaead28f0b622214cbd13e5651ec4ef893b",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-flags-generic-depth",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-flags-data",
+        "--extension=ccobject-activation-depth-fixture.js"
+      ],
+      "resultsSHA256": "5aa1f83f994cbeba34ed4cfc8ae7cafc6a308dff93f83f886f454f8df2c137ac",
+      "case": "depth-nested",
+      "status": "fixture-error",
+      "error": "Error: {\"caseName\":\"depth-nested\",\"trace\":[[\"initial\",0],[\"outer\",1],[\"inner\",2],[\"caught-sentinel\",2],[\"deactivated\",2],[\"outer\",3],[\"inner\",4],[\"later\",3],[\"recovered\",2],[\"purged\",2]],\"states\":{\"enabledAfterFailure\":true,\"enabledAfterRecovery\":true}}"
+    },
+    {
+      "source": "b531fbaead28f0b622214cbd13e5651ec4ef893b",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-flags-generic-pre",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-flags-data",
+        "--extension=ccobject-script-pre-destroy-fixture.js"
+      ],
+      "resultsSHA256": "5c3014faeb20f7f6d6c3876e6b21781955ed2fbee847fa8a1140f1c3bf3177d3",
+      "case": "script-pre-no-super",
+      "status": "observed",
+      "trace": [
+        [
+          "enter",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "leave",
+          {
+            "attached": true,
+            "owner": true,
+            "valid": true,
+            "scheduled": true
+          }
+        ],
+        [
+          "first",
+          "returned"
+        ],
+        [
+          "retry",
+          "returned"
+        ]
+      ],
+      "states": {
+        "first": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": true
+        },
+        "retry": {
+          "attached": false,
+          "owner": false,
+          "valid": false,
+          "scheduled": true
+        }
+      }
+    },
+    {
+      "source": "7c2620a4ee752ad3badae8638279d7bfceb24097",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r2-reset-generic-origin",
+        "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r2-delta-reset-data",
+        "--extension=ccobject-native-added-fixture.js"
+      ],
+      "resultsSHA256": "e2ef094d05dcf0cd096b5321ea781aac6d57abfb6b34d5a5907b6d8292de5777",
+      "case": "component-added-native-origin",
+      "status": "observed",
+      "trace": [
+        [
+          "returned",
+          true,
+          false
+        ]
+      ]
+    }
+  ]
+}
