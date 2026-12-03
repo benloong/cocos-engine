@@ -1279,33 +1279,6 @@ bool clearRestoredComponent(Value receiver) {
     root(arguments, slot);
     return cc::bindings::clearComponentStateSlot(componentState, componentClassOperations, slot, fail);
 }
-bool invokeComponentCleanupHook(se::Object* receiver, const char* property) {
-    se::Value method;
-    // Reflect.get reads even a Proxy prototype exactly once. Invoke the selected
-    // function with the original wrapper so a borrowed hook sees the same this.
-    if (!reflectGet.toObject()->call({se::Value(receiver), se::Value(property)}, nullptr, &method)) return false;
-    if (!method.isObject() || !method.toObject()->isFunction()) return fail("Node runtime method is not callable");
-    return method.toObject()->call({}, receiver);
-}
-bool releaseComponent(se::Object* wrapper, Value owner, bool onlyRemove) {
-    v8::TryCatch catcher(isolate());
-    const auto receiver = wrapper->_getJSObject();
-    Value ignored, flags;
-    bool ok = true;
-    if (truth(owner)) {
-        Value nodes;
-        ok = dynamic(owner, "_shellState", {v8::Integer::New(isolate(), 1), undefined()}, ignored) &&
-             get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {receiver, owner}, ignored) && get(owner, "_objFlags", flags);
-        int32_t bits;
-        if (ok) ok = flags->Int32Value(context()).To(&bits);
-        if (ok && !(bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING))) ok = dynamic(owner, "emit", {key("component-removed"), receiver}, ignored);
-    }
-    // The public node field is still readable after removal. The default
-    // field destructor clears it; an override or a failed lookup can keep it.
-    if (ok && !onlyRemove) ok = invokeComponentCleanupHook(wrapper, "_destruct");
-    if (!ok && catcher.HasCaught()) catcher.ReThrow();
-    return ok;
-}
 bool uiMath(bool size, Value& result) {
     const auto constructor = js(size ? uiSize : uiVec2);
     Value parent;
@@ -13823,25 +13796,7 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed" || name == "destruct"));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());
-    bool ok;
-    if (name == "timers" || name == "preDestroy") {
-        ok = invokeComponentCleanupHook(receiver, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy");
-    } else {
-        Value ignored;
-        const auto target = receiver->_getJSObject();
-        if (name == "immediate") {
-            Value flags;
-            int32_t bits;
-            ok = get(target, "_objFlags", flags) && flags->Int32Value(context()).To(&bits);
-            if (ok && !(bits & 1)) ok = invokeComponentCleanupHook(receiver, "_destroyImmediate");
-        } else if (name == "destruct") {
-            Value nodes;
-            ok = !owner || (get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {target, owner->_getJSObject()}, ignored));
-            if (ok) ok = invokeComponentCleanupHook(receiver, "_destruct");
-        } else {
-            ok = releaseComponent(receiver, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
-        }
-    }
+    const bool ok = cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, fail);
     // A generated void binding can return undefined while a nested user hook
     // has thrown. Preserve that exception across the whole cleanup stage.
     if (catcher.HasCaught()) {

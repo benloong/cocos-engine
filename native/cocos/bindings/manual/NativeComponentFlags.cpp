@@ -1068,7 +1068,30 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     accessors.setters.setObject(map, true);
     accessors.localEnabledGetters.setObject(localEnabled, true);
     accessors.localEnabledSetters.setObject(localEnabledSetters, true);
-    return initializeGetterProjection(arrayPrototype) && initializeComponentNames(global);
+    Value int32Type, convert;
+    return getFunction(global, "Int32Array", int32Type) && getFunction(int32Type.toObject(), "of", convert) &&
+           accessors.bind.toObject()->call({int32Type}, convert.toObject(), &accessors.int32) &&
+           initializeGetterProjection(arrayPrototype) && initializeComponentNames(global);
+}
+
+bool createComponentCleanupIntrinsics(Value &result) {
+    se::HandleObject operations(se::Object::createPlainObject());
+    if (!operations || !operations->defineOwnProperty("get", accessors.reflectGet) ||
+        !operations->defineOwnProperty("apply", accessors.reflectApply) ||
+        !operations->defineOwnProperty("bind", accessors.bind) ||
+        !operations->defineOwnProperty("capture", accessors.captureValue) ||
+        !operations->defineOwnProperty("int32", accessors.int32)) return false;
+    result.setObject(operations, true);
+    return true;
+}
+
+bool storeRestoredComponentNode(const Value &state, const Value &component, const Value &owner,
+                                bool (*raiseTypeError)(const char *)) {
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    Value invocation;
+    return arguments && arguments->defineOwnProperty("0", component) && arguments->defineOwnProperty("1", owner) &&
+           makeRestoredStateCall(state, "set", Value(arguments), invocation, raiseTypeError) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
 }
 
 bool rememberComponentGetters(se::Object *prototype) {
@@ -1129,15 +1152,12 @@ bool installComponentPublicAdapters(const Value &prototype, const Value &descrip
                                     const ComponentStateOperations &operations) {
     accessors.stateOperations = &operations;
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value prepare, writeEnabled, writeName, type, convert;
-    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    Value prepare, writeEnabled, writeName;
     if (!callbacks || !callbacks->defineFunction("prepare", _SE(prepareComponentForwarding)) ||
         !callbacks->defineFunction("writeEnabled", _SE(writeDefaultComponentEnabled)) ||
         !callbacks->defineFunction("writeName", _SE(writeComponentName)) ||
         !getFunction(callbacks, "prepare", prepare) || !getFunction(callbacks, "writeEnabled", writeEnabled) ||
-        !getFunction(callbacks, "writeName", writeName) ||
-        !getFunction(global, "Int32Array", type) || !getFunction(type.toObject(), "of", convert) ||
-        !accessors.bind.toObject()->call({type}, convert.toObject(), &accessors.int32)) return false;
+        !getFunction(callbacks, "writeName", writeName)) return false;
     const auto install = [&](const char *name, const char *slot, const char *displayName, uint32_t length) {
         const bool enabled = std::string_view(name) == "enabled";
         const bool named = std::string_view(name) == "name";

@@ -19,6 +19,9 @@ bool rememberComponentGetters(se::Object *prototype);
 bool installComponentHierarchyGetter(const se::Value &prototype, const se::Value &descriptors);
 bool installComponentUuidGetter(const se::Value &prototype, const se::Value &descriptors);
 bool getComponentClassName(const se::Value &input, se::Value &result, bool (*raiseTypeError)(const char *));
+bool createComponentCleanupIntrinsics(se::Value &result);
+bool storeRestoredComponentNode(const se::Value &state, const se::Value &component, const se::Value &owner,
+                                bool (*raiseTypeError)(const char *));
 bool installComponentLifecycleGetter(const se::Value &prototype, const se::Value &descriptors,
                                     const char *name, const char *field, se::Value &installed);
 bool isComponentHierarchyGetter(const se::Value &getter);

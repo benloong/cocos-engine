@@ -1,4 +1,19 @@
-function installComponentPublicAPIFixture(cc, mode) {
+function observeLegacyComponentCleanup() {
+    const install = jsb.Node._installNativeShell;
+    const observe = function (...args) {
+        const metadata = args[1];
+        if (metadata?.componentCleanup?.operations) {
+            const { operations, ...cleanup } = metadata.componentCleanup;
+            args[1] = { ...metadata, componentCleanup: cleanup };
+            globalThis.__componentCleanupMetadataRemoved = !!operations;
+        }
+        return Reflect.apply(install, this, args);
+    };
+    Object.defineProperty(observe, 'length', { value: install.length });
+    jsb.Node._installNativeShell = observe;
+}
+
+function installComponentPublicAPIFixture(cc, mode, legacyCleanup = false) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Component public API'), unloaded, launched);
@@ -9,6 +24,7 @@ function installComponentPublicAPIFixture(cc, mode) {
         const marker = jsb.fileUtils.getWritablePath() + 'component-api-restarted', restarted = jsb.fileUtils.isFileExist(marker);
         const raw = Symbol('component API error'), token = {}, wide = (1n << 218n) + 29n; director.pause();
         const check = (value, message) => { if (!value) throw Error(message); };
+        if (legacyCleanup) check(globalThis.__componentCleanupMetadataRemoved, 'forced legacy cleanup metadata');
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const outcome = attempt(name, action); if (outcome.threw) throw outcome.error; return outcome.value; };
@@ -267,6 +283,56 @@ function installComponentPublicAPIFixture(cc, mode) {
                 save('destruction-shell-error');
             } finally {
                 Object.defineProperty(nodeType, '_requestDestruction', descriptor);
+            }
+            if (legacyCleanup) {
+                let flags = wide;
+                const wrapper = {
+                    get _objFlags() { trace.push('flags'); return flags; },
+                    get _destroyImmediate() {
+                        trace.push('lookup');
+                        return function () {
+                            check(this === wrapper && arguments.length === 0, 'legacy immediate receiver');
+                            trace.push('call');
+                        };
+                    },
+                };
+                call('legacy-object-enqueue', () => { request(wrapper, false); }); save('legacy-object-enqueue');
+                const flagError = attempt('legacy-object-flags-error', () => request()).error;
+                check(flagError instanceof TypeError && trace.join() === 'flags', 'legacy conversion stops before immediate hook');
+                trace.push(flagError.message); save('legacy-object-flags-error');
+                flags = { [Symbol.toPrimitive](hint) { trace.push(hint); return 2 ** 32; } };
+                call('legacy-object-flags-retry', () => request());
+                check(trace.join() === 'flags,number,lookup,call', 'legacy conversion and immediate invocation order');
+                save('legacy-object-flags-retry');
+                const owner = new cc.Node('legacy cleanup owner');
+                owner.parent = director.getScene();
+                class RetryCleanup extends User {
+                    onDisable() { trace.push('disable'); }
+                    onDestroy() {
+                        trace.push('destroy');
+                        if (this.fail) throw wide;
+                    }
+                }
+                const doomed = owner.addComponent(RetryCleanup);
+                owner.on(cc.Node.EventType.COMPONENT_REMOVED, value => {
+                    check(value === doomed && value.node === owner, 'cleanup notification sees the original owner');
+                    trace.push('removed');
+                });
+                const destruct = doomed._destruct;
+                doomed._destruct = function () {
+                    check(this === doomed && this.node === owner, 'destruction has the restored owner');
+                    trace.push('destruct');
+                    return Reflect.apply(destruct, this, []);
+                };
+                doomed.fail = true;
+                const failed = attempt('legacy-cleanup-error', () => doomed._destroyImmediate());
+                check(failed.threw && failed.error === wide && cc.isValid(doomed), 'legacy cleanup preserves error and retries');
+                check(trace.join() === 'disable,destroy', 'failure precedes removal and field cleanup'); save('legacy-cleanup-error');
+                doomed.fail = false;
+                call('legacy-cleanup-retry', () => doomed._destroyImmediate());
+                check(!cc.isValid(doomed) && trace.join() === 'destroy,removed,destruct', 'retry completes removal and field cleanup');
+                save('legacy-cleanup-retry');
+                owner._destroyImmediate();
             }
         }
         detached._destroyImmediate(); host._destroyImmediate(); driver.action = driver.result = null; director.resume();

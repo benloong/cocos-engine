@@ -4,6 +4,7 @@
 #if defined(CC_NATIVE_DIRECTOR)
     #include <limits>
     #include <string_view>
+    #include "bindings/manual/NativeComponentFlags.h"
     #include "bindings/manual/ScriptValueSlots.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/component/Component.h"
@@ -17,21 +18,24 @@ using se::Value;
 Value preDestroy;
 Value operations;
 Value restoredNodes;
+Value legacyOperations;
 bool immediateEnabled{false};
 
 struct Cleanup : ScriptValueSlots {
-    using ScriptValueSlots::ScriptValueSlots;
+    Cleanup(se::Object *intrinsics, bool (*raiseTypeError)(const char *) = nullptr)
+    : ScriptValueSlots(intrinsics), raiseTypeError(raiseTypeError) {}
 
     bool invoke(const Value &receiver, const char *name, const se::ValueArray &args = {}) const {
         Value fn;
         if (!get.toObject()->call({receiver, Value(name)}, nullptr, &fn)) return false;
         if (!fn.isObject() || !fn.toObject()->isFunction()) {
+            if (raiseTypeError) return raiseTypeError("Node runtime method is not callable");
             call("invalidMethod", {});
             return false;
         }
         // The public generated hook returns undefined. Keep the underlying
         // native completion result when this is the actual selected method.
-        if (preDestroy.isObject() && fn.toObject()->strictEquals(preDestroy.toObject()) && args.empty()) {
+        if (!raiseTypeError && preDestroy.isObject() && fn.toObject()->strictEquals(preDestroy.toObject()) && args.empty()) {
             if (auto *component = boundComponent(receiver)) return component->preDestroyBase();
         }
         return fn.toObject()->call(args, receiver.toObject());
@@ -61,7 +65,9 @@ struct Cleanup : ScriptValueSlots {
         }
         if (owner.isObject()) {
             if (stage != "destruct" && !invoke(owner, "_shellState", {Value(1), Value::Undefined})) return false;
-            if (!invoke(restored, "set", {receiver, owner})) return false;
+            // Older SDKs read the live restoredNodes property after _shellState.
+            if (raiseTypeError ? !storeRestoredComponentNode(restored, receiver, owner, raiseTypeError)
+                               : !invoke(restored, "set", {receiver, owner})) return false;
             if (stage != "destruct") {
                 bool destroying = false;
                 if (!hasFlag(owner, CCObject::Flags::DESTROYING, destroying) ||
@@ -70,6 +76,9 @@ struct Cleanup : ScriptValueSlots {
         }
         return stage == "removed" || invoke(receiver, "_destruct");
     }
+
+private:
+    bool (*raiseTypeError)(const char *);
 };
 
 } // namespace
@@ -80,6 +89,7 @@ bool rememberComponentPreDestroy(se::Object *prototype) {
         preDestroy.setUndefined();
         restoredNodes.setUndefined();
         operations.setUndefined();
+        legacyOperations.setUndefined();
         immediateEnabled = false;
     });
     return true;
@@ -104,6 +114,13 @@ bool dispatchComponentCleanup(se::Object *receiver, const char *stage, se::Objec
     if (!handled) return true;
     Cleanup cleanup(operations.toObject());
     return cleanup.initialize() && cleanup.finish(Value(receiver), name, owner ? Value(owner) : Value::Null, restoredNodes);
+}
+
+bool dispatchLegacyComponentCleanup(se::Object *receiver, const char *stage, se::Object *owner,
+                                    const Value &state, bool (*raiseTypeError)(const char *)) {
+    if (!legacyOperations.isObject() && !createComponentCleanupIntrinsics(legacyOperations)) return false;
+    Cleanup cleanup(legacyOperations.toObject(), raiseTypeError);
+    return cleanup.initialize() && cleanup.finish(Value(receiver), stage, owner ? Value(owner) : Value::Null, state);
 }
 
 } // namespace cc::bindings
