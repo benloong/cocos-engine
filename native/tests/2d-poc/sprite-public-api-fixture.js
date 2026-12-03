@@ -381,6 +381,25 @@ function installSpritePublicAPIFixture(cc, mode) {
         call('real-material-refresh', () => sprite.changeMaterialForDefine());
         const nativeDescriptor = Object.getOwnPropertyDescriptor(sprite, '_native');
         const view = sprite.color;
+        const publicColor = Object.getOwnPropertyDescriptor(cc.UIRenderer.prototype, 'color');
+        const storedColor = Object.getOwnPropertyDescriptor(cc.UIRenderer.prototype, '_color');
+        for (const descriptor of [publicColor, storedColor]) {
+            check(descriptor.get.name === 'get' && descriptor.get.length === 0 && descriptor.set.name === 'set' &&
+                descriptor.set.length === 1 && descriptor.configurable && !descriptor.enumerable, 'color accessor descriptor shape');
+        }
+        const oldSymbolColor = Object.getOwnPropertyDescriptor(Symbol.prototype, '_color');
+        try {
+            Object.defineProperty(Symbol.prototype, '_color', {
+                configurable: true,
+                get () { 'use strict'; check(this === raw, 'color getter strict receiver'); return wide; },
+                set (value) { 'use strict'; check(this === raw && value === wide, 'color setter strict receiver and raw value'); },
+            });
+            check(call('color-owner-primitive-get', () => publicColor.get.call(raw)) === wide, 'color getter preserves the raw result');
+            call('color-owner-primitive-set', () => publicColor.set.call(raw, wide));
+        } finally {
+            if (oldSymbolColor) Object.defineProperty(Symbol.prototype, '_color', oldSymbolColor);
+            else Reflect.deleteProperty(Symbol.prototype, '_color');
+        }
         let packed = { valueOf () { trace.push('coerce'); return -1.75; } };
         const colorBackend = {
             getColorBits () { check(this === colorBackend, 'color fetch receiver'); trace.push('bits'); return packed; },
@@ -409,6 +428,17 @@ function installSpritePublicAPIFixture(cc, mode) {
             check(sprite.color === view && JSON.stringify(trace) === JSON.stringify(['r', 'g', 'b', 'a', 'select-rgba', [1, 2, 3, 4]]),
                 'assigning color preserves view identity and channel order');
             save('color-view-write-owner');
+            let lazyView;
+            const lazyOwner = {
+                _native: colorBackend,
+                get _colorValue () { trace.push('view-read'); return lazyView; },
+                set _colorValue (value) { trace.push('view-write'); lazyView = value; },
+            };
+            call('color-owner-lazy-view', () => storedColor.set.call(lazyOwner, source));
+            check(lazyView instanceof cc.Color &&
+                JSON.stringify(trace) === JSON.stringify(['view-read', 'view-write', 'view-read', 'r', 'g', 'b', 'a', 'select-rgba', [1, 2, 3, 4]]),
+                'lazy setter installs and rereads the view before copying channels');
+            save('color-owner-lazy-view');
             packed = wide;
             const error = attempt('color-view-wide-error', () => view._data[0]).error;
             check(error instanceof TypeError && error.message === 'Cannot convert a BigInt value to a number', 'packed color rejects BigInt');
@@ -441,6 +471,15 @@ function installSpritePublicAPIFixture(cc, mode) {
             const binding = bindings.get(standalone);
             const bytes = binding.bytes;
             const typedProxy = standalone._data;
+            const nonIndex = '0\0';
+            Object.defineProperty(bytes, nonIndex, { configurable: true, writable: true, value: wide });
+            check(call('color-view-nul-key-get', () => typedProxy[nonIndex]) === wide && trace.join() === 'bits',
+                'an embedded NUL does not turn a property into a byte index');
+            save('color-view-nul-key-get');
+            call('color-view-nul-key-set', () => { typedProxy[nonIndex] = 64; });
+            check(bytes[nonIndex] === 64 && JSON.stringify(trace) === JSON.stringify(['bits', 'select-rgba', [2, 3, 4, 5]]),
+                'a non-index write preserves the original property and byte data');
+            save('color-view-nul-key-set');
             const property = Symbol('raw color view property');
             const get = Reflect.get;
             try {

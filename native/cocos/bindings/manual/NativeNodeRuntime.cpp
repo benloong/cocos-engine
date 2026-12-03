@@ -243,10 +243,6 @@ enum Method { FIELD,
               COLOR_FACTORY,
               COLOR_FROM_HEX,
               RECT_CLONE,
-              COLOR_OWNER_GET,
-              COLOR_OWNER_SET,
-              COLOR_PUBLIC_GET,
-              COLOR_PUBLIC_SET,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
@@ -11327,16 +11323,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value invoker;
         return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
     }
-    if (kind == COLOR_OWNER_GET) return get(receiver, "_colorValue", result);
-    if (kind == COLOR_PUBLIC_GET) return get(receiver, "_color", result);
-    if (kind == COLOR_PUBLIC_SET) return set(receiver, "_color", arg(0));
-    if (kind == COLOR_OWNER_SET) {
-        if (!get(receiver, "_colorValue", value)) return false;
-        if (!truth(value)) {
-            if (!capture(1, method) || !call(method, undefined(), {receiver}, value) || !set(receiver, "_colorValue", value)) return false;
-        }
-        return capture(2, method) && get(receiver, "_colorValue", value) && call(method, undefined(), {value, arg(0)}, ignored);
-    }
     if (kind == ENTITY_SHARED_BUFFER) return entitySharedBuffer(receiver);
     if (kind == MASK_FIELD_GET || kind == MASK_FIELD_SET) {
         if (!get(receiver, "_native", value)) return false;
@@ -13563,7 +13549,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         Value create, write;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "create", create) || !get(setup, "write", write)) return false;
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_color", COLOR_OWNER_GET, 0, true, COLOR_OWNER_SET, {create, write}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "color", COLOR_PUBLIC_GET, 0, true, COLOR_PUBLIC_SET, {}, false, true)) return false;
+        se::Value target, snapshot, makeColor, writeColor;
+        root(prototype, target);
+        root(descriptors, snapshot);
+        root(create, makeColor);
+        root(write, writeColor);
+        if (!cc::bindings::installRendererColorAccessors(target, snapshot, makeColor, writeColor, fail)) return false;
         if (!installRendererRestoration(prototype, descriptors, key("UIRenderer"), undefined(), undefined())) return false;
         Value cleanup;
         if (!get(setup, "cleanup", cleanup)) return false;
