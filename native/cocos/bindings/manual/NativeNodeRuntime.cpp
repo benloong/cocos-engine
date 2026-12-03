@@ -556,7 +556,6 @@ enum Method { FIELD,
               CANVAS_SYNC_VIEW,
               CANVAS_LISTEN_GET,
               CANVAS_LISTEN_SET,
-              COMPONENT_NAME_GET,
               PREFAB_CTOR,
               PREFAB_DATA_GET,
               PREFAB_DATA_SET,
@@ -1130,7 +1129,7 @@ bool error(const char* message) {
     isolate()->ThrowException(result);
     return false;
 }
-bool captureComponentHookError(Value thrown, se::Value& supplied) {
+bool captureComponentScriptValue(Value thrown, se::Value& supplied) {
     const auto args = v8::Array::New(isolate(), 1);
     if (!args->CreateDataProperty(context(), 0, thrown).FromMaybe(false)) return false;
     root(args, supplied);
@@ -1138,7 +1137,7 @@ bool captureComponentHookError(Value thrown, se::Value& supplied) {
 }
 bool reportComponentHookError(Value thrown) {
     se::Value supplied;
-    return captureComponentHookError(thrown, supplied) &&
+    return captureComponentScriptValue(thrown, supplied) &&
            cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
 }
 template <class Work>
@@ -1174,7 +1173,7 @@ bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name,
     // Deliver the exception before the activator unwinds its current transition.
     se::Value supplied;
     bool rethrowOriginal = false;
-    if (captureComponentHookError(thrown, supplied) &&
+    if (captureComponentScriptValue(thrown, supplied) &&
         cc::bindings::deliverComponentActivationError(componentState, supplied, rethrowOriginal, fail) &&
         rethrowOriginal) isolate()->ThrowException(thrown);
     if (catcher.HasCaught()) catcher.ReThrow();
@@ -3015,39 +3014,9 @@ bool controlClassId(Value value, Value& result, bool* found = nullptr) {
     return get(value, "__cid__", result);
 }
 bool controlClassName(Value value, Value& result) {
-    Value prototype, present, name, method, text, first, match, length;
-    result = key("");
-    if (!value->IsFunction()) {
-        if (!truth(value) || !get(value, "constructor", name)) return !truth(value);
-        if (!truth(name)) return true;
-        // Keep recursion at the VM call boundary, including its stack checks.
-        return make(CONTROL_CLASS_NAME, "getClassName", 1, {}, method) && get(value, "constructor", name) && method.As<v8::Function>()->Call(context(), undefined(), 1, &name).ToLocal(&result);
-    }
-    if (!get(value, "prototype", prototype)) return false;
-    if (truth(prototype)) {
-        if (!dynamic(prototype, "hasOwnProperty", {key("__classname__")}, present)) return false;
-        if (truth(present)) {
-            if (!get(prototype, "__classname__", name)) return false;
-            if (truth(name)) return get(prototype, "__classname__", result);
-        }
-    }
-    if (!get(value, "name", name)) return false;
-    if (truth(name)) {
-        if (!get(value, "name", result)) return false;
-    } else {
-        if (!get(value, "toString", method)) return false;
-        if (truth(method)) {
-            if (!dynamic(value, "toString", {}, text) || !dynamic(text, "charAt", {v8::Integer::New(isolate(), 0)}, first)) return false;
-            v8::Local<v8::RegExp> pattern;
-            if (!v8::RegExp::New(context(), key(first->StrictEquals(key("[")) ? R"(\[\w+\s*(\w+)\])" : R"(^function\s*(\w+))"), v8::RegExp::kNone).ToLocal(&pattern) || !dynamic(pattern, "exec", {text}, match)) return false;
-            if (truth(match)) {
-                if (!get(match, "length", length)) return false;
-                if (length->StrictEquals(v8::Integer::New(isolate(), 2)) && !get(match, "1", result)) return false;
-            }
-        }
-    }
-    if (result->StrictEquals(key("Object"))) result = key("");
-    return true;
+    se::Value input, name;
+    return captureComponentScriptValue(value, input) && cc::bindings::getComponentClassName(input, name, fail) &&
+           js(name).As<v8::Array>()->Get(context(), 0).ToLocal(&result);
 }
 bool publicUtilityProxy(Value original, Value body, Value& result) {
     if (!original->IsFunction()) return fail("Invalid public utility declaration");
@@ -9151,28 +9120,6 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
     if (!get(receiver, "data", node) || !get(setup, "utils", value) || !dynamic(value, "expandNestedPrefabInstanceNode", {node}, ignored) || !dynamic(value, "applyTargetOverrides", {node}, ignored) || !cloneUpdateChildren(node)) return false;
     return get(receiver, "data", node) && make(PREFAB_SYNC_NODE, "", 1, {setup}, method) && dynamic(node, "walk", {method}, ignored);
 }
-bool defaultComponentName(Value receiver, Value& result) {
-    Value value, method, node;
-    Value name, offset;
-    if (!get(receiver, "_name", value)) return false;
-    if (truth(value)) return get(receiver, "_name", result);
-    if (!controlClassName(receiver, name) || !dynamic(name, "lastIndexOf", {key(".")}, offset)) return false;
-    int order;
-    bool unordered;
-    if (!compare_native_pointer_values(offset, v8::Integer::New(isolate(), 0), order, unordered)) return false;
-    if (!unordered && order >= 0) {
-        if (!get(name, "slice", method) || !add_native_pointer_values(offset, v8::Integer::New(isolate(), 1), offset) || !call(method, name, {offset}, name)) return false;
-    }
-    if (!get(receiver, "node", node)) return false;
-    if (!truth(node)) {
-        result = name;
-        return true;
-    }
-    v8::Local<v8::String> nodeName, className;
-    if (!get(receiver, "node", node) || !get(node, "name", value) || !value->ToString(context()).ToLocal(&nodeName) || !name->ToString(context()).ToLocal(&className)) return false;
-    result = v8::String::Concat(isolate(), v8::String::Concat(isolate(), v8::String::Concat(isolate(), nodeName, key("<")), className), key(">"));
-    return true;
-}
 bool canvasViewCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     result = undefined();
     if (kind == CANVAS_LISTEN_GET || kind == CANVAS_LISTEN_SET) {
@@ -11715,7 +11662,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     if (kind == SCRIPT_COMPONENT_CONSTRUCT) return scriptComponentConstruct(data, arguments, result);
     if (kind >= PREFAB_CTOR && kind <= PREFAB_CONSTRUCT) return prefabCall(kind, data, receiver, arguments, result);
-    if (kind == COMPONENT_NAME_GET) return defaultComponentName(receiver, result);
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
@@ -13463,20 +13409,18 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {
-            if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||
-                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uuid", SYSTEM_GET, 0, true, NO_SETTER, {key("_id")}, true, true)) return false;
+            if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
             se::Value componentPrototype, componentDescriptors;
             root(prototype, componentPrototype);
             root(descriptors, componentDescriptors);
             se::Value destroyGetter;
-            if (!cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors) ||
+            if (!cc::bindings::installComponentUuidGetter(componentPrototype, componentDescriptors) ||
+                !cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors) ||
                 !cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, "internalOnDestroy", "onDestroy", destroyGetter)) return false;
             Value api;
             if (!get(setup, "api", api)) return false;
             if (truth(api)) {
-                const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-                if (!installMember(proto, snapshot, "name", COMPONENT_NAME_GET, 0, true, SYSTEM_SET, {key("_name")}, true, true) ||
-                    !cc::bindings::installComponentPublicAdapters(componentPrototype, componentDescriptors, componentState, componentStateOperations())) return false;
+                if (!cc::bindings::installComponentPublicAdapters(componentPrototype, componentDescriptors, componentState, componentStateOperations())) return false;
                 for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}}) {
                     se::Value installed;
                     if (!cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, entry.first, entry.second, installed)) return false;

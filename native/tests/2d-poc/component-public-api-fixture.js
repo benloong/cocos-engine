@@ -23,6 +23,10 @@ function installComponentPublicAPIFixture(cc, mode) {
         call('name-invalid-native', () => { user.name = token; check(user.name === 'component host<User>', 'native string field retains previous value for invalid input'); }); save('name-invalid-native');
         const getter = Object.getOwnPropertyDescriptor(proto, 'name').get;
         const setter = Object.getOwnPropertyDescriptor(proto, 'name').set;
+        const uuid = Object.getOwnPropertyDescriptor(proto, 'uuid');
+        check(getter.name === 'get name' && setter.name === 'set name' &&
+            getter.length === 0 && setter.length === 1 && uuid.get.name === 'get uuid' && uuid.set === undefined,
+        'name and uuid descriptor shape');
         call('name-borrowed-set', () => { const value = {}; setter.call(value, token); check(value._name === token && getter.call(value) === token, 'borrowed name remains uncoerced'); }); save('name-borrowed-set');
         let nameReads = 0;
         call('name-reread', () => { check(getter.call({ get _name() { ++nameReads; trace.push('name'); return nameReads === 1 ? token : 'second'; } }) === 'second', 'truthy name read twice'); }); save('name-reread');
@@ -30,6 +34,48 @@ function installComponentPublicAPIFixture(cc, mode) {
         call('name-node-order', () => { check(getter.call(receiver) === 'coerced<User>', 'template string conversion'); });
         check(trace.join() === 'node,node,node-name,string', 'node reread and string hint'); save('name-node-order');
         check(attempt('name-error', () => getter.call({ get _name() { throw raw; } })).error === raw, 'original name getter exception'); save('name-error');
+        call('uuid-raw', () => {
+            check(typeof user.uuid === 'string' && user.uuid === user._id, 'actual uuid');
+            check(uuid.get.call({ get _id() { return raw; } }) === raw, 'raw uuid result');
+        }); save('uuid-raw');
+        const namespaced = function () {};
+        const className = {
+            lastIndexOf(value) {
+                check(this === className && value === '.', 'class delimiter');
+                trace.push('lastIndexOf');
+                return { [Symbol.toPrimitive](hint) { trace.push(hint); return hint === 'number' ? 0 : '4'; } };
+            },
+            get slice() {
+                trace.push('slice');
+                return function (offset) {
+                    check(this === className && offset === '41', 'default coercion and raw offset');
+                    trace.push('call'); return raw;
+                };
+            },
+        };
+        Object.defineProperty(namespaced.prototype, '__classname__', { value: className });
+        call('name-raw-offset', () => {
+            check(getter.call({ constructor: namespaced }) === raw, 'raw class name result');
+        });
+        check(trace.join() === 'lastIndexOf,number,slice,default,call', 'offset and slice lookup order'); save('name-raw-offset');
+        const offsetClass = function () {};
+        let rawOffset = -(1n << 218n);
+        const offsetName = {
+            lastIndexOf() { return rawOffset; },
+            get slice() { trace.push('slice'); return () => { check(false, 'BigInt cannot be added to Number'); }; },
+        };
+        Object.defineProperty(offsetClass.prototype, '__classname__', { value: offsetName });
+        call('name-negative-bigint-offset', () => {
+            check(getter.call({ constructor: offsetClass }) === offsetName, 'wide negative index skips slice');
+        });
+        check(!trace.length, 'negative index skips the slice lookup'); save('name-negative-bigint-offset');
+        rawOffset = -rawOffset;
+        const offsetError = attempt('name-positive-bigint-offset', () => getter.call({ constructor: offsetClass })).error;
+        check(offsetError instanceof TypeError && trace.join() === 'slice', 'positive BigInt reaches addition after slice lookup');
+        trace.push(offsetError.message); save('name-positive-bigint-offset');
+        call('name-surrogates', () => {
+            check(getter.call({ constructor: User, node: { name: '\uD800' } }) === '\uD800<User>', 'name keeps the original UTF-16 code units');
+        }); save('name-surrogates');
         const methods = ['addComponent', 'getComponent', 'getComponents', 'getComponentInChildren', 'getComponentsInChildren'];
         for (const name of methods) {
             const method = Object.getOwnPropertyDescriptor(proto, name);

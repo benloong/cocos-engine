@@ -621,9 +621,11 @@ C++ 帧批次在创建接收者快照时，通过 se [预绑定属性读取的�
 
 激活失败后，由 [se 调用者查找与写回](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L849) 保留两次读取 `caller` 的顺序。第二次读取决定写回的接收者，严格写回保留原始异常和 setter 抛出的替代异常。帧钩子与激活共用装入原始异常的参数槽。两版 SDK 各对照 118 个区间，覆盖宽 BigInt 接收者和异常、无调用者和写回失败，区间内均未执行引擎 JS。Node 挂载及重入的 134 个区间与基线一致。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[激活异常交付验收](acceptance/native-r3-20261203/activation-caller-error-delivery.json)
 
-Component 的五个 Node 转发方法、`_getRenderScene` 和 `__scriptAsset` 改用 [se 分派](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L541)。Node 转发只传第一个实参，保留动态方法查找、原始接收者和返回值。渲染场景读取仍按原顺序处理两次 `_sceneGetter` 读取或依次访问 `node.scene.renderScene`。两版 SDK 各对照 92 个区间，结果与各自的基线一致，区间内均未执行引擎 JS。用例覆盖公开函数描述符、原生组件查询与添加、Symbol 和宽 BigInt 的借用接收者及原始结果。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[Component 转发验收](acceptance/native-r3-20261203/component-node-forwarding.json)
+Component 的五个 Node 转发方法、`_getRenderScene` 和 `__scriptAsset` 改用 [se 分派](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L715)。Node 转发只传第一个实参，保留动态方法查找、原始接收者和返回值。渲染场景读取仍按原顺序处理两次 `_sceneGetter` 读取或依次访问 `node.scene.renderScene`。两版 SDK 各对照 92 个区间，结果与各自的基线一致，区间内均未执行引擎 JS。用例覆盖公开函数描述符、原生组件查询与添加、Symbol 和宽 BigInt 的借用接收者及原始结果。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[Component 转发验收](acceptance/native-r3-20261203/component-node-forwarding.json)
 
 Component 原型的默认 `enabled` 和 `_isOnLoadCalled` 改由 se 处理。默认 setter 沿用严格相等短路、先写入再查找 Node、仅在层级激活时调用调度器的顺序。加载状态保留 ToInt32 转换和原异常。两版 SDK 的公开 API 各对照 102 个区间，激活异常路径另对照 118 个区间，结果与基线一致且区间内均未执行引擎 JS。三种 Windows Release 配置各对照 47 条组合生命周期记录。se 改动通过禁用 C++ RTTI 和异常的定向编译。[原型启停与加载状态验收](acceptance/native-r3-20261203/component-default-activation-accessors.json)
+
+Component 原型的 `name` 与 `uuid` 改用 se。默认命名与公开类名查询共用类名查找，保留构造器重复读取、正则方法覆盖和异常原值。命名逻辑保留比较偏移量和计算偏移量时分别转换、查找 `slice` 的先后顺序，以及原始 UTF-16 内容。公开类名查询的原入口仍负责封装传入值并取回原值。两版 SDK 各对照 112 个 Component 公开 API 区间和 86 个公开类查询区间，结果与基线一致，区间内均未执行引擎 JS。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[命名实现](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L570) [名称与 UUID 验收](acceptance/native-r3-20261203/component-name-and-uuid.json)
 
 剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13929) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
