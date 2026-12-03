@@ -1,0 +1,410 @@
+{
+  "baseline": "d0a2554f5",
+  "source": "c803f6baa4d3e79a8b4adbddc026c0acce0e487f",
+  "checkpoints": [
+    "0ec4f9f07a",
+    "0bd8770d75",
+    "c803f6baa4"
+  ],
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "3cb420ea64a9c39a9f4de15a2cc1effca707976463e9f81eb845f9c34545d095",
+    "extension": "native\\tests\\2d-poc\\ccobject-component-query-fixture.js",
+    "extensionSHA256": "4800cb2a506b916c501dd0b9b30dbe833939c50146e9ade462cfcfde59c7ef9d"
+  },
+  "runnerSHA256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43",
+  "web": {
+    "file": "r3-se-slot-web/results.json",
+    "sha256": "6151b800e8a33f0ef54ea1405b2e4d99f461a0c4c0138543696fe84d60cf3ba5",
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r3-se-slot-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-component-query-fixture.js"
+    ],
+    "cases": 9,
+    "engineSHA256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "nativeSDK": {
+    "sha256": "9d2051e9722f4d834822ec74b00c660d3d71d74dcf63bf3823d68953fcfc6a58",
+    "template": "r3-sprite-data",
+    "builder": "@cocos/ccbuild.buildEngine",
+    "options": {
+      "platform": "WINDOWS",
+      "mode": "BUILD",
+      "features": [
+        "base",
+        "2d",
+        "rich-text",
+        "graphics",
+        "mask",
+        "ui",
+        "affine-transform",
+        "custom-pipeline",
+        "custom-pipeline-builtin-scripts"
+      ],
+      "flags": {
+        "DEBUG": false,
+        "SUPPORT_JIT": true,
+        "NET_MODE": 0,
+        "SERVER_MODE": false
+      },
+      "moduleFormat": "system",
+      "compress": false,
+      "sourceMap": false,
+      "inlineEnum": true,
+      "nativeCodeBundleMode": "wasm",
+      "targets": "chrome 80"
+    }
+  },
+  "sealedSpriteBefore": {
+    "web": {
+      "file": "r3-builtin-query-web/results.json",
+      "sha256": "ea7cfab456e55d33992698c3b22fae52f291628314cd2b21237ad4ee547b5f94",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r3-builtin-query-web",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-component-query-fixture.js"
+      ],
+      "cases": 7
+    },
+    "native": [
+      {
+        "file": "r3-builtin-query-before-0/results.json",
+        "sha256": "cd6c4239cf6eebec3a0672f6782e990ca5ba0884e88f8537fc828742de55adce",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-builtin-query-before-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 7,
+        "states": {
+          "matched": true,
+          "caught": true
+        },
+        "trace": [
+          "get",
+          [
+            true,
+            1,
+            "first"
+          ],
+          "get",
+          [
+            true,
+            1,
+            "first"
+          ],
+          "get",
+          [
+            true,
+            1,
+            "other"
+          ]
+        ]
+      },
+      {
+        "file": "r3-builtin-query-before-1/results.json",
+        "sha256": "5c7a8721ce0f4b6ac4c36469f5baf6dc4bc255af2e8063ea9520b0fdb422320d",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-builtin-query-before-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 7,
+        "states": {
+          "matched": true,
+          "caught": true
+        },
+        "trace": [
+          "get",
+          [
+            true,
+            1,
+            "first"
+          ],
+          "get",
+          [
+            true,
+            1,
+            "first"
+          ],
+          "get",
+          [
+            true,
+            1,
+            "other"
+          ]
+        ]
+      },
+      {
+        "file": "r3-builtin-query-before-2/results.json",
+        "sha256": "75ec6527c85566b438772f235676c078e7b47f9871969767e68e394d330d80f8",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-builtin-query-before-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 7,
+        "states": {
+          "matched": false,
+          "caught": false
+        },
+        "trace": []
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "build": "component-lifecycle-player-release",
+      "playerSHA256": "db6afab96caa61d208a107f03103ac682892e01643fe0889bc7cd5726007964d",
+      "flags": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=ON",
+        "CMAKE_BUILD_TYPE:STRING=Release"
+      ],
+      "buildLogSHA256": "ffff25ecb0c9e78b8deeb9e34a005ba1662081e0c4de31cbb4c6119fe40a90b5",
+      "query": {
+        "file": "r3-se-slot-query-0/results.json",
+        "sha256": "6de4661c2be7fa7f70faa991e03105ef8e6cc24b2b7d16122f7c69dbf7d5dbb9",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-query-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 9
+      },
+      "oldSDK": {
+        "file": "r3-se-slot-old-sdk-0/results.json",
+        "sha256": "e8fd0e2a9700d7acde600a83df8b137183c0e849c244e5c0fe78fa559b6ae0f2",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-old-sdk-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 9
+      },
+      "oldSdkSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+      "route": {
+        "file": "r3-se-slot-route-0/run/results.json",
+        "sha256": "5333d27269719b4a10838386fbe7826a6be2bbfa90aabf4e2d49502dbadc240f",
+        "command": [
+          "native",
+          "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r3-se-slot-route-0\\run",
+          "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+          "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r3-se-slot-route-0\\data",
+          "--extension=ccobject-component-query-fixture.js",
+          "--case=component-query-borrowed-values"
+        ],
+        "cases": 1,
+        "calls": [
+          {
+            "first": true,
+            "exact": true
+          },
+          {
+            "first": false,
+            "exact": true
+          }
+        ]
+      },
+      "full": {
+        "file": "r3-se-slot-full-0/results.json",
+        "sha256": "bb7ac3eb4e8be845efaa95b084745ab4860eab80453cd14984c4e362f6883a62",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-full-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data"
+        ],
+        "cases": 72,
+        "reference": {
+          "file": "r3-mounted-full-0/results.json",
+          "sha256": "e74e581d5223485dcd7176c97a3bf3419c4d68b80112bdaf88495a3e0cf13df8",
+          "command": [
+            "native",
+            "native/tests/2d-poc/build/r3-mounted-full-0",
+            "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+            "native/tests/2d-poc/build/r3-sprite-data"
+          ],
+          "cases": 72
+        },
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ]
+      },
+      "generated": {
+        "file": "r3-se-slot-generated-0/results.json",
+        "sha256": "e77966dc858f06bc8dcfb442675e85ad27a49ad25b8daffcb24ca2d1499dc8c8",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-generated-0",
+          "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data",
+          "--extension=ccobject-generated-component-fixture.js"
+        ],
+        "cases": 3,
+        "checkerResultSHA256": "eccc9e9209dbe9dec8f7306794c3adbe5267910b53e80ca357d8a2b620d2752b",
+        "sceneSHA256": "4c02cb8f6fa7eac084855e44bea951c5aa150ee10f81c1e85e2232612eab51a1",
+        "spriteModuleSHA256": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+      }
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "playerSHA256": "55a988f6abcae765de8af256e87ed3d56adc658cd9ad167006a0aff008465e83",
+      "flags": [
+        "CC_NATIVE_COMPONENT_API:BOOL=ON",
+        "CC_NATIVE_DIRECTOR:BOOL=OFF",
+        "CMAKE_BUILD_TYPE:STRING=Release"
+      ],
+      "buildLogSHA256": "5358a3534e731e0080d5f53c07072b3fcd11aeea8960b6360049870b6d74ee99",
+      "query": {
+        "file": "r3-se-slot-query-1/results.json",
+        "sha256": "5e2dde8ef0b6b1450e43d9f5b1426f23ad6a625fe5a2720cd7fad15626768c54",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-query-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 9
+      },
+      "oldSDK": {
+        "file": "r3-se-slot-old-sdk-1/results.json",
+        "sha256": "b31c4d767f937fae11a2de5218c3dacf1bf86c4dbae8b943e8af4c2f07c31d21",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-old-sdk-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-sprite-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 9
+      },
+      "oldSdkSHA256": "371ae40c783edd32d120ad2d4787f11443668325e3587a35f039476b7b299db1",
+      "route": {
+        "file": "r3-se-slot-route-1/run/results.json",
+        "sha256": "fc1cabae45d5d7adf8c4b3313ab49e423247e3a0093273297d00eb49d633eca6",
+        "command": [
+          "native",
+          "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r3-se-slot-route-1\\run",
+          "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\gpu-win-trace-lifecycle-release\\native-2d-m6-gpu.exe",
+          "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r3-se-slot-route-1\\data",
+          "--extension=ccobject-component-query-fixture.js",
+          "--case=component-query-borrowed-values"
+        ],
+        "cases": 1,
+        "calls": [
+          {
+            "first": true,
+            "exact": true
+          },
+          {
+            "first": false,
+            "exact": true
+          }
+        ]
+      },
+      "full": {
+        "file": "r3-se-slot-full-1/results.json",
+        "sha256": "70ff04f3b7d83e37f8faff163a9f8b51b8efa78411959fd97eed91b95a54767c",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-full-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data"
+        ],
+        "cases": 72,
+        "reference": {
+          "file": "r3-mounted-full-1/results.json",
+          "sha256": "dc6244f8ad94456981570b14f7af655c290ad23ba6a826ef8e8d0090e9bf163a",
+          "command": [
+            "native",
+            "native/tests/2d-poc/build/r3-mounted-full-1",
+            "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+            "native/tests/2d-poc/build/r3-sprite-data"
+          ],
+          "cases": 72
+        },
+        "unavailable": [
+          "asset-TextureBase",
+          "asset-SimpleTexture",
+          "asset-MaterialInstance"
+        ]
+      },
+      "generated": {
+        "file": "r3-se-slot-generated-1/results.json",
+        "sha256": "50e52a471400450c2474d3028df07084c503c11d2c7eea42edb44f9c050cbc38",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-generated-1",
+          "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data",
+          "--extension=ccobject-generated-component-fixture.js"
+        ],
+        "cases": 3,
+        "checkerResultSHA256": "d70080559b79d6f9296395f4075b11aa6e65272d9dfa653c82a681feaea34d7b",
+        "sceneSHA256": "4c02cb8f6fa7eac084855e44bea951c5aa150ee10f81c1e85e2232612eab51a1",
+        "spriteModuleSHA256": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+      }
+    },
+    {
+      "build": "frame-probe-release",
+      "playerSHA256": "4f05e9cd643661419bdd8a08366f381f0cd7b153e8e8144ea5e61896fb8dcb2a",
+      "flags": [
+        "CC_NATIVE_COMPONENT_API:BOOL=OFF",
+        "CC_NATIVE_DIRECTOR:BOOL=OFF",
+        "CMAKE_BUILD_TYPE:STRING=Release"
+      ],
+      "buildLogSHA256": "4c0ae23b5fa8d7ea71fe4fff35e5a26860730278f61e1abd08fad35ef7f04ee3",
+      "query": {
+        "file": "r3-se-slot-query-2/results.json",
+        "sha256": "631c4836d1b8a9b9e6871272911b417294341615a0b2d3458dc724f81fe7b33b",
+        "command": [
+          "native",
+          "native/tests/2d-poc/build/r3-se-slot-query-2",
+          "native/tests/2d-poc/build/frame-probe-release/native-2d-m6-gpu.exe",
+          "native/tests/2d-poc/build/r3-se-slot-data",
+          "--extension=ccobject-component-query-fixture.js"
+        ],
+        "cases": 9
+      }
+    }
+  ],
+  "coverage": {
+    "file": "r3-se-slot-coverage.json",
+    "sha256": "55a1e1c143118f65fb83024a504303b4cfb9008237707297907ced8aba2f44b9",
+    "intervalsPerRun": 45,
+    "runs": 2,
+    "engineHits": [
+      {
+        "i": 42,
+        "operation": "sceneApplyOverride"
+      },
+      {
+        "i": 87,
+        "operation": "sceneApplyOverride"
+      }
+    ],
+    "performanceComparable": false
+  },
+  "open": [
+    "Default first-result projection and public Node/child dispatch still depend on the backend.",
+    "Default script-facing queries traverse the visible component view. A direct native typed lookup has not been demonstrated for those calls.",
+    "Sprite constructor admission and shell initialization, ScriptComponent construction and destroy exception propagation remain open."
+  ]
+}

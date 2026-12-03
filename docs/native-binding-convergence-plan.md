@@ -406,13 +406,13 @@ R3 按调用链检查依赖，记录实际进入的旧分派。R4 的前置条�
 
 ### R3 调用链中的直接 V8 依赖
 
-核对产品提交 `f447f206ff`（后续 `412589a641` 仅调整指针格式）。生成入口、通用绑定和脚本后端内部各自核对，复测时使用同一份 SDK 和场景。
+Node 查询核对到产品提交 `c803f6baa4`，Sprite 构造与生命周期以 `f447f206ff` 的审计为起点。生成入口、通用绑定和脚本后端内部各自核对。
 
 | 路径 | 当前源码和直接依赖 | 替换位置与验收 |
 | --- | --- | --- |
 | Sprite 原生分配 | `2d.i` 包含真实类型，生成的 `js_new_cc_Sprite` 调用 `new cc::Sprite()`，用 `JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE` 和 `se::Object::setPrivateObject` 绑定同一实例。当前 SDK 不调用旧 `_createSpriteComponent`，后者暂供旧 SDK 使用。 | 已通过生成物检查和阻断旧工厂的负向对照。构造、查询与重复获取须保持同一包装。 |
 | Sprite 添加、壳初始化与继承拒绝 | [nodeAddComponent](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L9310) 以原有 [se::Object::createObjectWithConstructor](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L9361) 调用选定的 Sprite 或用户构造器，保留实际构造器作为 `new.target`。名称解析、继承检查及构造后 `InstanceOf` 仍直接使用 V8。`SPRITE_CTOR` 进入 [initializeSprite](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1674)。[jsbConstructorWrapper](../native/cocos/bindings/jswrapper/v8/HelperMacros.cpp#L137) 在 se 后端中另有按具体组件判断的 `NewTarget/GetPrototype` 和 TypeError。 | 默认内置分配保留生成构造器，初始化中的业务移回原生对象，壳保留元数据。把具体组件的准入规则和可用 se 操作分开。原有 se 没有通用 newTarget 接口，记录该能力边界；直接 new、派生 new 和 addComponent 的拒绝语义均须保留。 |
-| Node 查询 | [Node::getComponent<T>](../native/cocos/core/scene-graph/Node.h#L569) 遍历强引用数组，按原生继承描述符匹配。脚本查询另有两个实际入口。Director 开启时，[findComponents 与子树遍历](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2430) 读取包装数组并调用 V8 `InstanceOf`。仅组件配置由 [NativeLegacyNodeQueries](../native/cocos/bindings/manual/NativeLegacyNodeQueries.cpp#L20) 安装两个静态查找函数，也直接调用 V8 `InstanceOf`。 | 统一名称与构造器解析，内置类型接原生描述符，用户类型保留 JS 继承匹配。核对同序首项、子树是否包含本节点、恢复中的数组、销毁后查询和自定义匹配器抛出的原值。 |
+| Node 查询 | [Node::getComponent<T>](../native/cocos/core/scene-graph/Node.h#L569) 遍历 C++ 强引用数组。当前 SDK 的脚本首项及多项查询共用 SWIG 生成的 `Node._findComponents` 和 [findComponentsInView](../native/cocos/bindings/manual/NativeComponentQuery.cpp#L79)。C++ 按可观察的 `_components` 视图顺序匹配，封闭类比较 `constructor`，开放类保留脚本继承、自定义匹配和异常原值。两种启用配置均实测进入生成入口。 | Director 的公开查询、子树遍历、可覆盖静态方法和[首项原值提取](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L11660) 仍经 V8。仅组件配置也保留[首项容器取值](../native/cocos/bindings/manual/NativeLegacyNodeQueries.cpp#L20)。旧 SDK 和回退配置仍有旧遍历。普通脚本查询直接利用原生数组和类型描述符的路径尚待验证。 |
 | 挂载与返回对象的保活 | SWIG 生成 [Node._mountComponent、_unmountComponent 与 _readComponents](../native/tools/swig-config/scene.i#L773)。快照先持有 Node 的 IntrusivePtr 数组副本，再转换包装。卸载通过 se 识别包装类型，并交给 [Node::removeComponent](../native/cocos/core/scene-graph/Node.cpp#L687) 处理重入与删除。Director 路径以私有 WeakMap 保存包装之间的双向引用，通过 se 的 NativePtrToObjectMap 验证包装仍存活。逐对象 V8 弱句柄和 VM 私有属性表已删除。[外部 Native 引用的检查](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) 仍依赖 V8 的 GC 开始通知。 | 查询与遍历复用 Node 数组和原有包装映射。保留外部仅持有 Node 或组件、GC 重入及 VM 重建用例，作为迁移 GC 开始通知的对照。 |
 | 激活、启停与销毁 | [NodeActivator::schedule](../native/cocos/core/component/NodeActivator.cpp#L120) 更新定时器和组件调度。[notifyActivation](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1376) 通过 `se::Object::call` 调用注册函数，用户 hook 的读取、调用和异常原值交给 JSB 回调。`148aef2f6b` 已移除直接 V8 句柄转换、函数标记和 `COMPONENT_ACTIVATION_DISPATCH` 分支。 | [componentFlags](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1791) 在 Director 配置仍通过 V8 创建访问器并标记 Prefab setter。[finish_native_component_wrapper](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13895) 用 se 调用实际的 `_onPreDestroy` 和 `unscheduleAllCallbacks`。不可调用值的 TypeError、立即销毁、恢复映射、移除事件和其余清理的嵌套异常传播仍直接使用 V8。 |
 | 帧 hook 查询、逐个回调及批次回调 | [ComponentScheduler](../native/cocos/core/component/ComponentScheduler.cpp#L209) 决定顺序、取消和重试。[scriptFrameHooks、invokeScriptFrame 和 invokeScriptBatch](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1502) 通过 se 调用。`0a379eacfc` 在批次缓存未命中时保活接收者，通过 `createArrayObject` 和 `defineOwnProperty` 建立下标，避免触发数组原型 setter。 | 检查注册入口的条件编译和实际回调目标。缓存失效、嵌套调度、中断和回调原值已在两种 Windows Release 配置复测。 |
@@ -430,6 +430,10 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 `3fa32dd966`、`c36a00e684` 和 `810c36310d` 分别迁移了包装间的引用、已回收包装的识别，以及挂载入口。Windows Release 在首次运行和同进程 VM 重建后各通过 11 项对象保活和 4 项 Prefab 缓存测试，包括外部仅持有组件、节点重新挂载和异常中触发 GC。两种启用配置的 72 项生命周期结果与各自 R2 基线一致，其中 3 项 Asset 在基线与本次均无可用入口。回退配置省略生成的私有组件入口。[挂载与包装寿命验收](acceptance/native-r3-20261203/mounted-wrapper-lifetime.json)
 
 `f447f206ff` 对照了预销毁属性查找、调用及嵌套异常。两种启用配置的 4 种用户覆盖与 Web 逐项相同。Proxy 原型在首次 getter 抛出 Symbol 后仍保持挂载，重试只读取一次 getter，并以原组件作为接收者。若移除最外层异常检查，`component-disable-error-immediate` 会在用户异常后错误提交销毁。现有 se 可完成查找及调用，生成的 void 包装可能在嵌套异常时返回 undefined，外层仍须确认异常状态。回退配置中省略 super 后的数组成员关系与此前的回退玩家一致，与 Web 存在既有差异。[预销毁读取、重试与负向对照](acceptance/native-r3-20261203/pre-destroy-hook-lookup.json)
+
+`c803f6baa4` 的查询验收覆盖三种 Windows Release 配置，每种配置的 9 项结果均与 Web 一致。此前两种启用配置会在查询封闭的 Sprite 时执行自定义 `Symbol.hasInstance`，修正后与 Web 一样跳过该匹配器。开放类型仍会逐项读取匹配器，并保留接收者、参数数目、Symbol 和宽 BigInt。启动时拦截生成入口，验证了首项和多项输出的实际调用。两种启用配置各复跑 72 个生命周期用例，与各自基线逐项一致，其中均有 3 项 Asset 缺少测试入口。首次运行和 VM 重建各 45 个跟踪区间，只有场景显式覆盖执行了引擎 JS。此项检查记录脚本执行，查询耗时尚未测量。[查询行为、公开面、生成物与执行证据](acceptance/native-r3-20261203/generated-node-queries.json)
+
+接续收口先移除默认 Node 公开查询和子树分派对旧入口的依赖，同时保留借用方法返回原始值的能力。Sprite 的构造准入、壳初始化、用户组件构造和销毁异常传播分别按上表验证，全部通过后签收 R3。
 
 ## 生成绑定与公开 API
 
