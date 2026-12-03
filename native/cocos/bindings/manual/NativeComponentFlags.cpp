@@ -4,6 +4,7 @@
 
 #if defined(CC_NATIVE_COMPONENT_API)
     #include <array>
+    #include <string>
     #include <string_view>
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/jsb_scene_manual.h"
@@ -62,6 +63,7 @@ struct FlagAccessors {
     se::Value boolean;
     se::Value box;
     se::Value int32;
+    se::Value float64;
     se::Value number;
     se::Value concat;
     se::Value regexp;
@@ -1068,9 +1070,13 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     accessors.setters.setObject(map, true);
     accessors.localEnabledGetters.setObject(localEnabled, true);
     accessors.localEnabledSetters.setObject(localEnabledSetters, true);
-    Value int32Type, convert;
-    return getFunction(global, "Int32Array", int32Type) && getFunction(int32Type.toObject(), "of", convert) &&
-           accessors.bind.toObject()->call({int32Type}, convert.toObject(), &accessors.int32) &&
+    const auto bindArrayConversion = [&](const char *name, Value &result) {
+        Value type, convert;
+        return getFunction(global, name, type) && getFunction(type.toObject(), "of", convert) &&
+               accessors.bind.toObject()->call({type}, convert.toObject(), &result);
+    };
+    return bindArrayConversion("Int32Array", accessors.int32) &&
+           bindArrayConversion("Float64Array", accessors.float64) &&
            initializeGetterProjection(arrayPrototype) && initializeComponentNames(global);
 }
 
@@ -1277,6 +1283,56 @@ SE_BIND_FUNC(constructDestructionShell)
 bool emptyDestructionShell(se::State &) { return true; }
 SE_BIND_FUNC(emptyDestructionShell)
 
+bool destroyAllNodeChildren(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[2].isObject() || !accessors.stateOperations) return false;
+    const auto raiseTypeError = accessors.stateOperations->raiseTypeError;
+    se::HandleObject receiver(se::Object::createArrayObject(1));
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    Value children, length, limit;
+    if (!receiver || !empty || !copyArgument(args[2], "1", Value(receiver), "0") ||
+        !captureStrictProperty(Value(receiver), "_children", children, raiseTypeError) ||
+        !captureStrictProperty(children, "length", length, raiseTypeError) ||
+        !length.toObject()->getArrayElement(0, &limit)) return false;
+
+    const bool numeric = limit.isNumber();
+    for (double i = 0;; ++i) {
+        if (!numeric) {
+            // Keep the original length, but convert it on every comparison.
+            // Float64Array applies ToNumber, including errors for BigInt and Symbol.
+            Value converted;
+            if (!accessors.reflectApply.toObject()->call({accessors.float64, Value::Undefined, length}, nullptr, &converted) ||
+                !readProperty(converted, "0", limit) || !limit.isNumber()) return false;
+        }
+        if (!(i < limit.toDouble())) return true;
+
+        const auto index = std::to_string(static_cast<uint64_t>(i));
+        Value child, slot, method, invocation;
+        if (!captureStrictProperty(children, index.c_str(), child, raiseTypeError) ||
+            !captureStrictProperty(child, "destroy", slot, raiseTypeError) ||
+            !slot.toObject()->getArrayElement(0, &method)) return false;
+        if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+        if (!makeStrictCall(method, child, Value(empty), invocation) ||
+            !accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr)) return false;
+    }
+}
+SE_BIND_FUNC(destroyAllNodeChildren)
+
+bool installNodeChildrenDestruction(const Value &prototype, const Value &descriptors) {
+    constexpr const char *name = "destroyAllChildren";
+    Value descriptor;
+    if (!selectComponentMember(prototype, descriptors, name, "value", descriptor)) return false;
+    if (!descriptor.isObject()) return true;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value callback, handler, method, defined;
+    return callbacks && callbacks->defineFunction(name, _SE(destroyAllNodeChildren)) &&
+           getFunction(callbacks, name, callback) && createStrictSetterHandler(callback, handler) &&
+           instantiateStateGetter(handler, name, method) &&
+           descriptor.toObject()->defineOwnProperty("value", method) &&
+           accessors.reflectDefine.toObject()->call({prototype, Value(name), descriptor}, nullptr, &defined) &&
+           defined.isBoolean() && defined.toBoolean();
+}
+
 bool createDestructionProxy(const Value &target, const Value &apply, const Value &construct,
                             bool immediate, DestructionReceiver receiver, Value &result) {
     Value bound, handler, constructTrap;
@@ -1338,7 +1394,8 @@ bool installComponentDestructionShell(const Value &prototype, const Value &descr
 
 bool installNodeDestructionShell(const Value &prototype, const Value &descriptors,
                                  const ComponentStateOperations &operations) {
-    return installDestructionShells(prototype, descriptors, nullptr, operations);
+    return installDestructionShells(prototype, descriptors, nullptr, operations) &&
+           installNodeChildrenDestruction(prototype, descriptors);
 }
 
 bool getComponentClassName(const Value &input, Value &result, bool (*raiseTypeError)(const char *)) {

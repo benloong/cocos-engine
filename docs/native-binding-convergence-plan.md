@@ -635,6 +635,8 @@ Component 的 `destroy`、`_destroyImmediate` 和缺少原生预销毁方法时�
 
 Node 自身的 `_destroyNode` 改由 scene SWIG 注册。Node 的 `destroy` 和 `_destroyImmediate` 与 Component 共用 se 销毁壳，移除对应手写注册和 Director 的绕行。保留两种公开方法的严格接收者、构造器别名的非严格接收者，以及动态读取 `_destroyNode` 的顺序。两版 SDK 各对照 142 个区间，覆盖 Node 与 Scene 的立即或延迟销毁、复用接收者、原始异常和反射形态，结果一致且区间内均未执行引擎 JS。三种 Windows Release 配置各对照 47 条组合生命周期记录。回退配置的生成物不含该入口，se 改动通过禁用 C++ RTTI 和异常的定向编译。[Node 销毁绑定验收](acceptance/native-r3-20261203/node-destruction-binding-and-shell.json)
 
+Node 的 `destroyAllChildren` 改用 se 遍历，删除 NativeNodeRuntime 的销毁子项分派。保留既有 Native 规则，先读取一次 `_children` 和 `length`，每轮重新对保存的长度执行 ToNumber，再读取该索引的当前子项。用户回调抛错时保留异常原值并停止后续访问。两版 SDK 各对照 152 个区间，覆盖真实 Node 的延迟销毁、遍历中的子项替换、BigInt 和 Symbol 长度错误。区间内均未执行引擎 JS。三种 Windows Release 配置各对照 47 条组合生命周期记录，se 改动通过禁用 C++ RTTI 和异常的定向编译。[子项遍历实现](../native/cocos/bindings/manual/NativeComponentFlags.cpp#L1286) [子项销毁验收](acceptance/native-r3-20261203/node-child-destruction.json)
+
 剩余生命周期后端调用集中在两类入口。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

@@ -343,6 +343,82 @@ function installComponentPublicAPIFixture(cc, mode, legacyCleanup = false) {
             }); save('node-destroy-construct');
             check(attempt('node-destroy-lookup-error', () => destroyNode.call({ get _destroyNode() { throw wide; } })).error === wide,
                 'node destroy preserves the lookup exception'); save('node-destroy-lookup-error');
+            const destroyChildren = Object.getOwnPropertyDescriptor(nodeProto, 'destroyAllChildren');
+            check(destroyChildren.value.name === 'destroyAllChildren' && destroyChildren.value.length === 0 &&
+                !Object.hasOwn(destroyChildren.value, 'prototype'), 'destroyAllChildren function shape');
+            const parent = new cc.Node('destroy-all parent');
+            const first = new cc.Node('first'), second = new cc.Node('second');
+            first.parent = parent;
+            second.parent = parent;
+            call('node-destroy-children', () => {
+                check(parent.destroyAllChildren() === undefined && cc.isValid(parent), 'only children are queued');
+                check(cc.isValid(first) && cc.isValid(second) && !cc.isValid(first, true) && !cc.isValid(second, true),
+                    'destroyAllChildren queues both children');
+                request();
+                check(!cc.isValid(first) && !cc.isValid(second) && parent.children.length === 0, 'flush commits child destruction');
+            }); save('node-destroy-children');
+            parent._destroyImmediate();
+
+            const originalChildren = Object.getOwnPropertyDescriptor(BigInt.prototype, '_children');
+            const originalDestroy = Object.getOwnPropertyDescriptor(Symbol.prototype, 'destroy');
+            let conversions = 0;
+            const list = {
+                get length() {
+                    trace.push('length');
+                    return { [Symbol.toPrimitive](hint) { trace.push(hint); return ++conversions < 3 ? 2.5 : 1.5; } };
+                },
+                get 0() { trace.push('0'); return raw; },
+                1: { destroy() { check(false, 'child replacement should be read live'); } },
+                get 2() { check(false, 'current conversion prevents the third visit'); },
+            };
+            try {
+                Object.defineProperty(BigInt.prototype, '_children', { configurable: true, get() {
+                    'use strict';
+                    check(this === wide, 'destroyAllChildren reads a borrowed raw receiver');
+                    trace.push('children');
+                    return list;
+                } });
+                Object.defineProperty(Symbol.prototype, 'destroy', { configurable: true, get() {
+                    'use strict';
+                    check(this === raw, 'child destroy lookup sees the original Symbol');
+                    trace.push('lookup');
+                    return function () {
+                        'use strict';
+                        check(this === raw && arguments.length === 0, 'child destroy receiver and arity');
+                        trace.push('destroy');
+                        list[1] = { destroy() {
+                            check(this === list[1] && arguments.length === 0, 'live replacement child');
+                            trace.push('replacement');
+                            return wide;
+                        } };
+                        return raw;
+                    };
+                } });
+                call('node-destroy-children-dynamic', () => {
+                    check(destroyChildren.value.call(wide, token) === undefined, 'child destroy return values discarded');
+                });
+                check(trace.join() === 'children,length,number,0,lookup,destroy,number,replacement,number', 'length and child access order');
+                save('node-destroy-children-dynamic');
+            } finally {
+                if (originalChildren) Object.defineProperty(BigInt.prototype, '_children', originalChildren); else delete BigInt.prototype._children;
+                if (originalDestroy) Object.defineProperty(Symbol.prototype, 'destroy', originalDestroy); else delete Symbol.prototype.destroy;
+            }
+            for (const length of [wide, raw]) {
+                const error = attempt('node-destroy-children-length-' + typeof length, () => destroyChildren.value.call({
+                    _children: { length, get 0() { check(false, 'invalid length stops before child lookup'); } },
+                })).error;
+                check(error instanceof TypeError, 'original length conversion rejects ' + typeof length);
+                trace.push(error.message); save('node-destroy-children-length-' + typeof length);
+            }
+            const failing = { _children: {
+                length: 3,
+                0: { destroy() { trace.push('first'); } },
+                1: { get destroy() { trace.push('throw'); throw wide; } },
+                get 2() { check(false, 'a child error stops later visits'); },
+            } };
+            check(attempt('node-destroy-children-stop', () => destroyChildren.value.call(failing)).error === wide &&
+                trace.join() === 'first,throw', 'destroyAllChildren preserves the original error and stops');
+            save('node-destroy-children-stop');
             if (legacyCleanup) {
                 let flags = wide;
                 const wrapper = {

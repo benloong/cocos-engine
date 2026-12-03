@@ -527,7 +527,6 @@ enum Method { FIELD,
               DIRECTOR_CONSTRUCTOR_CALL,
               ID_BOOTSTRAP,
               SCHEDULER_MAP,
-              NODE_DESTROY_CHILDREN,
               SCHEDULER_UNSCHEDULE_ALL,
               SCHEDULER_UNSCHEDULE_PRIORITY,
               DIRECTOR_SCHEDULER_GET,
@@ -10065,16 +10064,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (!args->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
         return dynamic(value, "apply", {receiver, args}, result);
     }
-    if (kind == NODE_DESTROY_CHILDREN) {
-        Value children, child, length;
-        if (!get(receiver, "_children", children) || !get(children, "length", length)) return false;
-        for (double i = 0;; ++i) {
-            bool before;
-            if (!materialIndexBefore(i, length, before)) return false;
-            if (!before) return true;
-            if (!get(children, v8::Number::New(isolate(), i), child) || !dynamic(child, "destroy", {}, ignored)) return false;
-        }
-    }
     if (kind == SCHEDULER_CONSTRUCTOR_CALL) return fail("Class constructor Scheduler cannot be invoked without 'new'");
     if (kind == DIRECTOR_CONSTRUCTOR_CALL) return fail("Class constructor Director cannot be invoked without 'new'");
     if (kind == DIRECTOR_CONSTRUCT) {
@@ -13624,8 +13613,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             se::Value owner, members;
             root(prototype, owner);
             root(descriptors, members);
-            if (!cc::bindings::installNodeDestructionShell(owner, members, componentStateOperations()) ||
-                !installMember(proto, snapshot, "destroyAllChildren", NODE_DESTROY_CHILDREN, 0, false, NO_SETTER, {}, true, true)) return false;
+            if (!cc::bindings::installNodeDestructionShell(owner, members, componentStateOperations())) return false;
         }
         const struct {
             const char* name;
