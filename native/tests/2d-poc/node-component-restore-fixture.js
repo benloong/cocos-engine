@@ -97,6 +97,61 @@ function installNodeComponentRestoreFixture(cc, mode) {
         results.push({ callbackIdentity: callbackError.error === sentinel, commitError: scopeError.error.message, cloning: game._isCloning, nested: true });
 
         const wide = (1n << 200n) + 11n;
+        function replaceWithPreviousLength(name, length, comparedIndex) {
+            const target = node(name), replacement = component(cc.UIOpacity);
+            target._readComponents = function () {
+                delete this._readComponents;
+                return {
+                    get length() { trace.push('length'); return length; },
+                    get 0() { trace.push('index'); return null; },
+                    slice(index) { check(index === 0, 'replacement prefix'); trace.push('slice'); return []; },
+                };
+            };
+            const outcome = attempt(name, () => { target._components = [replacement]; return target._components; });
+            if (comparedIndex === undefined) {
+                check(outcome.error?.message === 'Pointer method is not callable' && replacement.node === null, 'noncallable length conversion');
+                results.push({ name, error: outcome.error.message, trace: trace.splice(0) });
+                return;
+            }
+            check(outcome.value?.[0] === replacement && replacement.node === target && trace.includes('index') === comparedIndex,
+                'numeric comparison preserves the index boundary and mounting');
+            results.push({ name, trace: trace.splice(0) });
+        }
+        replaceWithPreviousLength('replacement-wide-positive-length', wide, true);
+        replaceWithPreviousLength('replacement-wide-negative-length', -wide, false);
+        const numericLength = { get [Symbol.toPrimitive]() {
+            trace.push('get-primitive');
+            return function (hint) { check(this === numericLength && hint === 'number', 'length conversion uses number hint'); trace.push(hint); return wide; };
+        } };
+        replaceWithPreviousLength('replacement-object-length', numericLength, true);
+        check(results.at(-1).trace.join() === 'length,get-primitive,number,index,slice', 'length conversion and list access order');
+        replaceWithPreviousLength('replacement-noncallable-length', { [Symbol.toPrimitive]: 1 });
+
+        const primitiveHost = node('primitive restore');
+        const primitiveList = [wide];
+        primitiveList.some = () => false;
+        const loadDescriptor = Object.getOwnPropertyDescriptor(BigInt.prototype, 'onLoad');
+        Object.defineProperty(BigInt.prototype, 'onLoad', { configurable: true, get() {
+            'use strict';
+            check(this === wide, 'primitive hook lookup uses the raw receiver');
+            trace.push('load');
+            return function () {};
+        } });
+        primitiveHost._mountComponent = function (value, hooks) {
+            check(this === primitiveHost && value === wide && hooks !== 0 && arguments.length === 2, 'mount receives the original primitive and hook mask');
+            trace.push('mount');
+            throw sentinel;
+        };
+        try {
+            const failure = attempt('replacement-raw-mount', () => { primitiveHost._components = primitiveList; return primitiveHost._components; });
+            check(failure.error === sentinel && primitiveHost._components.length === 0 && trace.join() === 'load,mount',
+                'raw mounting preserves the user failure and restores ownership');
+            results.push({ primitiveMount: trace.splice(0) });
+        } finally {
+            if (loadDescriptor) Object.defineProperty(BigInt.prototype, 'onLoad', loadDescriptor);
+            else Reflect.deleteProperty(BigInt.prototype, 'onLoad');
+            delete primitiveHost._mountComponent;
+        }
         const property = Symbol('previous component index');
         const oldList = host._components.slice();
         const currentList = oldList.slice();

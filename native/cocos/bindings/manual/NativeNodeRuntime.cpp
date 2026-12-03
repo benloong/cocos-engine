@@ -1934,9 +1934,8 @@ bool rejectComponentMount(Value node) {
 }
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
-        componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin,
+        componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
         [](const se::Value& owner) { return rejectComponentMount(js(owner)); },
-        [](const se::Value& wrapper) { return clearRestoredComponent(js(wrapper)); },
         fail,
     };
     return adapters;
@@ -1944,12 +1943,12 @@ const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
 bool canRestoreComponentsThroughSe(Value node) {
     return node->IsObject() && componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject();
 }
+bool packRestoreValue(Value value, se::Value& slot);
 bool restoreMount(Value node, Value component) {
-    if (canRestoreComponentsThroughSe(node) && component->IsObject()) {
-        se::Value owner, wrapper;
+    if (canRestoreComponentsThroughSe(node)) {
+        se::Value owner, slot;
         root(node, owner);
-        root(component, wrapper);
-        return cc::bindings::mountRestoredComponent(owner, wrapper, componentRestoreAdapters());
+        return packRestoreValue(component, slot) && cc::bindings::mountRestoredComponent(owner, slot, componentRestoreAdapters());
     }
     Value type, method, ignored, candidate, direct;
     if (!get(component, "constructor", type) || !get(js(componentRestore), "assert", method) || !call(method, undefined(), {type}, ignored) || !get(component, "constructor", type)) return false;
@@ -2044,18 +2043,6 @@ bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher, const se::Value* 
     const cc::bindings::ComponentReplacementAdapters adapters{
         componentRestoreAdapters(), reflectConstruct,
         [](const se::Value& node) { return restoreInvalid(js(node)); },
-        [](const se::Value& node, const se::Value& slot) {
-            Value component;
-            return restoreSlotValue(slot, component) && restoreMount(js(node), component);
-        },
-        [](const se::Value& slot, uint32_t index, bool& inside) {
-            Value length;
-            int order;
-            bool unordered;
-            if (!restoreSlotValue(slot, length) || !compare_native_pointer_values(v8::Number::New(isolate(), index), length, order, unordered)) return false;
-            inside = !unordered && order < 0;
-            return true;
-        },
         visitScriptIteratorValue, &exception, RestoreException::save, RestoreException::raise,
     };
     se::Value owner;

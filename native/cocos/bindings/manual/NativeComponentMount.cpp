@@ -40,6 +40,8 @@ struct AdditionIntrinsics {
     Value construct;
     Value set;
     Value iteratorKey;
+    Value toPrimitiveKey;
+    Value number;
     Value undefinedArgument;
     Value emptyArguments;
     Value stagedState;
@@ -59,6 +61,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     se::HandleObject staged(se::Object::createArrayObject(1));
     se::HandleObject cached(se::Object::createArrayObject(1));
     se::HandleObject iteratorKey(se::Object::createArrayObject(1));
+    se::HandleObject toPrimitiveKey(se::Object::createArrayObject(1));
     if (!empty || !missing || !missing->defineOwnProperty("0", Value::Undefined) ||
         !staged || !staged->defineOwnProperty("0", Value(0)) || !cached || !cached->defineOwnProperty("0", Value(1)) ||
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
@@ -81,10 +84,13 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !array.toObject()->getProperty("prototype", &arrayPrototype) || !arrayPrototype.isObject() ||
         !arrayPrototype.toObject()->getProperty("reduce", &reduce) || !bind.toObject()->getProperty("call", &call) ||
         !createCallProjection(bind, apply, addition.get, call, addition.create, addition.proxy, reduce, addition.resultProjection)) return false;
-    Value symbol, iteratorDescriptor, defined;
-    if (!iteratorKey || !global->getProperty("Symbol", &symbol) || !symbol.isObject() ||
+    Value symbol, iteratorDescriptor, primitiveDescriptor, defined;
+    if (!iteratorKey || !toPrimitiveKey || !global->getProperty("Number", &addition.number) || !addition.number.isObject() ||
+        !global->getProperty("Symbol", &symbol) || !symbol.isObject() ||
         !addition.describe.toObject()->call({symbol, Value("iterator")}, nullptr, &iteratorDescriptor) ||
-        !addition.define.toObject()->call({Value(iteratorKey), Value("0"), iteratorDescriptor}, nullptr, &defined) || !defined.toBoolean()) return false;
+        !addition.describe.toObject()->call({symbol, Value("toPrimitive")}, nullptr, &primitiveDescriptor) ||
+        !addition.define.toObject()->call({Value(iteratorKey), Value("0"), iteratorDescriptor}, nullptr, &defined) || !defined.toBoolean() ||
+        !addition.define.toObject()->call({Value(toPrimitiveKey), Value("0"), primitiveDescriptor}, nullptr, &defined) || !defined.toBoolean()) return false;
     addition.bind = bind;
     addition.sameValue = same;
     addition.object = object;
@@ -94,6 +100,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     addition.stagedState.setObject(staged, true);
     addition.cachedState.setObject(cached, true);
     addition.iteratorKey.setObject(iteratorKey, true);
+    addition.toPrimitiveKey.setObject(toPrimitiveKey, true);
     return true;
 }
 
@@ -342,22 +349,25 @@ ComponentClassMatch matchScriptComponentClass(const Value &operations, const Val
     }
 }
 
+namespace {
+constexpr struct {
+    const char *name;
+    Component::Hook hook;
+} componentMountHooks[] = {
+    {"__preload", Component::PRELOAD},
+    {"onLoad", Component::LOAD},
+    {"onEnable", Component::ENABLE},
+    {"start", Component::START},
+    {"update", Component::UPDATE},
+    {"lateUpdate", Component::LATE_UPDATE},
+    {"onDisable", Component::DISABLE},
+    {"onDestroy", Component::DESTROY},
+};
+} // namespace
+
 bool readComponentMountHooks(const Value &get, const Value &component, uint8_t &hooks) {
-    static constexpr struct {
-        const char *name;
-        Component::Hook hook;
-    } entries[] = {
-        {"__preload", Component::PRELOAD},
-        {"onLoad", Component::LOAD},
-        {"onEnable", Component::ENABLE},
-        {"start", Component::START},
-        {"update", Component::UPDATE},
-        {"lateUpdate", Component::LATE_UPDATE},
-        {"onDisable", Component::DISABLE},
-        {"onDestroy", Component::DESTROY},
-    };
     uint8_t found = 0;
-    for (const auto &entry : entries) {
+    for (const auto &entry : componentMountHooks) {
         Value method;
         if (!get.toObject()->call({component, Value(entry.name)}, nullptr, &method)) return false;
         if (method.isObject() && method.toObject()->isFunction()) found |= entry.hook;
@@ -512,14 +522,19 @@ bool callSlotMember(const ComponentCalls &ops, const Value &receiverSlot, const 
 
 bool isNullishSlot(const ComponentCalls &ops, const Value &value, const Value &slot, bool &nullish);
 
+bool readSymbolMember(const ComponentCalls &ops, const Value &target, const Value &key, Value &result) {
+    Value arguments;
+    return makeArgumentArray({target, Value::Undefined}, arguments) && copyAdditionValue(key, "0", arguments, "1") &&
+           ops.evaluate(ops.apply, {Value::Undefined, ops.get, Value::Undefined, arguments}, "capture", result);
+}
+
 bool openRestoreIterator(const ComponentCalls &ops, const Value &sourceSlot, Value &iterator) {
-    Value source, target, arguments, methodSlot, method, iteratorSlot;
+    Value source, target, methodSlot, method, iteratorSlot;
     if (!sourceSlot.toObject()->getArrayElement(0, &source)) return false;
     // The iterator getter observes the boxed target. The method receives the original value.
     target = source;
     if (!source.isObject() && !ops.apply.toObject()->call({box, Value::Undefined, sourceSlot}, nullptr, &target)) return false;
-    if (!makeArgumentArray({target, Value::Undefined}, arguments) || !copyAdditionValue(addition.iteratorKey, "0", arguments, "1") ||
-        !ops.evaluate(ops.apply, {Value::Undefined, ops.get, Value::Undefined, arguments}, "capture", methodSlot) ||
+    if (!readSymbolMember(ops, target, addition.iteratorKey, methodSlot) ||
         !methodSlot.toObject()->getArrayElement(0, &method) ||
         !ops.invokeWithSlots(method, source, sourceSlot, addition.emptyArguments, "capture", iteratorSlot) ||
         !iteratorSlot.toObject()->getArrayElement(0, &iterator)) return false;
@@ -916,17 +931,15 @@ bool sameComponentDeclaration(const ScriptValueSlots &ops, const Value &a, const
     return true;
 }
 
-bool runComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component,
+bool runComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component, const Value &componentSlot,
                          const Value &type, const Value &typeSlot) {
     Value prototype, prototypeSlot, method, methodSlot, invoker, invokerSlot;
     if (!ops.member(type, typeSlot, "prototype", prototypeSlot) || !prototypeSlot.toObject()->getArrayElement(0, &prototype) ||
         !ops.member(prototype, prototypeSlot, "_restoreNativeProperties", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
         !ops.member(method, methodSlot, "call", invokerSlot) || !invokerSlot.toObject()->getArrayElement(0, &invoker)) return false;
-    if (invoker.isObject() && invoker.toObject()->strictEquals(adapters.call.toObject())) return ops.invoke(component, method, {});
-    se::HandleObject arguments(se::Object::createArrayObject(1));
     Value ignored;
-    return arguments && arguments->defineOwnProperty("0", component) &&
-           ops.invokeWithSlots(invoker, method, methodSlot, Value(arguments), nullptr, ignored);
+    if (sameComponentMethod(invoker, adapters.call)) return ops.invokeWithSlots(method, component, componentSlot, addition.emptyArguments, nullptr, ignored);
+    return ops.invokeWithSlots(invoker, method, methodSlot, componentSlot, nullptr, ignored);
 }
 
 bool useComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters,
@@ -997,30 +1010,57 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
            functions->defineFunction("reject", _SE(rejectRestoredComponent)) && functions->getProperty("reject", &callback) &&
            createComponentCallback(callback, Value(captures), "", validator);
 }
+
+bool readRestoredComponentHooks(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component,
+                                const Value &componentSlot, uint8_t &hooks) {
+    if (component.isObject()) return readComponentMountHooks(adapters.getHook, component, hooks);
+    for (const auto &entry : componentMountHooks) {
+        Value slot, method;
+        if (!ops.member(component, componentSlot, entry.name, slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
+        if (method.isObject() && method.toObject()->isFunction()) hooks |= entry.hook;
+    }
+    return true;
+}
+
+bool mountRestoredComponentValue(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &node,
+                                 const Value &component, const Value &componentSlot, uint8_t hooks, bool &attached) {
+    if (component.isObject()) return invokeComponentMount(adapters.operations, node, component, hooks, attached);
+
+    Value arguments, method, truth;
+    if (!makeArgumentArray({Value::Undefined, Value(hooks)}, arguments) || !copyAdditionValue(componentSlot, "0", arguments, "0") ||
+        !ops.read(node, "_mountComponent", method) ||
+        !ops.invokeWithSlots(method, node, Value::Undefined, arguments, "truth", truth)) return false;
+    attached = truth.toBoolean();
+    return true;
+}
 } // namespace
 
-bool mountRestoredComponent(const Value &node, const Value &component, const ComponentRestoreAdapters &adapters) {
+bool mountRestoredComponent(const Value &node, const Value &componentSlot, const ComponentRestoreAdapters &adapters) {
     ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
-    Value typeSlot, type, method, ignored;
-    if (!ops.setup() || !ops.member(component, Value::Undefined, "constructor", typeSlot) ||
+    Value component, typeSlot, type, method, ignored;
+    if (!ops.setup() || !componentSlot.toObject()->getArrayElement(0, &component) || !ops.member(component, componentSlot, "constructor", typeSlot) ||
         !ops.read(adapters.restore, "assert", method) ||
         !ops.invokeWithSlots(method, Value::Undefined, addition.undefinedArgument, typeSlot, nullptr, ignored) ||
-        !ops.member(component, Value::Undefined, "constructor", typeSlot) || !typeSlot.toObject()->getArrayElement(0, &type)) return false;
+        !ops.member(component, componentSlot, "constructor", typeSlot) || !typeSlot.toObject()->getArrayElement(0, &type)) return false;
     bool restore = false;
     if (!useComponentRestore(ops, adapters, type, typeSlot, restore)) return false;
     uint8_t hooks = 0;
     if (restore) {
-        if (!runComponentRestore(ops, adapters, component, type, typeSlot)) return false;
+        if (!runComponentRestore(ops, adapters, component, componentSlot, type, typeSlot)) return false;
     } else {
         Value direct;
-        if (!ops.member(component, Value::Undefined, "constructor", typeSlot) ||
+        if (!ops.member(component, componentSlot, "constructor", typeSlot) ||
             !ops.read(adapters.restore, "direct", method) ||
             !ops.invokeWithSlots(method, Value::Undefined, addition.undefinedArgument, typeSlot, "truth", direct) ||
-            (!direct.toBoolean() && !readComponentMountHooks(adapters.getHook, component, hooks))) return false;
+            (!direct.toBoolean() && !readRestoredComponentHooks(ops, adapters, component, componentSlot, hooks))) return false;
     }
     bool attached = false;
-    if (!invokeComponentMount(adapters.operations, node, component, hooks, attached)) return false;
-    return attached ? adapters.clearOwner(component) : adapters.rejectedMount(node);
+    if (!mountRestoredComponentValue(ops, adapters, node, component, componentSlot, hooks, attached)) return false;
+    if (!attached) return adapters.rejectedMount(node);
+
+    Value owners;
+    return ops.member(adapters.state, Value::Undefined, "restoredNodes", owners) &&
+           callSlotMember(ops, owners, "delete", componentSlot, nullptr, ignored);
 }
 
 namespace {
@@ -1069,6 +1109,33 @@ struct ReplacementList {
     Value value;
 };
 
+bool getReplacementLengthPrimitive(const ComponentCalls &ops, const Value &length, const Value &lengthSlot, Value &primitive) {
+    if (!length.isObject()) {
+        primitive = lengthSlot;
+        return true;
+    }
+    Value methodSlot, method, result;
+    bool absent = false;
+    if (!readSymbolMember(ops, length, addition.toPrimitiveKey, methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !isNullishSlot(ops, method, methodSlot, absent)) return false;
+    if (!absent) {
+        if (!method.isObject() || !method.toObject()->isFunction()) return ops.raise("Pointer method is not callable");
+        Value hint;
+        return makeArgumentArray({Value("number")}, hint) &&
+               ops.invokeWithSlots(method, length, lengthSlot, hint, "capture", primitive) &&
+               primitive.toObject()->getArrayElement(0, &result) &&
+               (!result.isObject() || ops.raise("Cannot convert object to primitive value"));
+    }
+    for (const char *name : {"valueOf", "toString"}) {
+        if (!ops.read(length, name, method)) return false;
+        if (!method.isObject() || !method.toObject()->isFunction()) continue;
+        if (!ops.invokeWithSlots(method, length, lengthSlot, addition.emptyArguments, "capture", primitive) ||
+            !primitive.toObject()->getArrayElement(0, &result)) return false;
+        if (!result.isObject()) return true;
+    }
+    return ops.raise("Cannot convert object to primitive value");
+}
+
 bool updateRestoredNode(const ComponentCalls &ops, const Value &node, const Value &componentSlot, bool restore) {
     Value method, ignored;
     if (!ops.read(node, restore ? "_mountComponent" : "_unmountComponent", method)) return false;
@@ -1115,7 +1182,13 @@ struct ComponentReplacement {
             return true;
         }
         if (!ops.member(list.value, list.slot, "length", lengthSlot) || !lengthSlot.toObject()->getArrayElement(0, &length)) return false;
-        if (!length.isNumber()) return adapters.inside(lengthSlot, index, result);
+        if (!length.isNumber()) {
+            // Every uint32_t is exactly representable. BigInt conversion can only
+            // round integers outside the range that can change this comparison.
+            Value primitive;
+            if (!getReplacementLengthPrimitive(ops, length, lengthSlot, primitive) ||
+                !ops.apply.toObject()->call({addition.number, Value::Undefined, primitive}, nullptr, &length) || !length.isNumber()) return false;
+        }
         result = index < length.toDouble();
         return true;
     }
@@ -1147,10 +1220,8 @@ struct ComponentReplacement {
     bool mount(uint32_t index, bool &present) const {
         if (!inside(staged, index, present)) return false;
         if (!present) return true;
-        Value slot, component;
-        if (!item(staged, index, slot) || !slot.toObject()->getArrayElement(0, &component)) return false;
-        if (!component.isObject()) return adapters.legacyMount(node, slot);
-        return mountRestoredComponent(node, component, adapters.mount);
+        Value slot;
+        return item(staged, index, slot) && mountRestoredComponent(node, slot, adapters.mount);
     }
 
     bool complete(const Value &componentSlot) const {
