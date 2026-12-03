@@ -1,0 +1,153 @@
+{
+  "product": "2147e2c80783e663f07087ca8dfce9c134be5f30",
+  "previousProduct": "4d68804b6ec6f3afc0b2805e4047c3654a38d875",
+  "sdk": "9076bc0df74e556fbbc38d5aa24780bc5e62052b0298eca8c07b6803948a9184",
+  "buildRoot": "native/tests/2d-poc/build/",
+  "buildTarget": "cmake --build <build> --target native-2d-m6-gpu",
+  "baselineRunner": "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <fresh-output> <player> <SDK-data> [--extension=<fixture>]",
+  "checks": "Compare every case without process metadata against the matching prior player. Run verify-generated-component-bindings.cjs for both enabled configurations against the Web mixed scene and prior public surface.",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "dc68edd3528ea84ac3fda6b6348100f0d15161de7e52c765af92906109bd3e3e",
+      "checks": {
+        "full": {
+          "path": "r3-owner-state-full-check-0/results.json",
+          "sha256": "4704aacb98ee348a45e1a72fc96ee4a8d41c6394b57fd4c72f0aa0b8aefe7610",
+          "reference": "r3-cleanup-verified-full-0/results.json",
+          "referenceSHA256": "21bdaa0fc233360c1e441999ba763ffb249af284508d0bdc466c3a9e786d02d0",
+          "cases": 72,
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        },
+        "gen": {
+          "path": "r3-state-verified-gen-0/results.json",
+          "sha256": "cae3c6d8711b681fcaae8f5988be2c7ff0bdf712f0f7f22ab9f606e84561b762",
+          "reference": "r3-cleanup-verified-gen-0/results.json",
+          "referenceSHA256": "9825e18443e3780eb3f405b0e4d80e258f726d74975d5428310222ad0cbcd654",
+          "cases": 4,
+          "unavailable": []
+        },
+        "surface": {
+          "path": "r3-state-verified-surface-0/results.json",
+          "sha256": "e601522d1ff9ba5f1e7cdf6a28920ee77cccb509c9066c8394d9d8b94f9fc001",
+          "reference": "r3-cleanup-verified-surface-0/results.json",
+          "referenceSHA256": "06adfadffcf6660d3dfec9883c6ce2cd776c1d6135af943671ee06416e01977f",
+          "cases": 1,
+          "unavailable": []
+        }
+      },
+      "publicProperties": 296,
+      "generatedScene": "84be2f88e390d3b04486dfebef977cf89b4a9b96fcdb4b08c4f58b1d406d2d03",
+      "generated2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "74f90ff88cf3f3acb9e48f370264b61e52566bde5f794b0eefb104e1a41547d4",
+      "checks": {
+        "full": {
+          "path": "r3-owner-state-full-check-1/results.json",
+          "sha256": "f539ade3de363788c2c7b24d978f96aaa38909aeb1e9c3831a2da91b50dff5f9",
+          "reference": "r3-cleanup-verified-full-1/results.json",
+          "referenceSHA256": "12de451b11025c7bfff51506ac387822318eb41e211de27da2a413f072c1f078",
+          "cases": 72,
+          "unavailable": [
+            "asset-TextureBase",
+            "asset-SimpleTexture",
+            "asset-MaterialInstance"
+          ]
+        },
+        "gen": {
+          "path": "r3-state-verified-gen-1/results.json",
+          "sha256": "2a4e28caabf59e871682bb5c40bc23ed966b97d6fa8c9d7099fdb339b3d197c8",
+          "reference": "r3-cleanup-verified-gen-1/results.json",
+          "referenceSHA256": "88419bb2f96eab24bde5e3ff2640c84c290ac2f35c844200f046f23ea6ecc659",
+          "cases": 4,
+          "unavailable": []
+        },
+        "surface": {
+          "path": "r3-state-verified-surface-1/results.json",
+          "sha256": "dd95f8ec582abd6a55f0b9ab8b81b1df527f7a2dd7b6e451a5a2ffc6093e16b0",
+          "reference": "r3-cleanup-verified-surface-1/results.json",
+          "referenceSHA256": "64779cd551362e8147948b6e18dc70dbade29dde1ddc9e4c9333cddb953a1c14",
+          "cases": 1,
+          "unavailable": []
+        }
+      },
+      "publicProperties": 271,
+      "generatedScene": "84be2f88e390d3b04486dfebef977cf89b4a9b96fcdb4b08c4f58b1d406d2d03",
+      "generated2d": "6e46e406118981c19615defb871d8da4cd3298251307c04d5f37d2f10e825c3a"
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "633892e35ab10332b0feed7005b70367cf91d3f4ea95e9f6e2ed8a44b5617d7b",
+      "checks": {
+        "gen": {
+          "path": "r3-state-verified-gen-2/results.json",
+          "sha256": "b183f76ab10481fa1b40f87a13c42b91d590cb0f244c422520aba13ba123e5c7",
+          "reference": "r3-cleanup-verified-gen-2/results.json",
+          "referenceSHA256": "5c47baff948d351e525f1a80533df6af0baeb8fbb1419a1b37e1194178226b6f",
+          "cases": 4,
+          "unavailable": []
+        },
+        "surface": {
+          "path": "r3-state-verified-surface-2/results.json",
+          "sha256": "f9bf4a26fc560c780392c8a781a4eb21c9eab3c991ebf271ec30622991825748",
+          "reference": "r3-cleanup-verified-surface-2/results.json",
+          "referenceSHA256": "5b6a67615c53fcf73edc82d8b17ef5e11b7032e3ab5876f33a37dd1c6b60fbdc",
+          "cases": 1,
+          "unavailable": []
+        }
+      }
+    }
+  ],
+  "probes": [
+    {
+      "path": "r3-state-swig-ownership.json",
+      "sha256": "779e01da493c66bc01e32a252b1d1ba347517821a4ede268f7bdadafaf791675",
+      "runs": [
+        {
+          "restarted": false,
+          "count": 11
+        },
+        {
+          "restarted": true,
+          "count": 11
+        }
+      ]
+    },
+    {
+      "path": "r3-state-swig-setter.json",
+      "sha256": "af7f23a5d57464f94950240b158f8ba927d728811ebdfbd24788b25e2a357ed4",
+      "runs": [
+        {
+          "restarted": false,
+          "count": 10
+        },
+        {
+          "restarted": true,
+          "count": 10
+        }
+      ]
+    },
+    {
+      "path": "r3-state-swig-constructor.json",
+      "sha256": "fbf1723d915c9683c0eff550f9169d372f994f04ecef6fb29bc24fe617601359",
+      "runs": [
+        {
+          "restarted": false,
+          "count": 15
+        },
+        {
+          "restarted": true,
+          "count": 15
+        }
+      ]
+    }
+  ],
+  "ownershipProbe": "Read the generated getNode via the base prototype, detach the retained script component, and collect its former Node. Also verify the original external C++ claims and VM restart.",
+  "scope": "The outer Component descriptor installation and Prefab setter recognition still run during shell startup."
+}
