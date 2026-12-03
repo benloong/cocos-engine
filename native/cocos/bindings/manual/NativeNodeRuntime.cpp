@@ -13896,6 +13896,15 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     const std::string name(stage);
     handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed" || name == "destruct"));
     if (!handled) return true;
+    if (name == "timers" || name == "preDestroy") {
+        const char *property = name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy";
+        se::Value method;
+        // Reflect.get performs one observable read, including through a Proxy
+        // prototype. Calling the selected function keeps the hook's receiver.
+        if (!reflectGet.toObject()->call({se::Value(receiver), se::Value(property)}, nullptr, &method)) return false;
+        if (!method.isObject() || !method.toObject()->isFunction()) return fail("Node runtime method is not callable");
+        return method.toObject()->call({}, receiver);
+    }
     v8::TryCatch catcher(isolate());
     Value ignored;
     const auto target = receiver->_getJSObject();
@@ -13909,10 +13918,8 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
         Value nodes;
         ok = !owner || (get(js(componentState), "restoredNodes", nodes) && dynamic(nodes, "set", {target, owner->_getJSObject()}, ignored));
         if (ok) ok = dynamic(target, "_destruct", {}, ignored);
-    } else if (name == "release" || name == "removed")
+    } else
         ok = releaseComponent(target, owner ? Value(owner->_getJSObject()) : Value(v8::Null(isolate())), name == "removed");
-    else
-        ok = dynamic(target, name == "timers" ? "unscheduleAllCallbacks" : "_onPreDestroy", {}, ignored);
     // A generated void binding can return undefined while a nested user hook
     // has thrown. Preserve that exception across the whole cleanup stage.
     if (catcher.HasCaught()) {

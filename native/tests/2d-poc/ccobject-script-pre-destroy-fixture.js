@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['script-pre-before-super', 'script-pre-after-super', 'script-pre-no-super'];
+ccObjectLifecycleCaseNames = () => ['script-pre-before-super', 'script-pre-after-super', 'script-pre-no-super', 'script-pre-getter-retry'];
 runCCObjectLifecycleCase = function (cc, caseName) {
     const CCObject = cc.Object || globalThis.cc.Object;
     const trace = [], states = {};
@@ -29,6 +29,30 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
     cc._decorator.ccclass('R2PreDestroy')(Probe);
     const value = host.addComponent(Probe);
+    if (caseName === 'script-pre-getter-retry') {
+        const original = Symbol('hook lookup');
+        const proto = Object.getPrototypeOf(value);
+        Object.setPrototypeOf(value, new Proxy(proto, {
+            has(target, key) {
+                if (key === '_onPreDestroy') trace.push(['has']);
+                return Reflect.has(target, key);
+            },
+            get(target, key, receiver) {
+                if (key === '_onPreDestroy') {
+                    trace.push(['get', receiver === value]);
+                    if (fail) throw original;
+                }
+                return Reflect.get(target, key, receiver);
+            },
+        }));
+        value.destroy();
+        try { CCObject._deferredDestroy(); } catch (error) { trace.push(['caught', error === original]); }
+        states.first = observe(value);
+        fail = false;
+        CCObject._deferredDestroy();
+        states.retry = observe(value);
+        return { case: caseName, status: 'observed', trace, states };
+    }
     host.on(cc.Node.EventType.COMPONENT_REMOVED, () => trace.push(['removed', observe(value)]));
     value.schedule(timer, 60);
     value.destroy();
