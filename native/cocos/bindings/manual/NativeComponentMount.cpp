@@ -409,7 +409,7 @@ bool addRequiredComponentCallback(se::State &state) {
 }
 SE_BIND_FUNC(addRequiredComponentCallback)
 
-bool createUnaryCallback(const Value &callback, const Value &captures, const char *name, Value &result) {
+bool createComponentCallback(const Value &callback, const Value &captures, const char *name, Value &result, uint32_t length = 1) {
     Value handler, reader, bound, target;
     // Each callable has its own nonconstructible target and receives a VM-owned argument array.
     const se::ValueArray bindArgs{Value::Undefined, captures};
@@ -418,7 +418,8 @@ bool createUnaryCallback(const Value &callback, const Value &captures, const cha
         !addition.bind.toObject()->call(bindArgs, callback.toObject(), &bound) ||
         !reader.toObject()->defineOwnProperty("apply", bound) ||
         !addition.bind.toObject()->call({Value::Undefined}, addition.unaryTarget.toObject(), &target) ||
-        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true)) return false;
+        !target.toObject()->defineOwnProperty("name", Value(name), false, false, true) ||
+        (length != 1 && !target.toObject()->defineOwnProperty("length", Value(length), false, false, true))) return false;
     // The inner trap keeps the outer receiver and argument array in the VM.
     se::HandleObject invoke(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {addition.unaryTarget, reader}));
     if (!invoke || !handler.toObject()->defineOwnProperty("apply", Value(invoke))) return false;
@@ -443,7 +444,7 @@ bool addRequiredComponents(const ComponentAddition &ops, const Value &node, cons
     se::HandleObject arguments(se::Object::createArrayObject(1));
     Value callback, wrapped, ignored;
     return functions && arguments && functions->defineFunction("required", _SE(addRequiredComponentCallback)) &&
-           functions->getProperty("required", &callback) && createUnaryCallback(callback, node, "", wrapped) &&
+           functions->getProperty("required", &callback) && createComponentCallback(callback, node, "", wrapped) &&
            arguments->defineOwnProperty("0", wrapped) && ops.member(value, required, "forEach", methodSlot) &&
            methodSlot.toObject()->getArrayElement(0, &method) &&
            ops.invokeWithSlots(method, value, required, Value(arguments), nullptr, ignored);
@@ -572,14 +573,14 @@ bool installNodeComponentAddition(const Value &prototype, const Value &descripto
     se::HandleObject functions(se::Object::createPlainObject());
     Value callback, replacement, installed;
     if (!functions || !functions->defineFunction("addComponent", _SE(dispatchNodeAddition)) ||
-        !functions->getProperty("addComponent", &callback) || !createUnaryCallback(callback, setup, "addComponent", replacement) ||
+        !functions->getProperty("addComponent", &callback) || !createComponentCallback(callback, setup, "addComponent", replacement) ||
         !actual.toObject()->defineOwnProperty("value", replacement)) return false;
     additionAdapters = &adapters;
     return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
 }
 
 namespace {
-bool sameComponentDeclaration(const ComponentCalls &ops, const Value &a, const Value &aSlot,
+bool sameComponentDeclaration(const ScriptValueSlots &ops, const Value &a, const Value &aSlot,
                               const Value &b, const Value &bSlot, bool &same) {
     if (a.isObject() || b.isObject()) {
         same = a.isObject() && b.isObject() && a.toObject()->strictEquals(b.toObject());
@@ -676,7 +677,7 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
     return functions && captures && captures->defineOwnProperty("0", node) &&
            captures->defineOwnProperty("1", adapters.mount.operations) && captures->defineOwnProperty("2", adapters.mount.restore) &&
            functions->defineFunction("reject", _SE(rejectRestoredComponent)) && functions->getProperty("reject", &callback) &&
-           createUnaryCallback(callback, Value(captures), "", validator);
+           createComponentCallback(callback, Value(captures), "", validator);
 }
 } // namespace
 
@@ -744,6 +745,27 @@ struct ReplacementList {
     Value value;
 };
 
+bool updateRestoredNode(const ComponentCalls &ops, const Value &node, const Value &componentSlot, bool restore) {
+    Value method, ignored;
+    if (!ops.read(node, restore ? "_mountComponent" : "_unmountComponent", method)) return false;
+    if (!restore) return ops.invokeWithSlots(method, node, Value::Undefined, componentSlot, nullptr, ignored);
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    return arguments && copyAdditionValue(componentSlot, "0", Value(arguments), "0") && arguments->defineOwnProperty("1", Value(-1)) &&
+           ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
+}
+
+bool updateRestoredList(const ComponentCalls &ops, const Value &node, const Value &listSlot, bool restore, IterateRestoredValues iterate) {
+    struct Update {
+        const ComponentCalls &ops;
+        const Value &node;
+        bool restore;
+    } state{ops, node, restore};
+    return iterate(listSlot, &state, [](void *data, const Value &componentSlot) {
+        const auto &update = *static_cast<Update *>(data);
+        return updateRestoredNode(update.ops, update.node, componentSlot, update.restore);
+    });
+}
+
 struct ComponentReplacement {
     const Value &node;
     const ComponentReplacementAdapters &adapters;
@@ -788,29 +810,13 @@ struct ComponentReplacement {
                sameComponentDeclaration(ops, old, oldSlot, next, nextSlot, equal);
     }
 
-    bool updateNode(const char *name, const Value &componentSlot, bool restore = false) const {
-        Value method, ignored;
-        if (!ops.read(node, name, method)) return false;
-        if (!restore) return ops.invokeWithSlots(method, node, Value::Undefined, componentSlot, nullptr, ignored);
-        se::HandleObject arguments(se::Object::createArrayObject(2));
-        return arguments && copyAdditionValue(componentSlot, "0", Value(arguments), "0") && arguments->defineOwnProperty("1", Value(-1)) &&
-               ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
-    }
-
     bool updateSuffix(uint32_t prefix, bool restore) {
         se::HandleObject arguments(se::Object::createArrayObject(1));
         Value methodSlot, method, suffix;
         if (!arguments || !arguments->defineOwnProperty("0", Value(prefix)) ||
             !ops.member(previous.value, previous.slot, "slice", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
             !ops.invokeWithSlots(method, previous.value, previous.slot, Value(arguments), "capture", suffix)) return false;
-        struct Suffix {
-            const ComponentReplacement &replacement;
-            bool restore;
-        } state{*this, restore};
-        return adapters.iterate(suffix, &state, [](void *data, const Value &componentSlot) {
-            const auto &suffix = *static_cast<Suffix *>(data);
-            return suffix.replacement.updateNode(suffix.restore ? "_mountComponent" : "_unmountComponent", componentSlot, suffix.restore);
-        });
+        return updateRestoredList(ops, node, suffix, restore, adapters.iterate);
     }
 
     bool mount(uint32_t index, bool &present) const {
@@ -861,7 +867,7 @@ bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdap
         [](void *data, uint32_t index) {
             const auto &state = *static_cast<const ComponentReplacement *>(data);
             Value componentSlot;
-            return state.item(state.staged, index, componentSlot) && state.updateNode("_unmountComponent", componentSlot);
+            return state.item(state.staged, index, componentSlot) && updateRestoredNode(state.ops, state.node, componentSlot, false);
         },
         [](void *data, uint32_t prefix) { return static_cast<ComponentReplacement *>(data)->updateSuffix(prefix, true); },
         [](void *data, bool restored) {
@@ -869,6 +875,108 @@ bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdap
             adapters.restoreException(adapters.exception, restored);
         }};
     return NodeCloneTopology::replaceComponents(projection);
+}
+
+namespace {
+bool compareRestoreScopeItem(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    auto *captures = args[0].toObject();
+    Value operations, previousSlot, previous, arguments, candidateSlot, candidate;
+    if (!captures->getArrayElement(0, &operations) || !operations.isObject() || !captures->getArrayElement(1, &previousSlot) ||
+        !previousSlot.toObject()->getArrayElement(0, &previous) || !args[3].toObject()->getArrayElement(2, &arguments) || !arguments.isObject() ||
+        !copyFirstArgument(arguments, candidateSlot) || !candidateSlot.toObject()->getArrayElement(0, &candidate)) return false;
+
+    ScriptValueSlots ops(operations.toObject());
+    if (!ops.initialize()) return false;
+    Value receiver = previous;
+    if (!receiver.isObject() && !ops.apply.toObject()->call({box, Value::Undefined, previousSlot}, nullptr, &receiver)) return false;
+    // The replacement comparator can be borrowed with a Symbol index, or an
+    // object whose conversion produces one. Read the slot before converting.
+    uint32_t length = 0;
+    Value itemSlot, item;
+    bool equal = false;
+    se::HandleObject readArgs(se::Object::createArrayObject(3));
+    if (!readArgs || !arguments.toObject()->getArrayLength(&length) || !readArgs->defineOwnProperty("0", receiver) ||
+        !(length > 1 ? copyAdditionValue(arguments, "1", Value(readArgs), "1") : readArgs->defineOwnProperty("1", Value::Undefined)) ||
+        !copyAdditionValue(previousSlot, "0", Value(readArgs), "2") ||
+        !ops.evaluate(ops.apply, {Value::Undefined, ops.get, Value::Undefined, Value(readArgs)}, "capture", itemSlot) ||
+        !itemSlot.toObject()->getArrayElement(0, &item) || !sameComponentDeclaration(ops, candidate, candidateSlot, item, itemSlot, equal)) return false;
+    state.rval().setBoolean(equal);
+    return true;
+}
+SE_BIND_FUNC(compareRestoreScopeItem)
+
+bool compareRestoreScopeLists(const ComponentCalls &ops, const Value &operations, const Value &current, const Value &currentSlot,
+                              const Value &previousSlot, bool &same) {
+    Value compare, callback, methodSlot, method, equal;
+    se::HandleObject functions(se::Object::createPlainObject());
+    se::HandleObject captures(se::Object::createArrayObject(2));
+    se::HandleObject arguments(se::Object::createArrayObject(1));
+    if (!functions || !captures || !arguments || !captures->defineOwnProperty("0", operations) || !captures->defineOwnProperty("1", previousSlot) ||
+        !functions->defineFunction("compare", _SE(compareRestoreScopeItem)) || !functions->getProperty("compare", &compare) ||
+        !createComponentCallback(compare, Value(captures), "", callback, 2) || !arguments->defineOwnProperty("0", callback) ||
+        !ops.member(current, currentSlot, "every", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !ops.invokeWithSlots(method, current, currentSlot, Value(arguments), "truth", equal)) return false;
+    same = equal.toBoolean();
+    return true;
+}
+
+struct RestoreScope {
+    const ComponentRestoreScopeAdapters &adapters;
+    const ComponentCalls &ops;
+
+    bool rollback(const Value &entrySlot) const {
+        Value nodeSlot, node, previousSlot, previous;
+        if (!adapters.destructure(entrySlot, nodeSlot, previousSlot) || !nodeSlot.toObject()->getArrayElement(0, &node)) return false;
+        if (!node.isObject()) return adapters.legacyRollback(nodeSlot, previousSlot);
+
+        Value method, currentSlot, current, lengthSlot, length, countSlot, count;
+        bool same = false;
+        if (!previousSlot.toObject()->getArrayElement(0, &previous) || !ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined}) ||
+            !ops.read(node, "_readComponents", method) || !ops.invokeWithSlots(method, node, Value::Undefined, addition.emptyArguments, "capture", currentSlot) ||
+            !currentSlot.toObject()->getArrayElement(0, &current) || !ops.member(current, currentSlot, "length", lengthSlot) ||
+            !lengthSlot.toObject()->getArrayElement(0, &length) || !ops.member(previous, previousSlot, "length", countSlot) ||
+            !countSlot.toObject()->getArrayElement(0, &count) || !sameComponentDeclaration(ops, length, lengthSlot, count, countSlot, same) ||
+            (same && !compareRestoreScopeLists(ops, adapters.operations, current, currentSlot, previousSlot, same))) return false;
+        return same || (updateRestoredList(ops, node, currentSlot, false, adapters.iterate) && updateRestoredList(ops, node, previousSlot, true, adapters.iterate));
+    }
+};
+} // namespace
+
+bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeAdapters &adapters, Value &resultSlot) {
+    const Value outer = adapters.scope;
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    Value constructorSlot, scope, scopeSlot, gameSlot, game, wasCloning;
+    se::HandleObject constructArgs(se::Object::createArrayObject(3));
+    se::HandleObject scopeArray(se::Object::createArrayObject(1));
+    if (!constructArgs || !scopeArray || !ops.initialize() || !ops.member(global, Value::Undefined, "Map", constructorSlot) ||
+        !constructArgs->defineOwnProperty("1", addition.emptyArguments) ||
+        !copyAdditionValue(constructorSlot, "0", Value(constructArgs), "0") || !copyAdditionValue(constructorSlot, "0", Value(constructArgs), "2") ||
+        !ops.apply.toObject()->call({adapters.construct, Value::Undefined, Value(constructArgs)}, nullptr, &scope) ||
+        !scopeArray->defineOwnProperty("0", scope) || !ops.member(adapters.legacy, Value::Undefined, "game", gameSlot) ||
+        !gameSlot.toObject()->getArrayElement(0, &game) || !ops.member(game, gameSlot, "_isCloning", wasCloning)) return false;
+    scopeSlot.setObject(scopeArray, true);
+    adapters.scope = scope;
+
+    RestoreScope state{adapters, ops};
+    Value method, keys;
+    const bool ok = ops.invokeWithSlots(restore, Value::Undefined, addition.undefinedArgument, addition.emptyArguments, "capture", resultSlot) &&
+                    ops.read(scope, "keys", method) && ops.invokeWithSlots(method, scope, Value::Undefined, addition.emptyArguments, "capture", keys) &&
+                    adapters.iterate(keys, &state, [](void *data, const Value &nodeSlot) {
+                        return static_cast<const RestoreScope *>(data)->adapters.commit(nodeSlot);
+                    });
+    if (!ok) {
+        adapters.saveException(adapters.exception);
+        if (!adapters.iterate(scopeSlot, &state, [](void *data, const Value &entrySlot) {
+                return static_cast<const RestoreScope *>(data)->rollback(entrySlot);
+            })) adapters.saveException(adapters.exception);
+    }
+    adapters.scope = outer;
+    if (!ops.member(adapters.legacy, Value::Undefined, "game", gameSlot) || !adapters.restoreCloning(gameSlot, wasCloning)) return false;
+    adapters.restoreException(adapters.exception, true);
+    return ok;
 }
 
 } // namespace cc::bindings

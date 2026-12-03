@@ -95,6 +95,37 @@ function installNodeComponentRestoreFixture(cc, mode) {
         }));
         check(b.node === host && d.node === other, 'outer scope committed');
         results.push({ callbackIdentity: callbackError.error === sentinel, commitError: scopeError.error.message, cloning: game._isCloning, nested: true });
+
+        const wide = (1n << 200n) + 11n;
+        const property = Symbol('previous component index');
+        const oldList = host._components.slice();
+        const currentList = oldList.slice();
+        oldList[property] = wide;
+        currentList.every = function (compare) {
+            check(this === currentList && compare.length === 2 && compare.name === '', 'scope comparator shape');
+            check(compare(wide, property) && !compare(wide + (1n << 128n), property), 'scope comparator retains raw values and keys');
+            trace.push('every');
+            return true;
+        };
+        let snapshots = 0;
+        host._readComponents = () => ++snapshots === 1 ? oldList : currentList;
+        let rawScopeError;
+        try {
+            rawScopeError = attempt('scope-rollback-comparator', () => scope(() => { host._components = [a]; throw sentinel; }));
+        } finally {
+            delete host._readComponents;
+        }
+        check(rawScopeError.error === sentinel && snapshots === 2 && host._components[1] === b && trace.join() === 'every', 'same list skips remount and rethrows');
+        results.push({ comparator: trace.splice(0), snapshots });
+
+        const originalCloning = game._isCloning;
+        try {
+            game._isCloning = wide;
+            check(call('scope-wide-return', () => scope(() => { game._isCloning = false; return wide; })) === wide && game._isCloning === wide,
+                'scope retains the raw return and original cloning state');
+        } finally {
+            game._isCloning = originalCloning;
+        }
         const writable = call('writable-view', () => host.getWritableComponents());
         const descriptors = ['push', 'splice'].map(name => { const value = Object.getOwnPropertyDescriptor(writable, name); return [value.enumerable, value.writable, value.configurable, value.value.length, value.value.name]; });
         check(call('writable-remove', () => writable.splice(1, 1))[0] === b && b.node === null && writable.length === 1, 'writable splice');

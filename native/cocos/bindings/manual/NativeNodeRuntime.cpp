@@ -2143,11 +2143,38 @@ bool restoreInvalid(Value node) {
 bool restoreSlotValue(const se::Value& slot, Value& value) {
     return get(js(slot), v8::Integer::New(isolate(), 0), value);
 }
+bool packRestoreValue(Value value, se::Value& slot) {
+    const auto array = v8::Array::New(isolate(), 1);
+    if (!array->CreateDataProperty(context(), 0, value).FromMaybe(false)) return false;
+    root(array, slot);
+    return true;
+}
+bool iterateRestoredValues(const se::Value& slot, void* data, bool (*visit)(void*, const se::Value&)) {
+    Value iterable;
+    return restoreSlotValue(slot, iterable) && each(iterable, [&](Value value) {
+        se::Value item;
+        return packRestoreValue(value, item) && visit(data, item);
+    });
+}
+struct RestoreException {
+    v8::TryCatch& catcher;
+    Value thrown;
+
+    static void save(void* data) {
+        auto& exception = *static_cast<RestoreException*>(data);
+        if (exception.catcher.HasCaught()) {
+            exception.thrown = exception.catcher.Exception();
+            exception.catcher.Reset();
+        }
+    }
+
+    static void raise(void* data, bool restored) {
+        const auto& exception = *static_cast<RestoreException*>(data);
+        if (restored && !exception.thrown.IsEmpty()) isolate()->ThrowException(exception.thrown);
+    }
+};
 bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher) {
-    struct Exception {
-        v8::TryCatch& catcher;
-        Value thrown;
-    } exception{catcher, {}};
+    RestoreException exception{catcher, {}};
     const cc::bindings::ComponentReplacementAdapters adapters{
         componentRestoreAdapters(), reflectConstruct,
         [](const se::Value& node) { return restoreInvalid(js(node)); },
@@ -2163,28 +2190,7 @@ bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher) {
             inside = !unordered && order < 0;
             return true;
         },
-        [](const se::Value& slot, void* data, bool (*visit)(void*, const se::Value&)) {
-            Value iterable;
-            return restoreSlotValue(slot, iterable) && each(iterable, [&](Value value) {
-                const auto array = v8::Array::New(isolate(), 1);
-                if (!array->CreateDataProperty(context(), 0, value).FromMaybe(false)) return false;
-                se::Value argument;
-                root(array, argument);
-                return visit(data, argument);
-            });
-        },
-        &exception,
-        [](void* data) {
-            auto& exception = *static_cast<Exception*>(data);
-            if (exception.catcher.HasCaught()) {
-                exception.thrown = exception.catcher.Exception();
-                exception.catcher.Reset();
-            }
-        },
-        [](void* data, bool restored) {
-            const auto& exception = *static_cast<Exception*>(data);
-            if (restored && !exception.thrown.IsEmpty()) isolate()->ThrowException(exception.thrown);
-        },
+        iterateRestoredValues, &exception, RestoreException::save, RestoreException::raise,
     };
     se::Value owner;
     root(node, owner);
@@ -2303,9 +2309,61 @@ bool restoreSnapshot(Value node, Value& result) {
     }
     return make(COMPONENT_RESTORE_FILTER, "", 1, {}, method) && dynamic(result, "filter", {method}, result);
 }
+bool readRestoreScopeEntry(Value entry, Value& node, Value& previous) {
+    // Destructuring observes an entry's iterator, including a replaced return.
+    node = previous = undefined();
+    int index = 0;
+    bool stop = false;
+    return each(entry, [&](Value value) {
+        if (index++ == 0) node = value;
+        else previous = value;
+        stop = index == 2;
+        return true;
+    }, &stop);
+}
+bool restoreScopeEntryLegacy(Value node, Value previous) {
+    Value current, length, count, callback, equal, ignored;
+    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !dynamic(node, "_readComponents", {}, current) || !get(current, "length", length) || !get(previous, "length", count)) return false;
+    bool same = length->StrictEquals(count);
+    if (same) {
+        if (!make(COMPONENT_RESTORE_VALID, "", 2, {previous, v8::True(isolate())}, callback) || !dynamic(current, "every", {callback}, equal)) return false;
+        same = truth(equal);
+    }
+    return same || (each(current, [&](Value component) { return dynamic(node, "_unmountComponent", {component}, ignored); }) && each(previous, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); }));
+}
+bool restoreTransactionThroughSe(Value restore, Value& result) {
+    v8::TryCatch catcher(isolate());
+    RestoreException exception{catcher, {}};
+    const cc::bindings::ComponentRestoreScopeAdapters adapters{
+        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, iterateRestoredValues,
+        [](const se::Value& slot) {
+            Value node;
+            return restoreSlotValue(slot, node) && restoreCommit(node);
+        },
+        [](const se::Value& slot, se::Value& nodeSlot, se::Value& previousSlot) {
+            Value entry, node, previous;
+            return restoreSlotValue(slot, entry) && readRestoreScopeEntry(entry, node, previous) && packRestoreValue(node, nodeSlot) && packRestoreValue(previous, previousSlot);
+        },
+        [](const se::Value& nodeSlot, const se::Value& previousSlot) {
+            Value node, previous;
+            return restoreSlotValue(nodeSlot, node) && restoreSlotValue(previousSlot, previous) && restoreScopeEntryLegacy(node, previous);
+        },
+        [](const se::Value& gameSlot, const se::Value& cloningSlot) {
+            Value game, cloning;
+            return restoreSlotValue(gameSlot, game) && restoreSlotValue(cloningSlot, cloning) && set(game, "_isCloning", cloning);
+        },
+        fail, &exception, RestoreException::save, RestoreException::raise,
+    };
+    se::Value callable, returned;
+    root(restore, callable);
+    const bool ok = cc::bindings::runComponentRestoreScope(callable, adapters, returned) && restoreSlotValue(returned, result);
+    if (catcher.HasCaught()) catcher.ReThrow();
+    return ok;
+}
 bool restoreTransaction(Value restore, Value& result) {
+    if (restore->IsObject() && componentClassOperations.isObject() && legacy.isObject()) return restoreTransactionThroughSe(restore, result);
     const auto outer = restoreScope();
-    Value scope, constructor, game, wasCloning, ignored;
+    Value scope, constructor, game, wasCloning;
     if (!get(context()->Global(), "Map", constructor) || !construct(constructor, {}, constructor, scope) || !get(js(legacy), "game", game) || !get(game, "_isCloning", wasCloning)) return false;
     root(scope, componentRestoreScope);
     v8::TryCatch catcher(isolate());
@@ -2321,22 +2379,8 @@ bool restoreTransaction(Value restore, Value& result) {
     }
     if (!ok) {
         ok = each(scope, [&](Value entry) {
-            Value node, previous, current, length, count, callback, equal;
-            // Map entries use ordinary two-element arrays in the default path.
-            // Destructuring still observes an overridden entry iterator.
-            int index = 0;
-            bool stop = false;
-            if (!each(
-                    entry, [&](Value value) { if (index++ == 0) node = value; else previous = value; stop = index == 2; return true; }, &stop)) return false;
-            if (node.IsEmpty()) node = undefined();
-            if (previous.IsEmpty()) previous = undefined();
-            if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !dynamic(node, "_readComponents", {}, current) || !get(current, "length", length) || !get(previous, "length", count)) return false;
-            bool same = length->StrictEquals(count);
-            if (same) {
-                if (!make(COMPONENT_RESTORE_VALID, "", 2, {previous, v8::True(isolate())}, callback) || !dynamic(current, "every", {callback}, equal)) return false;
-                same = truth(equal);
-            }
-            return same || (each(current, [&](Value component) { return dynamic(node, "_unmountComponent", {component}, ignored); }) && each(previous, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); }));
+            Value node, previous;
+            return readRestoreScopeEntry(entry, node, previous) && restoreScopeEntryLegacy(node, previous);
         });
         if (!ok && catcher.HasCaught()) {
             thrown = catcher.Exception();
