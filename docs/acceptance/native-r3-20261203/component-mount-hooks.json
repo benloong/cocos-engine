@@ -1,0 +1,215 @@
+{
+  "product": "305c974c0392944d397ffcb50222effc5219e893",
+  "reference": "bd8b70ba9a159dc494d2643d2748d1ad348d299a",
+  "buildRoot": "native/tests/2d-poc/build",
+  "runner": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK-data> [--extension=<fixture>]",
+  "scope": "Current Director SDK, object receiver: look up mount method once, call common C++ attachment for its generated identity on a Node or Scene, or invoke a user override through se. Copy and mount read script hooks in the same order. Clear the restored node after successful attachment.",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "player": "2900591eb48593221947a92b4a7bfe947a2eb6943ee1947ef466301b18a44f21",
+      "mountStates": {
+        "node": true,
+        "scene": true,
+        "first": true,
+        "originalError": true,
+        "afterFailure": 3,
+        "retry": true
+      },
+      "mount": {
+        "cases": 1,
+        "report": "r3-direct-mount-mount-0",
+        "reference": "r3-se-owned-mount-before-0",
+        "sha256": "fb349be9fa125a8cc6dfac633ced337ce066af0150cf53fcc9d2bfc04ab8d064",
+        "referenceSHA256": "7d00a8fda39ab93b2a93c5fb81e3dfa42c6896d822b9e5584017f5e3f0d08a8d"
+      },
+      "gen": {
+        "cases": 4,
+        "report": "r3-direct-mount-gen-0",
+        "reference": "r3-se-flag-gen-0",
+        "sha256": "2ee6d22108c900250ad5e91d490d6a4c1cbc551e70533f5593d2cf93de46aa13",
+        "referenceSHA256": "20d6b08ccbb02d156b85e9b28e260e509ae3e151bf758e5411445ea68c2f0539"
+      },
+      "publicProperties": 296,
+      "surface": {
+        "cases": 1,
+        "report": "r3-direct-mount-surface-0",
+        "reference": "r3-se-flag-surface-0",
+        "sha256": "55d31cfd552d70b264bc69d181433ed779c4c088bf300198768da9058b632645",
+        "referenceSHA256": "282f4b3b88f3c105b4819aa709db8e688c1ed7ef1a281575ef172c4d585a376c"
+      },
+      "query": {
+        "cases": 12,
+        "report": "r3-direct-mount-query-0",
+        "reference": "r3-public-first-web",
+        "sha256": "40c378828112f1629f7f1127802cca638b6c092328fa2cfb0c180b51aefecf31",
+        "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+      },
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "full": {
+        "cases": 72,
+        "report": "r3-direct-mount-full-0",
+        "reference": "r3-se-flag-full-0",
+        "sha256": "b9afcdb91b18c9c2f81ca332cdf6bdd5f0375a624c898364306f87bd7560fcc2",
+        "referenceSHA256": "dd3251a69c0caedc29ae5145443af37aca1f1ba93b0a3deb3d73bbdb778acd93"
+      },
+      "generatedBindingCheck": "eb782979e67c79a30a1963461bd6cf68104062d1d19e6ae47e23beee4e040ae3"
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "player": "c98ce7b73eaf23aec6cd1fe745c35ec8ed28a88ad2ac8618064b51a9df4c9a41",
+      "mountStates": {
+        "node": true,
+        "scene": true,
+        "first": true,
+        "originalError": true,
+        "afterFailure": 3,
+        "retry": true
+      },
+      "mount": {
+        "cases": 1,
+        "report": "r3-direct-mount-mount-1",
+        "reference": "r3-se-owned-mount-before-1",
+        "sha256": "52ecae03bc5455fcc1ff2654036087e363bdf2a30a25fe6fe691263a93e25e78",
+        "referenceSHA256": "7d00a8fda39ab93b2a93c5fb81e3dfa42c6896d822b9e5584017f5e3f0d08a8d"
+      },
+      "gen": {
+        "cases": 4,
+        "report": "r3-direct-mount-gen-1",
+        "reference": "r3-se-flag-gen-1",
+        "sha256": "ecc0a202ca84b7291d3b18d85afb67fdc50e8b2397a15749374ee14cfe9656e2",
+        "referenceSHA256": "b6bce34566a290706f5ef9ec9ef9050744ba0638afb4341d2df9881a9412ab77"
+      },
+      "publicProperties": 271,
+      "surface": {
+        "cases": 1,
+        "report": "r3-direct-mount-surface-1",
+        "reference": "r3-se-flag-surface-1",
+        "sha256": "b6edabd845d1259f058addde534caa49440886a7aea5cc054f477ad87fc46771",
+        "referenceSHA256": "5349c84559a73ab6e6ab3b9c7302a84a4bc895fa8f99fcc7d8b548c99bb8a42b"
+      },
+      "query": {
+        "cases": 12,
+        "report": "r3-direct-mount-query-1",
+        "reference": "r3-public-first-web",
+        "sha256": "7b7d46977d4311f9624e923b141a274ec598d5392524284d074f84c73c88163d",
+        "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+      },
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "full": {
+        "cases": 72,
+        "report": "r3-direct-mount-full-1",
+        "reference": "r3-se-flag-full-1",
+        "sha256": "2d843583ddc59b6627ce50db9a498f2c9f7bd91c24373b1b8897def9e792eff7",
+        "referenceSHA256": "5f87a8537399942dbdcc51591ec22e91fc28534ccd678dd6758508a5ee849eda"
+      },
+      "generatedBindingCheck": "781bf43d98e7e6e72b2b827528be8d9698cd47b62f969932b396f9f3a7eca0cd"
+    },
+    {
+      "build": "frame-probe-release",
+      "player": "65b4ce5ab537dae2f08b98950d61bf0c9c88107ba956f8a170b53d51f407f43f",
+      "mountStates": {
+        "available": false
+      },
+      "mount": {
+        "cases": 1,
+        "report": "r3-direct-mount-mount-2",
+        "reference": "r3-se-owned-mount-before-2",
+        "sha256": "8ef50ac86c590df8b1e601d8a003bbbc97bf7416e13c282cec655610b829d7d7",
+        "referenceSHA256": "e1def18aab3848a9b0772a3d88f785d4d73829ab77f6443e8261d7361a1e5906"
+      },
+      "gen": {
+        "cases": 4,
+        "report": "r3-direct-mount-gen-2",
+        "reference": "r3-se-flag-gen-2",
+        "sha256": "003b4be30a4dfdbbd50bc360a0c2071b15d194d662647026abe3e43fd387568b",
+        "referenceSHA256": "4356fabaaf30e8714acf419065810483d046659ba887614a6e01718a0ee5fa50"
+      },
+      "publicProperties": 251,
+      "surface": {
+        "cases": 1,
+        "report": "r3-direct-mount-surface-2",
+        "reference": "r3-se-flag-surface-2",
+        "sha256": "02bf60b57c3bea50b69738291aa027fa84035c4e81fe254f6c9dd2cd02f56264",
+        "referenceSHA256": "fd4e3677c264288d32c491418b6ab6aa6918dc8b2d2f36d68a0b5d06acd81ef9"
+      },
+      "query": {
+        "cases": 12,
+        "report": "r3-direct-mount-query-2",
+        "reference": "r3-public-first-web",
+        "sha256": "e0b155d78e9d2b07bd21f5b7c1aaceaba206d0eabb7e0d9e78a415bc4cdce95c",
+        "referenceSHA256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+      }
+    }
+  ],
+  "execution": {
+    "node-component-restore": {
+      "samples": 2,
+      "intervals": 76,
+      "nonMainScriptIntervals": 6,
+      "operations": [
+        "native-base-guard",
+        "native-base-name-error",
+        "scope-releases-node"
+      ],
+      "report": "r3-se-owned-mount-node-component-restore.json",
+      "sha256": "c47cce6297bea8f36ccf68bec03e2bdef7eced685d7ce3ab40c35f9ed78b68c2",
+      "reference": "r3-se-mount-node-component-restore-1.json",
+      "referenceSHA256": "6e47c73c076008d9204e5b0109b1644fe0fb4674a1a4b37a00b8fc1f295da6ca"
+    },
+    "prefab-script-construction": {
+      "samples": 2,
+      "intervals": 50,
+      "nonMainScriptIntervals": 0,
+      "operations": [],
+      "report": "r3-se-owned-mount-prefab-script-construction.json",
+      "sha256": "96a207a3cbd5c04219d17fcaebe38a3f5d348093bda4b5f0d18110f5f02c1df8",
+      "reference": "r3-se-mount-prefab-script-construction-1.json",
+      "referenceSHA256": "20f5e4a96df364a0cedd9968c2522e69b5c563aed7d921415acc35a016b42f5e"
+    }
+  },
+  "sdk": "f04c1bcbf3f0371f6736946af460453094b580258a219792a0e10ac0cb82d493",
+  "fixture": "a19c0469381bc7922f7d3455a800ac597b17392ecbde3e2432ed55a0447a69ec",
+  "mountAttempt": [
+    "__preload",
+    "onLoad",
+    "onEnable",
+    "start",
+    "update",
+    "lateUpdate",
+    "onDisable",
+    "onDestroy",
+    "lookup",
+    [
+      "mount",
+      true,
+      2,
+      170
+    ],
+    [
+      "clear",
+      1,
+      true
+    ]
+  ],
+  "ownership": {
+    "report": "r3-se-owned-mount-ownership.json",
+    "sha256": "23f4c74d39b9de973ccb5b4016b774c51f38434d803dae8b29eb5b8d3e2d7f82"
+  },
+  "strictCompile": {
+    "file": "NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "logSHA256": "4a2c6c93c05f92def7700b3da9c253ffd44a4610ecbf774165e3f9c44b685214"
+  }
+}
