@@ -1,6 +1,7 @@
 {
   "product": "63044ceff3",
   "reference": "efcbe7dd91",
+  "fullMatrixReference": "334890da95",
   "buildRoot": "native/tests/2d-poc/build",
   "builds": [
     {

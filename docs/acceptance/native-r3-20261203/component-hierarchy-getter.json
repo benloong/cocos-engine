@@ -1,0 +1,395 @@
+{
+  "product": "63e313722d",
+  "reference": "63044ceff3",
+  "buildRoot": "native/tests/2d-poc/build",
+  "builds": [
+    {
+      "build": "component-lifecycle-player-release",
+      "reports": {
+        "gen": {
+          "file": "r3-hierarchy-getter-verified-gen-0/results.json",
+          "sha256": "3ec2e6e2573e29462cd199f8eba2533033d10d61bd5a4e73abb9aae28b7f2cc6",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-hierarchy-getter-verified-query-0/results.json",
+          "sha256": "004a44caddf2ab1f9ffa88996d7a577de3793506f01f6e0d9a749511fff50ae3",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-hierarchy-getter-verified-surface-0/results.json",
+          "sha256": "1447ffa5e8b2db18f3669b06e0dd01c95ad96ddb1733fda8963006c661828d9f",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-hierarchy-getter-verified-full-0/results.json",
+          "sha256": "cd4981cf53d32ab29e3b302d004c195d43604f8338b7abee45ddb9fab14ec39c",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "34a326c489404e200f49eebbf0d8b126bf36362fd478fe7545d86a9518f86275",
+      "publicProperties": 296
+    },
+    {
+      "build": "gpu-win-trace-lifecycle-release",
+      "reports": {
+        "gen": {
+          "file": "r3-hierarchy-getter-verified-gen-1/results.json",
+          "sha256": "5b98197eeb3829e973dd2ae67809ceb91ed400bea98b3f0a18aed7bb8d084de9",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-hierarchy-getter-verified-query-1/results.json",
+          "sha256": "19fa58b0e28c8861c2396d705b5e474a7cf037299814b772973a55a5842337b7",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-hierarchy-getter-verified-surface-1/results.json",
+          "sha256": "f92e2e92529aa7c726c1f1ced7041d1bf27c9df7d89997faaa0ff1ff843c80b7",
+          "cases": 1,
+          "observed": 1
+        },
+        "full": {
+          "file": "r3-hierarchy-getter-verified-full-1/results.json",
+          "sha256": "0cbac18bd27205afba1d889f0a72aa0aa04a8410af8a71f35e9bc22a0bc658dc",
+          "cases": 72,
+          "observed": 69
+        }
+      },
+      "player": "fce3872f97dcd2d324d10f236f06d14185d1f90881f6b6b7b53ab58ca8e4d147",
+      "publicProperties": 271
+    },
+    {
+      "build": "frame-probe-release",
+      "reports": {
+        "gen": {
+          "file": "r3-hierarchy-getter-verified-gen-2/results.json",
+          "sha256": "209f550c6113d8adb401eb3584e67d6527708edadef891e25a0797c1a25294c3",
+          "cases": 4,
+          "observed": 4
+        },
+        "query": {
+          "file": "r3-hierarchy-getter-verified-query-2/results.json",
+          "sha256": "8cb5806342a939621fc1d61910cebcca270315497dfc7b5fd082b3782852c7a9",
+          "cases": 12,
+          "observed": 12
+        },
+        "surface": {
+          "file": "r3-hierarchy-getter-verified-surface-2/results.json",
+          "sha256": "a4d6777e6fbf314886592c468b8a52dfd5e7752562d242ed3153d7a31519a2e7",
+          "cases": 1,
+          "observed": 1
+        }
+      },
+      "player": "d35dda91e4711fe0ed6c813e41ee644ab62eba0ffccd96b668696d122812c2dd",
+      "publicProperties": 251
+    }
+  ],
+  "webQuery": {
+    "file": "r3-public-first-web/results.json",
+    "sha256": "9b7866caee40c951fad687a790f9dad0f00c1b1291dc3ff47224b80f74ced2a2"
+  },
+  "sdk": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+  "install": {
+    "file": "r3-hierarchy-getter-verified-install-0/results.json",
+    "sha256": "1acce8968aaeab0a5ccf092739213833e932c781ff79fc22088efc8c450b8f2d",
+    "reference": {
+      "file": "r3-hierarchy-getter-reference/results.json",
+      "sha256": "bfe48ca8c3f2ccfaf96c7ac129b1664ef74ca21dc162add523e200c650eb2138"
+    },
+    "sample": {
+      "case": "component-state-install",
+      "status": "observed",
+      "states": {
+        "originalError": true,
+        "emptyBeforeRetry": true,
+        "descriptors": [
+          [
+            "node",
+            "get",
+            0,
+            "set",
+            1,
+            true,
+            true
+          ],
+          [
+            "_enabled",
+            "get",
+            0,
+            "set",
+            1,
+            true,
+            true
+          ],
+          [
+            "_objFlags",
+            "",
+            0,
+            "",
+            1,
+            true,
+            true
+          ],
+          [
+            "enabled",
+            "get",
+            0,
+            "set",
+            1,
+            false,
+            true
+          ]
+        ],
+        "owner": true,
+        "disabled": true,
+        "enabled": true,
+        "originalCoercionError": true,
+        "independentGetters": true,
+        "restoredSymbol": true,
+        "restoredWideValue": true,
+        "restoredCleared": true,
+        "mountedIdentity": true,
+        "nativeWideValue": true,
+        "reassign": [
+          "Error",
+          "Cannot reassign a mounted Component.node"
+        ],
+        "originalNodeError": true,
+        "rawLocalEnabled": true,
+        "rawEffectiveEnabled": true,
+        "borrowedSymbolReceiver": true,
+        "borrowedNullReceiver": true,
+        "getterIsNonconstructible": true,
+        "replacementEnabled": true,
+        "rawHierarchy": true,
+        "falsyHierarchy": true,
+        "strictHierarchyReceiver": true,
+        "nullishHierarchyErrors": [
+          [
+            "TypeError",
+            "Cannot convert undefined or null to object"
+          ],
+          [
+            "TypeError",
+            "Cannot convert undefined or null to object"
+          ]
+        ],
+        "originalHierarchyError": true,
+        "sameValueSkipsActivation": true,
+        "rawActivation": true,
+        "inheritedActivationError": true,
+        "originalActivationThrow": true
+      },
+      "trace": [
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "_objFlags",
+          true,
+          [
+            "configurable",
+            "enumerable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "enabled",
+          true,
+          [
+            "configurable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "call lookup",
+          true
+        ],
+        [
+          "boolean",
+          true
+        ],
+        [
+          "call result",
+          true,
+          true,
+          true
+        ],
+        [
+          "call lookup",
+          true
+        ],
+        [
+          "primitive lookup",
+          true
+        ],
+        [
+          "primitive call",
+          true,
+          true,
+          true
+        ],
+        [
+          "batch",
+          true,
+          [
+            "node",
+            "_enabled"
+          ]
+        ],
+        [
+          "_objFlags",
+          true,
+          [
+            "configurable",
+            "enumerable",
+            "get",
+            "set"
+          ]
+        ],
+        [
+          "enabled",
+          true,
+          [
+            "configurable",
+            "get",
+            "set"
+          ]
+        ],
+        "hierarchy enabled",
+        "hierarchy node",
+        "hierarchy node",
+        "hierarchy active",
+        [
+          "hierarchy primitive",
+          true
+        ],
+        [
+          "activation",
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "activation",
+          true,
+          true,
+          false,
+          true
+        ]
+      ]
+    }
+  },
+  "richTextInput": {
+    "file": "r3-hierarchy-getter-richtext-final.json",
+    "sha256": "c7a2be78afde9003f5076ed85ae26ef571c056807fd7c4299b74e04e2e17b549",
+    "reference": {
+      "file": "r3-hierarchy-getter-richtext-reference.json",
+      "sha256": "48399e443e1f72f53f7d8cadc5daed2cb6dcfa05c2cf453736b9b0a70b61f202"
+    },
+    "vmRuns": 2,
+    "scopes": 64,
+    "packetScopes": 8,
+    "nativePacketEntryCounts": [
+      {
+        "before": [
+          0,
+          128,
+          0,
+          181
+        ],
+        "after": [
+          0,
+          132,
+          0,
+          185
+        ]
+      },
+      {
+        "before": [
+          0,
+          128,
+          0,
+          181
+        ],
+        "after": [
+          0,
+          132,
+          0,
+          185
+        ]
+      }
+    ]
+  },
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "file": "r3-hierarchy-getter-strict/state.log",
+    "sha256": "9df5d0970742da7b7aa9a382f73246d7227caba1f9f3c0d4da369dc809ba8e83"
+  },
+  "commands": {
+    "behavior": "run-ccobject-lifecycle-baseline.cjs native <output> <player> <SDK data> [--extension=<fixture>]",
+    "input": "run-richtext-native-input.cjs <player> <SDK data> <output> ON"
+  },
+  "timing": {
+    "property": "enabledInHierarchy",
+    "readsPerSample": 2000,
+    "samplesPerProcess": 9,
+    "rows": [
+      {
+        "label": "before",
+        "run": 1,
+        "medianMs": 42.62,
+        "file": "r3-hierarchy-getter-perf-before-1/timing.log",
+        "sha256": "c0f78d73d7f6e721a3f8b24eee0a67c2d5719ea1208b6ec223f5540b45a96a79"
+      },
+      {
+        "label": "before",
+        "run": 2,
+        "medianMs": 42.686,
+        "file": "r3-hierarchy-getter-perf-before-2/timing.log",
+        "sha256": "363bad8bfbd45a063a2ada13aa28917d50b0ec9831501037f2f29ad57d7f7362"
+      },
+      {
+        "label": "after",
+        "run": 1,
+        "medianMs": 43.674,
+        "file": "r3-hierarchy-getter-perf-after-1/timing.log",
+        "sha256": "8a975d1cdeec6e0b9ffe97f2a1af5f207a62c42fc1a0bd75b79d50ebfe459d9c"
+      },
+      {
+        "label": "after",
+        "run": 2,
+        "medianMs": 44.074,
+        "file": "r3-hierarchy-getter-perf-after-2/timing.log",
+        "sha256": "e6028d56fa4465afffe914ba6c09b2a7c471488df22657c22c5ff0575a28c8b3"
+      }
+    ]
+  }
+}
