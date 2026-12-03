@@ -24,11 +24,8 @@ void findComponents(const v8::FunctionCallbackInfo<v8::Value>& info) {
     Value multipleValue, nativeAPI;
     if (!data->Get(context(), 0).ToLocal(&multipleValue) || !data->Get(context(), 1).ToLocal(&nativeAPI)) return;
     const bool multiple = multipleValue->IsTrue();
-    bool exact = false;
-    if (!nativeAPI->IsTrue()) {
-        if (!get(info[1], "_sealed", sealed)) return;
-        exact = sealed->BooleanValue(isolate());
-    }
+    if (!get(info[1], "_sealed", sealed)) return;
+    const bool exact = sealed->BooleanValue(isolate());
     if (components->IsNull()) {
         isolate()->ThrowException(v8::Exception::TypeError(key("Cannot read properties of null (reading 'length')")));
         return;
@@ -81,7 +78,10 @@ bool install(se::State& state) {
     if (!get(metadata, "legacyNodeQueries", setup)) return false;
     if (!setup->IsObject()) return true;
     if (!get(setup, "type", owner) || !owner->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "nativeComponentAPI", nativeAPI)) return false;
+    Value generated;
+    if (!get(setup, "hasGeneratedFindComponents", generated)) return false;
     for (const auto* name : {"_findComponent", "_findComponents"}) {
+        if (generated->IsTrue() && std::string_view(name) == "_findComponents") continue;
         Value expected, current, previous, actual;
         if (!get(descriptors, name, expected) || !expected->IsObject() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
         if (!current->IsObject() || !get(expected, "value", previous) || !get(current, "value", actual)) return false;

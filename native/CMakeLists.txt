@@ -2315,6 +2315,8 @@ cocos_source_files(
     cocos/bindings/manual/NativeNodeRuntime.h
     cocos/bindings/manual/NativeNodeRuntime.cpp
     cocos/bindings/manual/NativeLegacyNodeQueries.h
+    cocos/bindings/manual/NativeComponentQuery.h
+    cocos/bindings/manual/NativeComponentQuery.cpp
     cocos/bindings/manual/NativeLegacyNodeQueries.cpp
     cocos/bindings/manual/NativePipelineInflater.h
     cocos/bindings/manual/NativePipelineInflater.cpp

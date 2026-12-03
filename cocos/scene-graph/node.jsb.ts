@@ -759,7 +759,7 @@ nodeProto._onLightProbeBakingChanged = function () {
 NodeCls._findComponent = function (node, constructor) {
     const cls = constructor;
     const comps = node._components;
-    if (!nativeComponentAPI && cls._sealed) {
+    if (cls._sealed) {
         for (let i = 0; i < comps.length; ++i) {
             const comp: Component = comps[i];
             if (comp.constructor === constructor) {
@@ -777,10 +777,28 @@ NodeCls._findComponent = function (node, constructor) {
     return null;
 };
 
-NodeCls._findComponents = function (node, constructor, components) {
+const generatedFindComponents = NodeCls._findComponents;
+const hasGeneratedFindComponents = typeof generatedFindComponents === 'function';
+// Keep Symbol keys and arbitrary script values inside the VM. The generated
+// binding owns the traversal. These intrinsics also work with user proxies.
+const querySeed = Object.freeze({ 0: undefined, length: 1 });
+const queryIntrinsics = {
+    get: Reflect.get, apply: Reflect.apply, bind: Function.prototype.bind, create: Object.create,
+    capture: Array.prototype.map.bind(querySeed), truth: Array.prototype.some.bind(querySeed),
+    matcherArgs: Object.freeze({ 1: Symbol.hasInstance, length: 2 }),
+    ordinary: Function.prototype[Symbol.hasInstance],
+    inside: (view, index) => index < view.length,
+    exactPrimitive: (slot, type) => slot[0].constructor === type,
+    otherMatcher: (method, type, slot) => {
+        if (method[0] != null) return !!Reflect.apply(method[0], type, slot);
+        if (typeof type !== 'function') throw new TypeError('Component constructor must be callable');
+        return Function.prototype[Symbol.hasInstance].call(type, slot[0]);
+    },
+};
+NodeCls._findComponents = hasGeneratedFindComponents ? generatedFindComponents.bind(null, queryIntrinsics) : function (node, constructor, components) {
     const cls = constructor;
     const comps = node._components;
-    if (!nativeComponentAPI && cls._sealed) {
+    if (cls._sealed) {
         for (let i = 0; i < comps.length; ++i) {
             const comp = comps[i];
             if (comp.constructor === constructor) {
@@ -799,7 +817,7 @@ NodeCls._findComponents = function (node, constructor, components) {
 
 if (!nativeNodeEvents && runtimeSetup?.length === 0) {
     runtimeSetup(undefined, { legacyNodeQueries: {
-        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI,
+        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI, hasGeneratedFindComponents,
     } });
 }
 
@@ -1808,7 +1826,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction, hasGeneratedFindComponents,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },

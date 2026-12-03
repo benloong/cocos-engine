@@ -73,6 +73,7 @@ using namespace cc;
 #ifdef CC_SWIG_COMPONENT_RUNTIME
 %{
 #include "bindings/manual/jsb_scene_manual.h"
+#include "bindings/manual/NativeComponentQuery.h"
 #include "core/component/ScriptComponent.h"
 static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &classId, int32_t order) {
     return cc::Component::create<cc::ScriptComponent>(classId, 0, order);
@@ -753,6 +754,9 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
     if (!cc::bindings::mountComponent(arg1, *arg2, arg3, attached)) return false;
     s.rval().setBoolean(attached);
 }
+%exception cc::Node::_findComponents {
+    return cc::bindings::findComponentsInView(*arg1, *arg2, *arg3, *arg4);
+}
 %typemap(out, func_only=1) cc::ScriptComponent * {
     const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
     $1->release();
@@ -769,6 +773,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 }
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
+    static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output);
     void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
     void _mountComponent(const se::Value &receiver, int32_t mountHooks);
     bool _unmountComponent(const se::Value &receiver);

@@ -1,0 +1,13 @@
+/* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#pragma once
+
+#include "bindings/jswrapper/SeApi.h"
+
+namespace cc {
+namespace bindings {
+
+bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
+                          const se::Value &type, const se::Value &output);
+
+} // namespace bindings
+} // namespace cc

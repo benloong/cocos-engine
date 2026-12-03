@@ -2428,8 +2428,9 @@ bool compileFieldCleanup(Value receiver, Value ctor, Value& result) {
     return make(DESTRUCT_FIELDS, "anonymous", 1, {plan, v8::True(isolate())}, result, true);
 }
 bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
-    Value components, component, ignored;
+    Value components, component, ignored, sealed;
     if (!get(node, "_components", components)) return false;
+    if (!get(type, "_sealed", sealed)) return false;
     if (components->IsNull()) return fail("Cannot read properties of null (reading 'length')");
     result = many ? undefined() : Value(v8::Null(isolate()));
     for (uint32_t index = 0;; ++index) {
@@ -2439,7 +2440,11 @@ bool findComponents(Value node, Value type, Value output, bool many, Value& resu
         if (!get(components, v8::Integer::NewFromUnsigned(isolate(), index), component)) return false;
         if (!type->IsObject()) return fail("Invalid component constructor");
         bool matches;
-        if (!component->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
+        if (truth(sealed)) {
+            Value constructor;
+            if (!get(component, "constructor", constructor)) return false;
+            matches = constructor->StrictEquals(type);
+        } else if (!component->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
         if (!matches) continue;
         if (!many) {
             result = component;
@@ -13760,8 +13765,12 @@ bool configure_native_node_views(Object metadata, Value& response) {
             int length;
         } helpers[]{
             {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
-        for (const auto& entry : helpers)
+        Value generated;
+        if (!get(setup, "hasGeneratedFindComponents", generated)) return false;
+        for (const auto& entry : helpers) {
+            if (truth(generated) && entry.kind == FIND_COMPONENTS) continue;
             if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {})) return false;
+        }
         Value restore;
         if (!get(setup, "restore", restore)) return false;
         if (restore->IsObject()) {
