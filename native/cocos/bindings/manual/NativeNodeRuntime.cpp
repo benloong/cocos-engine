@@ -2020,12 +2020,18 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-bool iterateRestoredValues(const se::Value& slot, void* data, bool (*visit)(void*, const se::Value&)) {
-    Value iterable;
-    return restoreSlotValue(slot, iterable) && each(iterable, [&](Value value) {
-        se::Value item;
-        return packRestoreValue(value, item) && visit(data, item);
-    });
+bool visitRestoreIteratorValue(void* data, bool (*visit)(void*), bool (*close)(void*)) {
+    v8::TryCatch catcher(isolate());
+    if (visit(data)) return true;
+    if (catcher.HasCaught()) {
+        const auto failure = catcher.Exception();
+        catcher.Reset();
+        close(data);
+        catcher.Reset();
+        isolate()->ThrowException(failure);
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    return false;
 }
 struct RestoreException {
     v8::TryCatch& catcher;
@@ -2061,7 +2067,7 @@ bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher, const se::Value* 
             inside = !unordered && order < 0;
             return true;
         },
-        iterateRestoredValues, &exception, RestoreException::save, RestoreException::raise,
+        visitRestoreIteratorValue, &exception, RestoreException::save, RestoreException::raise,
     };
     se::Value owner;
     root(node, owner);
@@ -2242,14 +2248,10 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
     v8::TryCatch catcher(isolate());
     RestoreException exception{catcher, {}};
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
-        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, iterateRestoredValues,
+        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, visitRestoreIteratorValue,
         [](const se::Value& slot) {
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
-        },
-        [](const se::Value& slot, se::Value& nodeSlot, se::Value& previousSlot) {
-            Value entry, node, previous;
-            return restoreSlotValue(slot, entry) && readRestoreScopeEntry(entry, node, previous) && packRestoreValue(node, nodeSlot) && packRestoreValue(previous, previousSlot);
         },
         [](const se::Value& nodeSlot, const se::Value& previousSlot) {
             Value node, previous;
@@ -8319,7 +8321,7 @@ const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
         },
-        iterateRestoredValues, fail,
+        visitRestoreIteratorValue, fail,
     };
     return adapters;
 }

@@ -53,7 +53,7 @@ struct ComponentRestoreAdapters {
 
 bool mountRestoredComponent(const se::Value &node, const se::Value &component, const ComponentRestoreAdapters &adapters);
 
-using IterateRestoredValues = bool (*)(const se::Value &listSlot, void *data, bool (*visit)(void *, const se::Value &));
+using VisitRestoreIteratorValue = bool (*)(void *data, bool (*visit)(void *), bool (*close)(void *));
 
 struct ComponentReplacementAdapters {
     const ComponentRestoreAdapters &mount;
@@ -61,7 +61,7 @@ struct ComponentReplacementAdapters {
     bool (*invalid)(const se::Value &node);
     bool (*legacyMount)(const se::Value &node, const se::Value &componentSlot);
     bool (*inside)(const se::Value &lengthSlot, uint32_t index, bool &result);
-    IterateRestoredValues iterate;
+    VisitRestoreIteratorValue visit;
     void *exception;
     void (*saveException)(void *exception);
     void (*restoreException)(void *exception, bool restored);
@@ -74,9 +74,8 @@ struct ComponentRestoreScopeAdapters {
     const se::Value &construct;
     const se::Value &legacy;
     se::Value &scope;
-    IterateRestoredValues iterate;
+    VisitRestoreIteratorValue visit;
     bool (*commit)(const se::Value &nodeSlot);
-    bool (*destructure)(const se::Value &entrySlot, se::Value &nodeSlot, se::Value &previousSlot);
     bool (*legacyRollback)(const se::Value &nodeSlot, const se::Value &previousSlot);
     bool (*restoreCloning)(const se::Value &gameSlot, const se::Value &valueSlot);
     bool (*raiseTypeError)(const char *message);
@@ -112,7 +111,7 @@ struct WritableComponentAdapters {
     const se::Value &operations;
     const se::Value &functionCall;
     bool (*commit)(const se::Value &nodeSlot);
-    IterateRestoredValues iterate;
+    VisitRestoreIteratorValue visit;
     bool (*raiseTypeError)(const char *message);
 };
 

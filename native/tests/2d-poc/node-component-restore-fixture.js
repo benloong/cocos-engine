@@ -365,6 +365,48 @@ function installNodeComponentRestoreFixture(cc, mode) {
         globalThis.Map = MapType;
         check(mapError.error === sentinel && host._components[1] === b, 'scope entry iterator rollback');
         results.push({ trace: trace.splice(0) });
+
+        const closeFailure = Symbol('iterator close failure');
+        let failNext = false;
+        class ScopeKeys extends MapType {
+            keys() {
+                const keys = super.keys();
+                const iterator = {
+                    get next() {
+                        trace.push('get-next');
+                        return function () {
+                            check(this === iterator && arguments.length === 0, 'keys iterator next receiver');
+                            trace.push('next');
+                            if (failNext) throw sentinel;
+                            return keys.next();
+                        };
+                    },
+                    get return() {
+                        trace.push('get-return');
+                        return function () {
+                            check(this === iterator && arguments.length === 0, 'keys iterator return receiver');
+                            trace.push('return');
+                            throw closeFailure;
+                        };
+                    },
+                };
+                return { [Symbol.iterator]() { trace.push('iterator'); return iterator; } };
+            }
+        }
+        try {
+            globalThis.Map = ScopeKeys;
+            const close = attempt('scope-keys-close-on-commit-error', () => scope(() => { host._components = [a, a]; }));
+            check(close.error?.message === duplicate.error.message && host._components[1] === b &&
+                trace.join() === 'iterator,get-next,next,get-return,return', 'commit error closes keys and wins over the close exception');
+            results.push({ keysClose: trace.splice(0) });
+            failNext = true;
+            const next = attempt('scope-keys-next-error', () => scope(() => { host._components = [a]; }));
+            check(next.error === sentinel && host._components[1] === b && trace.join() === 'iterator,get-next,next',
+                'next error rolls back without closing the keys iterator');
+            results.push({ keysNext: trace.splice(0) });
+        } finally {
+            globalThis.Map = MapType;
+        }
         const root = node('clone-root'), child = node('clone-child'); root.addChild(child); root.addComponent(cc.UITransform);
         const cloned = call('node-clone', () => cc.instantiate(root)); nodes.push(cloned);
         check(cloned !== root && cloned.children.length === 1 && cloned.getComponent(cc.UITransform), 'actual Native node clone');

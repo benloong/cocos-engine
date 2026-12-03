@@ -38,6 +38,7 @@ struct AdditionIntrinsics {
     Value resultProjection;
     Value object;
     Value construct;
+    Value iteratorKey;
     Value undefinedArgument;
     Value emptyArguments;
     Value stagedState;
@@ -56,6 +57,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     se::HandleObject missing(se::Object::createArrayObject(1));
     se::HandleObject staged(se::Object::createArrayObject(1));
     se::HandleObject cached(se::Object::createArrayObject(1));
+    se::HandleObject iteratorKey(se::Object::createArrayObject(1));
     if (!empty || !missing || !missing->defineOwnProperty("0", Value::Undefined) ||
         !staged || !staged->defineOwnProperty("0", Value(0)) || !cached || !cached->defineOwnProperty("0", Value(1)) ||
         !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
@@ -77,6 +79,10 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
         !array.toObject()->getProperty("prototype", &arrayPrototype) || !arrayPrototype.isObject() ||
         !arrayPrototype.toObject()->getProperty("reduce", &reduce) || !bind.toObject()->getProperty("call", &call) ||
         !createCallProjection(bind, apply, addition.get, call, addition.create, addition.proxy, reduce, addition.resultProjection)) return false;
+    Value symbol, iteratorDescriptor, defined;
+    if (!iteratorKey || !global->getProperty("Symbol", &symbol) || !symbol.isObject() ||
+        !addition.describe.toObject()->call({symbol, Value("iterator")}, nullptr, &iteratorDescriptor) ||
+        !addition.define.toObject()->call({Value(iteratorKey), Value("0"), iteratorDescriptor}, nullptr, &defined) || !defined.toBoolean()) return false;
     addition.bind = bind;
     addition.sameValue = same;
     addition.object = object;
@@ -85,6 +91,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     addition.undefinedArgument.setObject(missing, true);
     addition.stagedState.setObject(staged, true);
     addition.cachedState.setObject(cached, true);
+    addition.iteratorKey.setObject(iteratorKey, true);
     return true;
 }
 
@@ -499,6 +506,65 @@ bool callSlotMember(const ComponentCalls &ops, const Value &receiverSlot, const 
     return receiverSlot.toObject()->getArrayElement(0, &receiver) &&
            ops.member(receiver, receiverSlot, name, methodSlot) && methodSlot.toObject()->getArrayElement(0, &method) &&
            ops.invokeWithSlots(method, receiver, receiverSlot, arguments, projection, result);
+}
+
+bool isNullishSlot(const ComponentCalls &ops, const Value &value, const Value &slot, bool &nullish);
+
+bool openRestoreIterator(const ComponentCalls &ops, const Value &sourceSlot, Value &iterator) {
+    Value source, target, arguments, methodSlot, method, iteratorSlot;
+    if (!sourceSlot.toObject()->getArrayElement(0, &source)) return false;
+    // The iterator getter observes the boxed target. The method receives the original value.
+    target = source;
+    if (!source.isObject() && !ops.apply.toObject()->call({box, Value::Undefined, sourceSlot}, nullptr, &target)) return false;
+    if (!makeArgumentArray({target, Value::Undefined}, arguments) || !copyAdditionValue(addition.iteratorKey, "0", arguments, "1") ||
+        !ops.evaluate(ops.apply, {Value::Undefined, ops.get, Value::Undefined, arguments}, "capture", methodSlot) ||
+        !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !ops.invokeWithSlots(method, source, sourceSlot, addition.emptyArguments, "capture", iteratorSlot) ||
+        !iteratorSlot.toObject()->getArrayElement(0, &iterator)) return false;
+    return iterator.isObject() || ops.raise("Invalid Node runtime iterator");
+}
+
+bool closeRestoreIterator(const ComponentCalls &ops, const Value &iterator, bool checkResult) {
+    Value methodSlot, method, returnedSlot, returned;
+    bool absent = false;
+    if (!ops.readSlot(iterator, Value("return"), iterator, methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !isNullishSlot(ops, method, methodSlot, absent)) return false;
+    if (absent) return true;
+    if (!ops.invokeWithSlots(method, iterator, Value::Undefined, addition.emptyArguments, checkResult ? "capture" : nullptr, returnedSlot)) return false;
+    if (!checkResult) return true;
+    return returnedSlot.toObject()->getArrayElement(0, &returned) &&
+           (returned.isObject() || ops.raise("Invalid Node runtime iterator return"));
+}
+
+bool iterateRestoredValues(const ComponentCalls &ops, const Value &source, VisitRestoreIteratorValue guard,
+                           void *data, bool (*visit)(void *, const Value &), uint32_t limit = 0) {
+    Value iterator, next;
+    if (!openRestoreIterator(ops, source, iterator) || !ops.read(iterator, "next", next)) return false;
+    if (!next.isObject() || !next.toObject()->isFunction()) return ops.raise("Node runtime method is not callable");
+    for (uint32_t index = 0;; ++index) {
+        Value step, item;
+        bool done = false;
+        if (!next.toObject()->call({}, iterator.toObject(), &step)) return false;
+        if (!step.isObject()) return ops.raise("Invalid Node runtime iterator result");
+        if (!ops.propertyTruthy(step, "done", done)) return false;
+        if (done) return true;
+        if (!ops.readSlot(step, Value("value"), step, item)) return false;
+        struct Visit {
+            const ComponentCalls &ops;
+            const Value &iterator;
+            const Value &item;
+            void *data;
+            bool (*visit)(void *, const Value &);
+        } current{ops, iterator, item, data, visit};
+        if (!guard(&current, [](void *opaque) {
+                auto &value = *static_cast<Visit *>(opaque);
+                return value.visit(value.data, value.item);
+            }, [](void *opaque) {
+                auto &value = *static_cast<Visit *>(opaque);
+                return closeRestoreIterator(value.ops, value.iterator, false);
+            })) return false;
+        if (limit != 0 && index + 1 == limit) return closeRestoreIterator(ops, iterator, true);
+    }
 }
 
 bool reportUnknownComponent(const ComponentAddition &ops, const Value &setup, const Value &name) {
@@ -1010,13 +1076,13 @@ bool updateRestoredNode(const ComponentCalls &ops, const Value &node, const Valu
            ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
 }
 
-bool updateRestoredList(const ComponentCalls &ops, const Value &node, const Value &listSlot, bool restore, IterateRestoredValues iterate) {
+bool updateRestoredList(const ComponentCalls &ops, const Value &node, const Value &listSlot, bool restore, VisitRestoreIteratorValue guard) {
     struct Update {
         const ComponentCalls &ops;
         const Value &node;
         bool restore;
     } state{ops, node, restore};
-    return iterate(listSlot, &state, [](void *data, const Value &componentSlot) {
+    return iterateRestoredValues(ops, listSlot, guard, &state, [](void *data, const Value &componentSlot) {
         const auto &update = *static_cast<Update *>(data);
         return updateRestoredNode(update.ops, update.node, componentSlot, update.restore);
     });
@@ -1073,7 +1139,7 @@ struct ComponentReplacement {
         if (!arguments || !arguments->defineOwnProperty("0", Value(prefix)) ||
             !ops.member(previous.value, previous.slot, "slice", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
             !ops.invokeWithSlots(method, previous.value, previous.slot, Value(arguments), "capture", suffix)) return false;
-        return updateRestoredList(ops, node, suffix, restore, adapters.iterate);
+        return updateRestoredList(ops, node, suffix, restore, adapters.visit);
     }
 
     bool mount(uint32_t index, bool &present) const {
@@ -1113,7 +1179,7 @@ bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdap
         [](void *data, uint32_t index, bool &inside) { return static_cast<const ComponentReplacement *>(data)->mount(index, inside); },
         [](void *data) {
             auto &state = *static_cast<ComponentReplacement *>(data);
-            return state.adapters.iterate(state.staged.slot, data, [](void *data, const Value &componentSlot) {
+            return iterateRestoredValues(state.ops, state.staged.slot, state.adapters.visit, data, [](void *data, const Value &componentSlot) {
                 return static_cast<const ComponentReplacement *>(data)->complete(componentSlot);
             });
         },
@@ -1185,19 +1251,29 @@ struct RestoreScope {
     bool legacyRollback;
 
     bool rollback(const Value &entrySlot) const {
-        Value nodeSlot, node, previousSlot, previous;
-        if (!adapters.destructure(entrySlot, nodeSlot, previousSlot) || !nodeSlot.toObject()->getArrayElement(0, &node)) return false;
-        if (legacyRollback || !node.isObject()) return adapters.legacyRollback(nodeSlot, previousSlot);
+        struct Entry {
+            Value node;
+            Value previous;
+            bool first = true;
+        } entry{addition.undefinedArgument, addition.undefinedArgument};
+        Value node, previous;
+        if (!iterateRestoredValues(ops, entrySlot, adapters.visit, &entry, [](void *data, const Value &item) {
+                auto &values = *static_cast<Entry *>(data);
+                (values.first ? values.node : values.previous) = item;
+                values.first = false;
+                return true;
+            }, 2) || !entry.node.toObject()->getArrayElement(0, &node)) return false;
+        if (legacyRollback || !node.isObject()) return adapters.legacyRollback(entry.node, entry.previous);
 
         Value method, currentSlot, current, lengthSlot, length, countSlot, count;
         bool same = false;
-        if (!previousSlot.toObject()->getArrayElement(0, &previous) || !ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined}) ||
+        if (!entry.previous.toObject()->getArrayElement(0, &previous) || !ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined}) ||
             !ops.read(node, "_readComponents", method) || !ops.invokeWithSlots(method, node, Value::Undefined, addition.emptyArguments, "capture", currentSlot) ||
             !currentSlot.toObject()->getArrayElement(0, &current) || !ops.member(current, currentSlot, "length", lengthSlot) ||
-            !lengthSlot.toObject()->getArrayElement(0, &length) || !ops.member(previous, previousSlot, "length", countSlot) ||
+            !lengthSlot.toObject()->getArrayElement(0, &length) || !ops.member(previous, entry.previous, "length", countSlot) ||
             !countSlot.toObject()->getArrayElement(0, &count) || !sameComponentDeclaration(ops, length, lengthSlot, count, countSlot, same) ||
-            (same && !compareRestoreScopeLists(ops, adapters.operations, current, currentSlot, previousSlot, same))) return false;
-        return same || (updateRestoredList(ops, node, currentSlot, false, adapters.iterate) && updateRestoredList(ops, node, previousSlot, true, adapters.iterate));
+            (same && !compareRestoreScopeLists(ops, adapters.operations, current, currentSlot, entry.previous, same))) return false;
+        return same || (updateRestoredList(ops, node, currentSlot, false, adapters.visit) && updateRestoredList(ops, node, entry.previous, true, adapters.visit));
     }
 };
 } // namespace
@@ -1222,12 +1298,12 @@ bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeA
     Value method, keys;
     const bool ok = ops.invokeWithSlots(restore, Value::Undefined, addition.undefinedArgument, addition.emptyArguments, "capture", resultSlot) &&
                     ops.read(scope, "keys", method) && ops.invokeWithSlots(method, scope, Value::Undefined, addition.emptyArguments, "capture", keys) &&
-                    adapters.iterate(keys, &state, [](void *data, const Value &nodeSlot) {
+                    iterateRestoredValues(ops, keys, adapters.visit, &state, [](void *data, const Value &nodeSlot) {
                         return static_cast<const RestoreScope *>(data)->adapters.commit(nodeSlot);
                     });
     if (!ok) {
         adapters.saveException(adapters.exception);
-        if (!adapters.iterate(scopeSlot, &state, [](void *data, const Value &entrySlot) {
+        if (!iterateRestoredValues(ops, scopeSlot, adapters.visit, &state, [](void *data, const Value &entrySlot) {
                 return static_cast<const RestoreScope *>(data)->rollback(entrySlot);
             })) adapters.saveException(adapters.exception);
     }
@@ -1584,7 +1660,7 @@ bool refreshWritableComponentList(const ComponentCalls &ops, const Value &global
         Value arguments;
         uint32_t index;
     } append{Value(arguments), direct ? 2U : 3U};
-    if (!adapters.iterate(nextSlot, &append, [](void *data, const Value &item) {
+    if (!iterateRestoredValues(ops, nextSlot, adapters.visit, &append, [](void *data, const Value &item) {
             auto &state = *static_cast<Append *>(data);
             return copyAdditionValue(item, "0", state.arguments, std::to_string(state.index++).c_str());
         })) return false;
