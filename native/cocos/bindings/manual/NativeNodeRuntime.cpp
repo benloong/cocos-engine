@@ -245,9 +245,6 @@ enum Method { FIELD,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
-              MATERIAL_BIND,
-              MATERIAL_SYNC,
-              MATERIAL_RELEASE,
               MATERIAL_PARENT_GET,
               MATERIAL_OWNER_GET,
               MATERIAL_VIEW,
@@ -545,8 +542,6 @@ enum Method { FIELD,
               DIRECTOR_SCHEDULER_GET,
               DIRECTOR_SCHEDULER_SET,
               DIRECTOR_SCHEDULER_VIEW,
-              RENDERER_PRE_DESTROY,
-              SPRITE_PRE_DESTROY,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -1420,24 +1415,42 @@ bool bindMaterials(Value owner) {
     root(slot, receiver);
     return cc::bindings::bindRendererMaterialViews(receiver, fail);
 }
+bool visitRendererScriptValues(const se::Value& iterableSlot, const std::function<bool(const se::Value&)>& visit) {
+    Value iterable;
+    if (!js(iterableSlot).As<v8::Object>()->Get(context(), 0).ToLocal(&iterable)) return false;
+    return each(iterable, [&](Value value) {
+        const auto slot = v8::Array::New(isolate(), 1);
+        if (!slot->CreateDataProperty(context(), 0, value).FromMaybe(false)) return false;
+        se::Value observed;
+        root(slot, observed);
+        return visit(observed);
+    });
+}
+bool runRendererCleanup(const std::function<bool()>& body, const std::function<bool()>& cleanup) {
+    v8::TryCatch catcher(isolate());
+    const bool ok = body();
+    Value failure;
+    if (!ok && catcher.HasCaught()) {
+        failure = catcher.Exception();
+        catcher.Reset();
+    }
+    if (!cleanup()) {
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    if (!ok) {
+        if (!failure.IsEmpty()) isolate()->ThrowException(failure);
+        if (catcher.HasCaught()) catcher.ReThrow();
+        return false;
+    }
+    return true;
+}
 bool releaseMaterials(Value owner) {
-    Value shared, instances, binding, value, native, ignored;
-    if (!get(owner, "_materials", shared) || !get(owner, "_materialInstances", instances)) return false;
-    const auto arrays = v8::Array::New(isolate(), 2);
-    arrays->CreateDataProperty(context(), 0, shared).Check();
-    arrays->CreateDataProperty(context(), 1, instances).Check();
-    if (!each(arrays, [&](Value slots) {
-            if (!dynamic(js(materialViews), "get", {slots}, binding)) return false;
-            return !truth(binding) || set(binding, "owner", v8::Null(isolate()));
-        }) ||
-        !get(owner, "_materialInstances", instances) || !each(instances, [&](Value instance) {
-            if (!truth(instance)) return true;
-            if (!get(instance, "_owner", value)) return false;
-            return !value->StrictEquals(owner) || set(instance, "_owner", v8::Null(isolate()));
-        }) ||
-        !get(owner, "_native", native)) return false;
-    if (!native->IsNullOrUndefined() && !dynamic(native, "resizeMaterials", {v8::Integer::New(isolate(), 0)}, ignored)) return false;
-    return get(owner, "_materials", shared) && get(owner, "_materialInstances", instances) && set(instances, "length", v8::Integer::New(isolate(), 0)) && set(shared, "length", v8::Integer::New(isolate(), 0));
+    const auto slot = v8::Array::New(isolate(), 1);
+    if (!slot->CreateDataProperty(context(), 0, owner).FromMaybe(false)) return false;
+    se::Value receiver;
+    root(slot, receiver);
+    return cc::bindings::releaseRendererMaterialViews(receiver, fail);
 }
 bool materialSlotIndex(Value property, Value& result) {
     result = v8::Integer::New(isolate(), -1);
@@ -10303,41 +10316,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == RENDERER_PRE_DESTROY) {
-        Value setup, type, parent, view, detach, release, invoker;
-        if (!capture(1, setup) || !get(receiver, "_colorValue", view)) return false;
-        if (truth(view) && (!get(setup, "detach", detach) || !call(detach, undefined(), {view}, ignored))) return false;
-        if (!get(setup, "parent", parent) || !get(parent, "prototype", parent) || !get(parent, "_onPreDestroy", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, ignored) || !get(receiver, "constructor", type) || !get(setup, "type", parent)) return false;
-        return !type->StrictEquals(parent) || (get(setup, "release", release) && call(release, undefined(), {receiver}, ignored) && set(receiver, "_native", v8::Null(isolate())));
-    }
-    if (kind == SPRITE_PRE_DESTROY) {
-        Value setup, home, parent, original, invoker, release, enabled, failure;
-        if (!capture(1, setup) || !get(setup, "home", home)) return false;
-        v8::TryCatch catcher(isolate());
-        bool ok = call(js(reflectPrototype), undefined(), {home}, parent);
-        if (ok) {
-            Value args[]{parent, key("_onPreDestroy"), receiver};
-            ok = js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&original) && call(original, receiver, {}, ignored);
-        }
-        if (ok) {
-            ok = get(setup, "nativeDestruction", enabled);
-            if (ok && truth(enabled)) ok = get(setup, "release", release) && call(release, undefined(), {receiver}, ignored);
-        }
-        if (!ok && catcher.HasCaught()) {
-            failure = catcher.Exception();
-            catcher.Reset();
-        }
-        if (!dynamic(receiver, "_releaseFillCenterView", {}, ignored)) {
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return false;
-        }
-        if (!ok) {
-            if (!failure.IsEmpty()) isolate()->ThrowException(failure);
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return false;
-        }
-        return true;
-    }
     if (kind == RELEASE_SCENE_COMPAT) {
         Value original, invoker, release, settings, object, keys, assets;
         if (!capture(1, original) || !get(original, "call", invoker) || !get(js(assetManagement), "release", release) || !invokeCall(original, invoker, release, {arg(0), arg(1), arg(2)}, ignored) || !get(js(assetManagement), "loader", value) || !get(value, "_autoReleaseSetting", settings) || !objectMethod("keys", object, method) || !call(method, object, {settings}, keys) || !get(js(assetManagement), "assets", assets)) return false;
@@ -11104,9 +11082,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return set(receiver, "_subModelIdx", truth(value) ? value : Value(v8::Integer::New(isolate(), 0))) && dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
     }
     if (kind == MATERIAL_PASSES_UPDATE) return dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
-    if (kind == MATERIAL_BIND) return bindMaterials(arg(0));
-    if (kind == MATERIAL_SYNC) return syncMaterials(arg(0));
-    if (kind == MATERIAL_RELEASE) return releaseMaterials(arg(0));
     if (kind == MATERIAL_VIEW) return materialView(arg(0), arg(1), result);
     if (kind == MATERIAL_VIEW_DEFINE) {
         Value binding, slots, shared, index, removed, previous, reflect;
@@ -12971,7 +12946,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         Value defaults;
         if (!get(setup, "defaults", defaults) || !captureComponentCloneDefaults(defaults)) return false;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", SPRITE_PRE_DESTROY, 0, false, NO_SETTER, {setup}, true, true)) return false;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        se::Value owner, snapshot, cleanup;
+        root(prototype, owner);
+        root(descriptors, snapshot);
+        root(setup, cleanup);
+        if (!cc::bindings::installSpriteCleanup(owner, snapshot, cleanup, reflectPrototype, runRendererCleanup, fail)) return false;
     }
     if (!get(metadata, "assetManagement", setup)) return false;
     if (setup->IsObject()) {
@@ -13482,13 +13462,14 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         if (!get(setup, "views", value) || !value->IsObject()) return false;
         root(value, materialViews);
+        se::Value bind, sync, release;
+        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, visitRendererScriptValues, bind, sync, release, fail)) return false;
         const auto packet = v8::Object::New(isolate());
-        for (const auto& entry : {std::pair<const char*, Method>{"bind", MATERIAL_BIND}, {"sync", MATERIAL_SYNC}, {"release", MATERIAL_RELEASE}, {"view", MATERIAL_VIEW}}) {
-            const char* name = entry.second == MATERIAL_BIND ? "bindNativeMaterialSlots" : entry.second == MATERIAL_SYNC  ? "syncNativeMaterialSlots"
-                                                                                       : entry.second == MATERIAL_RELEASE ? "releaseNativeMaterialSlots"
-                                                                                                                          : "materialView";
-            if (!make(entry.second, name, entry.second == MATERIAL_VIEW ? 2 : 1, {}, value, true) || !packet->CreateDataProperty(context(), key(entry.first), value).FromMaybe(false)) return false;
-        }
+        if (!packet->CreateDataProperty(context(), key("bind"), js(bind)).FromMaybe(false) ||
+            !packet->CreateDataProperty(context(), key("sync"), js(sync)).FromMaybe(false) ||
+            !packet->CreateDataProperty(context(), key("release"), js(release)).FromMaybe(false) ||
+            !make(MATERIAL_VIEW, "materialView", 2, {}, value, true) ||
+            !packet->CreateDataProperty(context(), key("view"), value).FromMaybe(false)) return false;
         response = packet;
     }
     if (!get(metadata, "sprite", setup)) return false;
@@ -13520,7 +13501,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!installRendererRestoration(prototype, descriptors, key("UIRenderer"), undefined(), undefined())) return false;
         Value cleanup;
         if (!get(setup, "cleanup", cleanup)) return false;
-        if (cleanup->IsObject() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", RENDERER_PRE_DESTROY, 0, false, NO_SETTER, {cleanup}, false, true)) return false;
+        if (cleanup->IsObject()) {
+            se::Value metadata;
+            root(cleanup, metadata);
+            if (!cc::bindings::installRendererCleanup(target, snapshot, metadata, fail)) return false;
+        }
     }
     if (!get(metadata, "backendFacade", setup)) return false;
     if (setup->IsObject()) {

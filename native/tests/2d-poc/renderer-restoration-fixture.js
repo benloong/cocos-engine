@@ -167,6 +167,65 @@ function installRendererRestorationFixture(cc, mode) {
                 check(attempt(name + '-priority-super-readonly', () => descriptor.set.call(value, 13)).error instanceof TypeError, 'readonly super write');
             } finally { if (previous) Object.defineProperty(parent, 'priority', previous); else delete parent.priority; }
         }
+        const parent = Object.getPrototypeOf(cc.Sprite.prototype);
+        const previousCleanup = Object.getOwnPropertyDescriptor(parent, '_onPreDestroy');
+        const spriteCleanup = cc.Sprite.prototype._onPreDestroy;
+        const parentFailure = Symbol('parent cleanup'), materialFailure = Symbol('material cleanup'), centerFailure = Symbol('center cleanup');
+        const cleanupOwner = {
+            _materials: [{}],
+            _materialInstances: [],
+            _native: { resizeMaterials () { trace.push('release-materials'); throw materialFailure; } },
+            _releaseFillCenterView () { check(this === cleanupOwner, 'center cleanup receiver'); trace.push('release-center'); },
+        };
+        try {
+            Object.defineProperty(parent, '_onPreDestroy', { configurable: true, get () {
+                check(this === cleanupOwner, 'parent cleanup lookup receiver');
+                trace.push('lookup-parent');
+                throw parentFailure;
+            } });
+            check(attempt('sprite-cleanup-parent-failure', () => spriteCleanup.call(cleanupOwner)).error === parentFailure &&
+                trace.join() === 'lookup-parent,release-center', 'parent exception survives fill center cleanup');
+            save('sprite-cleanup-parent-failure');
+            cleanupOwner._releaseFillCenterView = function () { trace.push('release-center'); throw centerFailure; };
+            check(attempt('sprite-cleanup-final-failure', () => spriteCleanup.call(cleanupOwner)).error === centerFailure &&
+                trace.join() === 'lookup-parent,release-center', 'the cleanup exception overrides the earlier exception');
+            save('sprite-cleanup-final-failure');
+            cleanupOwner._releaseFillCenterView = function () { trace.push('release-center'); };
+            const onParent = function () { check(this === cleanupOwner, 'parent cleanup invocation receiver'); trace.push('call-parent'); };
+            Object.defineProperty(onParent, 'call', { get () { throw Error('super must invoke the selected function directly'); } });
+            Object.defineProperty(parent, '_onPreDestroy', { configurable: true, value: onParent });
+            check(attempt('sprite-cleanup-material-failure', () => spriteCleanup.call(cleanupOwner)).error === materialFailure &&
+                trace.join() === 'call-parent,release-materials,release-center' && cleanupOwner._materials.length === 1,
+                'material failure keeps partial state and still releases the fill center');
+            save('sprite-cleanup-material-failure');
+        } finally {
+            if (previousCleanup) Object.defineProperty(parent, '_onPreDestroy', previousCleanup);
+            else Reflect.deleteProperty(parent, '_onPreDestroy');
+        }
+        const componentProto = cc.Component.prototype;
+        const oldComponentCleanup = Object.getOwnPropertyDescriptor(componentProto, '_onPreDestroy');
+        const base = {
+            _colorValue: {},
+            constructor: cc.UIRenderer,
+            _materials: [{}],
+            _materialInstances: [],
+            _native: { resizeMaterials (count) { check(count === 0, 'release renderer native slots'); trace.push('release-materials'); } },
+        };
+        try {
+            const cleanup = function () { throw Error('renderer should use the selected .call'); };
+            Object.defineProperty(cleanup, 'call', { get () {
+                trace.push('select-parent-call');
+                return function (target) { check(this === cleanup && target === base, 'renderer parent call receivers'); trace.push('call-parent'); };
+            } });
+            Object.defineProperty(componentProto, '_onPreDestroy', { ...oldComponentCleanup, configurable: true, value: cleanup });
+            call('renderer-cleanup-parent-override', () => cc.UIRenderer.prototype._onPreDestroy.call(base));
+            check(trace.join() === 'select-parent-call,call-parent,release-materials' && base._native === null && base._materials.length === 0,
+                'renderer invokes parent then clears its own material and backend state');
+            save('renderer-cleanup-parent-override');
+        } finally {
+            if (oldComponentCleanup) Object.defineProperty(componentProto, '_onPreDestroy', oldComponentCleanup);
+            else Reflect.deleteProperty(componentProto, '_onPreDestroy');
+        }
         // Real components exercise native field publication, material bindings and texture creation.
         for (const name of typeof cc.Node._withComponentRestore === 'function' ? ['Sprite', 'Label', 'Graphics', 'RichText', 'Mask'] : []) {
             const node = new cc.Node('restore-' + name); node.active = false; nodes.push(node);

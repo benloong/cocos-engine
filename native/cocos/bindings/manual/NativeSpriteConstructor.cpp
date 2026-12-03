@@ -46,6 +46,7 @@ SpriteAccessors spriteAccessors;
 struct SpriteFrameAccessors {
     Value get;
     Value box;
+    Value call;
     Value array;
     Value capture;
     Value truth;
@@ -80,6 +81,9 @@ SpriteFacade facade;
 RendererColorViewTypes colorViewTypes;
 Value colorViewBindings;
 Value colorViewWrites;
+Value materialViewBindings;
+RendererScriptIterator visitMaterialSlots = nullptr;
+RendererCleanupBoundary runSpriteCleanup = nullptr;
 const SpriteShellOperations *shellAdapters = nullptr;
 Value legacyShellOperations;
 
@@ -475,6 +479,7 @@ bool initializeSpriteFrameAccessors(se::Object *global, const Value &get, const 
     frame.undefinedArgument.setObject(undefinedArgument, true);
     frame.array = array;
     frame.coordinates.setObject(coordinates, true);
+    frame.call = call;
     frame.colorGlobal.setObject(colorGlobal, true);
     se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
     se::HandleObject write(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, writer}));
@@ -552,6 +557,9 @@ bool registerSpriteConstructor(se::Object *global) {
         colorViewTypes = {};
         colorViewBindings.setUndefined();
         colorViewWrites.setUndefined();
+        materialViewBindings.setUndefined();
+        visitMaterialSlots = nullptr;
+        runSpriteCleanup = nullptr;
         frame = {};
         spriteAccessors = {};
     });
@@ -1384,6 +1392,42 @@ bool bindMaterialViews(const Value &owner) {
     return syncMaterialViews(owner);
 }
 
+bool releaseMaterialViews(const Value &owner) {
+    Value shared, instances;
+    se::HandleObject sources(se::Object::createArrayObject(2));
+    se::HandleObject iterable(se::Object::createArrayObject(1));
+    se::HandleObject nullOwner(se::Object::createArrayObject(1));
+    if (!visitMaterialSlots || !sources || !iterable || !nullOwner ||
+        !captureSpriteProperty(owner, "_materials", shared) || !captureSpriteProperty(owner, "_materialInstances", instances) ||
+        !copySpriteValue(shared, "0", Value(sources), "0") || !copySpriteValue(instances, "0", Value(sources), "1") ||
+        !iterable->defineOwnProperty("0", Value(sources)) || !nullOwner->defineOwnProperty("0", Value::Null)) return false;
+    if (!visitMaterialSlots(Value(iterable), [&](const Value &slots) {
+            Value method, binding;
+            bool present = false;
+            return selectSpriteMethod(materialViewBindings, "get", method) &&
+                   captureSpritePublicCall(materialViewBindings, method, slots, binding) && spriteSlotTruthy(binding, present) &&
+                   (!present || writeSpriteField(binding, "owner", Value(nullOwner), spriteAccessors.raisePublicTypeError));
+        }) ||
+        !captureSpriteProperty(owner, "_materialInstances", instances) ||
+        !visitMaterialSlots(instances, [&](const Value &instance) {
+            Value instanceOwner;
+            bool present = false, same = false;
+            return spriteSlotTruthy(instance, present) &&
+                   (!present || (captureSpriteProperty(instance, "_owner", instanceOwner) && sameSpriteSlots(instanceOwner, owner, same) &&
+                                 (!same || writeSpriteField(instance, "_owner", Value(nullOwner), spriteAccessors.raisePublicTypeError))));
+        })) return false;
+    Value backend, method;
+    bool absent = false;
+    se::HandleObject zero(se::Object::createArrayObject(1));
+    if (!zero || !zero->defineOwnProperty("0", Value(0)) ||
+        !captureSpriteProperty(owner, "_native", backend) || !spriteSlotIsNullish(backend, absent)) return false;
+    if (!absent && (!selectSpriteMethod(backend, "resizeMaterials", method) ||
+                    !invokeSpritePublicMethod(backend, method, Value(zero)))) return false;
+    return captureSpriteProperty(owner, "_materials", shared) && captureSpriteProperty(owner, "_materialInstances", instances) &&
+           writeSpriteField(instances, "length", Value(zero), spriteAccessors.raisePublicTypeError) &&
+           writeSpriteField(shared, "length", Value(zero), spriteAccessors.raisePublicTypeError);
+}
+
 bool syncSpriteMaterial(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 3 || !args[2].isObject()) return false;
@@ -1676,16 +1720,21 @@ bool applyColorByteTrap(se::State &state);
 SE_BIND_FUNC(applyColorByteTrap)
 
 bool createSpriteProjectedCallback(decltype(_SE(invokeColorByteMethod)) callback, const se::ValueArray &captures,
-                                   const char *name, uint32_t length, Value &result) {
+                                   const char *name, uint32_t length, Value &result, bool project = true) {
     Value traps, method, bound, handler;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &traps) || !traps.toObject()->defineFunction("apply", callback) ||
         !traps.toObject()->getProperty("apply", &method) || !spriteAccessors.bind.toObject()->call(captures, method.toObject(), &bound) ||
         !traps.toObject()->defineOwnProperty("apply", bound)) return false;
     se::HandleObject prepare(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, traps}));
     if (!prepare) return false;
-    se::HandleObject project(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {Value(prepare), facade.projection}));
-    return project && facade.create.toObject()->call({Value::Null}, nullptr, &handler) &&
-           handler.toObject()->defineOwnProperty("apply", Value(project)) &&
+    Value apply(prepare);
+    if (project) {
+        se::HandleObject projection(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {apply, facade.projection}));
+        if (!projection) return false;
+        apply.setObject(projection, true);
+    }
+    return facade.create.toObject()->call({Value::Null}, nullptr, &handler) &&
+           handler.toObject()->defineOwnProperty("apply", apply) &&
            createSpriteAccessor(spriteAccessors.getterTarget, handler, name, result) &&
            (length == 0 || result.toObject()->defineOwnProperty("length", Value(length), false, false, true));
 }
@@ -1861,15 +1910,88 @@ bool writeRendererOwnerColor(se::State &state) {
 }
 SE_BIND_FUNC(writeRendererOwnerColor)
 
-bool createColorViewCallback(ColorViewOperation operation, const char *name, uint32_t length, Value &result) {
+bool createRendererOperationCallback(decltype(_SE(dispatchColorView)) callback, uint32_t operation, const char *name,
+                                     uint32_t length, Value &result) {
     Value traps, method, bound;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &traps) ||
-        !traps.toObject()->defineFunction("apply", _SE(dispatchColorView)) || !traps.toObject()->getProperty("apply", &method) ||
-        !spriteAccessors.bind.toObject()->call({Value::Undefined, Value(static_cast<uint32_t>(operation))}, method.toObject(), &bound) ||
+        !traps.toObject()->defineFunction("apply", callback) || !traps.toObject()->getProperty("apply", &method) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, Value(operation)}, method.toObject(), &bound) ||
         !traps.toObject()->defineOwnProperty("apply", bound)) return false;
     se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, traps}));
     return invoke && createSpriteCall(Value(invoke), result, name, length);
 }
+
+enum class MaterialViewOperation { BIND, SYNC, RELEASE };
+
+bool dispatchMaterialView(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isNumber() || !args[3].isObject()) return false;
+    Value owner;
+    if (!firstSpriteArgument(args[3], owner)) return false;
+    switch (static_cast<MaterialViewOperation>(args[0].toUint32())) {
+        case MaterialViewOperation::BIND:
+            return bindMaterialViews(owner);
+        case MaterialViewOperation::SYNC:
+            return syncMaterialViews(owner);
+        case MaterialViewOperation::RELEASE:
+            return releaseMaterialViews(owner);
+    }
+    return false;
+}
+SE_BIND_FUNC(dispatchMaterialView)
+
+bool callRendererParentCleanup(const Value &setup, const Value &owner) {
+    Value parent, prototype, method, invoker;
+    if (!captureSpriteProperty(setup, "parent", parent) || !captureSpriteProperty(parent, "prototype", prototype) ||
+        !captureSpriteProperty(prototype, "_onPreDestroy", method) || !selectSpriteMethod(method, "call", invoker)) return false;
+    if (!invoker.isObject() || !invoker.toObject()->strictEquals(frame.call.toObject())) {
+        return invokeSpritePublicMethod(method, invoker, owner);
+    }
+    Value cleanup;
+    return method.toObject()->getArrayElement(0, &cleanup) && invokeSpritePublicMethod(owner, cleanup, frame.emptyArguments);
+}
+
+bool cleanupRenderer(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
+    const auto &setup = args[0];
+    Value owner, view, method, type, declared;
+    bool hasView = false, ownType = false;
+    if (!captureSpriteReceiver(args[3], owner) || !captureSpriteProperty(owner, "_colorValue", view) ||
+        !spriteSlotTruthy(view, hasView)) return false;
+    if (hasView && (!selectSpriteMethod(setup, "detach", method) ||
+                    !invokeSpritePublicMethod(frame.undefinedArgument, method, view))) return false;
+    if (!callRendererParentCleanup(setup, owner) || !captureSpriteProperty(owner, "constructor", type) ||
+        !captureSpriteProperty(setup, "type", declared) || !sameSpriteSlots(type, declared, ownType)) return false;
+    if (!ownType) return true;
+    se::HandleObject nullBackend(se::Object::createArrayObject(1));
+    return selectSpriteMethod(setup, "release", method) && invokeSpritePublicMethod(frame.undefinedArgument, method, owner) &&
+           nullBackend && nullBackend->defineOwnProperty("0", Value::Null) &&
+           writeSpriteField(owner, "_native", Value(nullBackend), spriteAccessors.raisePublicTypeError);
+}
+SE_BIND_FUNC(cleanupRenderer)
+
+bool cleanupSprite(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 5 || !args[0].isObject() || !args[1].isObject() || !args[4].isObject() || !runSpriteCleanup) return false;
+    const auto &setup = args[0];
+    Value owner, home;
+    if (!captureSpriteReceiver(args[4], owner) || !captureSpriteProperty(setup, "home", home)) return false;
+    return runSpriteCleanup([&] {
+        Value parent, method;
+        se::HandleObject lookup(se::Object::createArrayObject(3));
+        if (!lookup || !spriteAccessors.apply.toObject()->call({args[1], Value::Undefined, home}, nullptr, &parent) ||
+            !lookup->defineOwnProperty("0", parent) || !lookup->defineOwnProperty("1", Value("_onPreDestroy")) ||
+            !copySpriteValue(owner, "0", Value(lookup), "2") ||
+            !spriteAccessors.apply.toObject()->call({frame.get, Value::Undefined, Value(lookup)}, nullptr, &method) ||
+            !invokeSpritePublicMethod(owner, method, frame.emptyArguments)) return false;
+        bool destroy = false;
+        return spritePropertyTruthy(setup, "nativeDestruction", destroy) &&
+               (!destroy || (selectSpriteMethod(setup, "release", method) &&
+                             invokeSpritePublicMethod(frame.undefinedArgument, method, owner)));
+    }, [&] { return invokeSpriteHook(owner, "_releaseFillCenterView"); });
+}
+SE_BIND_FUNC(cleanupSprite)
 
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter,
                                      Value &result, bool classMember = true) {
@@ -2195,6 +2317,59 @@ bool bindRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(co
     return bindMaterialViews(ownerSlot);
 }
 
+bool configureRendererMaterialCallbacks(const Value &views, RendererScriptIterator iterate,
+                                       Value &bind, Value &sync, Value &release, bool (*raiseTypeError)(const char *)) {
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    if (!slot || !slot->defineOwnProperty("0", views)) return false;
+    materialViewBindings.setObject(slot, true);
+    visitMaterialSlots = iterate;
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::BIND),
+                                           "bindNativeMaterialSlots", 1, bind) &&
+           createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::SYNC),
+                                           "syncNativeMaterialSlots", 1, sync) &&
+           createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::RELEASE),
+                                           "releaseNativeMaterialSlots", 1, release);
+}
+
+bool releaseRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    return releaseMaterialViews(ownerSlot);
+}
+
+namespace {
+
+bool installRendererCleanupMethod(const Value &prototype, const Value &descriptors,
+                                  decltype(_SE(cleanupRenderer)) callback, const se::ValueArray &captures, const char *name) {
+    const Value key("_onPreDestroy");
+    Value descriptor, replacement, installed;
+    if (!getReplaceableSpriteMethod(prototype, descriptors, key, descriptor)) return false;
+    if (!descriptor.isObject()) return true;
+    return createSpriteProjectedCallback(callback, captures, name, 0, replacement, false) &&
+           descriptor.toObject()->defineOwnProperty("value", replacement) &&
+           spriteAccessors.define.toObject()->call({prototype, key, descriptor}, nullptr, &installed) && installed.toBoolean();
+}
+
+} // namespace
+
+bool installRendererCleanup(const Value &prototype, const Value &descriptors, const Value &setup,
+                            bool (*raiseTypeError)(const char *)) {
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    return slot && slot->defineOwnProperty("0", setup) &&
+           installRendererCleanupMethod(prototype, descriptors, _SE(cleanupRenderer), {Value::Undefined, Value(slot)}, "");
+}
+
+bool installSpriteCleanup(const Value &prototype, const Value &descriptors, const Value &setup, const Value &getPrototype,
+                          RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *)) {
+    runSpriteCleanup = runCleanup;
+    spriteAccessors.raisePublicTypeError = raiseTypeError;
+    se::HandleObject slot(se::Object::createArrayObject(1));
+    return slot && slot->defineOwnProperty("0", setup) &&
+           installRendererCleanupMethod(prototype, descriptors, _SE(cleanupSprite),
+                                        {Value::Undefined, Value(slot), getPrototype}, "_onPreDestroy");
+}
+
 bool configureRendererColorViews(const RendererColorViewTypes &types, const Value &bindings, const Value &writes,
                                  Value &create, Value &write, Value &detach, bool (*raiseTypeError)(const char *)) {
     spriteAccessors.raisePublicTypeError = raiseTypeError;
@@ -2205,9 +2380,9 @@ bool configureRendererColorViews(const RendererColorViewTypes &types, const Valu
     colorViewTypes = types;
     colorViewBindings.setObject(bindingsSlot, true);
     colorViewWrites.setObject(writesSlot, true);
-    return createColorViewCallback(ColorViewOperation::CREATE, "nativeColorView", 1, create) &&
-           createColorViewCallback(ColorViewOperation::WRITE, "writeNativeColor", 2, write) &&
-           createColorViewCallback(ColorViewOperation::DETACH, "detachNativeColor", 1, detach);
+    return createRendererOperationCallback(_SE(dispatchColorView), static_cast<uint32_t>(ColorViewOperation::CREATE), "nativeColorView", 1, create) &&
+           createRendererOperationCallback(_SE(dispatchColorView), static_cast<uint32_t>(ColorViewOperation::WRITE), "writeNativeColor", 2, write) &&
+           createRendererOperationCallback(_SE(dispatchColorView), static_cast<uint32_t>(ColorViewOperation::DETACH), "detachNativeColor", 1, detach);
 }
 
 bool installRendererColorView(const Value &ownerSlot) {

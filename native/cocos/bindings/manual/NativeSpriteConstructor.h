@@ -3,6 +3,8 @@
 
 #include "bindings/jswrapper/SeApi.h"
 
+#include <functional>
+
 namespace cc::bindings {
 bool registerSpriteConstructor(se::Object *global);
 bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backend);
@@ -15,6 +17,15 @@ bool installSpriteRestoration(const se::Value &prototype, const se::Value &descr
                               const se::Value &getPrototype, bool (*raiseTypeError)(const char *));
 bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
 bool bindRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
+using RendererScriptIterator = bool (*)(const se::Value &iterableSlot, const std::function<bool(const se::Value &)> &visit);
+using RendererCleanupBoundary = bool (*)(const std::function<bool()> &body, const std::function<bool()> &cleanup);
+bool configureRendererMaterialCallbacks(const se::Value &views, RendererScriptIterator iterate,
+                                       se::Value &bind, se::Value &sync, se::Value &release, bool (*raiseTypeError)(const char *));
+bool releaseRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
+bool installRendererCleanup(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
+                            bool (*raiseTypeError)(const char *));
+bool installSpriteCleanup(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup, const se::Value &getPrototype,
+                          RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *));
 struct RendererColorViewTypes {
     se::Value color;
     se::Value base;
