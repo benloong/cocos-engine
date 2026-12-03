@@ -11587,7 +11587,24 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == COMPONENT_DESTROY || kind == COMPONENT_DESTROY_IMMEDIATE) return input("_requestDestruction", {receiver, v8::Boolean::New(isolate(), kind == COMPONENT_DESTROY_IMMEDIATE)}, kind == COMPONENT_DESTROY ? result : ignored);
     if (kind == COMPONENT_PRE_DESTROY) return true;
     if (kind == COMPONENT_NODE_GET || kind == COMPONENT_NODE_SET) {
-        if (!capture(1, value) || !componentCall(value, "getNode", receiver, {}, other)) return false;
+        if (!capture(1, value)) return false;
+        if (receiver->IsObject() && value->IsObject()) {
+            se::Value native, target, slot;
+            root(value, native);
+            root(receiver, target);
+            if (kind == COMPONENT_NODE_GET) {
+                cc::bindings::ComponentNodeValue owner;
+                if (!cc::bindings::getComponentNode(componentState, native, target, owner, fail)) return false;
+                if (owner.captured) return get(js(owner.value), "0", result);
+                se::internal::seToJsValue(isolate(), owner.value, &result);
+                return true;
+            }
+            const auto args = v8::Array::New(isolate(), 1);
+            if (!args->CreateDataProperty(context(), 0, arg(0)).FromMaybe(false)) return false;
+            root(args, slot);
+            return cc::bindings::setComponentNode(componentState, native, target, slot, fail, error);
+        }
+        if (!componentCall(value, "getNode", receiver, {}, other)) return false;
         if (kind == COMPONENT_NODE_GET) {
             if (truth(other)) {
                 result = other;

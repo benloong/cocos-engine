@@ -89,6 +89,34 @@ runCCObjectLifecycleCase = function (cc, name) {
             if (primitiveCall) defineOne(Symbol.prototype, 'call', primitiveCall);
             else Reflect.deleteProperty(Symbol.prototype, 'call');
         }
+        const detached = new StateProbe();
+        detached.node = raw;
+        states.restoredSymbol = detached.node === raw;
+        detached.node = coerced;
+        states.restoredWideValue = detached.node === coerced;
+        detached.node = null;
+        states.restoredCleared = detached.node === null;
+        member.node = host;
+        states.mountedIdentity = member.node === host;
+        const nativeNode = describe(native, 'getNode');
+        try {
+            defineOne(native, 'getNode', { ...nativeNode, value () { return coerced; } });
+            states.nativeWideValue = member.node === coerced;
+            member.node = coerced;
+            try {
+                member.node = 13n;
+            } catch (error) {
+                states.reassign = [error.name, error.message];
+            }
+            defineOne(native, 'getNode', { ...nativeNode, value () { throw sentinel; } });
+            try {
+                Reflect.get(member, 'node');
+            } catch (error) {
+                states.originalNodeError = error === sentinel;
+            }
+        } finally {
+            defineOne(native, 'getNode', nativeNode);
+        }
     } finally {
         Object.defineProperties = defineMany;
         Object.defineProperty = defineOne;

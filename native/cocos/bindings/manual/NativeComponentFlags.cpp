@@ -26,11 +26,16 @@ struct FlagAccessors {
     se::Value testValue;
     se::Value captureValue;
     se::Value descriptor;
+    se::Value hasOwn;
     se::Value reflectDefine;
     se::Value callFunction;
     se::Value boolean;
     se::Value box;
     se::Value isUndefined;
+    se::Value sameValue;
+    se::Value nodeLookupOwner;
+    se::Value nodeReader;
+    se::Value generatedNodeGetter;
     se::Value enabledLookupOwner;
     se::Value enabledReader;
     se::Value create;
@@ -113,6 +118,98 @@ bool readProperty(const se::Value &owner, const char *name, se::Value &result) {
     return accessors.reflectGet.toObject()->call({owner, se::Value(name)}, nullptr, &result);
 }
 
+using se::Value;
+
+bool readCall(const Value &method, const Value &slot, Value &invoker) {
+    if (method.isObject() || method.isNull()) return readProperty(method, "call", invoker);
+    if (method.isUndefined()) {
+        Value absent;
+        if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
+        if (absent.isBoolean() && absent.toBoolean()) return readProperty(method, "call", invoker);
+    }
+    Value boxed, reader;
+    return accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, slot}, nullptr, &boxed) &&
+           accessors.bind.toObject()->call({Value::Undefined, boxed, Value("call")}, accessors.reflectGet.toObject(), &reader) &&
+           accessors.reflectApply.toObject()->call({reader, Value::Undefined, slot}, nullptr, &invoker);
+}
+
+bool captureCall(const Value &method, const Value &receiver, const Value &args, Value &slot,
+                 bool (*raiseTypeError)(const char *)) {
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    Value callback;
+    return accessors.bind.toObject()->call({Value::Undefined, method, receiver, args}, accessors.reflectApply.toObject(), &callback) &&
+           accessors.captureValue.toObject()->call({callback}, nullptr, &slot);
+}
+
+bool readComponentNode(const Value &native, const Value &receiver, ComponentNodeValue &result, bool (*raiseTypeError)(const char *)) {
+    Value reader, method, methodSlot, invoker;
+    if (!native.toObject()->isProxy()) {
+        // Read an own object-valued data property directly. Other cases keep
+        // the original method value in a VM slot.
+        Value descriptor, data;
+        if (!accessors.descriptor.toObject()->call({native, Value("getNode")}, nullptr, &descriptor)) return false;
+        if (descriptor.isObject() &&
+            (!accessors.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &data) ||
+             (data.isBoolean() && data.toBoolean() && !descriptor.toObject()->getProperty("value", &method)))) return false;
+    }
+    if (!method.isObject()) {
+        if (accessors.nodeLookupOwner.isObject() && native.toObject()->strictEquals(accessors.nodeLookupOwner.toObject())) {
+            reader = accessors.nodeReader;
+        } else {
+            if (!accessors.bind.toObject()->call({Value::Undefined, native, Value("getNode"), native}, accessors.reflectGet.toObject(), &reader)) return false;
+            if (!accessors.nodeLookupOwner.isObject() && !native.toObject()->isProxy() && boundComponent(receiver)) {
+                accessors.nodeLookupOwner = native;
+                accessors.nodeReader = reader;
+            }
+        }
+        if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) ||
+            !methodSlot.toObject()->getArrayElement(0, &method)) return false;
+    }
+    if (!readCall(method, methodSlot, invoker)) return false;
+    const bool originalCall = invoker.isObject() && invoker.toObject()->strictEquals(accessors.callFunction.toObject());
+    if (originalCall && method.isObject() && accessors.generatedNodeGetter.isObject() &&
+        method.toObject()->strictEquals(accessors.generatedNodeGetter.toObject())) {
+        // The generated method returns a Node wrapper or a nullish value.
+        return method.toObject()->call({}, receiver.toObject(), &result.value);
+    }
+    se::HandleObject args(se::Object::createArrayObject(originalCall ? 0 : 1));
+    if (!args) return false;
+    result.captured = true;
+    if (originalCall) return captureCall(method, receiver, Value(args), result.value, raiseTypeError);
+    if (!args->defineOwnProperty("0", receiver)) return false;
+    if (method.isObject()) return captureCall(invoker, method, Value(args), result.value, raiseTypeError);
+    if (!invoker.isObject() || !invoker.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    Value bound;
+    return accessors.reflectApply.toObject()->call({accessors.bind, invoker, methodSlot}, nullptr, &bound) &&
+           captureCall(bound, Value::Undefined, Value(args), result.value, raiseTypeError);
+}
+
+bool slotTruthy(const Value &slot, bool &truthy) {
+    Value result;
+    if (!slot.toObject()->getArrayElement(0, &result)) return false;
+    if (result.isObject() || result.isNull()) {
+        truthy = result.isObject();
+        return true;
+    }
+    if (!accessors.reflectApply.toObject()->call({accessors.boolean, Value::Undefined, slot}, nullptr, &result) ||
+        !result.isBoolean()) return false;
+    truthy = result.toBoolean();
+    return true;
+}
+
+bool copySlotValue(const Value &slot, const Value &args, const char *index) {
+    Value descriptor, defined;
+    return accessors.descriptor.toObject()->call({slot, Value("0")}, nullptr, &descriptor) &&
+           accessors.reflectDefine.toObject()->call({args, Value(index), descriptor}, nullptr, &defined) &&
+           defined.isBoolean() && defined.toBoolean();
+}
+
+bool nodeValueTruthy(const ComponentNodeValue &node, bool &truthy) {
+    if (node.captured) return slotTruthy(node.value, truthy);
+    truthy = node.value.isObject();
+    return true;
+}
+
 bool testProperty(const se::Value &owner, const char *name, bool &enabled) {
     se::Value getter, result;
     if (!accessors.bind.toObject()->call({se::Value::Undefined, owner, se::Value(name), owner}, accessors.reflectGet.toObject(), &getter) ||
@@ -151,6 +248,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
         !getFunction(reflect.toObject(), "defineProperty", accessors.reflectDefine) ||
         !getFunction(object.toObject(), "getOwnPropertyDescriptor", accessors.descriptor) ||
+        !getFunction(prototype.toObject(), "hasOwnProperty", accessors.hasOwn) ||
         !getFunction(object.toObject(), "is", same) ||
         !getFunction(object.toObject(), "create", accessors.create) || !getFunction(object.toObject(), "assign", accessors.assign) ||
         !getFunction(object.toObject(), "setPrototypeOf", accessors.setPrototypeOf) ||
@@ -168,10 +266,15 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !accessors.bind.toObject()->call({se::Value::Undefined, se::Value::Undefined}, same.toObject(), &accessors.isUndefined)) return false;
     accessors.objectPrototype = prototype;
     accessors.box = object;
+    accessors.sameValue = same;
     se::HandleObject map(se::Object::createObjectWithConstructor(weakMap.toObject()));
     if (!map || !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
     return true;
+}
+
+bool rememberComponentNodeGetter(se::Object *prototype) {
+    return getFunction(prototype, "getNode", accessors.generatedNodeGetter);
 }
 
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {
@@ -258,20 +361,7 @@ bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver
         }
     }
     if (!accessors.captureValue.toObject()->call({reader}, nullptr, &methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method)) return false;
-    if (method.isObject()) {
-        if (!readProperty(method, "call", invoker)) return false;
-    } else {
-        Value boxed;
-        if (method.isNull()) return readProperty(method, "call", invoker);
-        if (method.isUndefined()) {
-            Value absent;
-            if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, methodSlot}, nullptr, &absent)) return false;
-            if (absent.isBoolean() && absent.toBoolean()) return readProperty(method, "call", invoker);
-        }
-        if (!accessors.reflectApply.toObject()->call({accessors.box, Value::Undefined, methodSlot}, nullptr, &boxed) ||
-            !accessors.bind.toObject()->call({Value::Undefined, boxed, Value("call")}, accessors.reflectGet.toObject(), &reader) ||
-            !accessors.reflectApply.toObject()->call({reader, Value::Undefined, methodSlot}, nullptr, &invoker)) return false;
-    }
+    if (!readCall(method, methodSlot, invoker)) return false;
     if (!readProperty(global, "Boolean", boolean)) return false;
     if (!boolean.isObject() || !boolean.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
 
@@ -294,16 +384,58 @@ bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver
     if (originalCall) return accessors.reflectApply.toObject()->call({selected, target, values}, nullptr);
 
     se::HandleObject callArgs(se::Object::createArrayObject(2));
-    Value descriptor, defined;
     if (!callArgs || !callArgs->defineOwnProperty("0", receiver) ||
-        !accessors.descriptor.toObject()->call({values, Value("0")}, nullptr, &descriptor) ||
-        !accessors.reflectDefine.toObject()->call({Value(callArgs), Value("1"), descriptor}, nullptr, &defined) ||
-        !defined.isBoolean() || !defined.toBoolean()) return false;
+        !copySlotValue(values, Value(callArgs), "1")) return false;
     if (method.isObject()) return accessors.reflectApply.toObject()->call({selected, target, Value(callArgs)}, nullptr);
     // Use the original primitive as this when its prototype supplies a custom .call.
     Value bound;
     return accessors.reflectApply.toObject()->call({accessors.bind, selected, methodSlot}, nullptr, &bound) &&
            accessors.reflectApply.toObject()->call({bound, Value::Undefined, Value(callArgs)}, nullptr);
+}
+
+bool getComponentNode(const Value &state, const Value &native, const Value &receiver,
+                      ComponentNodeValue &result, bool (*raiseTypeError)(const char *message)) {
+    bool found = false;
+    if (!readComponentNode(native, receiver, result, raiseTypeError) || !nodeValueTruthy(result, found)) return false;
+    if (found) return true;
+    Value restored, lookup;
+    se::HandleObject args(se::Object::createArrayObject(1));
+    if (!args || !args->defineOwnProperty("0", receiver) ||
+        !readProperty(state, "restoredNodes", restored) || !readProperty(restored, "get", lookup) ||
+        !captureCall(lookup, restored, Value(args), result.value, raiseTypeError) || !slotTruthy(result.value, found)) return false;
+    result.captured = found;
+    if (!found) result.value.setNull();
+    return true;
+}
+
+bool setComponentNode(const Value &state, const Value &native, const Value &receiver,
+                      const Value &arguments, bool (*raiseTypeError)(const char *message),
+                      bool (*raiseError)(const char *message)) {
+    ComponentNodeValue owner;
+    bool mounted = false;
+    if (!readComponentNode(native, receiver, owner, raiseTypeError) || !nodeValueTruthy(owner, mounted)) return false;
+    if (mounted && !owner.captured) {
+        Value argument;
+        if (!arguments.toObject()->getArrayElement(0, &argument)) return false;
+        if (!argument.isObject() || !owner.value.toObject()->strictEquals(argument.toObject())) return raiseError("Cannot reassign a mounted Component.node");
+    } else if (mounted) {
+        se::HandleObject pair(se::Object::createArrayObject(2));
+        Value identical;
+        // A truthy owner excludes signed zero and NaN, so SameValue has the
+        // same result as strict equality for the two original script values.
+        if (!pair || !copySlotValue(owner.value, Value(pair), "0") || !copySlotValue(arguments, Value(pair), "1") ||
+            !accessors.reflectApply.toObject()->call({accessors.sameValue, Value::Undefined, Value(pair)}, nullptr, &identical)) return false;
+        if (!identical.isBoolean() || !identical.toBoolean()) return raiseError("Cannot reassign a mounted Component.node");
+    }
+    Value restored, method;
+    bool present = false;
+    if (!readProperty(state, "restoredNodes", restored) || !slotTruthy(arguments, present) ||
+        !readProperty(restored, present ? "set" : "delete", method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    if (!present) return method.toObject()->call({receiver}, restored.toObject());
+    se::HandleObject args(se::Object::createArrayObject(2));
+    return args && args->defineOwnProperty("0", receiver) && copySlotValue(arguments, Value(args), "1") &&
+           accessors.reflectApply.toObject()->call({method, restored, Value(args)}, nullptr);
 }
 
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field) {

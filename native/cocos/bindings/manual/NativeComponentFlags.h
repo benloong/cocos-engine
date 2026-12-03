@@ -15,6 +15,7 @@ bool componentFlags(se::State &s);
 namespace cc::bindings {
 
 bool initializeComponentFlagAccessors(se::Object *node);
+bool rememberComponentNodeGetter(se::Object *prototype);
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };
@@ -31,6 +32,15 @@ bool installComponentStateProperties(const se::Value &state, const se::Value &re
                                      const ComponentStateOperations &operations);
 bool setLocalComponentEnabled(const se::Value &native, const se::Value &receiver, const se::Value &arguments,
                               bool (*raiseTypeError)(const char *message));
+struct ComponentNodeValue {
+    se::Value value;
+    bool captured{false};
+};
+bool getComponentNode(const se::Value &state, const se::Value &native, const se::Value &receiver,
+                      ComponentNodeValue &result, bool (*raiseTypeError)(const char *message));
+bool setComponentNode(const se::Value &state, const se::Value &native, const se::Value &receiver,
+                      const se::Value &arguments, bool (*raiseTypeError)(const char *message),
+                      bool (*raiseError)(const char *message));
 bool markComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 bool isComponentPrefabSetter(const se::Value &setter, Prefab::CacheNativeField field);
 

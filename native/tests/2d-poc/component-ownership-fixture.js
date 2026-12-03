@@ -63,7 +63,10 @@ function installComponentOwnershipFixture(cc) {
         function unmounted(readOwner) {
             const node = new cc.Node('unmounted owner');
             const user = node.addComponent(User);
-            if (readOwner) check(n2d.Component.prototype.getNode.call(user) === node, 'bound owner identity');
+            if (readOwner) {
+                check(n2d.Component.prototype.getNode.call(user) === node, 'bound owner identity');
+                check(user.node === node, 'public owner identity');
+            }
             check(node._unmountComponent(user), 'unmount');
             return { user, owner: new WeakRef(node) };
         }
