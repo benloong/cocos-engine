@@ -29,6 +29,10 @@ void findComponents(const v8::FunctionCallbackInfo<v8::Value>& info) {
         if (!get(info[1], "_sealed", sealed)) return;
         exact = sealed->BooleanValue(isolate());
     }
+    if (components->IsNull()) {
+        isolate()->ThrowException(v8::Exception::TypeError(key("Cannot read properties of null (reading 'length')")));
+        return;
+    }
     Object list;
     if (!components->ToObject(context()).ToLocal(&list)) return;
     for (uint32_t i = 0;; ++i) {

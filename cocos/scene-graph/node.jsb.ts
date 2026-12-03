@@ -523,6 +523,17 @@ if (nativeComponentAPI) {
             if (restoringNodes && !restoringNodes.has(this)) restoringNodes.set(this, this._readComponents());
         },
     });
+    if (typeof nodeProto._destructShell !== 'function') {
+        const destruct = nodeProto._destruct;
+        nodeProto._destruct = function (): void {
+            destruct.call(this);
+            // The live list is inherited. After default field cleanup the wrapper
+            // exposes the same own null field as a destroyed Web Node.
+            if (!Object.prototype.hasOwnProperty.call(this, '_components')) {
+                Reflect.defineProperty(this, '_components', { value: null, writable: true, configurable: true, enumerable: true });
+            }
+        };
+    }
 }
 
 nodeProto.getWritableComponents = function () {
