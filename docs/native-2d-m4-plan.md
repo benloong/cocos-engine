@@ -2,6 +2,8 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
 > 状态：**M4.0 RECT + M4.1 ELLIPSE/SPRITE_STENCIL + M4.2 Graphics 基础 + GRAPHICS_STENCIL + 嵌套 Mask 已通过**。native 三角化按兼容栅格化方案暂缓。
 > 更新：2026-11-13。M4 Windows 功能阶段已收口，见 [M4 Gate](./native-2d-m4-gate.md)。终态尚未完成：三角化/GPU buffer、完整描边语义、Web 对照和性能并入 [M6.3](./native-2d-m6-plan.md)，平台硬化并入 M6.4。下文保留阶段设计，未新增运行通过结论。
 

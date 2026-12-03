@@ -4,7 +4,9 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
-2026-12-02 当前范围：保留 614987ee62 的生命周期调用结果合同，撤回 b0fb946ac3 的整个核心隔离节点。se 与 Native C++ 对象保持原有融合；不改原有共享缓冲区，不迁出 actor，不拆 ArrayBuffer/TypedArray，不改 CCObject 的 se 身份，不再实施包含边清零或无 VM SDK/库隔离。历史隔离审计改作诊断，RTTI/Exception 和行为门禁保留。R0 的真实非 V8 环境取证按[总计划](native-binding-convergence-plan.md)继续跟踪。
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
+2026-12-02 当前范围：保留 614987ee62 的生命周期调用结果合同，撤回 b0fb946ac3 的整个核心隔离节点。se 与 Native C++ 对象保持原有融合；不改原有共享缓冲区，不迁出 actor，不拆 ArrayBuffer/TypedArray，不改 CCObject 的 se 身份，不再实施包含边清零或无 VM SDK/库隔离。历史隔离审计改作诊断，新增 C++ 代码的 RTTI/Exception 检查和行为门禁保留。R0 的真实非 V8 环境取证按[总计划](native-binding-convergence-plan.md)继续跟踪。
 
 2026-12-02 补充 CCObject 全对象系统的 Web 运行时实测基线、Native ON/OFF 对照及无 VM C++ 基类探针，见下节。基线采集完成不等于生命周期已对齐，也不关闭 R1 的调用结果合同、R2 的行为或真实非 V8 门禁；该基线采集节点仅新增测试与证据，运行时未改。
 
@@ -17,7 +19,7 @@
 | 查询/调用/取消/清理结果可传播 | 完成。查询 bool+mask、帧/激活/阶段 bool、批次4种结果、取消 bool+entered、清理/提交/宿主 bool 与显式安装结果均有核心和真实 se 用例。 |
 | 失败不继续显式脚本调用、轮询或回放 | 完成。失败位置、原始 Error/Symbol、队列保留、无后续 getter/同阶段对象、无 poll/replay、无完成标志、显式恢复及失败父引用释放有记录。保留原 VM 微任务策略，不将其误称为新增异常隔离。 |
 | RefCounted 不由 shared_ptr 管理 | R1 范围完成。沿用既有 owning 引用，新增保活使用 IntrusivePtr，脚本函数以 se::Value 保活；Node 主数组的 IntrusivePtr 迁移仍按原 R2 实施。 |
-| 无新增 C++ RTTI/Exception | 完成增量门禁。64个核心翻译单元维持26/36个诊断及1个既有 Curve 错误；完整禁用构建是原 R2 门禁，尚未通过。 |
+| 无新增 C++ RTTI/Exception | 完成增量门禁。64个核心翻译单元维持26/36个诊断及1个既有 Curve 错误；这些历史计数仅作诊断，R2 按基准复核新增 C++ 代码并验证原配置玩家。 |
 | 原始 se 融合、共享缓冲区、包装身份 | 完成。se 无扩展，原 ValueArray 调用、actor/布局/身份保持；10条包含边仅诊断。Web/Platform/jswrapper 无本轮改动。 |
 | 可用真实后端执行合同，缺口可追踪 | 完成。实际 MSVC x64 Release/V8 的通用路径与 Director ON、实际生产薄壳、两次新进程和同进程两轮 VM/GC 均有证据；未把 Mock 或 V8兼容层算作真实非 V8。 |
 | 整个 CCObject 系统的 Web 基线及 Native 差异输入 | 完成输入交付。68个声明清单、原72项 Web/ON/OFF及复跑、公开8项补采均落档。当前72项全部退出0、executionFailed=false，58同/11异/3双方入口不可用；8项全部相同，无新增差异。逐类行为实现不是本阶段已签收项。 |
@@ -39,7 +41,7 @@
 
 11项实测差异保留：嵌套提交、Component前置/移除阶段、激活诊断栈、Node字段/子树变更由 R2（绑定部分协同R3）关闭；Scene销毁/替换由 R2基础与R5场景交接验证；Material和Mask由R4关闭。两项activation-enable目前仅TS taskDepth诊断字段不同，仍不伪造TS栈或据此推断Native栈。
 
-原 R2 仍须迁移Node主组件数组为IntrusivePtr、完成显式类型、禁用RTTI/Exception构建和全对象生命周期对齐；R3仍须SWIG纵向闭环及真实非V8；R4–R6模块、场景和整帧服务按原依赖推进。R7负责过渡协议/SDK指纹业务选择移除，R8负责完整平台/Debug/Release及发布矩阵。本轮 SDK 编译已完成、原指纹检查仍退出1，未加白名单，因此只作生命周期功能诊断，不作整帧/发布验收。
+原 R2 仍须迁移Node主组件数组为IntrusivePtr、完成显式类型、新增 C++ 代码的 RTTI/Exception 增量核验、原配置构建和全对象生命周期对齐；R3仍须SWIG纵向闭环及真实非V8；R4–R6模块、场景和整帧服务按原依赖推进。R7负责过渡协议/SDK指纹业务选择移除，R8负责完整平台/Debug/Release及发布矩阵。本轮 SDK 编译已完成、原指纹检查仍退出1，未加白名单，因此只作生命周期功能诊断，不作整帧/发布验收。
 
 R1输入与合同已可供R2使用，下一阶段是原计划的R2；当前工作不继续实现R2。历史验收、失败记录与旧SDK哈希均保持原值，不重标通过。
 
@@ -57,7 +59,7 @@ R1输入与合同已可供R2使用，下一阶段是原计划的R2；当前工�
 node native/tests/2d-poc/check-core-isolation.cjs <已配置的 2d-poc 构建目录> <输出.json> --baseline docs/acceptance/native-r1-20261201/core-isolation-baseline.json
 ```
 
-构建目录只提供 DEFINES/INCLUDES/generated 头，不需要链接。本机约28秒。MSVC 路径可用 `CC_VCVARS64` 覆盖。门禁目前只覆盖 MSVC；Clang/GCC 的 `-fno-rtti -fno-exceptions` 验证仍待补。
+构建目录只提供 DEFINES/INCLUDES/generated 头，不需要链接。本机约28秒。MSVC 路径可用 `CC_VCVARS64` 覆盖。该历史工具只覆盖 MSVC；其全核心诊断计数不能直接判定增量是否合规。
 
 ## 历史基线（包含边仅诊断）
 
@@ -296,7 +298,7 @@ Native 在实际从父数组移除时用私有 IntrusivePtr 保留有引用计�
 R1 收口：第1、3、4项已按本阶段范围完成；第2项的审计与结果分类已交付，原文明确按R2替换，实际语言整改继续由R2验收，不将36处旧诊断标作已清除。
 
 1. **合同文本。** 把 `false` 返回的含义、调用方责任（立即返回、保持清理顺序、不继续调用引擎）和各后端的实际差异写入核心的接口注释与合同用例。
-2. **清理 C++ 异常。** 核心中的 41 处 `catch/throw` 逐处归类为纯防御、承担行为规则或回滚，再按 R2 替换；包括 `NodeActivator` 销毁期间忽略 `onDisable` 失败的路径。只有 Web 实测需要的业务状态和继续/中止规则才保留，不能机械保留现有 Native 行为。
+2. **清理 C++ 异常。** 先对照 `d0a2554f5` 核实 41 处历史候选，对新增用法区分纯防御、行为规则或回滚，再按 R2 替换；包括 `NodeActivator` 销毁期间忽略 `onDisable` 失败的路径。只有 Web 实测需要的业务状态和继续/中止规则才保留，不能机械保留现有 Native 行为。
 3. **保持原有融合。** 不再消除原有 se/绑定包含边；保留 Node、RenderDrawInfo/RenderEntity 的共享缓冲区及 actor、ArrayBuffer/TypedArray、CCObject 的 se 身份和既有帧驱动接线。结果合同按实际调用路径修正，不为隔离新增适配器、缓存或不透明 owner。
 4. **合同用例。** 同一套用例在 V8 和 Mock 上运行；真实非 V8 门禁仍由 R0 的环境取证和 R3 承担。
 
@@ -319,6 +321,6 @@ R1 收口：第1、3、4项已按本阶段范围完成；第2项的审计与结�
 - MappingUtils.cpp、jsvm/napi/sm 的 Object.h、v8/HelperMacros.h 相对原始版本没有差异。RECORD_JSB_INVOKING 使用构建定义的方式已经存在，不再追溯为本轮新增。
 - DirectWriteFont.cpp/.h、Canvas 字体/上下文接口与 Windows delegate、FileUtils 的 MoveFileExW 重命名覆盖已包含在 d0a2554f5 中，整个 native/cocos/platform 目录当前无增量。它们作为原始平台实现保留，不要求因旧口径的越界判断回退，也不允许继续修改 Platform。
 
-bindings/event/EventDispatcher.*、必要 manual 与 Native CMake/build 配置仍按各自职责审查，不因位于 bindings 目录就全部归为禁止修改的脚本后端。跨层业务仍须迁入实际 Native 核心；更换原始版本不豁免职责、无 RTTI/Exception、IntrusivePtr、SWIG 或 Web 生命周期对齐门禁。
+bindings/event/EventDispatcher.*、必要 manual 与 Native CMake/build 配置仍按各自职责审查，不因位于 bindings 目录就全部归为禁止修改的脚本后端。跨层业务仍须迁入实际 Native 核心；更换原始版本不豁免职责、新增代码无 RTTI/Exception、IntrusivePtr、SWIG 或 Web 生命周期对齐门禁。
 
 可选处置仍为：(a) 仅还原原始提交之后的对应增量，在允许层提供等价行为；(b) 经明确批准后逐项登记例外；(c) 随对应阶段处理。不得将基准已有的字体/Canvas/借用对象失效能力一起删除。历史验收仍保留真实源码和产物哈希，本轮不把旧结果重标为 d0a2554f5 的实际运行证据。

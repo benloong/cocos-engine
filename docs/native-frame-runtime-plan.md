@@ -2,13 +2,15 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
 ## 2026-12-01 重定计划：后端无关核心、脚本抽象与 SWIG
 
 **2026-12-02 阶段进展。** R1 生命周期调用结果合同与原有 se 融合已按既有可用后端规则完成，[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)。下一阶段为原计划 R2。该结论不关闭11项生命周期/诊断差异、真实非 V8、生成绑定、SDK指纹移除或整帧发布门禁；下述完整目标与依赖保持不变。
 
 后续实施按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)执行：se 与 Native C++ 对象保持原有融合，保留原始共享缓冲区、actor、包装身份及包含关系，不为隔离拆分对象或增加接口；生命周期调用通过明确结果合同沿用原始 se；公开 API 优先由 SWIG/CMake 生成，manual 只保留必要边界，JSB 保留原型/元数据及 TS 序列化接入。Windows/V8 是已测配置，不是架构前提。
 
-**2026-12-02 融合修订。** b0fb946ac3 核心隔离节点已撤回，614987ee62 的结果合同保留；取消“核心不依赖 se”、包含边清零及无 VM SDK/库链接门禁。Native 执行和零引擎 JS 以实测调用行为判断，RTTI/Exception、引用计数、SWIG、Web 生命周期及真实后端门禁继续有效，见[总计划不变约束16](native-binding-convergence-plan.md#不变约束)。
+**2026-12-02 融合修订。** b0fb946ac3 核心隔离节点已撤回，614987ee62 的结果合同保留；取消“核心不依赖 se”、包含边清零及无 VM SDK/库链接门禁。Native 执行和零引擎 JS 以实测调用行为判断，新增 C++ 代码的 RTTI/Exception 增量检查、引用计数、SWIG、Web 生命周期及真实后端门禁继续有效，见[总计划不变约束16](native-binding-convergence-plan.md#不变约束)。
 
 现有 manual 中的 V8 业务分派、函数标记、原型补丁与源码/SDK 指纹选择属于待收口实现。已测区间零引擎 JS 只证明执行位置，不等于独立 Native 对象模型或后端无关性；既有 P0–P7 及分批验收不自动关闭本次 R0–R8 门禁。保留通过审查的 Component、NodeActivator、ComponentScheduler、Node 数组和复制核心，不重写已验证能力。
 
@@ -22,7 +24,7 @@
 
 **R0 第二批文档输入已落档。** [manual 调用图、脚本能力缺口与后端工具链矩阵](native-r0-script-boundary-audit.md)明确 M1–M12 状态/宿主/公开面/删除项、S1–S10 能力与验证输入，以及本机 MSVC/V8、Android SDK/NDK 和未检测到完整 OpenHarmony 环境的证据。当前 Director 构建仍明确限制 V8；se 原值异常、构造上下文、Proxy/键和值、包装/循环和微任务存在实际缺口。候选和当前基线的后续进展见第三批复核；真实非 V8、差分、架构/性能/发布仍未签收。
 
-**2026-12-01 C++ 约束修订（按最新指示）。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；RefCounted 子类优先用 IntrusivePtr，不用 shared_ptr。取消标准库智能指针的全面禁令，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定也受同样检查。本次尚未修改 C++ 实现。
+**2026-12-01 C++ 约束修订（按最新指示）。** Node 组件数组改用 `ccstd::vector<cc::IntrusivePtr<Component>>`；RefCounted 子类优先用 IntrusivePtr，不用 shared_ptr。取消标准库智能指针的全面禁令，非 RefCounted 对象按实际所有权选择。相对 `d0a2554f5` 新增的 C++ 实现禁用 RTTI 与 C++ Exception，使用显式类型/工厂、结果状态及确定的清理路径；JS 异常由脚本抽象保留原值并转发。R0 清点现有使用，R1/R2 落实合同和实现，生成绑定中的新增 C++ 逻辑也受同样检查。本次尚未修改 C++ 实现。
 
 C++ 改动遵循相邻 Cocos Native 代码的命名、声明和对象管理习惯，并使用 `native/.clang-format`；每批提交前按仓库验收版本 clang-format 12.0.1 检查改动的 C++/头文件，保存结果。格式通过与功能、生命周期及发布门禁分别记录。
 

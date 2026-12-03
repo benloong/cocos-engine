@@ -2,6 +2,8 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
 2026-12-01，被审计源码快照 `b27d5b9733`。用户恢复实施后，先交付本清单及替代方案；本批未修改运行时、JSB 薄壳或 Web 实现。对应[实施总计划](native-binding-convergence-plan.md) R0 的所有权与语言约束子项，不代表整个 R0 或 R1/R2 已验收。
 
 ## 最新约束与审计口径
@@ -9,7 +11,7 @@
 - Node 组件数组目标为 `ccstd::vector<cc::IntrusivePtr<Component>>`，Component 反向 Node 指针不保有节点。
 - RefCounted 子类优先用 IntrusivePtr 管理引用计数，不使用 shared_ptr，包括加自定义 deleter 的二次包装。
 - **已取消标准库智能指针的全面禁令。** 非 RefCounted 的独占、共享、弱关联按真实所有权选择 unique_ptr/shared_ptr/weak_ptr。下面的标准库指针统计是用途清单，不是违规数量或全部待替换数量。
-- 禁止 C++ RTTI 与 C++ Exception。JS 异常继续保留原值，通过后端无关任务结果传播；不把 JS 异常变成 C++ throw，也不统一改成字符串。
+- 仅禁止 `d0a2554f5` 后新增的 C++ 实现引入 RTTI 或 C++ Exception。下列 T1–T9、E1–E9 是全量候选清单；先核对来源，表内迁移方案仅适用于新增部分。JS 异常继续保留原值，通过后端无关任务结果传播；不把 JS 异常变成 C++ throw，也不统一改成字符串。
 - Web 不改，C++ 不增加 serialize/deserialize；公开面、原生组件不可被脚本继承、ScriptComponent 私有等约束沿用总计划。
 
 复查命令：`node native/tests/2d-poc/audit-r0-cpp-constraints.cjs`。输出[逐文件、逐行候选清单](acceptance/native-r0-20261201/cpp-constraints-inventory.json)，包含源码哈希、分类、命中词及原行。[扫描工具](../native/tests/2d-poc/audit-r0-cpp-constraints.cjs)只读源码并写报告，不构建、不删除 PoC 产物。
@@ -61,10 +63,10 @@ R2 先完成 O1–O7 的一致迁移及所有直接调用方适配，不能让�
 | T3 Root 池与管线 | Root.h/cpp 的 type_index/typeid 池键、脚本池别名、getPipeline 和 Native/Deferred 管线转换 | R6 用显式模型/灯光类型与池注册键；用户池身份走抽象脚本类 ID；管线使用明确能力接口或种类。不能用 RTTI 名字哈希代替 type_index |
 | T4 包装身份与保活 | NativeComponentOwnership、NativeNodeRuntime、jsb_scene_manual、jsb_pointer_dispatcher 的 dynamic_cast | R1/R3 复用同一 Native 元数据；业务类型分派移回核心，绑定只解析包装和用户任务。保活图不得复制业务类型状态 |
 | T5 通用绑定类型注册 | [jsb_classtype.h](../native/cocos/bindings/manual/jsb_classtype.h) 按 `typeid(T)` 和 `typeid(*nativeObj)` 查注册类并缓存基类回退；PrivateObject::getName；V8/SM 的 SE_TYPE_NAME/get_type_name | R1/R3 用显式绑定类型记录、基类与转换函数；动态对象经基类返回仍找到最具体已注册包装。不用仅有静态 T 的 token 替代动态身份。诊断名来自注册元数据或编译期文本，不依赖 RTTI |
-| T6 日志/容器基础设施 | RefCounted.cpp 的泄漏检测；Debug.cpp 使用 any.type + typeid 格式化；jsb_conversions 的模板错误消息；base/std/hash/hash.h 的 type_index 特化 | R1/R2 诊断改为明确类型名；日志采用标签值/类型化格式接口，移除对 any::type 的依赖；不需要的 type_index 特化从相关 include 闭包移出。Debug/泄漏检测配置也须通过禁用 RTTI 编译 |
+| T6 日志/容器基础设施 | RefCounted.cpp 的泄漏检测；Debug.cpp 使用 any.type + typeid 格式化；jsb_conversions 的模板错误消息；base/std/hash/hash.h 的 type_index 特化 | R1/R2 诊断改为明确类型名；日志采用标签值/类型化格式接口，移除对 any::type 的依赖；不需要的 type_index 特化从相关 include 闭包移出。Debug/泄漏检测只核对新增诊断逻辑，原始诊断实现沿用原配置 |
 | T7 定时器/输入 | base/Scheduler.cpp 的 TimerTargetCallback 转换；PointerEventDispatcher 的 NodePointerProcessor 分类 | R6 用已有虚接口或显式 processor/timer kind，确认种类后转换；不改变派发顺序和重复注册规则 |
 | T8 原生渲染 | NativeBuiltinUtils、NativeFactory、NativePipeline、NativeRenderGraph、NativeSceneCulling、details/JsbConversion、RenderWindow | R4/R6 沿现有灯光/管线枚举或明确虚接口查询；引用 dynamic_cast 的失败也改为显式结果。图中的 variant 访问使用已检查的分支，不能引入 bad_variant_access 路径 |
-| T9 平台与可选模块 | BasePlatform::getInterface、Apple/OHOS/Android 等平台转换；DragonBones/Spine 支持层；simulator 的窗口/命令类型 | 按配置建立平台接口 ID/明确类型注册；可选模块分别审计，不扩大本轮2D组件范围，也不宣称排除组件即可免除其公共头依赖。第三方库内部单列处理，不盲改 ABI |
+| T9 平台与可选模块 | BasePlatform::getInterface、Apple/OHOS/Android 等平台转换；DragonBones/Spine 支持层；simulator 的窗口/命令类型 | 保留基准平台接口及既有 RTTI；仅审计可选模块新增代码，不扩大本轮2D组件范围，也不宣称排除组件即可免除其公共头依赖。第三方库内部单列处理，不盲改 ABI |
 
 **未知 C++ 派生类是待关闭设计点。** typeid 当前能识别“继承了基类实现却没有声明自身类型/复制能力”的对象；普通虚函数默认返回基类 ID 无法提供同等保证。R2 必须定义原生扩展注册和构造合同，并用未知派生类、错类型工厂返回、基类查询及根重定向验证；不能因删除 RTTI 而默默切片、按基类复制或接受错误实例。脚本类 ID 不承担 Native exact-type 校验。
 
@@ -80,7 +82,7 @@ R2 先完成 O1–O7 的一致迁移及所有直接调用方适配，不能让�
 | E6 事件/输入 | EventTarget.h、RuntimeEventTarget.cpp 的派发深度、once/tombstone、interrupted；PointerEventDispatcher 与 NodePointerProcessor 的 processor/transform/hover 引用、触摸 claims、pending 列表清理 | R6 用结果状态及作用域收尾，保留失败后 interrupted 顺序与后续派发行为；不能改成失败时总清空或总继续 |
 | E7 帧维护绑定 | jsb_frame_maintenance::shrinkNativePool 在 tryShrink 前 addRef、catch/返回路径 release，再将 INVALID_SIZE 转为 JS RangeError | R1/R6 用 IntrusivePtr 保活并处理明确 ShrinkResult；保留 RangeError 与回调原始异常的交付规则，后端内部处理 JS 捕获，不向 C++ 抛出 |
 | E8 自定义渲染图 | FGDispatcherGraphs、LayoutGraphGraphs、RenderGraphGraphs、details/Map、LayoutGraphSerialization、NativeProgramLibrary 的越界、bad_variant_access、out_of_range 等 | R4/R6 调用前验证索引/variant/键；失败返回明确状态。若头文件来自生成器，应修改生成源并重生，不能只修一次产物；来源审计继续开放 |
-| E9 平台/第三方/测试 | OpenHarmony NAPI_CPP_EXCEPTIONS 分支；Objective-C @catch；TetGen/protobuf；测试中 throw 注入失败 | NAPI 先验证现成无 C++ EH 模式是否覆盖所需语义，JS pending exception 不可吞掉；ObjC 与第三方分别确认边界。R2/R3 将核心夹具的 C++ throw 注入改为等价结果失败，真实 JS throw 用例继续保留 |
+| E9 平台/第三方/测试 | OpenHarmony NAPI_CPP_EXCEPTIONS 分支；Objective-C @catch；TetGen/protobuf；测试中 throw 注入失败 | 基准 NAPI、ObjC 和第三方保持原有异常处理与编译选项，已有 JS pending exception 语义沿用原协议。R2/R3 将核心夹具的 C++ throw 注入改为等价结果失败，真实 JS throw 用例继续保留 |
 
 其中容器分配失败等不可恢复情况按引擎平台策略处理，不承诺 `-fno-exceptions` 后标准库会返回可恢复错误。需要可恢复的分配/边界操作必须有真实返回状态接口。std::function 的空调用、variant 的错误分支、容器 at 等隐含抛出也需要调用链审计；关键词扫描不能证明这些路径不存在。base/std/any.h 的 std/Boost any 分支与 any_cast、Debug.cpp 的 any::type 是已确认的间接依赖入口，需纳入 R1/R2 的 include 和模板实例化检查。
 
@@ -108,20 +110,20 @@ R1/R3 需要以真实模板实例化/AST 核验 `shared_ptr<T>` 的 T、别名�
 
 | 已观察事实 | 必须补的证据 |
 | --- | --- |
-| native/cmake/predefine.cmake:185 在 Android 全局附加 `-frtti -fexceptions` | R1/R2 建独立目标/配置禁用，并检查最后生效选项；不能将平台全局配置机械改掉后破坏未迁移模块 |
-| 本地 native/build/CMakeCache.txt 记录 `/GR /EHsc`；cocos_engine.vcxproj 记录 RuntimeTypeInfo=true、ExceptionHandling=Sync | 这是旧工作区配置，来源/新鲜度未复验；已有 Windows 成功编译不能认证新禁令。报告保存相关行与文件哈希。R2/R3 需获得禁用配置实际编译命令及终态 |
+| native/cmake/predefine.cmake:185 在 Android 全局附加 `-frtti -fexceptions` | R1/R2 只对可单独编译的新增实现做定向禁用检查，并核对实际命令；不能将平台全局配置机械改掉后破坏未迁移模块 |
+| 本地 native/build/CMakeCache.txt 记录 `/GR /EHsc`；cocos_engine.vcxproj 记录 RuntimeTypeInfo=true、ExceptionHandling=Sync | 这是旧工作区配置，来源/新鲜度未复验；已有 Windows 成功编译不能认证新禁令。报告保存相关行与文件哈希。R2/R3 记录新增实现的定向验证及原配置玩家的编译命令与结果 |
 | spine-wasm 目标显式 `-fno-rtti -fno-exceptions`；gfx-wgpu 显式 `-fno-exceptions` | 只说明各目标配置，不能外推整个核心或 Native 发布 |
 | scene.i 当前忽略 Node 组件增删/查询等内部方法；Component 公开继承与2D绑定需共同收口 | R3 用真实头文件/继承和共享 typemap，内部挂载/存储/ScriptComponent 不导出；用户 API 访问同一对象。不能直接全量取消 ignore |
-| 本地 jsb_assets_auto.cpp 将 Material shared 容器写入生成签名，network/physics 也有合法用途；注册调用间接依赖 RTTI | 保留合适的非 RefCounted 智能指针签名，修注册/转换规则和实际约束，不手改生成 cpp。重生、差分和禁用配置编译均需通过 |
+| 本地 jsb_assets_auto.cpp 将 Material shared 容器写入生成签名，network/physics 也有合法用途；注册调用间接依赖 RTTI | 保留合适的非 RefCounted 智能指针签名，修注册/转换规则和实际约束，不手改生成 cpp。验证重生差分中的新增逻辑，并用原配置编译绑定 |
 
-本批未运行编译、VM、渲染或性能队列，也未新建 build。验证范围是扫描工具语法、结果可重复性、抽样源码核对、文档链接与差分；它们不替代禁用 RTTI/Exception 的 Native 构建；原有 se/VM SDK 依赖不属于待隔离项。
+本批未运行编译、VM、渲染或性能队列，也未新建 build。验证范围是扫描工具语法、结果可重复性、抽样源码核对、文档链接与差分；新增实现仍需按基准验证，完整 Native 构建沿用原配置；原有 se/VM SDK 依赖不属于待隔离项。
 
 ## 接续顺序和未关闭项
 
 1. 后续进展：R0 的 manual/脚本能力/工具链已补入[第二批审计](native-r0-script-boundary-audit.md)；候选补丁和当前源码的重建/执行采集见[第三批复核](native-r0-candidate-baseline-review.md)。旧队列差分、缓存释放观察变化、真实非 V8 及架构门禁未关闭，本清单不签收整个 R0。
-2. R1 先确定结果/取消/清理优先级及句柄合同；通用包装类型注册脱离 RTTI，保持 RefCounted/普通对象两套正确所有权分流。禁止用 V8 局部实现代替脚本抽象。
-3. R2 一批完成 Node IntrusivePtr 存储、直接调用方适配、核心显式类型与失败清理；禁用 RTTI/Exception，保留原有 se/Native 融合与共享缓冲区；按 2026-12-02 修订，不再要求核心不包含 VM SDK、不链接 VM 库。引用计数、未知派生类、错误工厂、自移除/重入、失败回滚、逻辑与物理销毁分别验证。
+2. R1 先确定结果/取消/清理优先级及句柄合同；通用包装类型注册的新增逻辑禁用 RTTI，保持 RefCounted/普通对象两套正确所有权分流。禁止用 V8 局部实现代替脚本抽象。
+3. R2 一批完成 Node IntrusivePtr 存储、直接调用方适配、核心显式类型与失败清理；新增 C++ 代码禁用 RTTI/Exception，保留原有 se/Native 融合与共享缓冲区；按 2026-12-02 修订，不再要求核心不包含 VM SDK、不链接 VM 库。引用计数、未知派生类、错误工厂、自移除/重入、失败回滚、逻辑与物理销毁分别验证。
 4. R3 再生绑定并在所选真实后端验证包装身份、公开继承/拒绝继承、原始异常、GC/VM 重启及混合组件轨迹；真实非 V8 门禁保留。
-5. R4–R6 按本清单归属扩展2D/Asset、Prefab/Scene、Root/事件/平台与渲染；相关依赖未闭合前不能宣称整个引擎已禁用 RTTI/Exception。废弃、兼容、实验组件与 SpriteRenderer/ModelRenderer 继续排除。
+5. R4–R6 按本清单归属扩展2D/Asset、Prefab/Scene、Root/事件/平台与渲染；各阶段仅核验新增 C++ 逻辑，完整引擎沿用正常构建配置。废弃、兼容、实验组件与 SpriteRenderer/ModelRenderer 继续排除。
 
 历史验收保留原范围；本批没有重新签收完整 Windows 队列、性能、发布、SDK 指纹候选或跨后端支持。

@@ -2,6 +2,8 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
 2026-12-01，被审计源码快照 `5f1514da95`。本批补齐 R0 的三项设计输入，接续[所有权、RTTI 与异常审计](native-r0-cpp-constraints-audit.md)。只更新文档和审计证据，不修改运行时、生成规则、JSB 或 Web，不签收 R1–R3。
 
 [证据清单](acceptance/native-r0-20261201/script-boundary-evidence.json)保存48个源码/配置文件的 SHA256、检索条件和行号锚点、工具版本命令及退出码、限定范围的 SDK 探测和旧 CMakeCache。下图和表格由阅读函数体及接线位置形成；不是 AST 全程序调用图。函数指针、动态脚本属性和按模块启用的路径仍须在各阶段运行验证，源码存在不等于该配置已执行。
@@ -125,13 +127,13 @@ R1 先用同一契约用例集 C1–C10 检验所选真实后端，R2 用无 VM 
 | OpenHarmony | PATH 未发现 hdc/ohpm/hvigor，OHOS_SDK_HOME/DEVECO_SDK_HOME 未设置；JSON 中列明的常见 SDK/DevEco 目录不存在 | external/openharmony 的预编译依赖目录存在，未检测到可用完整 SDK/设备；不能据 external 目录认定工具链可用 |
 | Apple/Linux 目标 | 本机为 Windows；无 PATH xcodebuild，未执行远端或其他宿主探测 | 仓库有平台依赖，不代表目标工具链、签名或设备存在 |
 
-旧 native/build/CMakeCache 选择 Visual Studio18 2026/x64、USE_SE_V8=ON，并包含 `/GR /EHsc`；它的来源新鲜度未复验，不是当前 Release 验收，也不符合禁用 RTTI/Exception 的新目标。历史完整 Windows 队列仍只签收 `1a53408485` 的范围，本轮没有将该签收扩大到当前源码。
+旧 native/build/CMakeCache 选择 Visual Studio18 2026/x64、USE_SE_V8=ON，并包含 `/GR /EHsc`；它的来源新鲜度未复验，不是当前 Release 验收，这些选项可保留用于原配置集成验证，新增 C++ 代码另查基准差分。历史完整 Windows 队列仍只签收 `1a53408485` 的范围，本轮没有将该签收扩大到当前源码。
 
 ### 后端选择与实际 VM
 
 | 配置候选 | 源码/构建事实与实际 VM | 本机工具链及设备状态 | 构建／C1–C10／生命周期闭环／整帧、像素、性能、回退 | 后续动作 |
 | --- | --- | --- | --- | --- |
-| Windows x64 + V8 | config.h 常规默认；CMake USE_SE_V8 路径，external/win64 链接 V8 DLL；头版本11.6.189.22 | 本机 MSVC/SDK/SWIG 与 V8 文件存在 | 有历史专项和旧完整基线；本轮均未重跑，新合同/禁用 RTTI/EH/隔离和当前完整队列未通过 | R1 首个可操作后端；先补合同/结果，不沿 V8 业务分派扩大实现 |
+| Windows x64 + V8 | config.h 常规默认；CMake USE_SE_V8 路径，external/win64 链接 V8 DLL；头版本11.6.189.22 | 本机 MSVC/SDK/SWIG 与 V8 文件存在 | 有历史专项和旧完整基线；本轮均未重跑，该快照未验证新合同、新增代码的 RTTI/EH 差分及当前完整队列 | R1 首个可操作后端；先补合同/结果，不沿 V8 业务分派扩大实现 |
 | Windows/非 OpenHarmony + JSVM 接口 | CMake USE_SE_JSVM 且 NOT OPENHARMONY 会编入 jsvm-v8-backend；win64 同时链接 V8 | 原有 MSVC/V8 可作为接口验证输入，未配置该变体 | 未构建、未测；即使通过，也只证明 JSVM 接口路径，**底层仍为 V8** | 可用于适配器比较，不计真实非 V8 门禁；先解除正确边界处的 Director 限制，不直接删 guard |
 | OpenHarmony arm64 + NAPI 宿主 | config.h 默认 NAPI，CMake USE_SE_NAPI 编入适配；NapiHelper::setEnv 接受平台宿主 env；API 名称本身不能证明宿主 VM 身份 | 探测范围缺完整 SDK/hdc/宿主设备 | 无本轮构建、合同、闭环、像素/执行/性能/回退证据；当前 Native Director guard 拒绝该配置 | **首选真实非 V8 候选**：在明确设备/OS/SDK 的 Ark 宿主上核实实际 VM、产物依赖及 env 来源，再构建 C1–C10 和 R3。未核实前不写“非 V8 已支持” |
 | OpenHarmony arm64 + 系统 JSVM | jswrapper 使用 ark_runtime/jsvm.h，CMake 链接 libjsvm.so；没有使用仓库 jsvm-v8-backend，不等于已证明库内部实现 | 缺 SDK/系统 libjsvm 的可复查版本及设备证据 | 未构建/测；Native Director guard 拒绝；**实际 VM 仍待证实** | 核对系统库版本、构建来源/运行时身份；若实际为 V8，就不能计非 V8。不能凭 Ark 路径名或系统 API 作判断 |
@@ -148,7 +150,7 @@ R1 先用同一契约用例集 C1–C10 检验所选真实后端，R2 用无 VM 
 
 | R0 子项 | 本批状态 | 剩余门禁 |
 | --- | --- | --- |
-| 所有权/RTTI/Exception 使用清单 | 前批 `5f1514da95` 已落档，最新 IntrusivePtr/shared_ptr 规则继续适用 | R1/R2 实现、AST/编译隔离与行为验证未完成 |
+| 所有权/RTTI/Exception 使用清单 | 前批 `5f1514da95` 已落档，最新 IntrusivePtr/shared_ptr 规则继续适用 | R1/R2 实现、新增实现的源码/实例化检查与行为验证在该快照未完成 |
 | manual 调用图、宿主/状态/公开面/删除项 | 本文 M1–M12 已给出任务范围内的源码接线与迁移归属 | 动态分派路径和每单元运行证据随迁移补齐，不作为全仓调用图认证 |
 | se 能力、缺口、位置与验证输入 | S1–S10/C1–C10 已明确 | R1 实际接口与后端实现/测试，R3 非 V8 纵向闭环尚未通过 |
 | 真实后端与工具链矩阵 | 已填源码选择、实际 VM 已知/未知、工具探测、阻断点及各项未测状态 | 明确并取得真实非 V8 环境后取证；无工具链不能把候选记为已支持 |

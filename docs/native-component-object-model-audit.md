@@ -2,6 +2,8 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
 2026-11-30 初始审计对象快照 `1a53408485`；表格含后续分批进展，2026-12-01 按 `3e8525a580` 补充绑定架构差距。执行覆盖率为零只说明已测路径没有引擎脚本，不能替代对象所有权和原生核心能力的验收。
 
 **后续顺序以[后端无关核心、脚本抽象与 SWIG 计划](native-binding-convergence-plan.md)为准。** R0 清点状态、合同及后端，R1 补抽象与隔离，R2/R3 完成 Object/Node/Component 核心及跨后端生成绑定，再扩展实例图和整帧服务。独立核心保留；V8 适配层的算法、函数标记、原型补丁及 SDK 指纹不代表最终对象模型或后端无关性。R0 的[所有权/类型/异常](native-r0-cpp-constraints-audit.md)与[`bc6ce7775a` 候选复核/当前基线](native-r0-candidate-baseline-review.md)已落档，候选冻结保留并明确迁移/删除条件；旧基线差分和真实非 V8 等门禁仍开放。
@@ -12,7 +14,7 @@ R0 的[manual 调用图、脚本抽象缺口与工具链矩阵](native-r0-script
 
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
 | --- | --- | --- |
-| C++ 所有权与语言约束 | Node 当前存储为原始 Component 指针数组；Component/Node 查询与克隆仍有 dynamic_cast/typeid 及 C++ try/catch 等路径。首批逐文件/行号候选及替代方案已落档，未改运行时。 | R2 迁为 IntrusivePtr 数组并明确引用交接；禁用 RTTI/Exception 编译与行为测试通过。RefCounted 优先用 IntrusivePtr，不用 shared_ptr；非 RefCounted 可使用标准库智能指针。JS 异常改走抽象结果合同。 |
+| C++ 所有权与语言约束 | Node 当前存储为原始 Component 指针数组；Component/Node 查询与克隆仍有 dynamic_cast/typeid 及 C++ try/catch 等路径。首批逐文件/行号候选及替代方案已落档，未改运行时。 | R2 迁为 IntrusivePtr 数组并明确引用交接；新增实现通过 RTTI/Exception 增量检查，原配置 Native 构建与行为测试通过。RefCounted 优先用 IntrusivePtr，不用 shared_ptr；非 RefCounted 可使用标准库智能指针。JS 异常改走抽象结果合同。 |
 | 脚本抽象与后端依赖 | 现有 se 抽象可复用；NativeNodeRuntime.h 等通用运行时接口仍暴露 v8 类型，并受 V8 专用宏控制。 | R1 分离任务契约、通用 se 适配与后端实现；R3 在真实非 V8 后端完成对象生命周期闭环，不能以宏屏蔽、Mock 或兼容层替代。 |
 | [CCObject](../native/cocos/core/data/Object.cpp) | 原生对象已有标志、有效性、延迟销毁队列和提交；脚本 CCObject 仍保留 TS 类与适配路径。 | 区分原生对象、公开绑定和脚本属性清理；补齐真实核心及生成绑定，保持销毁顺序和包装/GC 边界，不据存在 C++ 基类认定所有入口已统一。 |
 | [Component](../native/cocos/core/component/Component.h) 与[实现](../native/cocos/core/component/Component.cpp) | `b8d8d087a8` 在默认 Native API 构建中由基类构造函数分配身份，普通 C++ 构造与工厂实例共用 Node 强引用数组；不声明 isManagedComponent，也不编译旧借用列表。旧后端只留在 OFF 回退构建。 | 此构造与所有权子项已完成 Windows 功能验证；CMake PUBLIC 定义保持引擎及调用方布局一致。继续原生复制、Prefab、脚本引擎基类构造与实现隐藏；启动稳定性观察仍开放。 |

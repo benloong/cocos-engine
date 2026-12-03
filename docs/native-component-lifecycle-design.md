@@ -2,6 +2,8 @@
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
+本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
+
 初稿于 2026-11-16，2026-12-01 按后端无关核心、脚本抽象与 SWIG 重定后续计划。
 
 **当前重定计划。** 按[Native 对象系统、脚本抽象与 SWIG 实施计划](native-binding-convergence-plan.md)的 R0–R8 推进，先定义核心侧脚本任务契约，沿用原始 se 现有功能（不新增），再完成核心及生成绑定。se 与 Native C++ 对象保持原有融合，原有共享缓冲区、actor、se 包装身份与包含关系不做隔离重构；新增调用复用原始 se，不扩展具体 VM 业务；JSB 保留元数据与序列化接入。已有组件及零脚本检查点保留原范围，Windows/V8 不能外推后端无关性。用户已恢复实施，R1 已按既有可用后端规则完成（[逐项验收](acceptance/native-r1-20261202/r1-closeout.json)），R0非V8取证继续，下一阶段为R2；[首批审计](native-r0-cpp-constraints-audit.md)只交付清单与替代方案。
@@ -26,7 +28,7 @@
 | --- | --- |
 | 生命周期调用结果合同（R1） | 已完成：查询、调用、取消、清理、显式注册及失败后续在可用真实V8后端通过；原se融合/共享缓冲区保留。[记录](acceptance/native-r1-20261202/r1-closeout.json)。本表其他项是完整目标门禁，不能据R1完成将其重标通过。 |
 | Node 组件数组使用 `IntrusivePtr` | 未做，仍为 `ccstd::vector<Component *>`，R2 |
-| 核心无 RTTI、无 C++ Exception | 未满足。[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理/取消节点复查异常降至36，仍未满足完整构建，见 [最新记录](acceptance/native-r1-20261202/interruption-public-verification.json) |
+| 新增 C++ 代码无 RTTI、无 C++ Exception | 待按 `d0a2554f5` 逐项归属。历史全核心诊断见[语言约束基线](acceptance/native-r1-20261201/core-isolation-baseline.json)：RTTI 26 处，异常 41 处；R1 查询/清理/取消节点复查异常降至36，全量诊断只作参考，见 [最新记录](acceptance/native-r1-20261202/interruption-public-verification.json) |
 | 保持原有 se/Native 融合与共享缓冲区 | b0fb946ac3 已撤回；原有 se/绑定包含边仅诊断，不作清零或无 VM SDK/库门禁；R1 保留生命周期结果合同 |
 | 生成绑定为主，manual 仅窄适配 | 未满足，R3 起 |
 | 真实非 V8 后端闭环 | 未取证，R3 |
@@ -54,7 +56,7 @@ Native 运行时由 C++ 统一管理所有组件的生命周期。Node 持有统
 7. Native 平台的序列化和反序列化由对应的 JSB 薄壳接入现有 TS 序列化系统。保留类 ID、装饰器、用户属性和数据格式。C++ 类只提供运行时属性、对象引用和生命周期接口，不实现 `serialize` 或 `deserialize`。
 8. 按类提供 JSB 薄壳的范围限定为需要公开给脚本的 Asset、Node、Component 及其子类。不要求数学、几何、事件、渲染后端和管理器等全部公开类各自提供薄壳；同一类的兼容别名复用同一个薄壳。
 9. 只有用户脚本 API 需要的类型才导出；ScriptComponent、激活器、调度器等内部实现类留在 Native。JSB 不新增可在 C++ 实现的运行逻辑，绑定初始化入口也不成为用户 API。后续提交遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。
-10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。禁止 C++ RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常沿用原始 se 协议（`false` 返回、引擎挂起异常并向上传播），不新增 se 功能。
+10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。新增 C++ 代码禁用 RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常沿用原始 se 协议（`false` 返回、引擎挂起异常并向上传播），不新增 se 功能。
 11. 整个 C++ CCObject 对象系统的生命周期对齐 Web 运行时，涵盖基类与受支持子类的正常、异常、重入和重复调用路径。不能只对齐 onDestroy；已记录的 Native 特有行为须重新按 Web 实测审查，不再以“更安全”豁免。
 
 ## 2. 现有实现与差距
@@ -257,7 +259,7 @@ C++ 使用引用计数而 Web 使用 GC，物理析构机制不要求相同；�
 
 Web 的返回/错误、标志、图状态、队列和后续帧行为共同构成期望。已有 `onDestroy` 吞掉异常继续销毁、批量 onEnable 失败后额外恢复激活栈、销毁期忽略 onDisable 失败，以及先取走延迟批次/无条件阻止嵌套提交，均列为待核实或待修正项，不能以“更安全”或历史验收豁免。纯 C++ 临时引用可安全释放，但不得改变 Web 可观察状态与重试路径。
 
-核心不使用 C++ RTTI/Exception，也不检查或保存 JS 异常值。适配仅复用原始 se：未被 Web 等价边界捕获的 JS 异常以 `false` 和引擎挂起状态向上返回，核心据结果在对应阶段停止。必须捕获/上报的用户回调边界遵循 Web 规则；JSB 只承担实际跨语言语义，不承接生命周期状态机或队列算法。现有 se 无法表达的行为登记为未满足项，不能改后端、扩大 se 或降低对齐门禁来宣布通过。
+核心新增 C++ 实现不使用 RTTI/Exception，也不检查或保存 JS 异常值。适配仅复用原始 se：未被 Web 等价边界捕获的 JS 异常以 `false` 和引擎挂起状态向上返回，核心据结果在对应阶段停止。必须捕获/上报的用户回调边界遵循 Web 规则；JSB 只承担实际跨语言语义，不承接生命周期状态机或队列算法。现有 se 无法表达的行为登记为未满足项，不能改后端、扩大 se 或降低对齐门禁来宣布通过。
 
 每批先让用例在 Web 得到可复现期望，再记录 Native 的失败差异，然后修改实现并复跑。不得要求修复前 Native 已全部通过，也不得仅凭正常路径或回调计数签收。记录至少包括步骤/帧、返回值或错误、生命周期标志、回调/事件序列、对象图和队列可观察结果、再次操作/下一次提交结果；Native 额外记录引用归属与物理释放。
 
@@ -340,7 +342,7 @@ startPhase 保留当前补调新组件 start 的处理边界；不能随意改�
 执行规则：
 
 1. 上表每一行在 R2 改动 `NodeActivator`、`ComponentScheduler` 的 `catch(...)` 之前，先补异常注入用例，覆盖调用者、完成标志和后续组件的行为（见 P0 的注入异常表）。
-2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。逐处归类为纯防御、行为规则或回滚后再替换，不能机械删除。`NodeActivator::setEffectiveEnabled` 的销毁期容错也须先对照 Web，不能预先要求保留当前吞错行为。
+2. 核心里现有的 C++ `catch(...)` 不属于上表任何一行：JS 异常以 `bool` 传回，不会成为 C++ 异常。先核对基准，仅对新增用法区分纯防御、行为规则或回滚后再替换，不能机械删除。`NodeActivator::setEffectiveEnabled` 的销毁期容错也须先对照 Web，不能预先要求保留当前吞错行为。
 3. **onDestroy 与 Web 一致（结果传播已实现，完整生命周期仍未签收）。** 下列要求继续适用，当前结果见 [R1 最终复核](acceptance/native-r1-20261202/r1-query-cleanup-verification.json)：
    - 适配 dispatch 对 `Destroy` 事件不再捕获后继续，改为与直接 onLoad 相同的路径：把挂起的异常留给引擎，返回 `false`。
    - `Component::onPreDestroy` 去掉 C++ `catch(...)`，收到 `false` 后立即返回，不执行后续的 `releaseResources`、从 Node 数组移除和 `RELEASE` 清理，也不设置 Destroyed。
