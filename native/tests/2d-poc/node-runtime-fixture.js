@@ -18,6 +18,7 @@ function installNodeRuntimeObserver(override, legacySnapshot) {
         if (views?.restore && packet?.restore) {
             state.mount = packet.restore.mount;
             state.read = packet.restore.read;
+            state.commit = packet.restore.commit;
         }
         return packet;
     };
@@ -152,6 +153,71 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 }
             }
             cases.borrowedRead = true;
+        }
+        const commit = runtime.commit;
+        if (commit) {
+            for (const receiver of [Symbol('borrowed node'), (1n << 150n) + 9n]) {
+                const prototype = Object.getPrototypeOf(Object(receiver));
+                const initial = new cc.UIOpacity(), next = new cc.UIOpacity(), rejected = new cc.UIOpacity();
+                define(initial, 'node', { configurable: true, value: receiver });
+                const names = ['_shellState', '_readComponents', '_mountComponent', '_unmountComponent'];
+                const previousMethods = names.map(name => [name, descriptor(prototype, name)]);
+                let current = [initial], staged = [initial, next, rejected];
+                const trace = [];
+                const oldMap = globalThis.Map;
+                const verifyReceiver = value => check(value === receiver, 'raw replacement receiver');
+                try {
+                    define(prototype, '_shellState', { configurable: true, value(key, value) {
+                        'use strict';
+                        verifyReceiver(this);
+                        check(key === 0, 'raw replacement state key');
+                        if (arguments.length === 1) return staged;
+                        staged = value;
+                    } });
+                    define(prototype, '_readComponents', { configurable: true, value() {
+                        'use strict';
+                        verifyReceiver(this);
+                        return current.slice();
+                    } });
+                    define(prototype, '_mountComponent', { configurable: true, value(component, hooks) {
+                        'use strict';
+                        verifyReceiver(this);
+                        if (component === rejected) throw sentinel;
+                        trace.push(component === initial ? hooks : 'add');
+                        current.push(component);
+                        return true;
+                    } });
+                    define(prototype, '_unmountComponent', { configurable: true, value(component) {
+                        'use strict';
+                        verifyReceiver(this);
+                        trace.push(component === next ? 'remove' : 'remove-initial');
+                        current.splice(current.indexOf(component), 1);
+                    } });
+                    let error;
+                    try { commit(receiver); } catch (value) { error = value; }
+                    check(error === sentinel && staged === undefined && current.length === 1 && current[0] === initial &&
+                        trace.splice(0).join() === 'add,remove', 'raw replacement rolls back the suffix and rethrows');
+                    staged = [initial, next];
+                    check(commit(receiver) === undefined && current[1] === next && trace.splice(0).join() === 'add',
+                        'raw replacement accepts existing ownership and commits');
+                    globalThis.Map = new Proxy(oldMap, { construct() {
+                        globalThis.Map = oldMap;
+                        return new oldMap([[receiver, [initial]]]);
+                    } });
+                    error = undefined;
+                    try { cc.Node._withComponentRestore(() => { throw sentinel; }); } catch (value) { error = value; }
+                    check(error === sentinel && current.length === 1 && current[0] === initial &&
+                        trace.join() === 'remove-initial,remove,-1', 'scope restores the raw receiver membership before rethrowing');
+                } finally {
+                    globalThis.Map = oldMap;
+                    for (const [name, property] of previousMethods) {
+                        if (property) define(prototype, name, property);
+                        else delete prototype[name];
+                    }
+                    delete initial.node;
+                }
+            }
+            cases.borrowedRestore = true;
         }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
         const warm = fresh(), ctor = warm._eventProcessor.constructor, shared = Object.getPrototypeOf(ctor);

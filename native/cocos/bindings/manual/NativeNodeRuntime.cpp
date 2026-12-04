@@ -98,8 +98,6 @@ enum Method { FIELD,
               COMPONENT_RESTORE_READ,
               COMPONENT_RESTORE_MOUNT,
               COMPONENT_RESTORE_COMMIT,
-              COMPONENT_RESTORE_VALID,
-              COMPONENT_RESTORE_FILTER,
               COMPONENT_WRITABLE,
               COMPONENT_WRITABLE_EDIT,
               COMPONENT_CLASS_DIRECT,
@@ -2018,12 +2016,9 @@ const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     };
     return adapters;
 }
-bool canRestoreComponentsThroughSe(Value node) {
-    return node->IsObject() && componentRestore.isObject();
-}
 bool packRestoreValue(Value value, se::Value& slot);
 bool prepareRestoreNode(Value node, se::Value& owner, se::Value& nodeSlot) {
-    if (!node->IsObject()) return packRestoreValue(node, nodeSlot);
+    if (!node->IsObject()) return packRestoreValue(node, nodeSlot) && nodeSlot.toObject()->getArrayElement(0, &owner);
     root(node, owner);
     return true;
 }
@@ -2032,12 +2027,6 @@ bool restoreMount(Value node, Value component) {
     se::Value owner, nodeSlot, componentSlot;
     return prepareRestoreNode(node, owner, nodeSlot) && packRestoreValue(component, componentSlot) &&
            cc::bindings::mountRestoredComponent(owner, componentSlot, componentRestoreAdapters(), nodeSlot);
-}
-bool restoreInvalid(Value node) {
-    Value ignored, name, message, constructor, thrown;
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !get(node, "name", name) || !add_native_pointer_values(key("Invalid restored components on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
-    isolate()->ThrowException(thrown);
-    return false;
 }
 bool restoreSlotValue(const se::Value& slot, Value& value) {
     return get(js(slot), v8::Integer::New(isolate(), 0), value);
@@ -2053,95 +2042,22 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-bool restoreCommitThroughSe(const se::Value& node, const se::Value* stagedSlot = nullptr) {
+bool restoreCommitThroughSe(const se::Value& node, const se::Value* stagedSlot = nullptr,
+                            const se::Value& nodeSlot = se::Value::Undefined) {
     const cc::bindings::ComponentReplacementAdapters adapters{
         componentRestoreAdapters(), reflectConstruct, cc::bindings::visitComponentIteratorValue,
     };
-    return cc::bindings::replaceRestoredComponents(node, adapters, stagedSlot);
+    return cc::bindings::replaceRestoredComponents(node, adapters, stagedSlot, nodeSlot);
 }
 bool restoreCommit(Value node) {
-    if (canRestoreComponentsThroughSe(node)) {
-        se::Value owner;
-        root(node, owner);
-        return restoreCommitThroughSe(owner);
-    }
-    v8::TryCatch catcher(isolate());
-    struct Projection {
-        Value node, staged, previous, thrown;
-        v8::TryCatch& catcher;
-    } projection{node, {}, {}, {}, catcher};
-    const cc::NodeCloneTopology::Components operations{
-        &projection,
-        [](void* data, bool& pending) {
-            auto& p = *static_cast<Projection*>(data);
-            Value unique, size, length, method, invalid, ignored;
-            if (!dynamic(p.node, "_shellState", {v8::Integer::New(isolate(), 0)}, p.staged)) return false;
-            pending = truth(p.staged);
-            if (!pending) return true;
-            if (!dynamic(p.node, "_readComponents", {}, p.previous) || !get(context()->Global(), "Set", method) || !construct(method, {p.staged}, method, unique) || !get(unique, "size", size) || !get(p.staged, "length", length)) return false;
-            if (!size->StrictEquals(length)) return restoreInvalid(p.node);
-            if (!make(COMPONENT_RESTORE_VALID, "", 1, {p.node}, method) || !dynamic(p.staged, "some", {method}, invalid)) return false;
-            return truth(invalid) ? restoreInvalid(p.node) : dynamic(p.node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored);
-        },
-        [](void* data, uint32_t index, bool& inside, bool& equal) {
-            auto& p = *static_cast<Projection*>(data);
-            Value old, next;
-            if (!loopLength(p.previous, index, inside)) return false;
-            if (!inside) return true;
-            const auto key = v8::Integer::NewFromUnsigned(isolate(), index);
-            if (!get(p.previous, key, old) || !get(p.staged, key, next)) return false;
-            equal = old->StrictEquals(next);
-            return true;
-        },
-        [](void* data, uint32_t prefix) {
-            auto& p = *static_cast<Projection*>(data);
-            Value suffix, ignored;
-            return dynamic(p.previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) && each(suffix, [&](Value item) { return dynamic(p.node, "_unmountComponent", {item}, ignored); });
-        },
-        [](void* data, uint32_t index, bool& inside) {
-            auto& p = *static_cast<Projection*>(data);
-            Value component;
-            return loopLength(p.staged, index, inside) && (!inside || (get(p.staged, v8::Integer::NewFromUnsigned(isolate(), index), component) && restoreMount(p.node, component)));
-        },
-        [](void* data) {
-            auto& p = *static_cast<Projection*>(data);
-            return each(p.staged, [&](Value component) {
-                Value type, canvas, native, ignored;
-                if (!get(component, "constructor", type) || !get(js(componentRestore), "namespace", canvas) || !get(canvas, "Canvas", canvas)) return false;
-                return !type->StrictEquals(canvas) || (get(component, "_native", native) && dynamic(native, "ensureRenderRoot", {}, ignored));
-            });
-        },
-        [](void* data) {
-            auto& p = *static_cast<Projection*>(data);
-            if (p.catcher.HasCaught()) {
-                p.thrown = p.catcher.Exception();
-                p.catcher.Reset();
-            }
-        },
-        [](void* data, uint32_t index) {
-            auto& p = *static_cast<Projection*>(data);
-            Value component, ignored;
-            return get(p.staged, v8::Integer::NewFromUnsigned(isolate(), index), component) && dynamic(p.node, "_unmountComponent", {component}, ignored);
-        },
-        [](void* data, uint32_t prefix) {
-            auto& p = *static_cast<Projection*>(data);
-            Value suffix, ignored;
-            return dynamic(p.previous, "slice", {v8::Integer::NewFromUnsigned(isolate(), prefix)}, suffix) && each(suffix, [&](Value component) { return dynamic(p.node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); });
-        },
-        [](void* data, bool restored) {
-            auto& p = *static_cast<Projection*>(data);
-            if (restored && !p.thrown.IsEmpty()) isolate()->ThrowException(p.thrown);
-        }};
-    const bool ok = cc::NodeCloneTopology::replaceComponents(operations);
-    if (catcher.HasCaught()) catcher.ReThrow();
-    return ok;
+    se::Value owner, nodeSlot;
+    return prepareRestoreNode(node, owner, nodeSlot) && restoreCommitThroughSe(owner, nullptr, nodeSlot);
 }
-Value restoreScope() { return componentRestoreScope.isObject() ? js(componentRestoreScope) : undefined(); }
 const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
     static const cc::bindings::ComponentSnapshotAdapters adapters{
         componentClassOperations, componentRestoreScope, legacy, serializationState, componentRestore,
-        [](const se::Value& node, const se::Value& stagedSlot) {
-            return restoreCommitThroughSe(node, &stagedSlot);
+        [](const se::Value& node, const se::Value& stagedSlot, const se::Value& nodeSlot) {
+            return restoreCommitThroughSe(node, &stagedSlot, nodeSlot);
         }, fail,
     };
     return adapters;
@@ -2161,66 +2077,20 @@ bool restoreSet(Value node, Value components) {
            cc::bindings::registerRestoredComponentList(owner, staged, componentSnapshotAdapters(), nodeSlot);
 }
 bool restoreSnapshot(Value node, Value& result) {
-    if (canRestoreComponentsThroughSe(node) && legacy.isObject() && serializationState.isObject()) {
-        se::Value owner;
-        cc::bindings::ComponentListResult returned;
-        root(node, owner);
-        if (!cc::bindings::snapshotRestoredComponentList(owner, componentSnapshotAdapters(), returned)) return false;
-        if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
-        result = js(returned.value);
-        return true;
-    }
-    Value staged, has, game, cloning, active, method;
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0)}, staged)) return false;
-    if (truth(staged)) {
-        const auto scope = restoreScope();
-        if (truth(scope) && !dynamic(scope, "has", {node}, has)) return false;
-        if (truth(scope) && truth(has)) {
-            result = staged;
-            return true;
-        }
-        if (!get(js(legacy), "game", game)) return false;
-        cloning = undefined();
-        if (!game->IsNullOrUndefined() && !get(game, "_isCloning", cloning)) return false;
-        if (truth(cloning)) {
-            result = staged;
-            return true;
-        }
-    }
-    if (!restoreCommit(node) || !restoreRead(node, result) || !get(js(serializationState), "node", active)) return false;
-    if (!node->StrictEquals(active)) {
-        if (!get(js(legacy), "game", game)) return false;
-        cloning = undefined();
-        if (!game->IsNullOrUndefined() && !get(game, "_isCloning", cloning)) return false;
-        if (!truth(cloning)) return true;
-    }
-    return make(COMPONENT_RESTORE_FILTER, "", 1, {}, method) && dynamic(result, "filter", {method}, result);
-}
-bool restoreScopeEntryLegacy(Value node, Value previous) {
-    Value current, length, count, callback, equal, ignored;
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !dynamic(node, "_readComponents", {}, current) || !get(current, "length", length) || !get(previous, "length", count)) return false;
-    bool same = length->StrictEquals(count);
-    if (same) {
-        if (!make(COMPONENT_RESTORE_VALID, "", 2, {previous, v8::True(isolate())}, callback) || !dynamic(current, "every", {callback}, equal)) return false;
-        same = truth(equal);
-    }
-    return same || (each(current, [&](Value component) { return dynamic(node, "_unmountComponent", {component}, ignored); }) && each(previous, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); }));
+    se::Value owner, nodeSlot;
+    cc::bindings::ComponentListResult returned;
+    if (!prepareRestoreNode(node, owner, nodeSlot) ||
+        !cc::bindings::snapshotRestoredComponentList(owner, componentSnapshotAdapters(), returned, nodeSlot)) return false;
+    if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
+    result = js(returned.value);
+    return true;
 }
 bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) {
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
         componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
         [](const se::Value& slot) {
-            se::Value owner;
-            if (!slot.toObject()->getArrayElement(0, &owner)) return false;
-            if (owner.isObject() && componentRestore.isObject()) {
-                return restoreCommitThroughSe(owner);
-            }
-            Value node;
-            return restoreSlotValue(slot, node) && restoreCommit(node);
-        },
-        [](const se::Value& nodeSlot, const se::Value& previousSlot) {
-            Value node, previous;
-            return restoreSlotValue(nodeSlot, node) && restoreSlotValue(previousSlot, previous) && restoreScopeEntryLegacy(node, previous);
+            se::Value node;
+            return slot.toObject()->getArrayElement(0, &node) && restoreCommitThroughSe(node, nullptr, slot);
         },
         fail,
     };
@@ -2228,34 +2098,13 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
 }
 bool componentSnapshot(Value receiver, Value original, Value& result) {
     if (componentRestore.isObject()) return restoreSnapshot(receiver, result);
-    if (receiver->IsObject()) {
-        se::Value owner, getter;
-        cc::bindings::ComponentListResult returned;
-        root(receiver, owner);
-        root(original, getter);
-        if (!cc::bindings::snapshotLegacyComponentList(owner, getter, componentSnapshotAdapters(), returned)) return false;
-        if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
-        result = js(returned.value);
-        return true;
-    }
-    Value pending, active, game, cached, version, fresh, ignored;
-    if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, pending) || !get(js(serializationState), "node", active) || !get(js(legacy), "game", game)) return false;
-    bool cloning = false;
-    if (!game->IsNullOrUndefined()) {
-        if (!get(game, "_isCloning", fresh)) return false;
-        cloning = truth(fresh);
-    }
-    if (truth(pending) || receiver->StrictEquals(active) || cloning) return call(original, receiver, {}, result);
-    if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 1)}, cached)) return false;
-    version = undefined();
-    if (!cached->IsNullOrUndefined() && !get(cached, "version", version)) return false;
-    if (!dynamic(receiver, "_readComponents", {version}, fresh)) return false;
-    if (!truth(fresh)) {
-        result = cached;
-        return true;
-    }
-    if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 1), fresh}, ignored)) return false;
-    result = fresh;
+    se::Value owner, nodeSlot, getter;
+    cc::bindings::ComponentListResult returned;
+    root(original, getter);
+    if (!prepareRestoreNode(receiver, owner, nodeSlot) ||
+        !cc::bindings::snapshotLegacyComponentList(owner, getter, componentSnapshotAdapters(), returned, nodeSlot)) return false;
+    if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
+    result = js(returned.value);
     return true;
 }
 bool loopLength(Value list, uint32_t index, bool& inside) {
@@ -8471,36 +8320,6 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     if (kind == COMPONENT_RESTORE_MOUNT) return restoreMount(arg(0), arg(1));
     if (kind == COMPONENT_RESTORE_COMMIT) return restoreCommit(arg(0));
     if (kind == COMPONENT_RESTORE_SET) return restoreSet(receiver, arg(0));
-    if (kind == COMPONENT_RESTORE_VALID) {
-        Value owner;
-        if (!capture(1, owner)) return false;
-        if (data.As<v8::Array>()->Length() > 2) {
-            if (!get(owner, arg(1), value)) return false;
-            result = v8::Boolean::New(isolate(), arg(0)->StrictEquals(value));
-            return true;
-        }
-        bool component;
-        if (!get(js(componentRestore), "component", value) || !value->IsObject() || !arg(0)->InstanceOf(context(), value.As<v8::Object>()).To(&component)) return false;
-        if (!component) {
-            result = v8::True(isolate());
-            return true;
-        }
-        if (!get(arg(0), "node", value)) return false;
-        const bool attached = truth(value);
-        if (attached && !get(arg(0), "node", value)) return false;
-        result = v8::Boolean::New(isolate(), attached && !value->StrictEquals(owner));
-        return true;
-    }
-    if (kind == COMPONENT_RESTORE_FILTER) {
-        if (!get(arg(0), "constructor", value) || !get(js(componentRestore), "namespace", other) || !get(other, "RenderRoot2D", other)) return false;
-        if (!value->StrictEquals(other)) {
-            result = v8::True(isolate());
-            return true;
-        }
-        if (!get(arg(0), "_native", value) || !dynamic(value, "isCanvasDependency", {}, other)) return false;
-        result = v8::Boolean::New(isolate(), !truth(other));
-        return true;
-    }
     if (kind == COMPONENT_WRITABLE) {
         if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, result)) return false;
         if (truth(result)) return true;

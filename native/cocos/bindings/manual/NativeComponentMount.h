@@ -68,7 +68,8 @@ struct ComponentReplacementAdapters {
     VisitScriptIteratorValue visit;
 };
 
-bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters, const se::Value *stagedSlot = nullptr);
+bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters,
+                               const se::Value *stagedSlot = nullptr, const se::Value &nodeSlot = se::Value::Undefined);
 bool visitComponentIteratorValue(void *data, bool (*visit)(void *), bool (*close)(void *));
 
 struct ComponentRestoreScopeAdapters {
@@ -78,7 +79,6 @@ struct ComponentRestoreScopeAdapters {
     se::Value &scope;
     VisitScriptIteratorValue visit;
     bool (*commit)(const se::Value &nodeSlot);
-    bool (*legacyRollback)(const se::Value &nodeSlot, const se::Value &previousSlot);
     bool (*raiseTypeError)(const char *message);
 };
 
@@ -92,7 +92,7 @@ struct ComponentSnapshotAdapters {
     const se::Value &legacy;
     const se::Value &serialization;
     const se::Value &restore;
-    bool (*commit)(const se::Value &node, const se::Value &stagedSlot);
+    bool (*commit)(const se::Value &node, const se::Value &stagedSlot, const se::Value &nodeSlot);
     bool (*raiseTypeError)(const char *message);
 };
 
@@ -105,9 +105,10 @@ struct ComponentListResult {
 
 bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result,
                                const se::Value &nodeSlot = se::Value::Undefined);
-bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
+bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result,
+                                   const se::Value &nodeSlot = se::Value::Undefined);
 bool snapshotLegacyComponentList(const se::Value &node, const se::Value &original,
-                                 const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
+                                 const ComponentSnapshotAdapters &adapters, ComponentListResult &result, const se::Value &nodeSlot);
 
 struct WritableComponentAdapters {
     const se::Value &operations;
