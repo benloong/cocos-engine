@@ -2,8 +2,8 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg);
-assert.ok(profile === undefined || profile === '--allocation-gc' || profile === '--reference-root');
-const allocationGC = profile === '--allocation-gc';
+assert.ok(profile === undefined || ['--allocation-gc', '--reference-root', '--builtin-prefab-root'].includes(profile));
+const allocationGC = profile === '--allocation-gc' || profile === '--builtin-prefab-root';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/component-ownership-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
@@ -25,7 +25,8 @@ assert.deepEqual({ ...samples[0], restarted: true }, samples[1]);
 const report = { samples, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
     fixture: hash(fixture), runner: hash(__filename), logFile, log: hash(logFile), diagnosticOnly: true, performanceComparable: false };
 if (allocationGC) {
-    assert.deepEqual(samples[0].results, ['allocation-driven-gc']);
+    const expected = profile === '--builtin-prefab-root' ? ['prefab:synchronous-root', 'prefab:allocation-driven-gc'] : ['allocation-driven-gc'];
+    assert.deepEqual(samples[0].results, expected);
     report.gcCounts = [...log.matchAll(/COMPONENT_OWNERSHIP_GC (\d+)/g)].map(match => Number(match[1]));
     assert.equal(report.gcCounts.length, 2);
     assert.ok(report.gcCounts.every(count => count > 0));

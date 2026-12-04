@@ -11,10 +11,55 @@ function installComponentOwnershipFixture(cc, profile) {
         const marker = jsb.fileUtils.getWritablePath() + 'ownership-restarted', restarted = jsb.fileUtils.isFileExist(marker);
         const results = [], token = {};
         director.pause();
-        class User extends cc.Component { constructor() { super(); this.peer = null; this.payload = token; } }
-        cc._decorator.ccclass('ComponentOwnershipUser')(User);
         const collect = async () => { for (let i = 0; i < 8; ++i) { await new Promise(resolve => setTimeout(resolve, 0)); jsb.garbageCollect(); } };
         const gone = refs => refs.every(ref => !ref.deref());
+        if (profile === '--builtin-prefab-root') {
+            function makePrefab() {
+                const node = new cc.Node('pure builtin template');
+                node.addComponent(cc.Sprite);
+                const prefab = new cc.Prefab();
+                prefab.data = node;
+                const info = new cc.cclegacy._PrefabInfo();
+                info.root = node;
+                info.asset = prefab;
+                node._prefab = info;
+                prefab.payload = token;
+                return prefab;
+            }
+            const retained = (() => {
+                const value = makePrefab();
+                return { claim: nativeOwnershipClaim('retain', value), refs: [new WeakRef(value), new WeakRef(value.data)] };
+            })();
+            const unretained = (() => {
+                const value = makePrefab();
+                return [new WeakRef(value), new WeakRef(value.data)];
+            })();
+            check(nativeOwnershipClaim('observeRoot', retained.claim) === 5, 'Prefab root changes with the C++ reference before GC');
+            results.push('prefab:synchronous-root');
+            let collections;
+            beginComponentPerf(false);
+            try {
+                await allocateUntilGC();
+                check(gone(unretained), 'unretained builtin template graph is collectable');
+                const checkRetained = () => {
+                    const prefab = retained.refs[0].deref();
+                    check(prefab?.payload === token && prefab.data === retained.refs[1].deref(), 'retained builtin template graph keeps wrapper identity');
+                };
+                checkRetained();
+                nativeOwnershipClaim('release', retained.claim);
+                await allocateUntilGC();
+                check(gone(retained.refs), 'released builtin template graph is collectable');
+            } finally {
+                collections = Number(endComponentPerf().split(',')[4]);
+                console.log('COMPONENT_OWNERSHIP_GC ' + collections);
+            }
+            check(collections > 0, 'observed allocation-driven GC');
+            results.push('prefab:allocation-driven-gc');
+            finish();
+            return;
+        }
+        class User extends cc.Component { constructor() { super(); this.peer = null; this.payload = token; } }
+        cc._decorator.ccclass('ComponentOwnershipUser')(User);
         function graph(kind) {
             const node = new cc.Node(kind); node.payload = token;
             const user = kind === 'plain' ? null : node.addComponent(User);

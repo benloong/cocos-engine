@@ -95,14 +95,21 @@ void updateComponentRoot(Owner &owner) {
 
 void onRefCountChanged(RefCounted *object) {
     const auto found = owners.find(object);
-    if (found == owners.end() || !found->second.component) return;
+    if (found == owners.end()) return;
     auto &owner = found->second;
+    if (!owner.component && !CCObject::cast<Prefab>(owner.object)) return;
     auto *engine = se::ScriptEngine::getInstance();
     if (engine->isInCleanup() || engine->isGarbageCollecting()) {
         owner.needsRefresh = true;
         return;
     }
-    if (se::NativePtrToObjectMap::isValid() && isMapped(owner)) updateComponentRoot(owner);
+    if (!se::NativePtrToObjectMap::isValid() || !isMapped(owner)) return;
+    if (owner.component) {
+        updateComponentRoot(owner);
+    } else {
+        owner.needsRefresh = false;
+        updateRoot(owner, 1);
+    }
 }
 // Only native claims outside the Node/Prefab graph root wrappers independently.
 void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
@@ -124,6 +131,13 @@ void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
         if (owner.component) {
             // Changes in a VM finalizer are reconciled at the next GC boundary.
             if (owner.needsRefresh) updateComponentRoot(owner);
+            continue;
+        }
+        if (CCObject::cast<Prefab>(owner.object)) {
+            if (owner.needsRefresh) {
+                owner.needsRefresh = false;
+                updateRoot(owner, 1);
+            }
             continue;
         }
         unsigned internal = 1; // The binding wrapper's native claim.
@@ -172,6 +186,7 @@ void forgetNativeComponentOwner(Component *component) {
 }
 void rememberNativePrefabOwner(Prefab *prefab, se::Object *receiver) {
     remember(prefab, receiver);
+    onRefCountChanged(prefab);
     if (prefab->getData() && find(prefab->getData())) rememberNativeNodeOwner(prefab->getData());
 }
 bool initializeNativeComponentOwnership() {
