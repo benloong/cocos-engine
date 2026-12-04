@@ -527,18 +527,20 @@ P2 已完成 Sprite 的受控直接绑定，P3 已接入激活与启停，P4、P
 
 首期 Sprite 依赖尚未直接迁移的 UITransform，应经统一查询及过渡适配取得其原生数据。P6 迁移前需复核 Mask 内嵌的 Graphics、Mask 按类型从节点查询的模板 Sprite，以及 RichText 池化的 Label/Sprite。内部渲染对象由所属组件管理，需随 Component 所有权迁移调整存储方式。只有作为真实 Node 组件挂载的对象才进入统一组件数组和调度，避免内部渲染对象因复用组件实现重复登记。
 
-### 10.2 通过 ScriptComponent 接入
+### 10.2 ScriptComponent 的最终职责与过渡接入
 
-Native 目标下，用户脚本及仍在 TS 实现生命周期的内置组件，每个 JS 实例关联一个 C++ ScriptComponent。原 JS 实例保留类名、类 ID、装饰器和业务字段，C++ 在统一阶段调用其回调。`component.jsb.ts` 提供公共 `cc.Component` 继承与桥接入口。
+Native 平台最终由 C++ 统一调度所有组件。只有用户脚本对应的 `ScriptComponent` 需要查询和调用 JS 生命周期钩子。Native 内置组件的激活、启停、帧更新和销毁全部由 C++ 执行。JSB 薄壳的职责限于公开 API、原型和序列化适配。
+
+迁移期间，生命周期仍由 TS 实现的内置组件可暂时通过 C++ `ScriptComponent` 接入统一调度。JS 实例保留类名、类 ID、装饰器和业务字段。组件完成 C++ 迁移后，移除该类型的过渡适配。Web 继续沿用现有 TS 实现。
 
 | 类型 | 接入方式及需要检查的文件 |
 | --- | --- |
-| 用户脚本 | 通过新增的 `cocos/scene-graph/component.jsb.ts` 接入，核对 `cocos/scene-graph/index.jsb.ts` 的出口。直接或间接继承已 Native 化组件的脚本应改为继承 Component，并通过查询访问目标组件 |
-| 保留 TS 实现的内置组件 | 包括 `Layout`、`Widget`、`Button`、`Toggle` 及仍由 TS 实现的动画、音频、物理组件。经公共入口统一桥接，逐项审计直接读取旧生命周期标志、写入 Node 组件数组或手动调度的调用点。 |
-| TS UIRenderer 及派生类 | `MotionStreak`、`ParticleSystem2D`、Spine `Skeleton`、DragonBones `ArmatureDisplay`、`TiledLayer` 经 TS UIRenderer 进入 ScriptComponent。共享渲染能力及查询兼容按第 10.4 节处理 |
+| 用户脚本 | `cocos/scene-graph/component.jsb.ts` 提供公共 `cc.Component` 继承和桥接入口，核对 `cocos/scene-graph/index.jsb.ts` 的出口。直接或间接继承已 Native 化组件的脚本应改为继承 Component，并通过查询访问目标组件。 |
+| TS 内置组件的过渡接入 | 初始清单包括迁移前的 `Layout`、`Widget`、`Button`、`Toggle`，以及仍由 TS 实现的动画、音频、物理组件。经公共入口统一桥接，逐项审计直接读取旧生命周期标志、写入 Node 组件数组或手动调度的调用点。 |
+| TS UIRenderer 及派生类的过渡接入 | `MotionStreak`、`ParticleSystem2D`、Spine `Skeleton`、DragonBones `ArmatureDisplay`、`TiledLayer` 在迁移前可经 TS UIRenderer 接入 `ScriptComponent`。共享渲染能力及查询兼容按第 10.4 节处理。 |
 | 缺失脚本 | `cocos/misc/missing-script.ts` 接入缺失类型恢复规则。 |
 
-P5 期间仍采用旧 JSB 包装的组件，也按脚本路径登记。其内部 `n2d` 对象通过过渡适配提供渲染和数据能力，每个逻辑组件只由其 ScriptComponent 登记和调度。对应类型完成直接导出后，移除该类型的过渡适配。
+P5 期间仍采用旧 JSB 包装的组件，也按过渡方案登记。其内部 `n2d` 对象提供渲染和数据能力。C++ 调度器只登记对应的 `ScriptComponent`，每个逻辑组件只有一份生命周期调度记录。
 
 ### 10.3 C++ Canvas 对 Camera 和 RenderRoot2D 的依赖
 
