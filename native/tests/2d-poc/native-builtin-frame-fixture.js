@@ -56,6 +56,11 @@ function installNativeBuiltinFrameSample(cc) {
                     probes.push(['getter-api-entries', probeNativeProperty(object)]);
                     probes.push(['proxy-api-entries', probeNativeProperty(proxy)]);
                     Promise.resolve().then(function coveragePromise() { callbacks.push(['promise', director.getTotalFrames() - frame]); });
+                    // Collect after rendering so the following frame has to
+                    // run even if weak render wrappers were reclaimed.
+                    director.once(DirectorEvent.END_FRAME, function coverageCollectRenderWrappers() {
+                        jsb.garbageCollect();
+                    });
                 });
                 setTimeout(() => {
                     console.log('FRAME_SAMPLE_RESULT ' + JSON.stringify({

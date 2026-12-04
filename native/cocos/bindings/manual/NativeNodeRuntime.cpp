@@ -5330,12 +5330,22 @@ bool idleRenderResizeState(Value force, Value windows) {
            own(length.As<v8::Object>(), "writable", writable) && writable->IsTrue();
 }
 
+Value renderWrapperOrPrototype(void* native, se::Class* type, se::Object* prototype) {
+    auto* wrapper = se::NativePtrToObjectMap::findFirst(native);
+    if (wrapper) {
+        return wrapper->_getClass() == type ? Value(wrapper->_getJSObject()) : undefined();
+    }
+    // A collected wrapper has no instance overrides. Only use the class
+    // prototype if creating a replacement would not execute a script _ctor.
+    const auto ctor = type->_getCtor();
+    return ctor.has_value() && !ctor.value() ? Value(prototype->_getJSObject()) : undefined();
+}
+
 bool hasUnchangedRenderWindow(Value camera, const cc::scene::Camera* nativeCamera) {
     auto* window = nativeCamera ? nativeCamera->getWindow() : nullptr;
-    auto* windowWrapper = window ? se::NativePtrToObjectMap::findFirst(window) : nullptr;
-    return windowWrapper && windowWrapper->_getClass() == __jsb_cc_scene_RenderWindow_class &&
-           hasRenderMethod(camera, key("window"), "get", renderCameraWindowGetter) &&
-           hasRenderMethod(windowWrapper->_getJSObject(), key("isRenderWindowResized"), "value", renderWindowResized) &&
+    return window && hasRenderMethod(camera, key("window"), "get", renderCameraWindowGetter) &&
+           hasRenderMethod(renderWrapperOrPrototype(window, __jsb_cc_scene_RenderWindow_class, __jsb_cc_scene_RenderWindow_proto),
+                           key("isRenderWindowResized"), "value", renderWindowResized) &&
            !window->isRenderWindowResized();
 }
 
@@ -5510,9 +5520,10 @@ bool tryBuildBuiltin2DFrame(se::Object* callback, cc::render::NativePipeline& na
         !hasRenderMethod(js(directorRootView), key("cameraList"), "get", renderRootCamerasGetter)) {
         return false;
     }
-    auto* pipeline = se::NativePtrToObjectMap::findFirst(static_cast<cc::render::Pipeline*>(&native));
-    if (!pipeline || !hasRenderMethod(pipeline->_getJSObject(), key("beginSetup"), "value", renderBeginSetup) ||
-        !hasRenderMethod(pipeline->_getJSObject(), key("endSetup"), "value", renderEndSetup)) {
+    const auto pipeline = renderWrapperOrPrototype(static_cast<cc::render::Pipeline*>(&native),
+                                                  __jsb_cc_render_Pipeline_class, __jsb_cc_render_Pipeline_proto);
+    if (!hasRenderMethod(pipeline, key("beginSetup"), "value", renderBeginSetup) ||
+        !hasRenderMethod(pipeline, key("endSetup"), "value", renderEndSetup)) {
         return false;
     }
 
