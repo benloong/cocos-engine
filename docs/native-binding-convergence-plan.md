@@ -695,6 +695,8 @@ Director 配置的 `Node.addComponent` 由 SWIG 生成回调入口，删除同�
 
 Sprite 的构造代理和薄壳初始化由 SWIG 生成回调入口，替换两处手写注册。现有 `se` 适配在发布 Sprite 前移除两个临时属性，继续检查 `newTarget` 并调用生成的 C++ 构造器。两版 SDK 各两个 VM 与上一提交逐项对照 326 个回调区间，构造器 20 个和原型 59 个自有属性名一致。独立运行 SWIG 的源码与头文件和 CMake 生成物逐字节相同，生成入口只依赖 `se`。三种 Windows Release 配置均通过 47 条生命周期记录对照，其中仅组件 API 启用的配置由组件用例验证 Sprite 构造及继承拒绝。完整 Sprite 夹具依赖 Director 路径的 UITransform 构造行为。[生成 Sprite 构造入口验收](acceptance/native-r3-20261203/generated-sprite-construction.json)
 
+`Node.active` 的 setter 由 SWIG 生成回调入口，启动时从 Node 类移除内部回调属性。现有 `se` 适配保留动态 `setActive` 查找、布尔转换和原始脚本接收者。标准接收者继续进入 C++ 激活，脚本覆盖仍按原方法调用。两版 SDK 各对照两个 VM 的 134 个区间，其中 16 个直接覆盖 setter 的公开行为。三套 Windows Release 配置各对照 47 条生命周期记录。独立重跑 SWIG 的输出与 CMake 生成物逐字节一致，改动的 C++ 单元通过禁用 RTTI 和异常的定向编译。底层 `setActive` 方法的运行时注册及旧 SDK 的查询兼容分派仍待迁移。[生成激活入口验收](acceptance/native-r3-20261203/generated-node-active-setter.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

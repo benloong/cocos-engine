@@ -813,8 +813,12 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 %exception cc::Node::_dispatchComponentAddition {
     return cc::bindings::dispatchNodeComponentAddition(s.args()[0], s.args()[3], s.rval());
 }
+%exception cc::Node::_dispatchActiveSetter {
+    return cc::bindings::dispatchNodeActiveSetter(s.args()[0], s.args()[3]);
+}
 %extend cc::Node {
     static void _dispatchComponentAddition(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
+    static void _dispatchActiveSetter(const se::Value &operations, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
 }
 #endif
 %typemap(out, func_only=1) cc::ScriptComponent * {

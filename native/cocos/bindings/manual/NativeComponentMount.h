@@ -45,6 +45,7 @@ struct NodeAdditionAdapters {
 bool installNodeComponentAddition(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
                                   const NodeAdditionAdapters &adapters);
 bool dispatchNodeComponentAddition(const se::Value &setup, const se::Value &invocation, se::Value &result);
+bool dispatchNodeActiveSetter(const se::Value &operations, const se::Value &invocation);
 bool installNodeActiveSetter(const se::Value &prototype, const se::Value &descriptors, const se::Value &operations,
                              bool (*raiseTypeError)(const char *));
 

@@ -19,6 +19,7 @@ using se::Value;
 Value generatedMount;
 Value generatedRead;
 Value generatedAddition;
+Value generatedActiveSetter;
 Value nativeShellState;
 Value nativeSetActive;
 Value box;
@@ -229,6 +230,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         generatedMount.setUndefined();
         generatedRead.setUndefined();
         generatedAddition.setUndefined();
+        generatedActiveSetter.setUndefined();
         nativeShellState.setUndefined();
         nativeSetActive.setUndefined();
         box.setUndefined();
@@ -241,10 +243,13 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         snapshotTypeError = nullptr;
         nodeActiveTypeError = nullptr;
     });
-    // Keep the generated apply callback private to the Native binding.
-    if (!nodeClass->getProperty("_dispatchComponentAddition", &generatedAddition) ||
-        !generatedAddition.isObject() || !generatedAddition.toObject()->isFunction() ||
-        !nodeClass->deleteProperty("_dispatchComponentAddition")) return false;
+    // Keep the generated apply callbacks private to the Native binding.
+    const auto takeCallback = [nodeClass](const char *name, Value &callback) {
+        return nodeClass->getProperty(name, &callback) && callback.isObject() &&
+               callback.toObject()->isFunction() && nodeClass->deleteProperty(name);
+    };
+    if (!takeCallback("_dispatchComponentAddition", generatedAddition) ||
+        !takeCallback("_dispatchActiveSetter", generatedActiveSetter)) return false;
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
     Value object, objectPrototype, valueOf, call, bind, is;
@@ -986,11 +991,11 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
     return true;
 }
 
-bool dispatchNodeActiveSetter(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
-    const Value &invocation = args[3];
-    ComponentCalls ops(args[0], nodeActiveTypeError);
+} // namespace
+
+bool dispatchNodeActiveSetter(const Value &operations, const Value &invocation) {
+    if (!operations.isObject() || !invocation.isObject()) return false;
+    ComponentCalls ops(operations, nodeActiveTypeError);
     Value receiver, receiverSlot, method, arguments, input, value, ignored;
     if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
     if (receiver.isObject()) {
@@ -1020,7 +1025,8 @@ bool dispatchNodeActiveSetter(se::State &state) {
     }
     return makeArgumentArray({Value(enabled)}, arguments) && ops.invokeWithSlots(method, receiver, receiverSlot, arguments, nullptr, ignored);
 }
-SE_BIND_FUNC(dispatchNodeActiveSetter)
+
+namespace {
 
 bool readAdditionDescriptor(const Value &descriptor, Value &method) {
     if (!descriptor.isObject()) return true;
@@ -1066,11 +1072,9 @@ bool installNodeActiveSetter(const Value &prototype, const Value &descriptors, c
     if (!expected.toObject()->getProperty("set", &original) || !actual.toObject()->getProperty("set", &current) ||
         !actual.toObject()->getProperty("configurable", &configurable)) return false;
     if (!sameComponentMethod(original, current) || !configurable.toBoolean()) return true;
-    se::HandleObject functions(se::Object::createPlainObject());
-    Value callback, replacement, installed;
+    Value replacement, installed;
     nodeActiveTypeError = raiseTypeError;
-    return functions && functions->defineFunction("setActive", _SE(dispatchNodeActiveSetter)) &&
-           functions->getProperty("setActive", &callback) && createComponentCallback(callback, operations, "set", replacement) &&
+    return createComponentCallback(generatedActiveSetter, operations, "set", replacement) &&
            actual.toObject()->defineOwnProperty("set", replacement) &&
            addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
 }

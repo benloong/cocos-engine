@@ -1,6 +1,8 @@
 function observeNodeAddComponent() {
-    if ('_dispatchComponentAddition' in jsb.Node || '_dispatchComponentAddition' in jsb.Node.prototype) {
-        throw Error('NODE_ADD_COMPONENT_FAILED internal addition callback is exposed before SDK initialization');
+    for (const name of ['_dispatchComponentAddition', '_dispatchActiveSetter']) {
+        if (name in jsb.Node || name in jsb.Node.prototype) {
+            throw Error(`NODE_ADD_COMPONENT_FAILED internal callback ${name} is exposed before SDK initialization`);
+        }
     }
     const setup = jsb.Node._installNativeShell;
     if (setup?.length !== 5) return;
