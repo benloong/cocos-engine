@@ -697,6 +697,8 @@ Sprite 的构造代理和薄壳初始化由 SWIG 生成回调入口，替换两�
 
 `Node.active` 的 setter 由 SWIG 生成回调入口，启动时从 Node 类移除内部回调属性。现有 `se` 适配保留动态 `setActive` 查找、布尔转换和原始脚本接收者。标准接收者继续进入 C++ 激活，脚本覆盖仍按原方法调用。两版 SDK 各对照两个 VM 的 134 个区间，其中 16 个直接覆盖 setter 的公开行为。三套 Windows Release 配置各对照 47 条生命周期记录。独立重跑 SWIG 的输出与 CMake 生成物逐字节一致，改动的 C++ 单元通过禁用 RTTI 和异常的定向编译。底层 `setActive` 方法的运行时注册及旧 SDK 的查询兼容分派仍待迁移。[生成激活入口验收](acceptance/native-r3-20261203/generated-node-active-setter.json)
 
+`Node.setActive` 移除旧运行时的方法身份拦截和手写回调，保留原有 SWIG 方法及 `Node.active` 对已绑定 Node 的 C++ 直调。两版 SDK 各对照 136 个区间，包含每个 VM 直接在 Node 和 Scene 上调用生成方法。三种 Windows Release 配置各对照 47 条生命周期记录，生成源码哈希与前一节点相同。额外的切换分派夹具在基线和候选的两版 SDK 都停在 `actual destroy getter` 断言，该销毁差异仍待核对。[setActive 生成方法验收](acceptance/native-r3-20261203/node-set-active-generated-only.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

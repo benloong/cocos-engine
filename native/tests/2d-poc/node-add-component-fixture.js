@@ -189,6 +189,16 @@ function installNodeAddComponentFixture(cc, mode) {
             call('node-active-original-native-method', () => { actualNode.active = true; });
             check(actualNode.active, 'Node.active uses the original method after removing the override');
             sample('node-active-replaced-native-method');
+            const setActive = cc.Node.prototype.setActive;
+            const activeScene = new cc.Scene('direct setActive');
+            nodes.push(activeScene);
+            call('node-set-active-direct', () => {
+                for (const receiver of [actualNode, activeScene]) {
+                    check(setActive.call(receiver, false) === undefined && !receiver.active, 'direct setActive deactivates');
+                    check(setActive.call(receiver, true) === undefined && receiver.active, 'direct setActive activates');
+                }
+            });
+            sample('node-set-active-direct');
             const activationHost = node('activation hook');
             activationHost.active = true;
             director.getScene().addChild(activationHost);
