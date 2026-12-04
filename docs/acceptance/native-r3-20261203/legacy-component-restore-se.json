@@ -1,0 +1,161 @@
+{
+  "product": "e1aaf5b654ff38655ec8843f7d76fa383264a603",
+  "webBaseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "diagnosticsProduct": "b4dcd2b900",
+  "scopeProduct": "7116f5d0ae",
+  "snapshotProduct": "fd3a8d2b06",
+  "playerSHA256": "31cf8c85655e8086910518894925b3108f23a9c72adc55453096725ae3ffbf6b",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "generatedBindings": {
+    "reproducedFromCMakeArguments": true,
+    "generated": [
+      {
+        "name": "jsb_scene_auto.cpp",
+        "sha256": "6aeca17293f0dc75f68330e25cfeacef6c873447f4ac5e0f32555e7c6c96f200"
+      },
+      {
+        "name": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "name": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "name": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "name": "jsb_assets_auto.cpp",
+        "sha256": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06"
+      },
+      {
+        "name": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "name": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      },
+      {
+        "name": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      }
+    ]
+  },
+  "incrementalNativeCompile": {
+    "translationUnit": "native/cocos/bindings/manual/NativeComponentMount.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "log": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-restore-strict.log",
+      "sha256": "eabbf0fe3652867604735d113a28cb4a3c00566ff9cd7a05aac6f4c9212a0028"
+    },
+    "object": {
+      "file": "native/tests/2d-poc/build/NativeComponentMount-legacy-object-restore-strict.obj",
+      "sha256": "3b3da2f1f230baa1e2552b9ccff42ba1f7c71378d53e765bc5686440f319b889"
+    }
+  },
+  "restores": {
+    "assertions": [
+      "published reorder preserves both objects",
+      "custom unmount getter and receiver are observed once",
+      "failed mount retains the original exception",
+      "rollback removes the mounted prefix and restores the old order",
+      "successful retry commits after rollback",
+      "rollback exception takes precedence over the original failure",
+      "undefined is preserved as the original thrown value",
+      "diagnostics throw the exact object returned by Error",
+      "diagnostics preserve name evaluation and constructor order",
+      "name getter failure wins over diagnostic construction",
+      "snapshot cache preserves raw version and fresh values"
+    ],
+    "currentSDK": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-restore/results.json",
+      "sha256": "70ef7e8f16332bc69f9af730451503f87a63337625027ac5dd06ae49e3ead1f2"
+    },
+    "previousSDK": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-previous/results.json",
+      "sha256": "7a6bfb025b077dcf9d0a8017af98e65186e61e03e78c3f5e2ce721bd110d447f"
+    },
+    "missingClassOperations": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-forced-restore/results.json",
+      "sha256": "f6b25390a332100f2651397f075c26ffb925030a4f02784047fcf07f7c44fb29"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-legacy-snapshot-reference/results.json",
+      "sha256": "edd58bd6b16b2ecaff67ba035a4a70569025d0f75b111a80c4186aabdef1ce48"
+    },
+    "scopeAssertions": [
+      "mount error wins over iterator return error",
+      "iterator close may run a nested restore",
+      "mount failure restores published membership",
+      "next error does not close the iterator",
+      "next failure preserves published membership",
+      "scope rolls back an earlier successful node commit",
+      "scope restores cloning state before propagating undefined",
+      "scope returns the original script value",
+      "scope remains constructible and preserves object results",
+      "missing and primitive callbacks report the same error"
+    ],
+    "scopeWithoutClassOperations": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-forced-scope/results.json",
+      "sha256": "c5f2e547a47dbb56e897870106e6f1809b6a31b81f492824ff300e2dd373ca5a"
+    },
+    "scopeReference": {
+      "file": "native/tests/2d-poc/build/r3-legacy-scope-expanded-reference/results.json",
+      "sha256": "0e2d865920369119bea57aadd500c6a5b4637e644be1791e8af0c7ee24f57c27"
+    },
+    "compatibilityProbe": "Earlier SDK staged bundle with componentClasses.operations omitted"
+  },
+  "material": {
+    "observations": 332,
+    "vmRuns": 2,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-material.json",
+      "sha256": "fa5c9edd3d531e19507370aed675118d5e4396ce86798915218f79ca2ae4284d"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-published-full-material.json",
+      "sha256": "a1e6d128eaac2f6d57a0ccc88e07ceac0ab258b039166275335e9be7cfde6b53"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-main/results.json",
+      "sha256": "16fc89f4a57bf95944d6ba0ed4a2fdac5c541d0dc857ec78b2890cb7baf06b3c"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "frames": {
+    "steadyFrames": 199,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-legacy-object-final-frame.json",
+      "sha256": "93cfebd69127aa36783c58c3437605273ec8c80e974c8383945e61a35ed43a07"
+    }
+  },
+  "openGates": [
+    "Backend checks during builtin renderer eligibility",
+    "Raw borrowed receiver and missing-metadata compat dispatch"
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
