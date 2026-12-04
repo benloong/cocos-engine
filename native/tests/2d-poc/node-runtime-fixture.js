@@ -203,6 +203,34 @@ function installNodeRuntimeFixture(cc, mode, override) {
             check(vectorWrites.join() === 'read:x,read:y,close' && coordinates[0] === 21,
                 'vector copy keeps the earlier write and closes the iterator');
 
+            const definitions = [];
+            const descriptorReceiver = makeReceiver();
+            descriptorReceiver._getLocalTransformBuffer = () => new ArrayBuffer(80);
+            try {
+                Object.defineProperty = function (target, name, property) {
+                    if (typeof property.get === 'function' && typeof property.set === 'function' &&
+                            ['x', 'y', 'z', 'w', '_lpos', '_lrot', '_lscale'].includes(name)) {
+                        check(this === Object && arguments.length === 3 && property.configurable && property.enumerable &&
+                            Object.getPrototypeOf(property) === Object.prototype, 'transform descriptor publication');
+                        definitions.push(name);
+                    }
+                    return Reflect.apply(define, this, [target, name, property]);
+                };
+                call('transformDescriptorOverride', () => Reflect.apply(initialize, descriptorReceiver, []));
+            } finally { Object.defineProperty = define; }
+            check(definitions.join() === 'x,y,z,_lpos,x,y,z,w,_lrot,x,y,z,_lscale', 'transform descriptor publication order');
+            cases.transformDescriptors = definitions;
+
+            const lockedVector = makeReceiver();
+            lockedVector._getLocalTransformBuffer = function () {
+                define(this, '_lpos', { configurable: false });
+                return new ArrayBuffer(80);
+            };
+            const lockedError = attempt('transformDescriptorRejected', () => Reflect.apply(initialize, lockedVector, [])).error;
+            check(lockedError instanceof TypeError && lockedError.message === 'Cannot define Node runtime accessor' &&
+                typeof descriptor(lockedVector._lpos, 'x').get === 'function' && !descriptor(lockedVector, '_lrot').get,
+                'descriptor rejection retains earlier coordinate definitions');
+
             const failing = makeReceiver();
             define(failing, 'getScene', { configurable: true, get() { throw sentinel; } });
             check(attempt('nodeCtorSceneError', () => Reflect.apply(initialize, failing, [])).error === sentinel &&

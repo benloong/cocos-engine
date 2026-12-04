@@ -1003,23 +1003,20 @@ bool tagAssetMethod(Value method, Method kind, Arguments captures) {
     for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
     return method.As<v8::Object>()->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
 }
-bool defineRuntimeAccessor(Value owner, Value name, Value getter, Value setter, bool configurable, bool enumerable) {
+bool accessor(Value owner, Value name, Method getter, Method setter, Arguments captures, bool configurable = true, bool enumerable = true) {
+    Value getMethod, setMethod;
     const auto descriptor = v8::Object::New(isolate());
-    descriptor->CreateDataProperty(context(), key("get"), getter).Check();
-    if (!setter.IsEmpty()) {
-        descriptor->CreateDataProperty(context(), key("set"), setter).Check();
+    if (!make(getter, "get", 0, captures, getMethod)) return false;
+    descriptor->CreateDataProperty(context(), key("get"), getMethod).Check();
+    if (setter != NO_SETTER) {
+        if (!make(setter, "set", 1, captures, setMethod)) return false;
+        descriptor->CreateDataProperty(context(), key("set"), setMethod).Check();
     }
     if (configurable || enumerable) {
         descriptor->CreateDataProperty(context(), key("configurable"), v8::Boolean::New(isolate(), configurable)).Check();
         descriptor->CreateDataProperty(context(), key("enumerable"), v8::Boolean::New(isolate(), enumerable)).Check();
     }
     return define(owner, name, descriptor);
-}
-bool accessor(Value owner, Value name, Method getter, Method setter, Arguments captures, bool configurable = true, bool enumerable = true) {
-    Value getMethod, setMethod;
-    return make(getter, "get", 0, captures, getMethod) &&
-           (setter == NO_SETTER || make(setter, "set", 1, captures, setMethod)) &&
-           defineRuntimeAccessor(owner, name, getMethod, setMethod, configurable, enumerable);
 }
 bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
@@ -1576,6 +1573,15 @@ bool initializeUITransform(Value receiver) {
     return !nativeUILayoutSignals || input("_installUITransformSignals", {receiver, anchor}, ignored);
 }
 bool typedArray(const char* name, Arguments arguments, Value& result);
+bool publishTransformAccessor(Value owner, Value name, const se::Value& getter, const se::Value& setter) {
+    const auto arguments = v8::Array::New(isolate(), 3);
+    se::Value slots;
+    if (!arguments->CreateDataProperty(context(), 0, owner).FromMaybe(false) ||
+        !arguments->CreateDataProperty(context(), 1, name).FromMaybe(false)) return false;
+    root(arguments, slots);
+    return cc::bindings::publishNodeTransformAccessor(slots, getter, setter, fail);
+}
+
 bool visitNodeVectorCoordinates(const se::Value& keys, const se::Value& mapper) {
     Value selected;
     if (!js(keys).As<v8::Array>()->Get(context(), 0).ToLocal(&selected)) return false;
@@ -1597,7 +1603,7 @@ bool installNodeVectorAccessor(Value owner, Value name, Value view, Value keys) 
     root(viewArray, viewSlot);
     root(keyArray, keySlot);
     return cc::bindings::createNodeVectorAccessors(viewSlot, keySlot, getter, setter, visitNodeVectorCoordinates, fail) &&
-           defineRuntimeAccessor(owner, name, js(getter), js(setter), true, true);
+           publishTransformAccessor(owner, name, getter, setter);
 }
 
 bool initializeWidget(Value receiver, Value info) {
@@ -1619,14 +1625,20 @@ bool initializeWidget(Value receiver, Value info) {
     return set(receiver, "_lockFlags", v8::Integer::New(isolate(), 0));
 }
 bool installNodeCoordinate(Value view, Value name, Value values, Value offset, Value index) {
-    if (!offset->IsUint32() || !index->IsUint32())
-        return accessor(view, name, COORDINATE_GET, COORDINATE_SET, {values, offset, index});
-
     se::Value buffer, get, set;
-    root(values, buffer);
-    return cc::bindings::createNodeCoordinateAccessors(buffer, offset.As<v8::Uint32>()->Value(),
-                                                      index.As<v8::Uint32>()->Value(), get, set, fail) &&
-           defineRuntimeAccessor(view, name, js(get), js(set), true, true);
+    if (offset->IsUint32() && index->IsUint32()) {
+        root(values, buffer);
+        if (!cc::bindings::createNodeCoordinateAccessors(buffer, offset.As<v8::Uint32>()->Value(),
+                                                        index.As<v8::Uint32>()->Value(), get, set, fail)) return false;
+    } else {
+        Value getter, setter;
+        const Arguments captures{values, offset, index};
+        if (!make(COORDINATE_GET, "get", 0, captures, getter) ||
+            !make(COORDINATE_SET, "set", 1, captures, setter)) return false;
+        root(getter, get);
+        root(setter, set);
+    }
+    return publishTransformAccessor(view, name, get, set);
 }
 
 bool coordinates(Value node, Value values) {

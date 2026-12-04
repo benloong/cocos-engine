@@ -2443,6 +2443,37 @@ bool createNodeVectorAccessors(const Value &view, const Value &keys, Value &gett
            createStrictSetterHandler(bound, handler) && instantiateStateSetter(handler, setter);
 }
 
+bool publishNodeTransformAccessor(const Value &arguments, const Value &getter, const Value &setter,
+                                   bool (*raiseTypeError)(const char *)) {
+    se::HandleObject descriptor(se::Object::createPlainObject());
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value object, methodSlot, method, owner;
+    if (!descriptor || !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter) ||
+        !descriptor->defineOwnProperty("configurable", Value(true)) || !descriptor->defineOwnProperty("enumerable", Value(true)) ||
+        !arguments.toObject()->defineOwnProperty("2", Value(descriptor)) ||
+        !captureProperty(global, "Object", object) || !captureStrictProperty(object, "defineProperty", methodSlot, raiseTypeError) ||
+        !methodSlot.toObject()->getArrayElement(0, &method) || !arguments.toObject()->getArrayElement(0, &owner)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+
+    bool ordinary = owner.isObject() && method.toObject()->strictEquals(accessors.defineProperty.toObject());
+    if (ordinary) {
+        for (const char *name : {"value", "writable"}) {
+            Value inherited;
+            if (!accessors.reflectHas.toObject()->call({accessors.objectPrototype, Value(name)}, nullptr, &inherited) ||
+                !inherited.isBoolean()) return false;
+            ordinary = ordinary && !inherited.toBoolean();
+        }
+    }
+    if (!ordinary) {
+        Value invocation;
+        return makeStrictCall(method, object, arguments, invocation) &&
+               accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr);
+    }
+    Value defined;
+    return accessors.reflectApply.toObject()->call({accessors.reflectDefine, Value::Undefined, arguments}, nullptr, &defined) &&
+           ((defined.isBoolean() && defined.toBoolean()) || raiseTypeError("Cannot define Node runtime accessor"));
+}
+
 namespace {
 bool allocateNodeProcessorView(const Value &target, const Value &newTarget, const Value &nodeSlot,
                                const Value &base, Value &result, bool (*raiseTypeError)(const char *)) {
