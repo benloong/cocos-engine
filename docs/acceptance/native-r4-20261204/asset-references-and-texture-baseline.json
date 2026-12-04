@@ -1,0 +1,438 @@
+{
+  "phase": "R4 first Asset batch",
+  "status": "asset reference contract passed; texture cleanup divergence reproduced",
+  "originalWebSource": "d0a2554f5",
+  "commits": [
+    "00db6bb469",
+    "074d9643fb"
+  ],
+  "referenceContract": {
+    "web": {
+      "sourceCommit": "84cd0aec3893a8e6d4f804e5e34167266359d42f",
+      "engine": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "fixture": "bad4030f9ed01020edeb0a14b1ff11978c32210d8eea49c5b2460c60657a907f",
+      "caseCount": 2
+    },
+    "before": {
+      "sourceCommit": "84cd0aec3893a8e6d4f804e5e34167266359d42f",
+      "engine": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "player": "f3c2f042574d5907626ed7095d4dfd6d88a4716d023ef9794f72ad82f09e6b72",
+      "fixture": "bad4030f9ed01020edeb0a14b1ff11978c32210d8eea49c5b2460c60657a907f",
+      "caseCount": 2
+    },
+    "current": {
+      "sourceCommit": "074d9643fb84870586db0835c39c4ef2865fd64d",
+      "engine": "a3e991419d67ddc22323376cac63d3d310f4cba4be22efbe0814abb3aa4679d0",
+      "player": "75e575d00c8f8939c08de2382aa1b5110d9dd49d29b4d559c4aea9ca8c967ad9",
+      "fixture": "bad4030f9ed01020edeb0a14b1ff11978c32210d8eea49c5b2460c60657a907f",
+      "caseCount": 2
+    },
+    "legacyBundleNewPlayer": {
+      "sourceCommit": "074d9643fb84870586db0835c39c4ef2865fd64d",
+      "engine": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "player": "75e575d00c8f8939c08de2382aa1b5110d9dd49d29b4d559c4aea9ca8c967ad9",
+      "fixture": "bad4030f9ed01020edeb0a14b1ff11978c32210d8eea49c5b2460c60657a907f",
+      "caseCount": 2
+    },
+    "newBundleLegacyPlayer": {
+      "sourceCommit": "074d9643fb84870586db0835c39c4ef2865fd64d",
+      "engine": "a3e991419d67ddc22323376cac63d3d310f4cba4be22efbe0814abb3aa4679d0",
+      "player": "f3c2f042574d5907626ed7095d4dfd6d88a4716d023ef9794f72ad82f09e6b72",
+      "fixture": "bad4030f9ed01020edeb0a14b1ff11978c32210d8eea49c5b2460c60657a907f",
+      "caseCount": 2
+    },
+    "nativeLedgerBefore": {
+      "nativeLedgerAfterIncrement": [
+        0,
+        1
+      ],
+      "nativeLedgerAfterDecrement": [
+        0,
+        0
+      ]
+    },
+    "nativeLedgerAfter": {
+      "nativeLedgerAfterIncrement": [
+        1,
+        1
+      ],
+      "nativeLedgerAfterDecrement": [
+        0,
+        0
+      ]
+    },
+    "publicTraces": [
+      [
+        "asset-ref-contract",
+        [
+          [
+            "initial",
+            0,
+            true,
+            true
+          ],
+          [
+            "add",
+            true,
+            1,
+            true,
+            true
+          ],
+          [
+            "add",
+            true,
+            2,
+            true,
+            true
+          ],
+          [
+            "dec-manual",
+            true,
+            1,
+            true,
+            true
+          ],
+          [
+            "tryRelease",
+            true,
+            true,
+            0,
+            true,
+            true
+          ],
+          [
+            "dec-default",
+            true,
+            0,
+            true,
+            true
+          ],
+          [
+            "tryRelease",
+            true,
+            true,
+            0,
+            true,
+            true
+          ],
+          [
+            "dec-zero",
+            true,
+            0,
+            true,
+            true
+          ],
+          [
+            "destroy",
+            true,
+            1,
+            true,
+            false
+          ],
+          [
+            "repeat",
+            false,
+            1,
+            true,
+            false
+          ],
+          [
+            "commit",
+            1,
+            false,
+            false
+          ]
+        ]
+      ],
+      [
+        "asset-shared-2d-dependencies",
+        [
+          [
+            "shared",
+            1,
+            true,
+            true,
+            1,
+            true,
+            true
+          ],
+          [
+            "one-left",
+            true,
+            true,
+            1,
+            true,
+            true,
+            1,
+            true,
+            true
+          ],
+          [
+            "no-owners",
+            1,
+            true,
+            true,
+            1,
+            true,
+            true
+          ],
+          [
+            "frame-destroyed",
+            0,
+            false,
+            false,
+            0,
+            true,
+            true
+          ],
+          [
+            "texture-destroyed",
+            0,
+            false,
+            false
+          ]
+        ]
+      ]
+    ]
+  },
+  "mainRegression": {
+    "sourceCommit": "074d9643fb84870586db0835c39c4ef2865fd64d",
+    "engine": "a3e991419d67ddc22323376cac63d3d310f4cba4be22efbe0814abb3aa4679d0",
+    "player": "75e575d00c8f8939c08de2382aa1b5110d9dd49d29b4d559c4aea9ca8c967ad9",
+    "fixture": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+    "caseCount": 39,
+    "comparedEqual": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "generatedBinding": {
+    "jsb_assets_auto.cpp": "689d372070f40398768e2bd4bebab06c69a1ee7af2883ab73f55cc9f8fe70aef",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+  },
+  "vmRebuild": {
+    "assetObservationsPerSession": 224,
+    "renderObservationsPerSession": 43,
+    "sessions": 2
+  },
+  "frame": {
+    "steadyFrames": 268,
+    "framesAfterCalibration": 10,
+    "steadyFrameAndGapVMEntries": 0,
+    "steadyFrameAndGapPromiseReactions": 0,
+    "steadyFrameAndGapExecutedFunctions": 0,
+    "positiveCalibrationVMEntries": 552,
+    "pixels": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    }
+  },
+  "textureBaseline": {
+    "status": "open",
+    "web": {
+      "sourceCommit": "00db6bb4695d64097e66aeee8fce594c5611c300",
+      "engine": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "fixture": "34e0dcd1e947f338d885301786f03382b2d3c7c8e3d4ccd8c3e05adb3f8593a6",
+      "caseCount": 1
+    },
+    "native": {
+      "sourceCommit": "074d9643fb84870586db0835c39c4ef2865fd64d",
+      "engine": "a3e991419d67ddc22323376cac63d3d310f4cba4be22efbe0814abb3aa4679d0",
+      "player": "75e575d00c8f8939c08de2382aa1b5110d9dd49d29b4d559c4aea9ca8c967ad9",
+      "fixture": "34e0dcd1e947f338d885301786f03382b2d3c7c8e3d4ccd8c3e05adb3f8593a6",
+      "caseCount": 1
+    },
+    "publicStates": [
+      [
+        "initial",
+        "Texture2D",
+        true,
+        true,
+        true
+      ],
+      [
+        "destroy",
+        "Texture2D",
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        "repeat",
+        "Texture2D",
+        false,
+        true,
+        false,
+        false
+      ],
+      [
+        "committed",
+        "Texture2D",
+        false,
+        false,
+        false
+      ],
+      [
+        "initial",
+        "TextureCube",
+        true,
+        true,
+        true
+      ],
+      [
+        "destroy",
+        "TextureCube",
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        "repeat",
+        "TextureCube",
+        false,
+        true,
+        false,
+        false
+      ],
+      [
+        "committed",
+        "TextureCube",
+        false,
+        false,
+        false
+      ],
+      [
+        "initial",
+        "RenderTexture",
+        true,
+        true,
+        true
+      ],
+      [
+        "destroy",
+        "RenderTexture",
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        "repeat",
+        "RenderTexture",
+        false,
+        true,
+        false,
+        false
+      ],
+      [
+        "committed",
+        "RenderTexture",
+        false,
+        false,
+        false
+      ]
+    ],
+    "webDescriptorRelease": [
+      [
+        "descriptor-release",
+        "Texture2D",
+        true,
+        false,
+        false
+      ],
+      [
+        "descriptor-release",
+        "TextureCube",
+        true,
+        false,
+        false
+      ],
+      [
+        "descriptor-release",
+        "RenderTexture",
+        true,
+        false,
+        false
+      ]
+    ],
+    "nativeDescriptorRelease": [
+      [
+        "descriptor-release",
+        "Texture2D",
+        true,
+        true,
+        true
+      ],
+      [
+        "descriptor-release",
+        "Texture2D",
+        true,
+        false,
+        false
+      ],
+      [
+        "descriptor-release",
+        "TextureCube",
+        true,
+        true,
+        true
+      ],
+      [
+        "descriptor-release",
+        "TextureCube",
+        true,
+        false,
+        false
+      ],
+      [
+        "descriptor-release",
+        "RenderTexture",
+        true,
+        true,
+        true
+      ],
+      [
+        "descriptor-release",
+        "RenderTexture",
+        true,
+        false,
+        false
+      ]
+    ],
+    "observationFields": [
+      "action",
+      "texture",
+      "valid",
+      "strictValid",
+      "hasGFXTexture"
+    ]
+  }
+}

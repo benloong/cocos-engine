@@ -485,6 +485,12 @@ Node 的 `_components` 访问器由原有 se 安装，旧 SDK 缺少类操作元
 
 最后一次源码复核确认，早期的 VM 入口探针未覆盖 `se::Object::getMapElement`。默认帧原来还会经该接口读取 `Builtin` 注册项。现在由 `setCustomPipeline` 注册时读取并同步 Native 状态，帧内按该状态直接建图。正式 API 可以替换同名构建器、恢复默认构建器并触发 resize。显式 `getCustomPipeline()` 继续读取注册表。默认 Native 帧按正式 API 接收注册变更，直接修改脚本 Map 不触发 Native 帧状态更新。自定义构建器、相机设置和正式渲染事件仍使用各自的脚本入口。[R3 纯内置退出验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json)
 
+### R4 2D Asset 生命周期验收
+
+首批从 Asset 基类和 SpriteFrame、Texture2D 的共享引用开始。当前 JSB 通过 SWIG 生成的 `Asset.addRef` 增加 C++ 引用，`refCount` 读同一份 C++ 状态。`decRef` 沿用生成的减引用方法，再按现有参数规则提交资源管理器释放请求。原先的手写引用分派已移除。旧包及借用构造器保留 `_ref` 字段的初始化，当前 JSB 的实际资源实例统一读取 C++ 计数。专项覆盖两次加引用、显式禁止自动释放、零引用释放请求、持引用显式销毁及重复销毁，并验证两个内置 Sprite 的先后销毁不影响共享帧和纹理的有效性。[R4 Asset 引用与纹理基线](acceptance/native-r4-20261204/asset-references-and-texture-baseline.json)
+
+纹理专项用实际 GPU 资源验证 Texture2D、TextureCube 和 RenderTexture。Web 在首次 destroy 已清理 GPU 资源并登记销毁请求后调用描述符缓存清理一次。Native 目前在登记请求前调用一次，重复 destroy 又调用一次。三种资源的 destroy 返回值、请求后有效性及提交后的状态与 Web 一致。Native 的缓存键由 GPU 纹理及采样器组成，后续纹理批次需在 GPU 清理前取得缓存键，并在销毁请求成功后清除对应项。该批次还须验证 ImageAsset、纹理视图与共享原始资源的所有权。
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。
