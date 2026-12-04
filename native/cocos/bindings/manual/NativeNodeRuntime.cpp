@@ -310,6 +310,8 @@ enum Method { FIELD,
               PIPELINE_COMPLETE,
               PIPELINE_SET_BUILDER,
               PIPELINE_GET_BUILDER,
+              PIPELINE_NAME_GET,
+              PIPELINE_NAME_SET,
               DIAGNOSTIC_CALL,
               DIAGNOSTIC_ASSERT,
               DIAGNOSTIC_ID,
@@ -617,6 +619,10 @@ constexpr Builtin2DMethod BUILTIN_2D_METHODS[]{
 };
 std::array<se::Value, std::size(BUILTIN_2D_METHODS)> builtin2DMethods;
 se::Value builtin2DBuilder;
+se::Value renderSelectionBuilders;
+se::Value renderPipelineNameState;
+enum class RenderPipelineName { UNTRACKED, BUILTIN, CUSTOM };
+RenderPipelineName renderPipelineName{RenderPipelineName::UNTRACKED};
 se::Value builtin2DSettings;
 se::Value renderBeginSetup;
 se::Value renderEndSetup;
@@ -5445,8 +5451,34 @@ bool readRenderBinding(Value owner, const char* name, Value& value) {
     return !data.IsEmpty() && data->Get(context(), 1).ToLocal(&value);
 }
 
+bool installRenderPipelineName(Value initialization) {
+    if (renderPipelineName != RenderPipelineName::UNTRACKED) return true;
+    Value macro;
+    if (!get(initialization, "macro", macro)) return false;
+    if (!macro->IsObject() || macro->IsProxy()) return true;
+    const auto property = key("CUSTOM_PIPELINE_NAME");
+    Value actual, name, configurable, enumerable, writable;
+    if (!macro.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&actual)) return false;
+    if (!actual->IsObject() || !own(actual.As<v8::Object>(), "value", name) ||
+        !own(actual.As<v8::Object>(), "configurable", configurable) || !configurable->IsTrue() ||
+        !own(actual.As<v8::Object>(), "writable", writable) || !writable->IsTrue() ||
+        !own(actual.As<v8::Object>(), "enumerable", enumerable)) {
+        return true;
+    }
+    const auto state = v8::Object::New(isolate());
+    if (!state->CreateDataProperty(context(), key("value"), name).FromMaybe(false) ||
+        !accessor(macro, property, PIPELINE_NAME_GET, PIPELINE_NAME_SET, {state}, true, enumerable->IsTrue())) {
+        return false;
+    }
+    root(state, renderPipelineNameState);
+    renderPipelineName = name->StrictEquals(key("Builtin")) ? RenderPipelineName::BUILTIN : RenderPipelineName::CUSTOM;
+    return true;
+}
+
 bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipeline& native,
                                 const ccstd::vector<cc::scene::Camera*>& cameras) {
+    const bool selectedByAPI = renderSelectionBuilders.isObject() && renderPipelineName != RenderPipelineName::UNTRACKED;
+    if (selectedByAPI && renderPipelineName != RenderPipelineName::BUILTIN) return false;
     if (!builtin2DBuilder.isObject() || !directorRootView.isObject() ||
         !renderArrayPrototype.isObject() ||
         !hasRenderMethod(js(renderArrayPrototype), v8::Symbol::GetIterator(isolate()), "value", renderArrayValues) ||
@@ -5476,23 +5508,30 @@ bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipelin
         return false;
     }
 
-    Value setup, macro, name, rendering, service, builders;
+    Value setup, rendering;
     if (!directorBuild->Get(context(), 1).ToLocal(&setup) ||
-        !readRenderBinding(setup, "legacy", legacy) || !readRenderBinding(legacy, "rendering", rendering) ||
-        !readRenderBinding(setup, "macro", macro) || !readRenderBinding(macro, "CUSTOM_PIPELINE_NAME", name) ||
-        !name->StrictEquals(key("Builtin")) || !readRenderBinding(rendering, "getCustomPipeline", service)) {
+        !readRenderBinding(setup, "legacy", legacy) || !readRenderBinding(legacy, "rendering", rendering)) {
         return false;
     }
-    const auto registry = builtinPipelineMethod(service, PIPELINE_GET_BUILDER);
-    if (registry.IsEmpty() || !registry->Get(context(), 1).ToLocal(&setup) ||
-        !readRenderBinding(setup, "builders", builders) || !builders->IsMap() ||
-        !hasRenderMethod(builders, key("get"), "value", renderMapGet)) {
-        return false;
+    se::Value legacyRegistry;
+    if (!selectedByAPI) {
+        Value macro, name, service, builders;
+        if (!readRenderBinding(setup, "macro", macro) || !readRenderBinding(macro, "CUSTOM_PIPELINE_NAME", name) ||
+            !name->StrictEquals(key("Builtin")) || !readRenderBinding(rendering, "getCustomPipeline", service)) {
+            return false;
+        }
+        const auto registry = builtinPipelineMethod(service, PIPELINE_GET_BUILDER);
+        if (registry.IsEmpty() || !registry->Get(context(), 1).ToLocal(&setup) ||
+            !readRenderBinding(setup, "builders", builders) || !builders->IsMap() ||
+            !hasRenderMethod(builders, key("get"), "value", renderMapGet)) {
+            return false;
+        }
+        se::internal::jsToSeValue(isolate(), builders, &legacyRegistry);
     }
-    se::Value map, chosen;
-    se::internal::jsToSeValue(isolate(), builders, &map);
-    if (!map.isObject() || !map.toObject()->getMapElement(se::Value("Builtin"), &chosen) ||
-        !chosen.isObject() || !js(chosen)->StrictEquals(js(builtin2DBuilder))) {
+    const auto& registryMap = selectedByAPI ? renderSelectionBuilders : legacyRegistry;
+    se::Value chosen;
+    if (!registryMap.isObject() || !registryMap.toObject()->getMapElement(se::Value("Builtin"), &chosen) ||
+        !chosen.isObject() || !chosen.toObject()->strictEquals(builtin2DBuilder.toObject())) {
         return false;
     }
     const auto builder = js(builtin2DBuilder);
@@ -5525,6 +5564,39 @@ bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipelin
     // frame. This path has not invoked any script between camera checks.
     bool eligible;
     return cameras.empty() || (readBuiltin2DBuilderEligibility(builder, events, eligible) && eligible);
+}
+
+bool buildDirectorRenderPipeline(Value receiver, Value setup, bool engineFrame) {
+    Value root, pipeline, cameras, legacy, rendering, builder, method, name, ignored;
+    if (!get(receiver, "_root", root)) return false;
+    if (!truth(root)) return true;
+    if (!get(receiver, "_root", root) || !get(root, "customPipeline", pipeline) ||
+        !get(receiver, "_root", root) || !get(root, "cameraList", cameras) ||
+        !renderSetup(pipeline, true) || !get(setup, "legacy", legacy)) {
+        return false;
+    }
+    if (engineFrame && renderPipelineNameState.isObject() && renderSelectionBuilders.isObject()) {
+        if (!get(js(renderPipelineNameState), "value", name)) return false;
+    }
+    if (!name.IsEmpty() && name->IsString()) {
+        se::Value selected, selectedName;
+        se::internal::jsToSeValue(isolate(), name, &selectedName);
+        auto* builders = renderSelectionBuilders.toObject();
+        if (!builders->getMapElement(selectedName, &selected)) return false;
+        se::internal::seToJsValue(isolate(), selected, &builder);
+        if (!truth(builder)) {
+            if (!builders->getMapElement(se::Value("Forward"), &selected)) return false;
+            se::internal::seToJsValue(isolate(), selected, &builder);
+        }
+    } else {
+        Value macro;
+        if (!get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) ||
+            !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", name) ||
+            !call(method, rendering, {name}, builder)) return false;
+    }
+    return get(legacy, "rendering", rendering) &&
+           dynamic(rendering, "dispatchResizeEvents", {cameras, builder, pipeline}, ignored) &&
+           dynamic(builder, "setup", {cameras, pipeline}, ignored) && renderSetup(pipeline, false);
 }
 
 bool setupBuiltinPipeline(Value runtime, Value pipeline, Value configs) {
@@ -9910,12 +9982,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(receiver, "on", method) && get(setup, "events", value) && get(value, "BEFORE_SCENE_LAUNCH", value) && get(legacy, "rendering", rendering) && get(rendering, "forceResizeAllWindows", other) && get(legacy, "rendering", rendering) && call(method, receiver, {value, other, rendering}, ignored);
     }
     if (kind == DIRECTOR_BUILD_PIPELINE) {
-        Value setup, root, pipeline, cameras, legacy, rendering, builder, macro;
-        if (!get(receiver, "_root", root)) return false;
-        if (!truth(root)) return true;
-        if (!get(receiver, "_root", root) || !get(root, "customPipeline", pipeline) || !get(receiver, "_root", root) || !get(root, "cameraList", cameras) || !renderSetup(pipeline, true)) return false;
-        if (!capture(1, setup) || !get(setup, "legacy", legacy) || !get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) || !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", value) || !call(method, rendering, {value}, builder)) return false;
-        return get(legacy, "rendering", rendering) && dynamic(rendering, "dispatchResizeEvents", {cameras, builder, pipeline}, ignored) && dynamic(builder, "setup", {cameras, pipeline}, ignored) && renderSetup(pipeline, false);
+        Value setup;
+        return capture(1, setup) && buildDirectorRenderPipeline(receiver, setup, false);
     }
     if (kind == ROOT_PIPELINE_CHANGED) {
         Value runtime, setup, legacy, rendering, builder;
@@ -9926,8 +9994,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(legacy, "rendering", rendering) && dynamic(rendering, "forceResizeAllWindows", {}, ignored);
     }
     if (kind == ROOT_BUILD_CALLBACK) {
-        Value legacy, director;
-        return capture(1, legacy) && get(legacy, "director", director) && dynamic(director, "buildRenderPipeline", {}, ignored);
+        Value legacy, director, build, setup;
+        if (!capture(1, legacy) || !get(legacy, "director", director) || !get(director, "buildRenderPipeline", build)) return false;
+        const auto nativeBuild = builtinPipelineMethod(build, DIRECTOR_BUILD_PIPELINE);
+        return nativeBuild.IsEmpty() ? call(build, director, {}, ignored)
+                                     : nativeBuild->Get(context(), 1).ToLocal(&setup) && buildDirectorRenderPipeline(director, setup, true);
     }
     if (kind == RENDER_SCENE_MAIN_GET) return dynamic(receiver, "getMainLight", {}, result);
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
@@ -10715,6 +10786,14 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == PIPELINE_CREATE) {
         Value state;
         return capture(1, value) && get(value, "Factory", value) && dynamic(value, "createPipeline", {}, result) && capture(2, state) && set(state, "pipeline", result);
+    }
+    if (kind == PIPELINE_NAME_GET || kind == PIPELINE_NAME_SET) {
+        Value state;
+        if (!capture(1, state)) return false;
+        if (kind == PIPELINE_NAME_GET) return get(state, "value", result);
+        if (!set(state, "value", arg(0))) return false;
+        renderPipelineName = arg(0)->StrictEquals(key("Builtin")) ? RenderPipelineName::BUILTIN : RenderPipelineName::CUSTOM;
+        return true;
     }
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
         Value setup, builders;
@@ -11763,6 +11842,9 @@ void initialize() {
         reflectPreventExtensions.setUndefined();
         builtinPipelineRuntime.setUndefined();
         builtin2DBuilder.setUndefined();
+        renderSelectionBuilders.setUndefined();
+        renderPipelineNameState.setUndefined();
+        renderPipelineName = RenderPipelineName::UNTRACKED;
         builtin2DSettings.setUndefined();
         for (auto& method : builtin2DMethods) method.setUndefined();
         diagnosticState.setUndefined();
@@ -12793,6 +12875,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value initialization;
         if (!get(setup, "initialization", initialization)) return false;
         if (initialization->IsObject()) {
+            if (!installRenderPipelineName(initialization)) return false;
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "buildRenderPipeline", DIRECTOR_BUILD_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
         }
         Value runtime;
@@ -13033,6 +13116,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "renderPipelineServices", setup)) return false;
     if (setup->IsObject()) {
         initialize();
+        Value builders;
+        if (!get(setup, "builders", builders)) return false;
+        if (builders->IsMap()) root(builders, renderSelectionBuilders);
         const auto packet = v8::Object::New(isolate()), state = v8::Object::New(isolate());
         if (!state->CreateDataProperty(context(), key("module"), undefined()).FromMaybe(false)) return false;
         const struct {

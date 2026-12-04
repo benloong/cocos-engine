@@ -304,6 +304,7 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             } finally {
                 builderMap.set('Builtin', originalBuiltin);
             }
+            await nextFrame();
             const mapGetDescriptor = Object.getOwnPropertyDescriptor(builderMap, 'get');
             const getBuilder = builderMap.get;
             let registryLookups = 0;
@@ -317,7 +318,12 @@ function installBuiltinRenderFixture(cc, mode, variant) {
                     },
                 });
                 call('actual-render-builder-map-get-override', () => director.tick(0.016));
-                check(registryLookups === 1, 'renderer observes the overridden builder lookup exactly once');
+                const tracked = typeof Object.getOwnPropertyDescriptor(cc.macro, 'CUSTOM_PIPELINE_NAME').set === 'function';
+                check(registryLookups === (tracked ? 0 : 1), `default render uses the registered builder entry (${tracked}, ${registryLookups})`);
+                const frameLookups = registryLookups;
+                check(cc.rendering.getCustomPipeline('Builtin') === originalBuiltin && registryLookups === frameLookups + 1,
+                    'explicit builder lookup retains its receiver and override');
+                registryLookups = frameLookups;
             } finally {
                 if (mapGetDescriptor) Object.defineProperty(builderMap, 'get', mapGetDescriptor);
                 else delete builderMap.get;
