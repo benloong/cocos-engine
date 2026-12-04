@@ -27,6 +27,7 @@ std::vector<se::Value> runtimeGetters;
 se::Value runtimeAccessorDescriptors;
 se::Value defaultOrderMethod;
 se::Value orderCallback;
+se::Value runtimeSceneMethod;
 se::Value nativeDestructMethod, fieldDestructMethod, processorDestructMethod, legacyProcessorDestruct, hookCallback;
 se::Value hoveredPeer;
 bool nativeCleanup{false};
@@ -395,6 +396,12 @@ bool getNativeNodeProcessor(Node* node, se::Value& value) {
     return !owner || shell.read(owner, "processor", value);
 }
 
+bool resolveNativeNodeShellScene(se::Object* owner, const se::Value& method, se::Value& result, bool& handled) {
+    handled = matchesShellMethod(method, runtimeSceneMethod) && owner->getPrivateData() &&
+              (owner->_getClass() == __jsb_cc_Node_class || owner->_getClass() == __jsb_cc_Scene_class);
+    return !handled || nativevalue_to_se(static_cast<Node*>(owner->getPrivateData())->getScene(), result);
+}
+
 bool initializeNativeNodeShell(se::Object* object) {
     if (!hasNativeNodeShell() || (object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class)) return false;
     auto* node = static_cast<Node*>(object->getPrivateData());
@@ -564,6 +571,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         runtimeAccessorDescriptors.setUndefined();
         defaultOrderMethod.setUndefined();
         orderCallback.setUndefined();
+        runtimeSceneMethod.setUndefined();
         nativeDestructMethod.setUndefined();
         fieldDestructMethod.setUndefined();
         processorDestructMethod.setUndefined();
@@ -579,7 +587,10 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     se::Value setup;
     auto* isolate = v8::Isolate::GetCurrent();
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "getScene", runtimeScene, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "getScene", runtimeScene, true) ||
+        !__jsb_cc_Node_proto->getProperty("getScene", &runtimeSceneMethod) ||
+        !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) ||
+        !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true) || !rememberComponentShellState(__jsb_cc_Node_proto)) return false;
     return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 5), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
@@ -587,6 +598,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
 #else
 namespace cc::bindings {
 bool initializeNativeNodeShell(se::Object*) { return false; }
+bool resolveNativeNodeShellScene(se::Object*, const se::Value&, se::Value&, bool& handled) { handled = false; return true; }
 bool hasNativeNodeShell() { return false; }
 bool hasNativeNodeCleanup() { return false; }
 bool registerNativeNodeShell(se::Object*, void (*)(Node*)) { return false; }

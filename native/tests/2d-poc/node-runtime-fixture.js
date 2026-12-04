@@ -48,6 +48,51 @@ function installNodeRuntimeFixture(cc, mode, override) {
             check(child._parentRef === scene && child._scene === scene && scene.children[0] === child &&
                 node.children[0]._parentRef === node, 'wrapper graph references');
             cases.shellDescriptors = runtime.length + data.length + 2;
+
+            const initialize = cc.Node.prototype._ctor;
+            check(typeof initialize === 'function' && initialize.name === '' && initialize.length === 1 &&
+                initialize.prototype.constructor === initialize, 'script shell constructor reflection');
+            const trace = [];
+            const makeReceiver = () => ({
+                _initAndReturnSharedBuffer() { trace.push('buffer'); return new ArrayBuffer(36); },
+                get getScene() {
+                    const receiver = this;
+                    trace.push('scene-get');
+                    return function () {
+                        check(this === receiver && arguments.length === 0, 'scene getter method receiver');
+                        trace.push('scene-call');
+                        return large;
+                    };
+                },
+            });
+            const target = makeReceiver();
+            const borrowed = new Proxy(target, {
+                set(object, key, value, receiver) {
+                    trace.push(String(key));
+                    return Reflect.set(object, key, value, receiver);
+                },
+            });
+            const cloning = cc.game._isCloning;
+            try {
+                cc.game._isCloning = true;
+                call('borrowedNodeCtor', () => Reflect.apply(initialize, borrowed, [sentinel]));
+            } finally { cc.game._isCloning = cloning; }
+            check(target._scene === large && Array.isArray(target._components) && Array.isArray(target._children) &&
+                target._sharedUint32Arr.buffer === target._sharedFloat32Arr.buffer, 'borrowed Node state');
+            check(trace.slice(0, 6).join() === '__nativeRefs,_parentRef,__jsb_ref_id,_iN$t,__editorExtras__,_components' &&
+                trace.slice(-7).join() === 'scene-get,scene-call,_scene,_prefab,_originalSceneId,_children,_registeredNodeEventTypeMask',
+            'borrowed Node write order');
+            cases.borrowedCtorWrites = trace.splice(0);
+
+            const failing = makeReceiver();
+            define(failing, 'getScene', { configurable: true, get() { throw sentinel; } });
+            check(attempt('nodeCtorSceneError', () => Reflect.apply(initialize, failing, [])).error === sentinel &&
+                !Object.hasOwn(failing, '_scene') && !Object.hasOwn(failing, '_prefab'), 'failed scene lookup retains partial state');
+            function NodeShellNewTarget() {}
+            NodeShellNewTarget.prototype = makeReceiver();
+            const constructed = call('nativeShellNewTarget', () => Reflect.construct(initialize, [], NodeShellNewTarget));
+            check(Object.getPrototypeOf(constructed) === NodeShellNewTarget.prototype && constructed._scene === large,
+                'constructor uses actual newTarget');
         }
         const processor = call('firstProcessor', () => node._eventProcessor);
         check(processor.node === node && processor instanceof ctor && processor.cachedCameraPriority === 0 && processor._isEnabled === false, 'initial processor state');

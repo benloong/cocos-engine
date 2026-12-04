@@ -10,6 +10,7 @@ class Node;
 namespace cc::bindings {
 // Returns false for other classes or profiles without the native shell.
 bool initializeNativeNodeShell(se::Object* object);
+bool resolveNativeNodeShellScene(se::Object* owner, const se::Value& method, se::Value& result, bool& handled);
 bool hasNativeNodeShell();
 bool hasNativeNodeCleanup();
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*));

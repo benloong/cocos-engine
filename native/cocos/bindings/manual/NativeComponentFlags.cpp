@@ -2188,6 +2188,51 @@ bool readNodeProcessorCleanupFlags(const Value &processor, bool &hasState) {
     return true;
 }
 
+bool initializeScriptNodeFields(const Value &owner, const Value &legacy,
+                                bool (*initializeViews)(se::Object *),
+                                bool (*resolveScene)(se::Object *, const Value &, Value &, bool &),
+                                bool (*raiseTypeError)(const char *)) {
+    const auto write = [&](const char *name, const Value &value) {
+        Value written;
+        return accessors.reflectSet.toObject()->call({owner, Value(name), value}, nullptr, &written) &&
+               ((written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field"));
+    };
+    se::HandleObject refs(se::Object::createPlainObject());
+    se::HandleObject extras(se::Object::createPlainObject());
+    if (!refs || !extras || !extras->defineOwnProperty("editorOnly", Value(true)) ||
+        !write("__nativeRefs", Value(refs)) || !write("_parentRef", Value::Null) ||
+        !write("__jsb_ref_id", Value::Undefined) || !write("_iN$t", Value::Null) ||
+        !write("__editorExtras__", Value(extras))) return false;
+
+    Value game, cloning;
+    bool absent = false;
+    bool isCloning = false;
+    if (!captureProperty(legacy, "game", game) || !FieldRules{}.nullish(game, absent) ||
+        (!absent && (!captureStrictProperty(game, "_isCloning", cloning, raiseTypeError) ||
+                     !slotTruthy(cloning, isCloning)))) return false;
+    if (isCloning) {
+        se::HandleObject components(se::Object::createArrayObject(0));
+        if (!components || !write("_components", Value(components))) return false;
+    }
+    if (!initializeViews(owner.toObject())) return false;
+
+    Value method, scene;
+    bool nativeScene = false;
+    if (!readProperty(owner, "getScene", method) || !resolveScene(owner.toObject(), method, scene, nativeScene)) return false;
+    if (nativeScene) {
+        if (!write("_scene", scene)) return false;
+    } else {
+        if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+        se::HandleObject args(se::Object::createArrayObject(0));
+        Value receiver, slot;
+        if (!args || !makeValueSlot(owner, receiver) || !captureInvocation(method, receiver, Value(args), slot) ||
+            !writeStrictProperty(receiver, "_scene", slot, raiseTypeError)) return false;
+    }
+    if (!write("_prefab", Value::Null) || !write("_originalSceneId", Value(""))) return false;
+    se::HandleObject children(se::Object::createArrayObject(0));
+    return children && write("_children", Value(children)) && write("_registeredNodeEventTypeMask", Value(0));
+}
+
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {
     accessors.raiseFieldTypeError = raiseTypeError;
     se::HandleObject callbacks(se::Object::createPlainObject());

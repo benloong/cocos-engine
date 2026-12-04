@@ -76,7 +76,6 @@ enum Method { FIELD,
               REATTACH,
               DESTROY,
               COORDINATE_INSTALL,
-              NODE_CTOR,
               CHILDREN_GET,
               CHILDREN_SET,
               NO_SETTER,
@@ -1726,6 +1725,23 @@ bool runtimeViews(Value owner) {
         if (!typedArray(types[i], {buffer, v8::Integer::New(isolate(), offsets[i]), v8::Integer::New(isolate(), lengths[i])}, value) || !set(owner, fields[i + 6], value)) return false;
     return optional(owner, "_rememberShellViews", {}, ignored);
 }
+bool initializeScriptNodeViews(se::Object* owner) {
+    return runtimeViews(owner->_getJSObject());
+}
+
+void constructNodeShell(const v8::FunctionCallbackInfo<v8::Value>& args) {
+    se::Value owner;
+    root(args.This(), owner);
+    auto* object = owner.toObject();
+    if (object->getPrivateData() && (object->_getClass() == __jsb_cc_Node_class || object->_getClass() == __jsb_cc_Scene_class)) {
+        auto* node = static_cast<cc::Node*>(object->getPrivateData());
+        node->ensureRuntimeChildSignals();
+        cc::bindings::rememberNativeNodeOwner(node);
+    }
+    cc::bindings::initializeScriptNodeFields(owner, legacy, initializeScriptNodeViews,
+                                             cc::bindings::resolveNativeNodeShellScene, fail);
+}
+
 bool loopLength(Value list, uint32_t index, bool& inside);
 bool restoreReadLegacy(Value node, Value& result) {
     Value cached, version, fresh, ignored;
@@ -11284,24 +11300,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!truth(value) && (!dynamic(receiver, "getRenderScene", {}, value) || !set(receiver, "_renderSceneInternal", value))) return false;
         return get(receiver, "_renderSceneInternal", result);
     }
-    if (kind == NODE_CTOR) {
-        if (auto* native = se::internal::getPrivate(isolate(), receiver)) {
-            if ((native->_getClass() == __jsb_cc_Node_class || native->_getClass() == __jsb_cc_Scene_class) && native->getPrivateData()) {
-                auto* node = static_cast<cc::Node*>(native->getPrivateData());
-                node->ensureRuntimeChildSignals();
-                cc::bindings::rememberNativeNodeOwner(node);
-            }
-        }
-        const auto extras = v8::Object::New(isolate());
-        extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
-        if (!set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "_parentRef", v8::Null(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate())) || !set(receiver, "__editorExtras__", extras)) return false;
-        if (!get(js(legacy), "game", value)) return false;
-        if (!value->IsNullOrUndefined()) {
-            if (!get(value, "_isCloning", other)) return false;
-            if (truth(other) && !set(receiver, "_components", v8::Array::New(isolate()))) return false;
-        }
-        return runtimeViews(receiver) && dynamic(receiver, "getScene", {}, value) && set(receiver, "_scene", value) && set(receiver, "_prefab", v8::Null(isolate())) && set(receiver, "_originalSceneId", key("")) && set(receiver, "_children", v8::Array::New(isolate())) && set(receiver, "_registeredNodeEventTypeMask", v8::Integer::New(isolate(), 0));
-    }
     if (kind == CHILDREN_GET) return dynamic(receiver, "_getChildrenView", {}, result);
     if (kind == CHILDREN_SET) return dynamic(receiver, "_setChildrenView", {arg(0)}, ignored);
     if (kind == FIELD) {
@@ -11722,8 +11720,11 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     for (size_t i = 0; i < runtimeGetters.size(); ++i) getters->CreateDataProperty(context(), key(fields[i]), js(runtimeGetters[i])).Check();
     runtime->CreateDataProperty(context(), key("getters"), getters).Check();
     runtime->CreateDataProperty(context(), key("processor"), proxy).Check();
-    if (!make(NODE_CTOR, "", 1, {}, value, true) || !runtime->CreateDataProperty(context(), key("ctor"), value).FromMaybe(false)) return false;
-    root(value, nodeCtorFunction);
+    v8::Local<v8::Function> nodeConstructor;
+    if (!v8::Function::New(context(), constructNodeShell, {}, 1).ToLocal(&nodeConstructor)) return false;
+    nodeConstructor->SetName(key(""));
+    if (!runtime->CreateDataProperty(context(), key("ctor"), nodeConstructor).FromMaybe(false)) return false;
+    root(nodeConstructor, nodeCtorFunction);
     constructor = runtime;
     return true;
 }

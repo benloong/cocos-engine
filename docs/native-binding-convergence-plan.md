@@ -655,6 +655,8 @@ Node 销毁的 `destruct`、`_destruct` 和输入处理器销毁方法，以及�
 
 C++ 创建的 Node 和 Scene 包装通过现有 se 安装惰性访问器和初始字段。父节点和场景引用通过 se 发布，保留先建立子节点视图再发布图引用的顺序。两版 SDK 各对照 74 个 Node 运行时区间，逐项核对 19 个属性描述符、图引用和共享缓冲区视图，区间内均未执行引擎 JS。Node transform、Pointer 输入、清理错误与包装所有权也与基线一致。三种 Windows Release 配置各通过 47 条组合生命周期对照，改动单元通过禁用 C++ RTTI 和异常的定向编译。脚本构造 Node 时选择旧 `NODE_CTOR` 的路径仍由 NativeNodeRuntime 处理。[原生 Node 壳初始化验收](acceptance/native-r3-20261203/node-native-shell-initialization.json)
 
+脚本创建 Node 时，通过现有 se 初始化普通字段、读取克隆状态、选择 `getScene` 和发布子节点数组。标准 `getScene` 直接读取 C++ Node，脚本覆盖的结果通过 VM 保留原值。旧 `NODE_CTOR` 分派已移除，入口仍提供既有的 V8 函数形态并调用当前运行时视图初始化。两版 SDK 各对照 80 个区间，包括借用接收者、构造器 `newTarget`、克隆顺序、宽 BigInt 场景值和原始异常，区间内均未执行引擎 JS。场景 getter 抛错后，每个 VM 多一条 se 调用失败日志。Node 查询、组件恢复与清理错误结果和基线一致，三种 Windows Release 配置各通过 47 条生命周期对照。两个新增 se 实现的翻译单元通过禁用 C++ RTTI 和异常的定向编译。[脚本 Node 壳构造验收](acceptance/native-r3-20261203/node-script-shell-construction.json)
+
 仍需迁移的生命周期后端调用包含异常交付和包装保活。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)
