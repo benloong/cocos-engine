@@ -246,9 +246,6 @@ enum Method { FIELD,
               ASSET_TO_STRING,
               ASSET_FILE_GET,
               ASSET_FILE_SET,
-              ASSET_REF_GET,
-              ASSET_ADD_REF,
-              ASSET_DEC_REF,
               IMAGE_BITMAP_FEATURE,
               IMAGE_PLATFORM_FEATURE,
               IMAGE_NATIVE_GET,
@@ -10234,7 +10231,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::True(isolate());
         return true;
     }
-    if (kind == ASSET_FILE_GET || kind == ASSET_REF_GET) return get(receiver, kind == ASSET_FILE_GET ? "_file" : "_ref", result);
+    if (kind == ASSET_FILE_GET) return get(receiver, "_file", result);
     if (kind == ASSET_FILE_SET) return set(receiver, "_file", arg(0));
     if (kind == ASSET_METHOD_GET || kind == ASSET_METHOD_SET) {
         if (!capture(kind == ASSET_METHOD_GET ? 1 : 2, value) || !get(receiver, value, method)) return false;
@@ -10267,22 +10264,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (!call(method, undefined(), {url, options}, value) || !set(receiver, "_nativeUrl", value)) return false;
         }
         return get(receiver, "_nativeUrl", result);
-    }
-    if (kind == ASSET_ADD_REF || kind == ASSET_DEC_REF) {
-        Value setup;
-        if (kind == ASSET_ADD_REF) {
-            if (!get(receiver, "_ref", value) || !increment_native_pointer_value(value, other) || !set(receiver, "_ref", other) || !dynamic(receiver, "addAssetRef", {}, ignored)) return false;
-        } else {
-            int order;
-            bool unordered;
-            if (!dynamic(receiver, "decAssetRef", {}, ignored) || !get(receiver, "_ref", value) || !compare_native_pointer_values(value, v8::Integer::New(isolate(), 0), order, unordered)) return false;
-            if (!unordered && order > 0 && (!get(receiver, "_ref", value) || !decrement_native_pointer_value(value, other) || !set(receiver, "_ref", other))) return false;
-            if (arg(0)->IsUndefined() || truth(arg(0))) {
-                if (!capture(1, setup) || !get(setup, "legacy", value) || !get(value, "assetManager", value) || !dynamic(value, "getReleaseManager", {}, value) || !dynamic(value, "tryRelease", {receiver}, ignored)) return false;
-            }
-        }
-        result = receiver;
-        return true;
     }
     if (kind == IMAGE_BITMAP_FEATURE) return capture(1, value) && dynamic(value, "hasFeature", {arg(0)}, result);
     if (kind == IMAGE_PLATFORM_FEATURE) return get(receiver, "_ccprivate$_featureMap", value) && get(value, arg(0), result);
@@ -10524,8 +10505,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return true;
     }
     if (kind == ASSET_CTOR) {
-        Value utilities, expected, object, fields;
-        if (!set(receiver, "loaded", v8::True(isolate())) || !set(receiver, "_ref", v8::Integer::New(isolate(), 0)) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
+        Value utilities, expected, object, fields, nativeReferences;
+        if (!capture(3, nativeReferences) || !set(receiver, "loaded", v8::True(isolate())) || (!nativeReferences->IsTrue() && !set(receiver, "_ref", v8::Integer::New(isolate(), 0))) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
         const auto extras = v8::Object::New(isolate());
         extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
         if (!set(receiver, "__editorExtras__", extras) || !capture(1, utilities) || !capture(2, expected) || !get(utilities, "createMap", method)) return false;
@@ -12608,7 +12589,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             bool getter;
             Method setter;
         } entries[]{
-            {"nativeUrl", ASSET_URL_GET, 0, true, NO_SETTER}, {"toString", ASSET_TO_STRING, 0, false, NO_SETTER}, {"_nativeAsset", ASSET_FILE_GET, 0, true, ASSET_FILE_SET}, {"refCount", ASSET_REF_GET, 0, true, NO_SETTER}, {"addRef", ASSET_ADD_REF, 0, false, NO_SETTER}, {"decRef", ASSET_DEC_REF, 0, false, NO_SETTER}};
+            {"nativeUrl", ASSET_URL_GET, 0, true, NO_SETTER}, {"toString", ASSET_TO_STRING, 0, false, NO_SETTER}, {"_nativeAsset", ASSET_FILE_GET, 0, true, ASSET_FILE_SET}};
         for (const auto& entry : entries)
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, entry.setter, {setup}, false, true)) return false;
     }
@@ -12751,8 +12732,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     }
     if (!get(metadata, "assetInitialization", setup)) return false;
     if (setup->IsObject()) {
-        Value utilities, map;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "utilities", utilities) || !get(setup, "createMap", map) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_CTOR, 0, false, NO_SETTER, {utilities, map}, false, true)) return false;
+        Value utilities, map, nativeReferences;
+        if (!get(setup, "nativeReferences", nativeReferences) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "utilities", utilities) || !get(setup, "createMap", map) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_CTOR, 0, false, NO_SETTER, {utilities, map, nativeReferences}, false, true)) return false;
         if (!get(setup, "nativeFile", value)) return false;
         if (value->IsTrue()) {
             const auto packet = v8::Object::New(isolate());

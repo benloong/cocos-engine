@@ -41,10 +41,12 @@ export type CreateNodeCallback = (error: Error | null, node: Node) => void;
 applyMixins(jsb.Asset, [CallbacksInvoker, ExtraEventMethods]);
 
 const assetProto: any = jsb.Asset.prototype;
+const nativeAddRef = assetProto.addRef;
+const hasNativeAssetReferences = typeof nativeAddRef === 'function';
 
 assetProto._ctor = function () {
     this.loaded = true; // deprecated in v3.3
-    this._ref = 0;
+    if (!hasNativeAssetReferences) this._ref = 0;
     this.__nativeRefs = {};
     this.__jsb_ref_id = undefined;
     this._iN$t = null;
@@ -60,7 +62,7 @@ let nativeAssetView: any;
 if (jsb.Node._installNativeShell?.length === 5) {
     nativeAssetView = jsb.Node._installNativeShell(undefined, { assetInitialization: {
         prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto),
-        utilities: js, createMap, nativeFile: true,
+        utilities: js, createMap, nativeFile: true, nativeReferences: hasNativeAssetReferences,
     } });
 }
 
@@ -100,19 +102,21 @@ Object.defineProperty(assetProto, 'refCount', {
     configurable: true,
     enumerable: true,
     get () {
-        return this._ref;
+        return hasNativeAssetReferences ? this.getAssetRefCount() : this._ref;
     }
 });
 
-assetProto.addRef = function (): Asset {
-    this._ref++;
-    this.addAssetRef();
-    return this;
-};
+assetProto.addRef = hasNativeAssetReferences
+    ? function (): Asset { return nativeAddRef.call(this); }
+    : function (): Asset {
+        this._ref++;
+        this.addAssetRef();
+        return this;
+    };
 
 assetProto.decRef = function (autoRelease = true): Asset {
     this.decAssetRef();
-    if (this._ref > 0) {
+    if (!hasNativeAssetReferences && this._ref > 0) {
         this._ref--;
     }
     if (autoRelease) {

@@ -245,6 +245,13 @@
 
 %include "3d/assets/Types.h"
 %include "primitive/PrimitiveDefine.h"
+%exception cc::Asset::addRef {
+    arg1->addAssetRef();
+    s.rval().setObject(s.thisObject());
+}
+%extend cc::Asset {
+    void addRef();
+}
 %include "core/assets/Asset.h"
 %include "core/assets/TextureBase.h"
 %include "core/assets/SimpleTexture.h"
