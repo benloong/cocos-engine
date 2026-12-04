@@ -30,7 +30,6 @@
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/manual/NativeComponentQuery.h"
-#include "bindings/manual/NativeComponentOwnership.h"
 #include "bindings/manual/NativeComponentCleanup.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeRichTextInput.h"
@@ -1000,9 +999,6 @@ bool cc::bindings::getComponentBindingInfo(const se::Value &receiver, se::Value 
         result.setUndefined();
         return true;
     }
-#if defined(CC_NATIVE_DIRECTOR)
-    if (!rememberNativeComponentOwner(component, receiver.toObject())) return false;
-#endif
     se::HandleObject info(se::Object::createPlainObject());
     info->setProperty("id", se::Value(component->getComponentId()));
 #if defined(CC_NATIVE_DIRECTOR)
@@ -1059,8 +1055,12 @@ bool cc::bindings::getComponentBindingInfo(const se::Value &receiver, se::Value 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 namespace {
 using cc::bindings::boundComponent;
-// A native-owned node may survive collection of its own JS wrapper.
-ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
+// Own the receiver for a queued standalone script destruction request.
+ccstd::unordered_map<const cc::Component *, se::Value> pendingScriptDestruction;
+
+se::Object *findComponentReceiver(const cc::Component *component) {
+    return se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(const_cast<cc::Component *>(component)) : nullptr;
+}
 
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
@@ -1455,20 +1455,15 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
 }
 
 bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
-    const auto found = mountedReceivers.find(component);
+    auto *wrapper = findComponentReceiver(component);
+    if (!wrapper) return true;
+    se::AutoHandleScope scope;
+    se::Value receiver(wrapper, true);
     #if defined(CC_NATIVE_DIRECTOR)
     if (activationEventCodes && event <= ActivationEvent::DESTROY) {
-        se::AutoHandleScope scope;
         using Mode = cc::bindings::ComponentActivationHookMode;
         Mode mode = Mode::REQUIRED;
         const char *name = activationEventName(event);
-        se::Value receiver;
-        if (found != mountedReceivers.end()) {
-            receiver = found->second;
-        } else if (event == ActivationEvent::DESTROY && se::NativePtrToObjectMap::isValid()) {
-            if (auto *wrapper = se::NativePtrToObjectMap::findFirst(component)) receiver.setObject(wrapper, true);
-        }
-        if (!receiver.isObject()) return true;
         if (event == ActivationEvent::DESTROY) {
             name = "internalOnDestroy";
             mode = Mode::DESTROY;
@@ -1482,7 +1477,7 @@ bool notifyComponent(cc::Component *component, ActivationEvent event, bool value
     if (event == ActivationEvent::DESTROY &&
         (!(component->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED) || !(component->getLifecycleHooks() & cc::Component::DESTROY))) return true;
     #endif
-    return found == mountedReceivers.end() || notifyActivation(found->second, event, value);
+    return notifyActivation(receiver, event, value);
 }
 
 bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook hook, bool batch) {
@@ -1556,10 +1551,7 @@ bool installComponentActivation(se::State &s) {
     });
     #if defined(CC_NATIVE_DIRECTOR)
     install_native_richtext_input([](cc::Component *component, se::Value &value, bool create) {
-        const auto found = mountedReceivers.find(component);
-        if (found != mountedReceivers.end())
-            value = found->second;
-        else if (auto *wrapper = se::NativePtrToObjectMap::findFirst(component))
+        if (auto *wrapper = findComponentReceiver(component))
             value.setObject(wrapper);
         else if (create)
             return native_ptr_to_seval(component, &value);
@@ -1638,31 +1630,31 @@ bool cc::bindings::trackComponentTimers(se::State &s) {
 namespace {
 
 bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
-    auto found = mountedReceivers.find(component);
-    if (found == mountedReceivers.end()) return false;
     result = 0;
+    auto *wrapper = findComponentReceiver(component);
+    if (!wrapper) return true;
     se::AutoHandleScope scope;
+    const se::Value receiver(wrapper, true);
     #if defined(CC_NATIVE_DIRECTOR)
     if (useNativeFrameCallback()) {
         // Hold the receiver while a getter can synchronously remove its component.
-        const se::Value receiver(found->second.toObject(), true);
         return scriptFrameHookQuery(receiver, result);
     }
-    if (cc::bindings::readComponentFrameHooks(found->second, result)) return true;
+    if (cc::bindings::readComponentFrameHooks(receiver, result)) return true;
     #endif
     se::Value hooks;
-    if (!frameCallback.isObject() || !frameCallback.toObject()->call({found->second, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return false;
+    if (!frameCallback.isObject() || !frameCallback.toObject()->call({receiver, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return false;
     result = hooks.toUint8();
     return true;
 }
 
 bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook, double dt) {
-    auto found = mountedReceivers.find(component);
-    if (found == mountedReceivers.end()) return true;
+    auto *wrapper = findComponentReceiver(component);
+    if (!wrapper) return true;
     se::AutoHandleScope scope;
+    const se::Value receiver(wrapper, true);
     #if defined(CC_NATIVE_DIRECTOR)
     if (useNativeFrameCallback()) {
-        const se::Value receiver(found->second.toObject(), true);
         switch (hook) {
             case cc::Component::START: return scriptFrameHook(receiver, "internalStart", {}, nullptr);
             case cc::Component::UPDATE: return scriptFrameHook(receiver, "internalUpdate", {se::Value(dt)}, nullptr);
@@ -1671,7 +1663,7 @@ bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook,
         }
     }
     #endif
-    return frameCallback.toObject()->call({found->second, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
+    return frameCallback.toObject()->call({receiver, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
 }
 
 cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *components, size_t count, cc::Component::Hook hook, double dt) {
@@ -1701,9 +1693,9 @@ cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *comp
         se::ValueArray receivers;
         receivers.reserve(count);
         for (size_t i = 0; i < count; ++i) {
-            const auto receiver = mountedReceivers.find(components[i]);
-            if (receiver == mountedReceivers.end()) return Result::UNAVAILABLE;
-            receivers.emplace_back(receiver->second.toObject(), true);
+            auto *receiver = findComponentReceiver(components[i]);
+            if (!receiver) return Result::UNAVAILABLE;
+            receivers.emplace_back(receiver, true);
         }
         snapshot.reset(new ScriptRunReceivers());
     #if defined(CC_NATIVE_DIRECTOR)
@@ -1880,8 +1872,7 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
     #endif
     // Native Component already cancelled this target before lifecycle teardown.
     if (stage == cc::deferred::Cleanup::TIMERS && cc::Director::getInstance()->getScheduler()) return true;
-    auto found = mountedReceivers.find(component);
-    auto *wrapper = found == mountedReceivers.end() ? se::NativePtrToObjectMap::findFirst(component) : found->second.toObject();
+    auto *wrapper = findComponentReceiver(component);
     if (!wrapper) return true;
     se::Value receiver(wrapper, true);
     switch (stage) {
@@ -1904,18 +1895,14 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
             if (!notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
             break;
     }
-    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    cc::bindings::forgetNativeComponentOwner(component);
-    #endif
-    mountedReceivers.erase(component);
+    pendingScriptDestruction.erase(component);
     return true;
 }
 
 bool scriptPreDestroy(cc::Component *component, bool &handled) {
     auto *engine = se::ScriptEngine::getInstance();
     if (engine->isInCleanup() || engine->isGarbageCollecting()) return true;
-    const auto found = mountedReceivers.find(component);
-    auto *wrapper = found == mountedReceivers.end() ? se::NativePtrToObjectMap::findFirst(component) : found->second.toObject();
+    auto *wrapper = findComponentReceiver(component);
     handled = wrapper != nullptr;
     return !handled || notifyDestruction(se::Value(wrapper, true), "preDestroy");
 }
@@ -2004,19 +1991,6 @@ bool cc::bindings::dispatchSpriteFactory(se::State &s) {
     return invokeComponentLifecycleEntry(s, spriteFactoryEntry, 0, createSpriteComponent);
 }
 
-namespace {
-
-bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::rememberNativeComponentOwner(component, receiver)) return false;
-    mountedReceivers[component].setObject(receiver, false);
-    #else
-    mountedReceivers[component].setObject(receiver, true);
-    #endif
-    return true;
-}
-} // namespace
-
 bool cc::bindings::destroyNode(se::State &s) {
     auto *node = SE_THIS_OBJECT<cc::Node>(s);
     if (!node || !cc::deferred::runtime() || s.args().size() != 1 || !s.args()[0].isBoolean()) return false;
@@ -2042,9 +2016,10 @@ bool cc::bindings::requestNodeDestruction(se::State &s) {
     if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
     if (auto *component = boundComponent(args[0])) {
         // A standalone script can request destruction before it ever mounts.
-        if (cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
-            mountedReceivers.find(component) == mountedReceivers.end()) {
-            mountedReceivers.emplace(component, se::Value(args[0].toObject(), true));
+        if (component->getKind() == cc::Component::Kind::Script && !component->getNode() &&
+            cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
+            pendingScriptDestruction.find(component) == pendingScriptDestruction.end()) {
+            pendingScriptDestruction.emplace(component, se::Value(args[0].toObject(), true));
         }
         if (args[1].toBoolean())
             return component->destroyImmediate();
@@ -2072,18 +2047,9 @@ bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t
     auto *component = boundComponent(receiver);
     attached = node->attachComponent(component);
     if (attached) {
-        struct PendingMount {
-            cc::Node *node;
-            cc::Component *component;
-            ~PendingMount() {
-                if (node) node->removeComponent(component);
-            }
-        } pending{node, component};
         if (auto *script = cc::Component::cast<cc::ScriptComponent>(component); script && hooks >= 0) {
             script->setLifecycleHooks(static_cast<uint8_t>(hooks));
         }
-        if (!retainMountedReceiver(component, receiver.toObject())) return false;
-        pending.node = nullptr;
     }
     return true;
 }
@@ -2091,11 +2057,6 @@ bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t
     #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 cc::Component *get_native_bound_component(se::Object *receiver) {
     return receiver ? boundComponent(se::Value(receiver)) : nullptr;
-}
-
-bool retain_native_cloned_component(cc::Component *component, se::Object *receiver) {
-    if (!component || !component->getNode() || get_native_bound_component(receiver) != component) return false;
-    return retainMountedReceiver(component, receiver);
 }
 
 bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
@@ -2225,7 +2186,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject()) ||
         !cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
-    if (!cc::bindings::initializeNativeComponentOwnership()) return false;
     const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
                                                   registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
     if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
@@ -2272,14 +2232,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         directorStageCallback.setUndefined();
     });
     #endif
-    cc::Node::setComponentUnmountedCallback([](cc::Component *component) {
-        if (!cc::deferred::isCommitting(component)) {
-    #if defined(CC_NATIVE_DIRECTOR)
-            cc::bindings::forgetNativeComponentOwner(component);
-    #endif
-            mountedReceivers.erase(component);
-        }
-    });
     #if !defined(CC_NATIVE_DIRECTOR)
     // The components-only player keeps Node's public event listeners on its
     // wrapper. Native-origin additions still publish before activation.
@@ -2299,7 +2251,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::deferred::install(nullptr);
         destructionCallback.setUndefined();
         pendingNodes.clear();
-        cc::Node::setComponentUnmountedCallback(nullptr);
         cc::Node::setComponentAddedCallback(nullptr);
         cc::UITransform::setChangeListener(nullptr);
         cc::Canvas::setViewBridge(nullptr);
@@ -2326,7 +2277,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         spriteFactoryEntry.setUndefined();
         activationEventCodes = false;
         tracksComponentTimers = false;
-        mountedReceivers.clear();
+        pendingScriptDestruction.clear();
     });
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), cc::bindings::componentActivation)) return false;

@@ -859,9 +859,14 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     const auto version = static_cast<double>(arg1->getComponentVersion());
     if (s.args().size() == 1 && s.args()[0].isNumber() && s.args()[0].toDouble() == version) return true;
     const auto owned = arg1->getComponents();
-    const ccstd::vector<cc::Component *> components(owned.begin(), owned.end());
-    return std_vector_to_seval(components, &s.rval()) && s.rval().toObject()->setProperty("version", se::Value(version)) &&
-           cc::bindings::rememberComponentView(s.rval());
+    se::HandleObject components(se::Object::createArrayObject(owned.size()));
+    if (!components) return false;
+    for (uint32_t index = 0; index < owned.size(); ++index) {
+        se::Value wrapper;
+        if (!native_ptr_to_seval(owned[index].get(), &wrapper) || !components->setArrayElement(index, wrapper)) return false;
+    }
+    s.rval().setObject(components);
+    return components->setProperty("version", se::Value(version)) && cc::bindings::rememberComponentView(s.rval());
 }
 %extend cc::Node {
     static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);

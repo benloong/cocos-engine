@@ -2281,8 +2281,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeCallbackTarget.cpp
     cocos/bindings/manual/NativeCallbackStorage.h
     cocos/bindings/manual/NativeCallbackStorage.cpp
-    cocos/bindings/manual/NativeComponentOwnership.cpp
-    cocos/bindings/manual/NativeComponentOwnership.h
     cocos/bindings/manual/NativePrefabPlan.cpp
     cocos/bindings/manual/NativePrefabPlan.h
     cocos/bindings/manual/NativePointerSourceMethods.h
@@ -3562,7 +3560,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackStorage.cpp
-                        ${CWD}/cocos/bindings/manual/NativeComponentOwnership.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentFlags.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentCleanup.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentMount.cpp

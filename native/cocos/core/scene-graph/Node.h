@@ -549,8 +549,6 @@ public:
     bool attachComponent(Component *component);
     bool removeComponent(Component *component);
     const ccstd::vector<IntrusivePtr<Component>> &getComponents() const { return _components; }
-    using ComponentUnmountedCallback = void (*)(Component *);
-    static void setComponentUnmountedCallback(ComponentUnmountedCallback callback);
 #ifndef SWIG
     using ComponentAddedCallback = bool (*)(Node *, Component *);
     static void setComponentAddedCallback(ComponentAddedCallback callback);

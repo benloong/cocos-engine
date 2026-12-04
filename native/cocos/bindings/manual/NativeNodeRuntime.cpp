@@ -31,7 +31,6 @@
     #include "bindings/manual/NativeScriptComponentConstructor.h"
     #include "bindings/manual/NativeSpriteConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
-    #include "bindings/manual/NativeComponentOwnership.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePipelineInflater.h"
     #include "bindings/manual/NativePointerMethods.h"
@@ -1805,7 +1804,6 @@ void prepareScriptNodeShell(se::Object* object) {
     if (object->getPrivateData() && (object->_getClass() == __jsb_cc_Node_class || object->_getClass() == __jsb_cc_Scene_class)) {
         auto* node = static_cast<cc::Node*>(object->getPrivateData());
         node->ensureRuntimeChildSignals();
-        cc::bindings::rememberNativeNodeOwner(node);
     }
 }
 
@@ -3599,7 +3597,6 @@ bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Compo
     Value to;
     if (!nativeCloneValue(target, to)) return false;
     auto* wrapper = se::internal::getPrivate(isolate(), to);
-    if (!retain_native_cloned_component(target, wrapper)) return false;
     if (auto* sprite = cc::Component::cast<cc::Sprite>(target)) {
         auto* original = se::NativePtrToObjectMap::findFirst(const_cast<cc::Component*>(source));
         if (!cc::bindings::synchronizeClonedSprite(*sprite, original, wrapper)) return false;
@@ -8807,7 +8804,6 @@ void invalidatePrefabData(cc::Prefab* prefab) {
     se::AutoHandleScope scope;
     if (auto* wrapper = se::NativePtrToObjectMap::findFirst(prefab)) {
         wrapper->_getJSObject()->DeletePrivate(context(), prefabDataKey()).FromMaybe(false);
-        cc::bindings::rememberNativePrefabOwner(prefab, wrapper);
         if (auto* node = prefab->getData()) {
             if (auto* value = se::NativePtrToObjectMap::findFirst(node)) wrapper->_getJSObject()->SetPrivate(context(), prefabDataKey(), value->_getJSObject()).FromMaybe(false);
         }
@@ -9240,7 +9236,6 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
         return receiver->IsObject() && receiver.As<v8::Object>()->CreateDataProperty(context(), key("_instantiatedTimes"), arg(0)).FromMaybe(false);
     }
     if (kind == PREFAB_CTOR) {
-        if (auto* prefab = nativePrefab(receiver)) cc::bindings::rememberNativePrefabOwner(prefab, se::internal::getPrivate(isolate(), receiver));
         return get(setup, "asset", value) && get(value, "prototype", value) && get(value, "_ctor", method) && call(method, receiver, arguments, ignored) &&
                set(receiver, "_createFunction", v8::Null(isolate()));
     }
