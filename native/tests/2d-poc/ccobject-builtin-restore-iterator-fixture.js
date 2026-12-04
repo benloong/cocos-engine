@@ -101,6 +101,21 @@ runCCObjectLifecycleCase = function (cc, name) {
     }
     check('scope restores cloning state before propagating undefined', caughtUndefined &&
         game._isCloning === wasCloning && old.node === node && !pending.node);
+    check('scope returns the original script value', scope(() => original) === original);
+    const receiver = {};
+    check('scope remains constructible and preserves object results', Reflect.construct(scope, [() => receiver]) === receiver &&
+        Reflect.construct(scope, [() => original]) instanceof scope);
+    function invalidScope (args) {
+        try {
+            Reflect.apply(scope, undefined, args);
+        } catch (error) {
+            return error;
+        }
+    }
+    const missing = invalidScope([]);
+    const nonCallable = invalidScope([1n << 100n]);
+    check('missing and primitive callbacks report the same error', missing instanceof TypeError &&
+        nonCallable instanceof TypeError && nonCallable.message === missing.message);
     second.destroy();
     node.destroy();
     return { case: name, status: 'observed', states };

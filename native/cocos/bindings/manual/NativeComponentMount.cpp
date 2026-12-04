@@ -134,6 +134,7 @@ struct AdditionIntrinsics {
     Value emptyArguments;
     Value stagedState;
     Value cachedState;
+    Value restoreOperations;
 };
 
 AdditionIntrinsics addition;
@@ -153,6 +154,26 @@ const WritableComponentAdapters *writableAdapters = nullptr;
 RunComponentRestoreScope restoreScopeEntry = nullptr;
 bool (*snapshotTypeError)(const char *) = nullptr;
 bool (*nodeActiveTypeError)(const char *) = nullptr;
+
+bool initializeLegacyRestoreOperations(const Value &arrayPrototype, const Value &bind) {
+    se::HandleObject seed(se::Object::createPlainObject());
+    se::HandleObject operations(se::Object::createPlainObject());
+    Value map, some, capture, truth;
+    if (!seed || !operations || !seed->defineOwnProperty("0", Value::Undefined) ||
+        !seed->defineOwnProperty("length", Value(1)) ||
+        !arrayPrototype.toObject()->getProperty("map", &map) || !map.isObject() ||
+        !arrayPrototype.toObject()->getProperty("some", &some) || !some.isObject() ||
+        !bind.toObject()->call({Value(seed)}, map.toObject(), &capture) ||
+        !bind.toObject()->call({Value(seed)}, some.toObject(), &truth) ||
+        !operations->defineOwnProperty("get", addition.get) ||
+        !operations->defineOwnProperty("apply", addition.apply) ||
+        !operations->defineOwnProperty("bind", bind) ||
+        !operations->defineOwnProperty("boolean", addition.boolean) ||
+        !operations->defineOwnProperty("capture", capture) ||
+        !operations->defineOwnProperty("truth", truth)) return false;
+    addition.restoreOperations.setObject(operations, true);
+    return true;
+}
 
 bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const Value &prototype, const Value &bind, const Value &same) {
     Value reflect, unary, string, stringPrototype, int32Array, arrayOf, array, arrayPrototype, reduce, call;
@@ -203,7 +224,7 @@ bool initializeAdditionIntrinsics(se::Object *global, const Value &object, const
     addition.cachedState.setObject(cached, true);
     addition.iteratorKey.setObject(iteratorKey, true);
     addition.toPrimitiveKey.setObject(toPrimitiveKey, true);
-    return true;
+    return initializeLegacyRestoreOperations(arrayPrototype, bind);
 }
 
 bool copyAdditionValue(const Value &source, const char *from, const Value &target, const char *to) {
@@ -1687,7 +1708,8 @@ bool restoreCloning(const ComponentCalls &ops, const Value &gameSlot, const Valu
 bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeAdapters &adapters, Value &resultSlot) {
     const Value outer = adapters.scope;
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    const bool legacyOperations = !adapters.operations.isObject();
+    ComponentCalls ops(legacyOperations ? addition.restoreOperations : adapters.operations, adapters.raiseTypeError);
     Value constructorSlot, scope, scopeSlot, gameSlot, game, wasCloning;
     se::HandleObject constructArgs(se::Object::createArrayObject(3));
     se::HandleObject scopeArray(se::Object::createArrayObject(1));
@@ -1706,7 +1728,7 @@ bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeA
         const Value &scopeSlot;
         const Value &restore;
         Value &resultSlot;
-    } execution{{adapters, ops, !restore.isObject()}, scope, scopeSlot, restore, resultSlot};
+    } execution{{adapters, ops, legacyOperations || !restore.isObject()}, scope, scopeSlot, restore, resultSlot};
     Value failure;
     const bool ok = captureRestoreFailure(&execution, [](void *data) {
         auto &current = *static_cast<ScopeExecution *>(data);

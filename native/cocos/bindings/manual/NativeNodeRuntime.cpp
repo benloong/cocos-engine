@@ -98,7 +98,6 @@ enum Method { FIELD,
               COMPONENT_RESTORE_READ,
               COMPONENT_RESTORE_MOUNT,
               COMPONENT_RESTORE_COMMIT,
-              COMPONENT_RESTORE_SCOPE,
               COMPONENT_RESTORE_VALID,
               COMPONENT_RESTORE_FILTER,
               COMPONENT_WRITABLE,
@@ -2154,18 +2153,6 @@ bool restoreSnapshot(Value node, Value& result) {
     }
     return make(COMPONENT_RESTORE_FILTER, "", 1, {}, method) && dynamic(result, "filter", {method}, result);
 }
-bool readRestoreScopeEntry(Value entry, Value& node, Value& previous) {
-    // Destructuring observes an entry's iterator, including a replaced return.
-    node = previous = undefined();
-    int index = 0;
-    bool stop = false;
-    return each(entry, [&](Value value) {
-        if (index++ == 0) node = value;
-        else previous = value;
-        stop = index == 2;
-        return true;
-    }, &stop);
-}
 bool restoreScopeEntryLegacy(Value node, Value previous) {
     Value current, length, count, callback, equal, ignored;
     if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), undefined()}, ignored) || !dynamic(node, "_readComponents", {}, current) || !get(current, "length", length) || !get(previous, "length", count)) return false;
@@ -2182,7 +2169,7 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
         [](const se::Value& slot) {
             se::Value owner;
             if (!slot.toObject()->getArrayElement(0, &owner)) return false;
-            if (owner.isObject() && componentClasses.isObject() && componentRestore.isObject()) {
+            if (owner.isObject() && componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject()) {
                 return restoreCommitThroughSe(owner);
             }
             Value node;
@@ -2195,45 +2182,6 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
         fail,
     };
     return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
-}
-bool restoreTransaction(Value restore, Value& result) {
-    const auto outer = restoreScope();
-    Value scope, constructor, game, wasCloning;
-    if (!get(context()->Global(), "Map", constructor) || !construct(constructor, {}, constructor, scope) || !get(js(legacy), "game", game) || !get(game, "_isCloning", wasCloning)) return false;
-    root(scope, componentRestoreScope);
-    v8::TryCatch catcher(isolate());
-    bool ok = [&]() {
-        Value keys;
-        if (!call(restore, undefined(), {}, result) || !dynamic(scope, "keys", {}, keys)) return false;
-        return each(keys, [&](Value node) { return restoreCommit(node); });
-    }();
-    Value thrown;
-    if (!ok && catcher.HasCaught()) {
-        thrown = catcher.Exception();
-        catcher.Reset();
-    }
-    if (!ok) {
-        ok = each(scope, [&](Value entry) {
-            Value node, previous;
-            return readRestoreScopeEntry(entry, node, previous) && restoreScopeEntryLegacy(node, previous);
-        });
-        if (!ok && catcher.HasCaught()) {
-            thrown = catcher.Exception();
-            catcher.Reset();
-        }
-        ok = false;
-    }
-    if (outer->IsUndefined())
-        componentRestoreScope.setUndefined();
-    else
-        root(outer, componentRestoreScope);
-    if (!get(js(legacy), "game", game) || !set(game, "_isCloning", wasCloning)) {
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    if (!thrown.IsEmpty()) isolate()->ThrowException(thrown);
-    if (catcher.HasCaught()) catcher.ReThrow();
-    return ok;
 }
 bool componentSnapshot(Value receiver, Value original, Value& result) {
     if (componentRestore.isObject()) return restoreSnapshot(receiver, result);
@@ -8428,9 +8376,6 @@ bool installWritableComponentView(Object prototype, Object descriptors) {
 }
 
 bool installRestoreScope(Object type, Object descriptors) {
-    if (!componentClassOperations.isObject() || !legacy.isObject()) {
-        return installMember(type, descriptors, "_withComponentRestore", COMPONENT_RESTORE_SCOPE, 1, false, NO_SETTER, {}, false, true);
-    }
     se::Value owner, snapshot;
     root(type, owner);
     root(descriptors, snapshot);
@@ -8474,7 +8419,6 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     if (kind == COMPONENT_RESTORE_MOUNT) return restoreMount(arg(0), arg(1));
     if (kind == COMPONENT_RESTORE_COMMIT) return restoreCommit(arg(0));
     if (kind == COMPONENT_RESTORE_SET) return restoreSet(receiver, arg(0));
-    if (kind == COMPONENT_RESTORE_SCOPE) return restoreTransaction(arg(0), result);
     if (kind == COMPONENT_RESTORE_VALID) {
         Value owner;
         if (!capture(1, owner)) return false;
