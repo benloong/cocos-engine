@@ -9304,12 +9304,12 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             return restoreCommitThroughSe(node) &&
                    cc::bindings::mountRestoredComponent(node, componentSlot, componentRestoreAdapters());
         },
-        [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct, bool editor,
-           const se::Value& intrinsics, const se::Value& instance, se::Value& output) {
-            Value result, query;
-            se::internal::seToJsValue(isolate(), intrinsics, &query);
-            if (!js(instance).As<v8::Array>()->Get(context(), 0).ToLocal(&result) ||
-                !validateAndMountComponent(query, js(node), js(type), result) ||
+        [](const se::Value& metadata, const se::Value& node, const char* direct, bool editor,
+           const se::Value& instance, se::Value& output) {
+            Value result;
+            if (!restoreSlotValue(instance, result) ||
+                !restoreCommitThroughSe(node) ||
+                !cc::bindings::mountRestoredComponent(node, instance, componentRestoreAdapters()) ||
                 !finishNodeAddition(js(metadata), js(node), v8::Boolean::New(isolate(), editor), direct ? Value(key(direct)) : undefined(), result)) return false;
             root(result, output);
             return true;

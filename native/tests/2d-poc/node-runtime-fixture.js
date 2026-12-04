@@ -1,5 +1,5 @@
-function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup) {
-    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot, legacyCleanup };
+function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup, legacyAddQuery) {
+    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot, legacyCleanup, legacyAddQuery };
     const install = jsb.Node._installNativeShell;
     if (install?.length !== 5) return;
     const wrapped = function (...args) {
@@ -10,6 +10,10 @@ function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup) {
             state.omittedCleanup = !!operations;
         }
         const views = args[1]?.nodeViews;
+        if (legacyAddQuery && views?.addition?.queryIntrinsics) {
+            delete views.addition.queryIntrinsics;
+            state.omittedAdditionQuery = true;
+        }
         if (legacySnapshot && views?.restore) {
             delete views.restore;
             const componentView = views.descriptors._components, original = componentView.get;
@@ -238,6 +242,39 @@ function installNodeRuntimeFixture(cc, mode, override) {
             cases.borrowedRestore = true;
         }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
+        if (runtime.legacyAddQuery) {
+            check(runtime.omittedAdditionQuery, 'addition query metadata was omitted');
+            const host = fresh(), type = cc.Sprite;
+            const transform = host.addComponent(cc.UITransform);
+            const unchanged = () => {
+                const components = host._readComponents();
+                return components.length === 1 && components[0] === transform;
+            };
+            const prior = descriptor(type, Symbol.hasInstance);
+            let matches = false, calls = 0;
+            try {
+                define(type, Symbol.hasInstance, { configurable: true, value(candidate) {
+                    check(this === type && candidate.constructor === type, 'fallback instance check receiver');
+                    ++calls;
+                    if (matches === sentinel) throw sentinel;
+                    return matches;
+                } });
+                const rejected = attempt('legacy-addition-reject', () => host.addComponent(type));
+                check(rejected.error instanceof TypeError && rejected.error.message === 'Component constructor returned a different type' &&
+                    unchanged() && calls === 1, 'fallback rejects before mounting');
+                matches = sentinel;
+                const failed = attempt('legacy-addition-throw', () => host.addComponent(type));
+                check(failed.threw && failed.error === sentinel && unchanged() && calls === 2,
+                    'fallback preserves the instance check exception');
+                matches = true;
+                const sprite = call('legacy-addition-mount', () => host.addComponent(type));
+                check(sprite.node === host && host._readComponents()[1] === sprite && calls === 3, 'fallback mounts the accepted Sprite');
+            } finally {
+                if (prior) define(type, Symbol.hasInstance, prior);
+                else delete type[Symbol.hasInstance];
+            }
+            cases.legacyAdditionQuery = true;
+        }
         if (runtime.legacyCleanup) {
             check(runtime.omittedCleanup, 'cleanup operations were omitted');
             const host = fresh();

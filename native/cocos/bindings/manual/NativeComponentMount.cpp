@@ -1139,15 +1139,21 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
     }
     if (!ops.read(setup, "queryIntrinsics", intrinsics) ||
         (!instanceSlot.isObject() && !makeArgumentArray({instance}, instanceSlot))) return false;
-    if (!intrinsics.isObject() || !instance.isObject()) {
-        return ops.adapters.finishLegacy(setup, node, type, direct, editor, intrinsics, instanceSlot, result);
-    }
     bool matches = false;
-    if (!matchesComponentInstance(intrinsics, instanceSlot, type, matches)) return false;
+    if (intrinsics.isObject() && instance.isObject()) {
+        if (!matchesComponentInstance(intrinsics, instanceSlot, type, matches)) return false;
+    } else {
+        Value legacyMatch;
+        if (!legacyRestoreInstanceOf.toObject()->call({instanceSlot, type}, nullptr, &legacyMatch)) return false;
+        matches = legacyMatch.toBoolean();
+    }
     if (!matches) {
         Value message, exception;
         return makeArgumentArray({Value("Component constructor returned a different type")}, message) &&
                constructDiagnostic(ops, "TypeError", message, exception) && ops.adapters.throwDiagnostic(exception);
+    }
+    if (!instance.isObject()) {
+        return ops.adapters.finishLegacy(setup, node, direct, editor, instanceSlot, result);
     }
     if (!ops.adapters.commitMount(node, instanceSlot) ||
         !notifyAddedComponent(ops, setup, node, instance, direct, editor)) return false;
