@@ -1,0 +1,312 @@
+{
+  "baseline": "d0a2554f5",
+  "previousProduct": "0eb426b946",
+  "renderProduct": "fdefe8cc15c443e3654fd7db961cf44d8e96d0e4",
+  "ownershipProduct": "244ce44f653bcfc06664980d0a9485ee42af56b5",
+  "finalProduct": "f1ca787528a06d9f19513ab7e4b1bfdc94589df7",
+  "build": "Windows x64 Release",
+  "frames": {
+    "previousMeasuredEntries": 3,
+    "previous": {
+      "file": "native/tests/2d-poc/build/r3-native-camera-array-frame.json",
+      "sha256": "58e6e3749b2713348cca45c51b5cf693cac8ac999471ccd0c7b8838193919ed6"
+    },
+    "nativeBuild": {
+      "vmEntriesEachFrameAndGap": 0,
+      "javascriptBodies": 0,
+      "promiseReactions": 0,
+      "consecutiveSteadyFrames": 93,
+      "postCalibrationFrames": 10,
+      "postCalibrationEntries": [
+        9,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      },
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-frame-handoff-frame.json",
+        "sha256": "16d5d515a2d0853c142f86bbb20d2dfc96aa78eb3fbbe29a5cc766de65e7591b"
+      },
+      "raw": {
+        "file": "native/tests/2d-poc/build/frame-baseline-HO5fqU/player.log",
+        "sha256": "66e19d8803b54cdeb9783336cd93e46fabf4d37b9dc9c733d3078c23d1f6353d"
+      }
+    },
+    "afterOwnershipChange": {
+      "vmEntriesEachFrameAndGap": 0,
+      "javascriptBodies": 0,
+      "promiseReactions": 0,
+      "consecutiveSteadyFrames": 93,
+      "postCalibrationFrames": 10,
+      "postCalibrationEntries": [
+        0,
+        9,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      },
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-prefab-root-final-frame.json",
+        "sha256": "f2bbd44a928392b70a4fea3fbfa5f51134be8c2aece3d70059750de289d7b9d2"
+      },
+      "raw": {
+        "file": "native/tests/2d-poc/build/frame-baseline-wVcQHn/player.log",
+        "sha256": "ea9feec6ca744043430e12422ade17dc8b5433ee90de6a56f6240b6e879588ab"
+      }
+    },
+    "afterWeakWrapperCollection": {
+      "vmEntriesEachFrameAndGap": 0,
+      "javascriptBodies": 0,
+      "promiseReactions": 0,
+      "consecutiveSteadyFrames": 90,
+      "postCalibrationFrames": 10,
+      "postCalibrationEntries": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      },
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-weak-wrapper-end-gc-candidate.json",
+        "sha256": "b8266a962e9a26d32a28f3220b0fb18df61c1be83ebfc85cbe9c36d2917404be"
+      },
+      "raw": {
+        "file": "native/tests/2d-poc/build/frame-baseline-gm1RMW/player.log",
+        "sha256": "39438babc6497b963890c15d79b79e8658d8e0a0db65974ee7260e44b8f8cd48"
+      }
+    }
+  },
+  "lifecycle": {
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "nativeBuild": {
+      "aligned": 36,
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "diffs": [],
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-frame-handoff-main/results.json",
+        "sha256": "db46165d7880546036b90fdc24cf8ccb42f54cffbc2189bca50f36eff31d5435"
+      }
+    },
+    "afterOwnershipChange": {
+      "aligned": 36,
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "diffs": [],
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-prefab-root-final-main/results.json",
+        "sha256": "bd6fe8255a5fc242fbc733c1fd71c47416c3dbca239680c176c533a886f04328"
+      }
+    },
+    "afterWeakWrapperCollection": {
+      "aligned": 36,
+      "unavailable": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "diffs": [],
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-weak-wrapper-main/results.json",
+        "sha256": "4f8790d705901101e6709d3186f9a2d46909bc6d41a3339be5aaa4dffd0a6292"
+      }
+    }
+  },
+  "publicTypes": {
+    "aligned": 8,
+    "differences": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-builtin-weak-wrapper-public-types/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "compatibility": {
+    "render": {
+      "vmRuns": 2,
+      "checksPerVm": 41,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-weak-wrapper-render.json",
+        "sha256": "5f6eac8780f9aa46389492d5f23df5376b74eaca9670391ff635f10cdebae493"
+      },
+      "raw": {
+        "file": "native/tests/2d-poc/build/builtin-render-ngvXdv/player.log",
+        "sha256": "8b7c058a21d67db785e1746e0b155f33875de7e90f0a2e40af85a69c1aca507b"
+      }
+    },
+    "camera": {
+      "vmRuns": 2,
+      "checksPerVm": 63,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-weak-wrapper-camera.json",
+        "sha256": "e1fdcf3ea24f92611a1b1d14009d6f128573dbea6ce49b0ba329ab02c5f416be"
+      },
+      "raw": {
+        "file": "native/tests/2d-poc/build/builtin-camera-fgO5cw/player.log",
+        "sha256": "52605b5319fe1ba05f90b256dd074153c2eef492dbff2e85afa6009eba5a90bb"
+      }
+    }
+  },
+  "weakWrapperCollection": {
+    "previousMaximumEntries": 9,
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-builtin-weak-wrapper-end-gc-reference.json",
+      "sha256": "a41257c89c54b935b8f4f8b2f6b1c0410b750823fd60f170b5a22bd6ea6213b3"
+    },
+    "raw": {
+      "file": "native/tests/2d-poc/build/frame-baseline-pXUcUB/player.log",
+      "sha256": "8d8a2bf1c2cddacd414ec71c7112bacb06bbae4491a697cded978d8187a39a76"
+    },
+    "stackTrace": {
+      "file": "native/tests/2d-poc/build/r3-native-frame-post-calibration-stack-filtered.log",
+      "sha256": "ecbe601845f0e6bdd1bcda7eaae9b58198593cb3c8529ff4b7bc2db1ace074ec"
+    },
+    "symbols": {
+      "file": "native/tests/2d-poc/build/r3-native-frame-post-calibration-stack-symbols.log",
+      "sha256": "4ec352563c12d6c30238c8607dff9316d94180fa2c681d951117de209a284235"
+    },
+    "map": {
+      "file": "native/tests/2d-poc/build/r3-native-frame-post-calibration-stack.map",
+      "sha256": "19ab3f3aaf494c616f7b4c2d96516f5866541be05b0b9a8f5230844f92c06924"
+    },
+    "afterFrameGc": true
+  },
+  "prefabRoots": {
+    "builtinsOnly": true,
+    "vmRuns": 2,
+    "allocationGcCounts": [
+      42,
+      40
+    ],
+    "synchronousNativeReferenceChanges": true,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-builtin-prefab-root.json",
+      "sha256": "df428eaaee7f58862595a7efcab8575c003aff82aed8c7e9f4e0e5fa69d31531"
+    },
+    "raw": {
+      "file": "native/tests/2d-poc/build/component-ownership-JrVCBH/player.log",
+      "sha256": "39739f7d98ff91484f99a3c4049d9fc96b07f35b19ed4e0ba7eef475e8efc065"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-builtin-prefab-root-reference.log",
+      "sha256": "d8d278adb889344597919ab89d77543b302065dc252052e3aa8d726428d432c6"
+    },
+    "referenceExpectedFailure": true
+  },
+  "openR3": [
+    "Native render selection still validates legacy bindings in NativeNodeRuntime. The zero-entry default frame does not close the se-only binding and old-dispatch gates.",
+    "Node graph claims and refcount changes inside VM finalizers still depend on GC-start reconciliation. Prefab compiled plan ownership also uses its existing GC-start callback.",
+    "Restoration rollback and IteratorClose still require retaining and rethrowing the original VM exception. Existing se calls return status, without the thrown value."
+  ],
+  "webImplementationChanged": false,
+  "mixedAcceptanceRun": false
+}
