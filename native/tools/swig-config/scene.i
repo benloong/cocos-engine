@@ -816,13 +816,9 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 %exception cc::Node::_dispatchActiveSetter {
     return cc::bindings::dispatchNodeActiveSetter(s.args()[0], s.args()[3]);
 }
-%exception cc::Node::_dispatchLegacyDirectorQuery {
-    return cc::bindings::dispatchLegacyDirectorQuery(s.args()[0], s.args()[1], s.rval());
-}
 %extend cc::Node {
     static void _dispatchComponentAddition(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
     static void _dispatchActiveSetter(const se::Value &operations, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
-    static void _dispatchLegacyDirectorQuery(const se::Value &config, const se::Value &invocation);
 }
 #endif
 %typemap(out, func_only=1) cc::ScriptComponent * {
@@ -858,6 +854,25 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     void _destroyNode(const se::Value &immediate);
     static void _requestDestruction();
     static void _requestDestruction(const se::Value &receiver, const se::Value &immediate);
+}
+#endif
+#if defined(CC_SWIG_NATIVE_DIRECTOR) || defined(CC_SWIG_ROLLBACK_QUERY)
+%{
+#include "bindings/manual/NativeComponentQuery.h"
+%}
+%exception cc::Node::_dispatchLegacyComponentQuery {
+    return cc::bindings::dispatchLegacyComponentQuery(s.args()[0], s.args()[1], s.rval());
+}
+%extend cc::Node {
+    static void _dispatchLegacyComponentQuery(const se::Value &config, const se::Value &invocation);
+}
+#endif
+#ifdef CC_SWIG_ROLLBACK_QUERY
+%exception cc::Node::_installNativeShell {
+    return cc::bindings::installLegacyRollbackQueries(s);
+}
+%extend cc::Node {
+    static void _installNativeShell(const se::Value &reserved = se::Value::Undefined, const se::Value &metadata = se::Value::Undefined);
 }
 #endif
 %include "core/scene-graph/Node.h"

@@ -30,7 +30,6 @@
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentOwnership.h"
 #include "bindings/manual/NativeComponentCleanup.h"
-#include "bindings/manual/NativeLegacyNodeQueries.h"
 #include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeRichTextInput.h"
 #include "jsb_frame_maintenance.h"
@@ -2136,7 +2135,10 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     #endif
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
-    if (!register_legacy_node_queries(nodeVal.toObject())) return false;
+    if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject())) return false;
+    se::Value queryInstaller;
+    if (!nodeVal.toObject()->getProperty("_installNativeShell", &queryInstaller) || !queryInstaller.isObject() ||
+        !queryInstaller.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8

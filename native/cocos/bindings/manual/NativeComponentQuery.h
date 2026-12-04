@@ -11,9 +11,10 @@ bool initializeComponentViews();
 bool rememberComponentView(const se::Value &view);
 #endif
 bool installFirstComponentQueries(se::Object *metadata, const char *section, bool &installed);
-bool initializeLegacyComponentQueries(se::Object *directorNodeClass = nullptr);
+bool initializeLegacyComponentQueries(se::Object *nodeClass);
 bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst);
-bool dispatchLegacyDirectorQuery(const se::Value &config, const se::Value &invocation, se::Value &result);
+bool installLegacyRollbackQueries(se::State &state);
+bool dispatchLegacyComponentQuery(const se::Value &config, const se::Value &invocation, se::Value &result);
 bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDestroyed,
                           bool numericLength, se::Value &result);
 bool findLegacyChildComponents(const se::Value &owner, const se::Value &arguments,

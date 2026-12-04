@@ -2314,7 +2314,6 @@ cocos_source_files(
     cocos/bindings/manual/jsb_node_shell.cpp
     cocos/bindings/manual/NativeNodeRuntime.h
     cocos/bindings/manual/NativeNodeRuntime.cpp
-    cocos/bindings/manual/NativeLegacyNodeQueries.h
     cocos/bindings/manual/NativeComponentQuery.h
     cocos/bindings/manual/NativeComponentQuery.cpp
     cocos/bindings/manual/NativeComponentFlags.cpp
@@ -2328,7 +2327,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeScriptComponentConstructor.cpp
     cocos/bindings/manual/NativeSpriteConstructor.cpp
     cocos/bindings/manual/NativeSpriteConstructor.h
-    cocos/bindings/manual/NativeLegacyNodeQueries.cpp
     cocos/bindings/manual/NativePipelineInflater.h
     cocos/bindings/manual/NativePipelineInflater.cpp
     cocos/bindings/manual/jsb_systems.h

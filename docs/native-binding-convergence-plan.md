@@ -713,6 +713,8 @@ Director 的四个公开 `getComponent*` 旧 SDK 回退共用 `se` 查询入口�
 
 Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的私有入口。注册点在 SDK 启动前从 Node 类取出回调并在 VM 内保活，`se` 适配发布既有描述符、封装原始实参并投影查询结果。NativeNodeRuntime 中的八个 V8 查询分派已删除。当前 SDK 的普通及强制回退配置各逐项对照 31 个查询状态、296 项公开属性和函数形态，上一版 SDK 的公开查询也通过。强制回退在首次及重建 VM 共对照 136 个挂载区间，行为与 SDK 执行记录一致，兼容脚本出现的区间数保持 36。三套 Windows Release 各通过 47 条生命周期记录对照，独立生成的源码和头文件与 CMake 产物逐字节一致。仅组件及全关闭配置仍使用既有的 `NativeLegacyNodeQueries` 注册。[旧 Director 查询生成绑定验收](acceptance/native-r3-20261203/generated-director-legacy-query.json)
 
+仅组件 API 启用及全部关闭的配置使用 SWIG 生成的 `_installNativeShell` 安装旧查询，并和 Director 共用私有生成回调。删除 `NativeLegacyNodeQueries` 的 V8 注册、参数封装及结果投影，回退配置保留不可构造的查询函数和已销毁组件过滤。两版 SDK 的回退查询结果一致，全部关闭配置的 RenderRoot2D 依赖挂载也一致。三套 Windows Release 各对照 47 条生命周期记录，Node 属性及函数形态分别对照 296、271、251 项。两套回退配置的 SWIG 源码和头文件可独立逐字节重建。Director 强制走旧查询的对照继续通过。生成的内部静态子树入口在借用 Symbol 类型时的差异仍单列。[回退 Node 查询生成绑定验收](acceptance/native-r3-20261203/generated-rollback-node-query.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

@@ -15,7 +15,7 @@ namespace bindings {
 namespace {
 
 se::Value legacyQueryOperations;
-se::Value legacyDirectorCallback;
+se::Value legacyQueryCallback;
 
 // The packet is private to the bound Node method. No function or script
 // object is cached across VM lifetimes.
@@ -147,7 +147,7 @@ bool findOwnedSprite(const Query &query, const se::Value &receiver, const se::Va
 
 } // namespace
 
-bool initializeLegacyComponentQueries(se::Object *directorNodeClass) {
+bool initializeLegacyComponentQueries(se::Object *nodeClass) {
     // Keep the host-language coercions in the VM. Arguments and elements
     // remain in script arrays so Symbol and BigInt keep their exact values.
     static constexpr char SOURCE[] = R"js((() => {
@@ -183,16 +183,16 @@ bool initializeLegacyComponentQueries(se::Object *directorNodeClass) {
             forward: (method, receiver, args, publicQuery) => publicQuery
                 ? apply(method, receiver, [args[0]]) : apply(method, receiver, [args[0], args[1]]),
             makePublicArguments: (receiver, args) => [receiver, args[0]],
-            wrap: (callback, config, length) => {
+            wrap: (callback, config, length, constructible) => {
                 const call = (receiver, args) => {
                     const slot = callback(config, [receiver == null ? global : box(receiver), args]);
                     return slot[0];
                 };
-                const target = function (...args) { return call(this, args); };
+                const target = constructible ? function (...args) { return call(this, args); } : () => {};
                 define(target, 'name', { value: '' });
                 define(target, 'length', { value: length });
                 const proxy = new BuiltinProxy(target, { apply: (_target, receiver, args) => call(receiver, args) });
-                define(target.prototype, 'constructor', { value: proxy });
+                if (constructible) define(target.prototype, 'constructor', { value: proxy });
                 return proxy;
             },
             typeObject: args => { const type = args[1]; return typeof type === 'function' || (typeof type === 'object' && type !== null); },
@@ -206,17 +206,14 @@ bool initializeLegacyComponentQueries(se::Object *directorNodeClass) {
     if (!engine->evalString(SOURCE, 0, &operations, "jsb/legacy-component-query.js") || !operations.isObject()) return false;
     legacyQueryOperations.setObject(operations.toObject(), true);
     engine->addBeforeCleanupHook([] {
-        legacyDirectorCallback.setUndefined();
+        legacyQueryCallback.setUndefined();
         legacyQueryOperations.setUndefined();
     });
-    if (directorNodeClass) {
-        se::Value callback;
-        if (!directorNodeClass->getProperty("_dispatchLegacyDirectorQuery", &callback) ||
-            !callback.isObject() || !callback.toObject()->isFunction()) return false;
-        legacyDirectorCallback.setObject(callback.toObject(), true);
-        if (!directorNodeClass->deleteProperty("_dispatchLegacyDirectorQuery")) return false;
-    }
-    return true;
+    se::Value callback;
+    if (!nodeClass->getProperty("_dispatchLegacyComponentQuery", &callback) ||
+        !callback.isObject() || !callback.toObject()->isFunction()) return false;
+    legacyQueryCallback.setObject(callback.toObject(), true);
+    return nodeClass->deleteProperty("_dispatchLegacyComponentQuery");
 }
 
 bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDestroyed,
@@ -311,25 +308,28 @@ bool queryLegacyNodeComponents(const se::Value &owner, const se::Value &registry
     return true;
 }
 
-bool dispatchLegacyDirectorQuery(const se::Value &config, const se::Value &invocation, se::Value &result) {
+bool dispatchLegacyComponentQuery(const se::Value &config, const se::Value &invocation, se::Value &result) {
     if (!config.isObject() || !invocation.isObject()) return false;
     ScriptValueSlots query(legacyQueryOperations.toObject());
     auto *setup = config.toObject();
-    se::Value owner, registry, many, descendants, publicQuery, forward, receiver, arguments, value;
+    se::Value owner, registry, many, descendants, publicQuery, forward, nativeAPI, rollback, receiver, arguments, value;
     if (!setup->getProperty("owner", &owner) || !setup->getProperty("registry", &registry) ||
         !setup->getProperty("many", &many) || !setup->getProperty("descendants", &descendants) ||
         !setup->getProperty("publicQuery", &publicQuery) || !setup->getProperty("forward", &forward) ||
+        !setup->getProperty("nativeAPI", &nativeAPI) || !setup->getProperty("rollback", &rollback) ||
         !invocation.toObject()->getArrayElement(0, &receiver) || !invocation.toObject()->getArrayElement(1, &arguments)) return false;
 
     if (forward.isObject() && forward.toObject()->isFunction()) {
-        if (!query.call("forward", {forward, receiver, arguments, publicQuery}, &value)) return false;
+        if (!query.call("forward", {forward, rollback.toBoolean() ? se::Value::Undefined : receiver, arguments, publicQuery}, &value)) return false;
     } else if (publicQuery.toBoolean()) {
         se::Value args;
         if (!query.call("makePublicArguments", {receiver, arguments}, &args) ||
             !queryLegacyNodeComponents(owner, registry, args, many.toBoolean(), descendants.toBoolean(), value)) return false;
     } else if (descendants.toBoolean()) {
         if (!findLegacyChildComponents(owner, arguments, many.toBoolean(), value)) return false;
-    } else if (!findLegacyComponents(arguments, many.toBoolean(), false, false, value)) return false;
+    } else if (!findLegacyComponents(arguments, many.toBoolean(), rollback.toBoolean() && !nativeAPI.toBoolean(), rollback.toBoolean(), value)) {
+        return false;
+    }
 
     const bool first = !many.toBoolean();
     if (first && value.isObject()) {
@@ -341,6 +341,26 @@ bool dispatchLegacyDirectorQuery(const se::Value &config, const se::Value &invoc
     result.setObject(slot, true);
     return true;
 }
+
+namespace {
+bool installLegacyQuery(const ScriptValueSlots &query, const se::Value &target, const se::Value &descriptors,
+                        const se::Value &name, const se::Value &config, int length, bool rollback) {
+    se::Value expected, actual, previous, selected, configurable;
+    if (!query.call("get", {descriptors, name}, &expected)) return false;
+    if (!expected.isObject()) return !rollback;
+    if (!query.call("describe", {target, name}, &actual)) return false;
+    if (!actual.isObject()) return !rollback;
+    if (!rollback && (!actual.toObject()->getProperty("configurable", &configurable) || !configurable.toBoolean())) return true;
+    if (!actual.toObject()->getProperty("value", &selected) || !expected.toObject()->getProperty("value", &previous) ||
+        !selected.isObject() || !previous.isObject() || !selected.toObject()->strictEquals(previous.toObject())) return true;
+
+    se::Value replacement, defined;
+    return query.call("wrap", {legacyQueryCallback, config, se::Value(length), se::Value(!rollback)}, &replacement) &&
+           actual.toObject()->defineOwnProperty("value", replacement) &&
+           (!rollback || actual.toObject()->defineOwnProperty("writable", se::Value(true))) &&
+           query.call("define", {target, name, actual}, &defined) && defined.toBoolean();
+}
+} // namespace
 
 bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst) {
     ScriptValueSlots query(legacyQueryOperations.toObject());
@@ -376,24 +396,45 @@ bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst) {
         const se::Value name(method.name);
         const auto &target = method.publicQuery ? prototype : owner;
         const auto &descriptors = method.publicQuery ? instanceDescriptors : staticDescriptors;
-        se::Value expected, actual, previous, selected, configurable;
-        if (!query.call("get", {descriptors, name}, &expected)) return false;
-        if (!expected.isObject()) continue;
-        if (!query.call("describe", {target, name}, &actual)) return false;
-        if (!actual.isObject()) continue;
-        if (!actual.toObject()->getProperty("configurable", &configurable) || !configurable.toBoolean()) continue;
-        if (!expected.toObject()->getProperty("value", &previous) || !actual.toObject()->getProperty("value", &selected) ||
-            !isFunction(previous) || !isFunction(selected) || !selected.toObject()->strictEquals(previous.toObject())) continue;
         se::HandleObject config(se::Object::createPlainObject());
-        se::Value replacement, defined;
-        const se::Value length(method.publicQuery ? 1 : method.many ? 3 : 2);
+        const int length = method.publicQuery ? 1 : method.many ? 3 : 2;
         if (!config || !config->defineOwnProperty("owner", owner) || !config->defineOwnProperty("registry", registry) ||
             !config->defineOwnProperty("many", se::Value(method.many)) || !config->defineOwnProperty("descendants", se::Value(method.descendants)) ||
             !config->defineOwnProperty("publicQuery", se::Value(method.publicQuery)) || !config->defineOwnProperty("forward", method.forward) ||
-            !query.call("wrap", {legacyDirectorCallback, se::Value(config), length}, &replacement) ||
-            !actual.toObject()->defineOwnProperty("value", replacement) ||
-            !query.call("define", {target, name, actual}, &defined) || !defined.toBoolean()) return false;
+            !config->defineOwnProperty("nativeAPI", se::Value(true)) || !config->defineOwnProperty("rollback", se::Value(false)) ||
+            !installLegacyQuery(query, target, descriptors, name, se::Value(config), length, false)) return false;
     }
+    return true;
+}
+
+bool installLegacyRollbackQueries(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() < 2 || !args[1].isObject()) return true;
+    bool installed = false;
+    if (!installFirstComponentQueries(args[1].toObject(), "legacyNodeQueries", installed)) return false;
+    if (!installed) {
+        ScriptValueSlots query(legacyQueryOperations.toObject());
+        se::Value setup, owner, descriptors, nativeAPI, generated, forward;
+        if (!query.call("get", {args[1], se::Value("legacyNodeQueries")}, &setup)) return false;
+        if (!setup.isObject()) return true;
+        const auto read = [&](const char *name, se::Value &value) { return query.call("get", {setup, se::Value(name)}, &value); };
+        if (!read("type", owner) || !owner.isObject() || !read("descriptors", descriptors) || !descriptors.isObject() ||
+            !read("nativeComponentAPI", nativeAPI) || !read("hasGeneratedFindComponents", generated) ||
+            !read("findComponentSlot", forward)) return false;
+        const se::Value useNativeAPI(nativeAPI.isBoolean() && nativeAPI.toBoolean());
+        const bool generatedLists = (generated.isBoolean() && generated.toBoolean()) || (forward.isObject() && forward.toObject()->isFunction());
+        for (const bool many : {false, true}) {
+            if (many && generatedLists) continue;
+            const se::Value name(many ? "_findComponents" : "_findComponent");
+            se::HandleObject config(se::Object::createPlainObject());
+            if (!config || !config->defineOwnProperty("owner", owner) || !config->defineOwnProperty("registry", se::Value::Undefined) ||
+                !config->defineOwnProperty("many", se::Value(many)) || !config->defineOwnProperty("descendants", se::Value(false)) ||
+                !config->defineOwnProperty("publicQuery", se::Value(false)) || !config->defineOwnProperty("forward", forward) ||
+                !config->defineOwnProperty("nativeAPI", useNativeAPI) || !config->defineOwnProperty("rollback", se::Value(true)) ||
+                !installLegacyQuery(query, owner, descriptors, name, se::Value(config), many ? 3 : 2, true)) return false;
+        }
+    }
+    state.rval().setBoolean(true);
     return true;
 }
 
