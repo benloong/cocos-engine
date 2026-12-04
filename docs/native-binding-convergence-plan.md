@@ -727,6 +727,8 @@ Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的�
 
 定时器专项分别记录 VM API 入口次数和实际执行的脚本函数。当前 SDK 的启停等八项操作均无引擎 JS 函数体执行，`disable` 仍有 20 个 API 入口计数。启停用户钩子和 `update` getter 均在预期测量区间执行，故意调用引擎脚本的负向用例被拒绝。上一版 SDK 在 `getterHook` 区间仍执行薄壳的帧查询 `dispatch`，该兼容路径未通过零引擎 JS 门禁。关闭配置的行为专项通过。[组件定时器执行覆盖](acceptance/native-r3-20261203/component-timer-engine-execution.json)
 
+两版 SDK 各在两个 VM 通过 14 组帧行为检查。精确覆盖中，当前 SDK 的 10 个区间均无引擎 JS，上一版在 10 个区间都进入旧薄壳，涉及 start、update、lateUpdate、报错查询和重试。上一版发送的 `componentState` 缺少 `frameDispatch` 和 `frameBatchDispatch`，仅通过通用安装入口提供两个可被替换的函数。当前 SDK 以操作包中的显式身份与已安装函数比较，匹配后才使用 C++ 路径。将上一版的注册函数直接认定为默认实现会改变自定义分派语义，函数源码和 SDK 指纹也不能作为识别条件。上一版 SDK 因此仍走旧分派，换用带显式身份的薄壳即可进入当前路径。[两版帧分派与覆盖对照](acceptance/native-r3-20261203/legacy-frame-dispatch-audit.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

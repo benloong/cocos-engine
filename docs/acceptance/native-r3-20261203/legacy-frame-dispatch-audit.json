@@ -1,0 +1,187 @@
+{
+  "baseline": "e9ddd10e8d",
+  "command": "CC_NATIVE_FRAME_COVERAGE=1 node native/tests/2d-poc/run-frame-baseline.cjs <player> <exported-data> <out> --component-frame-dispatch",
+  "vmRuns": 2,
+  "behaviorGroups": [
+    "paused",
+    "orderedPhases",
+    "deltaAndReceiver",
+    "replacedAndContinued",
+    "reset",
+    "startOnce",
+    "deferredStart",
+    "nextUpdate",
+    "directorReset",
+    "scriptRunMutations",
+    "timerRegistration",
+    "frameHookDispatch",
+    "frameHookQuery",
+    "lifecycleGetters"
+  ],
+  "current": {
+    "sdk": {
+      "file": "native\\tests\\2d-poc\\build\\r3-live-frame-release-data\\src\\cocos-js\\cc.js",
+      "sha256": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5"
+    },
+    "explicitDispatcherIdentity": true,
+    "result": {
+      "file": "native\\tests\\2d-poc\\build\\r3-legacy-frame-audit-current.json",
+      "sha256": "832563649106bee43e5a9562b0dbd10649316c9550b6451de095351742c4bd2a"
+    },
+    "scopes": [
+      {
+        "scope": "start",
+        "engineFunctions": []
+      },
+      {
+        "scope": "update",
+        "engineFunctions": []
+      },
+      {
+        "scope": "lateUpdate",
+        "engineFunctions": []
+      },
+      {
+        "scope": "start",
+        "engineFunctions": []
+      },
+      {
+        "scope": "update",
+        "engineFunctions": []
+      },
+      {
+        "scope": "lateUpdate",
+        "engineFunctions": []
+      },
+      {
+        "scope": "reported-error",
+        "engineFunctions": []
+      },
+      {
+        "scope": "retry",
+        "engineFunctions": []
+      },
+      {
+        "scope": "reported-error",
+        "engineFunctions": []
+      },
+      {
+        "scope": "retry",
+        "engineFunctions": []
+      }
+    ]
+  },
+  "legacy": {
+    "sdk": {
+      "file": "native\\tests\\2d-poc\\build\\r3-destruction-generated-review-previous-data\\src\\cocos-js\\cc.js",
+      "sha256": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72"
+    },
+    "explicitDispatcherIdentity": false,
+    "result": {
+      "file": "native\\tests\\2d-poc\\build\\r3-legacy-frame-audit-legacy.json",
+      "sha256": "a185c1613ca60f6a7ccef47b4bf88313cfe2453746ccc564aa0344df85e1bda6"
+    },
+    "scopes": [
+      {
+        "scope": "start",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "scope": "update",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "lateUpdate",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "start",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "scope": "update",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "lateUpdate",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "reported-error",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "retry",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "reported-error",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "scope": "retry",
+        "engineFunctions": [
+          {
+            "script": "src/cocos-js/cc.js",
+            "name": "dispatch",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  }
+}
