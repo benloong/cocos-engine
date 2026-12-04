@@ -1,0 +1,152 @@
+{
+  "baseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "numericLifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    }
+  },
+  "transaction": {
+    "product": "a07e65721a3af9d796293d1414e79f61c9e7a1aa",
+    "lifecycle": {
+      "file": "native/tests/2d-poc/build/r3-restore-final-main/results.json",
+      "sha256": "b1da46a10e1a0009b0a6b09490e93202d7bcf9d8b2eae84e2b87a5470d97014a"
+    },
+    "runtime": {
+      "vmRuns": 2,
+      "observations": 126,
+      "current": {
+        "file": "native/tests/2d-poc/build/r3-borrowed-restore-transaction.json",
+        "sha256": "9b9f57756b6cae38389a7879d72a54408c55f5667a24a4059c21ebdedf3f07b2"
+      },
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-borrowed-restore-transaction-reference.json",
+        "sha256": "88cdb8cc55db6e2f89b9a8835db39dacdf911710d6a12d0e320d235ec2bd4e90"
+      }
+    },
+    "assembly": {
+      "file": "native/tests/2d-poc/build/r3-restore-final-assembly/results.json",
+      "sha256": "bd918c9e64ceb1177d92b611480c4a163d88c6279b0d7c0c4dad56ffa0271669"
+    },
+    "publicTypes": {
+      "file": "native/tests/2d-poc/build/r3-restore-final-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    },
+    "iteratorClose": {
+      "file": "native/tests/2d-poc/build/r3-restore-final-iterator/results.json",
+      "sha256": "a367699bcd90528f43b6742625efab70d258d7c81741026e3a2a6a075ec457ce"
+    },
+    "frames": {
+      "steadyFrames": 270,
+      "postCalibrationFrames": 10,
+      "vmEntriesEachFrameAndGap": 0,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-borrowed-restore-transaction-frame.json",
+        "sha256": "8ef8b023c4e81aa8967310e7a6d5f520d0d5122a0f3c396400440015c03ff8a4"
+      }
+    }
+  },
+  "entry": {
+    "product": "e92e8d6f73254c4a8437100e58a7733b149230d0",
+    "lifecycle": {
+      "file": "native/tests/2d-poc/build/r3-closeout-main/results.json",
+      "sha256": "233ff90ac3e02896eb9427da4497ee6ebf85f9586a44ed163f67751758662e05"
+    },
+    "currentSDK": {
+      "vmRuns": 2,
+      "observations": 126,
+      "current": {
+        "file": "native/tests/2d-poc/build/r3-restore-entry-current.json",
+        "sha256": "6199e2bb89f9af74b2fe766611bac666c9433d3d2431f667ba817e21a67ed5d4"
+      },
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-restore-entry-reference.json",
+        "sha256": "e2fffd98c760c489e72921247a323ada8c4d351094d889ed6ec0f3805dd3b505"
+      }
+    },
+    "sdkWithoutClassOperations": {
+      "vmRuns": 2,
+      "observations": 126,
+      "current": {
+        "file": "native/tests/2d-poc/build/r3-restore-entry-legacy.json",
+        "sha256": "e83c962cbfdedb31501c1f0ebb4c347512ee9789d409ac8664b555a9b2446bc0"
+      },
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-writable-se-legacy-reference.json",
+        "sha256": "860e0ab8330159d6542338ff42bb94f4041cf38ed0f7d4a0ff03eb3682368e5b"
+      }
+    },
+    "sdkWithoutRestoreMetadata": {
+      "file": "native/tests/2d-poc/build/r3-restore-entry-no-metadata.json",
+      "sha256": "c441aa25a49dafd88ed538f306d27e9af6bf67429ab1f6731cdb94acc603ba43"
+    },
+    "publishedRestore": {
+      "file": "native/tests/2d-poc/build/r3-closeout-legacy/results.json",
+      "sha256": "9aa44d5dc635b8502a5ac39a7bdf279a97ce2837fdb3c190c922987344470443"
+    },
+    "wrappers": {
+      "file": "native/tests/2d-poc/build/r3-closeout-wrappers/results.json",
+      "sha256": "81aad64f88a8dccbdd798de5b688ce381418313d29764ecf19d262658b4c8795"
+    },
+    "frames": {
+      "steadyFrames": 274,
+      "postCalibrationFrames": 10,
+      "vmEntriesEachFrameAndGap": 0,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-closeout-frame.json",
+        "sha256": "59973f7c3bc8dee9a8f2ae21fc38f5d57d6605250ac8c6b6dfb2975a4ee4df0a"
+      }
+    },
+    "render": {
+      "file": "native/tests/2d-poc/build/r3-closeout-render.json",
+      "sha256": "fdc935321c4ad87d4399c4d0e8882a505c134fd30a21d920d819b43cc7209922"
+    },
+    "swig": [
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_scene_auto.cpp",
+        "sha256": "82b9f3e450b1cbe9fb7a45951422aa59f050aa1eaad69da18be3bacd9da6e92d"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_assets_auto.cpp",
+        "sha256": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-closeout-independent-swig/jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      }
+    ]
+  },
+  "verified": [
+    "Borrowed Symbol and wide BigInt receivers preserve suffix rollback and original exceptions",
+    "Read preserves the original constructor relationship and honors the supplied newTarget",
+    "Legacy writable views preserve staged values and update Native membership through se",
+    "Unmounted graph reference handoff and VM wrapper collection/reconstruction remain intact"
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
