@@ -67,6 +67,15 @@ bool resetNodeShellFields(const se::Value &owner, const se::Value &runtimeViews,
                           const std::vector<se::Value> &runtimeGetters, const se::Value &hook, bool &invokedCustom);
 bool readOptionalNodeDestruct(const se::Value &owner, se::Value &method, bool &missing);
 bool readNodeProcessorCleanupFlags(const se::Value &processor, bool &hasState);
+struct ScriptNodeViewOperations {
+    bool (*createProcessor)(se::Object *, se::Value &);
+    bool (*createUIProps)(se::Value &);
+    bool (*installUIAccessor)(se::Object *);
+    bool (*installTransforms)(se::Object *);
+    bool (*publishSharedViews)(se::Object *);
+};
+bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
+                                      bool (*raiseTypeError)(const char *));
 bool initializeScriptNodeFields(const se::Value &owner, const se::Value &legacy,
                                 bool (*initializeViews)(se::Object *),
                                 bool (*resolveScene)(se::Object *, const se::Value &, se::Value &, bool &),

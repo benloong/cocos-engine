@@ -1702,31 +1702,55 @@ void constructTrap(const v8::FunctionCallbackInfo<v8::Value>& args) {
     if (!get(args[1], "0", node)) return;
     if (constructProcessor(node, args[2], args[0], result)) args.GetReturnValue().Set(result);
 }
-bool runtimeViews(Value owner) {
-    Value processor, ui, value, ns, create, method, ignored, buffer;
+bool createNodeProcessor(se::Object* owner, se::Value& result) {
     const auto constructor = js(processorConstructor);
-    if (!constructProcessor(owner, constructor, constructor.As<v8::Proxy>()->GetTarget(), processor) || !set(owner, "_eventProcessor", processor) || !get(owner, "_rememberShellProcessor", method)) return false;
-    if (!method->IsNullOrUndefined()) {
-        if (!get(owner, "_eventProcessor", value) || !call(method, owner, {value}, ignored)) return false;
-    }
+    Value processor;
+    if (!constructProcessor(owner->_getJSObject(), constructor, constructor.As<v8::Proxy>()->GetTarget(), processor)) return false;
+    root(processor, result);
+    return true;
+}
+
+bool createNodeUIProps(se::Value& result) {
+    Value ui;
     if (!allocate(js(uiProperties), ui)) return false;
-    const char* const uiFields[]{"_uiComp", "_opacity", "_localOpacity", "colorDirty", "_uiTransformComp", "_uiSkewComp", "_node"};
-    Arguments initial{v8::Null(isolate()), v8::Integer::New(isolate(), 1), v8::Integer::New(isolate(), 1), v8::True(isolate()), v8::Null(isolate()), v8::Null(isolate()), owner};
-    for (size_t i = 0; i < initial.size(); ++i)
-        if (!set(ui, uiFields[i], initial[i])) return false;
-    if (!set(owner, "_uiProps", ui) || !globalNode(ns) || !get(ns, "_createUIComponent", create)) return false;
-    if (truth(create)) {
-        if (!get(owner, "_uiProps", value) || !accessor(value, key("uiTransformComp"), UI_TRANSFORM, NO_SETTER, {owner}, false, false)) return false;
-    }
-    if (!mathViews(owner) || !math(false, false, value) || !set(owner, "_euler", value) || !dynamic(owner, "_initAndReturnSharedBuffer", {}, buffer)) return false;
+    root(ui, result);
+    return true;
+}
+
+bool installNodeUIAccessor(se::Object* object) {
+    const auto owner = object->_getJSObject();
+    Value props;
+    return get(owner, "_uiProps", props) &&
+           accessor(props, key("uiTransformComp"), UI_TRANSFORM, NO_SETTER, {owner}, false, false);
+}
+
+bool installNodeTransformViews(se::Object* object) {
+    const auto owner = object->_getJSObject();
+    Value euler;
+    return mathViews(owner) && math(false, false, euler) && set(owner, "_euler", euler);
+}
+
+bool publishNodeSharedViews(se::Object* object) {
+    const auto owner = object->_getJSObject();
+    Value value, buffer;
+    if (!dynamic(owner, "_initAndReturnSharedBuffer", {}, buffer)) return false;
     const char* const types[]{"Uint32Array", "Int32Array", "Uint8Array", "Float32Array"};
     const int offsets[]{0, 12, 16, 20}, lengths[]{3, 1, 4, 4};
     for (int i = 0; i < 4; ++i)
         if (!typedArray(types[i], {buffer, v8::Integer::New(isolate(), offsets[i]), v8::Integer::New(isolate(), lengths[i])}, value) || !set(owner, fields[i + 6], value)) return false;
-    return optional(owner, "_rememberShellViews", {}, ignored);
+    return true;
 }
+
 bool initializeScriptNodeViews(se::Object* owner) {
-    return runtimeViews(owner->_getJSObject());
+    const cc::bindings::ScriptNodeViewOperations operations{
+        createNodeProcessor, createNodeUIProps, installNodeUIAccessor, installNodeTransformViews, publishNodeSharedViews};
+    return cc::bindings::initializeScriptNodeRuntimeViews(owner, operations, fail);
+}
+
+bool runtimeViews(Value receiver) {
+    se::Value owner;
+    root(receiver, owner);
+    return owner.isObject() && initializeScriptNodeViews(owner.toObject());
 }
 
 void constructNodeShell(const v8::FunctionCallbackInfo<v8::Value>& args) {

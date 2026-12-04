@@ -2188,14 +2188,76 @@ bool readNodeProcessorCleanupFlags(const Value &processor, bool &hasState) {
     return true;
 }
 
+namespace {
+bool writeNodeRuntimeProperty(const Value &owner, const char *name, const Value &value,
+                              bool (*raiseTypeError)(const char *)) {
+    Value written;
+    return accessors.reflectSet.toObject()->call({owner, Value(name), value}, nullptr, &written) &&
+           ((written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field"));
+}
+
+bool invokeNodeViewHook(const Value &owner, const char *name, const char *argument,
+                        bool (*raiseTypeError)(const char *)) {
+    Value selected, method;
+    bool absent = false;
+    if (!captureProperty(owner, name, selected) || !FieldRules{}.nullish(selected, absent)) return false;
+    if (absent) return true;
+    se::HandleObject args(se::Object::createArrayObject(argument ? 1 : 0));
+    if (!args) return false;
+    if (argument) {
+        Value slot;
+        if (!captureProperty(owner, argument, slot) || !copySlotValue(slot, Value(args), "0")) return false;
+    }
+    if (!selected.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    return accessors.reflectApply.toObject()->call({method, owner, Value(args)}, nullptr);
+}
+} // namespace
+
+bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
+                                      bool (*raiseTypeError)(const char *)) {
+    const Value receiver(owner);
+    Value processor, ui;
+    if (!operations.createProcessor(owner, processor) ||
+        !writeNodeRuntimeProperty(receiver, "_eventProcessor", processor, raiseTypeError) ||
+        !invokeNodeViewHook(receiver, "_rememberShellProcessor", "_eventProcessor", raiseTypeError) ||
+        !operations.createUIProps(ui)) return false;
+
+    const struct {
+        const char *name;
+        Value value;
+    } defaults[]{
+        {"_uiComp", Value::Null},
+        {"_opacity", Value(1)},
+        {"_localOpacity", Value(1)},
+        {"colorDirty", Value(true)},
+        {"_uiTransformComp", Value::Null},
+        {"_uiSkewComp", Value::Null},
+        {"_node", receiver},
+    };
+    for (const auto &field : defaults) {
+        if (!writeNodeRuntimeProperty(ui, field.name, field.value, raiseTypeError)) return false;
+    }
+    if (!writeNodeRuntimeProperty(receiver, "_uiProps", ui, raiseTypeError)) return false;
+
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value binding, node, create;
+    bool hasFactory = false;
+    return captureProperty(global, "jsb", binding) &&
+           captureStrictProperty(binding, "Node", node, raiseTypeError) &&
+           captureStrictProperty(node, "_createUIComponent", create, raiseTypeError) &&
+           slotTruthy(create, hasFactory) &&
+           (!hasFactory || operations.installUIAccessor(owner)) &&
+           operations.installTransforms(owner) && operations.publishSharedViews(owner) &&
+           invokeNodeViewHook(receiver, "_rememberShellViews", nullptr, raiseTypeError);
+}
+
 bool initializeScriptNodeFields(const Value &owner, const Value &legacy,
                                 bool (*initializeViews)(se::Object *),
                                 bool (*resolveScene)(se::Object *, const Value &, Value &, bool &),
                                 bool (*raiseTypeError)(const char *)) {
     const auto write = [&](const char *name, const Value &value) {
-        Value written;
-        return accessors.reflectSet.toObject()->call({owner, Value(name), value}, nullptr, &written) &&
-               ((written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field"));
+        return writeNodeRuntimeProperty(owner, name, value, raiseTypeError);
     };
     se::HandleObject refs(se::Object::createPlainObject());
     se::HandleObject extras(se::Object::createPlainObject());

@@ -93,6 +93,41 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const constructed = call('nativeShellNewTarget', () => Reflect.construct(initialize, [], NodeShellNewTarget));
             check(Object.getPrototypeOf(constructed) === NodeShellNewTarget.prototype && constructed._scene === large,
                 'constructor uses actual newTarget');
+            trace.length = 0;
+
+            const hookTarget = makeReceiver();
+            const hooked = new Proxy(hookTarget, {
+                get(object, key, receiver) {
+                    if (key === '_eventProcessor') { trace.push('processor-read'); return large; }
+                    return Reflect.get(object, key, receiver);
+                },
+            });
+            define(hookTarget, '_rememberShellProcessor', { get() {
+                check(this === hooked, 'processor hook getter receiver');
+                trace.push('processor-get');
+                return function (value) {
+                    check(this === hooked && arguments.length === 1 && value === large, 'processor hook raw argument');
+                    trace.push('processor-call');
+                };
+            } });
+            define(hookTarget, '_rememberShellViews', { get() {
+                check(this === hooked && this._sharedUint8Arr.buffer === this._sharedInt32Arr.buffer,
+                    'view hook reads published shared views');
+                trace.push('views-get');
+                return function () {
+                    check(this === hooked && arguments.length === 0, 'view hook receiver');
+                    trace.push('views-call');
+                };
+            } });
+            call('runtimeViewHooks', () => Reflect.apply(initialize, hooked, []));
+            check(trace.join() === 'processor-get,processor-read,processor-call,buffer,views-get,views-call,scene-get,scene-call',
+                'runtime view hook and write order');
+            cases.runtimeViewHooks = trace.splice(0);
+
+            const failedViews = makeReceiver();
+            failedViews._rememberShellViews = function () { throw sentinel; };
+            check(attempt('runtimeViewHookError', () => Reflect.apply(initialize, failedViews, [])).error === sentinel &&
+                !!failedViews._sharedFloat32Arr && !Object.hasOwn(failedViews, '_scene'), 'view hook exception stops scene publication');
         }
         const processor = call('firstProcessor', () => node._eventProcessor);
         check(processor.node === node && processor instanceof ctor && processor.cachedCameraPriority === 0 && processor._isEnabled === false, 'initial processor state');
