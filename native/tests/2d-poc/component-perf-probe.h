@@ -26,6 +26,8 @@
 #include "core/Scheduler.h"
 #include "core/assets/ImageAsset.h"
 #include "core/assets/Prefab.h"
+#include "core/assets/Texture2D.h"
+#include "core/assets/TextureCube.h"
 #include "core/data/JSBNativeDataHolder.h"
 #include "core/component/NodeActivator.h"
 #include "core/input/NodePointerProcessor.h"
@@ -1096,6 +1098,15 @@ static bool probeOwnedImageMipmaps(se::State &s) {
     if (!top->destroyImmediate() || top->getData() || std::memcmp(levels[0]->getData(), bytes, 4)) return false;
     levels[0]->setMipmapLevelDataSize({9});
     if (!levels[0]->extractMipmaps().empty() || levels[0]->extractMipmap0()) return false;
+
+    cc::IntrusivePtr<cc::Texture2D> texture(ccnew cc::Texture2D());
+    cc::IntrusivePtr<cc::TextureCube> cube(ccnew cc::TextureCube());
+    const auto &level = levels[1];
+    texture->syncMipmapsForJS({level});
+    const cc::ITextureCubeMipmap faces{level, level, level, level, level, level};
+    cube->setMipmapsForJS({faces});
+    if (!texture->destroyImmediate() || !cube->destroyImmediate() ||
+        !texture->getMipmaps().empty() || !cube->getMipmaps().empty() || !level->isValid()) return false;
     s.rval().setBoolean(true);
     return true;
 }

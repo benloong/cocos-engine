@@ -150,6 +150,12 @@ bool Texture2D::destroy() {
     return Super::destroy();
 }
 
+void Texture2D::destruct() {
+    Super::destruct();
+    _mipmaps.clear();
+    _generatedMipmaps.clear();
+}
+
 ccstd::string Texture2D::description() const {
     std::stringstream ret;
     ccstd::string url;

@@ -165,6 +165,7 @@ public:
      * @zh 销毁此贴图，清空所有 Mipmap 并释放占用的 GPU 资源。
      */
     bool destroy() override;
+    void destruct() override;
 
     /**
      * @en Gets the description of the 2d texture

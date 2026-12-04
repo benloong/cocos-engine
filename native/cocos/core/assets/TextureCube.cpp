@@ -294,6 +294,8 @@ bool TextureCube::destroy() {
 
 void TextureCube::destruct() {
     Super::destruct();
+    _mipmaps.clear();
+    _generatedMipmaps.clear();
     _mipmapAtlas = {};
 }
 
