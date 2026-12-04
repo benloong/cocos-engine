@@ -37,6 +37,7 @@
 #include "bindings/auto/jsb_cocos_auto.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
+#include "bindings/manual/jsb_assets_manual.h"
 #include "renderer/core/PassUtils.h"
 #include "renderer/gfx-base/GFXDef-common.h"
 #include "renderer/pipeline/Define.h"
@@ -68,7 +69,9 @@
 // %ignore cc::Mesh::copyAttribute;
 // %ignore cc::Mesh::copyIndices;
 %ignore cc::Material::setProperty;
-%ignore cc::ImageAsset::setData;
+%ignore cc::ImageAsset::setPixelBuffer;
+%ignore cc::ImageAsset::setPixels;
+%ignore cc::ImageAsset::createMipDataView;
 %ignore cc::BitmapFontGlyph;
 %ignore cc::BitmapFontAsset::getGlyphs;
 %ignore cc::BitmapFontAsset::getGlyphMap;
@@ -254,6 +257,7 @@
 }
 %include "core/assets/Asset.h"
 %exception cc::TextureBase::_destroy {
+    if (!cc::bindings::clearTextureMipmapSlots(s.thisObject())) return false;
     result = arg1->destroy();
 }
 %extend cc::TextureBase {
@@ -266,6 +270,18 @@
 %include "core/assets/RenderTexture.h"
 %include "core/assets/BufferAsset.h"
 %include "core/assets/EffectAsset.h"
+%exception cc::ImageAsset::setData {
+    return cc::bindings::setImageAssetData(arg1, s.args()[0]);
+}
+%extend cc::ImageAsset {
+    void setData(const se::Value &source);
+}
+%exception cc::ImageAsset::extractMipmap0 {
+    return cc::bindings::exportImageMipmap(arg1, s.rval());
+}
+%exception cc::ImageAsset::extractMipmaps {
+    return cc::bindings::exportImageMipmaps(arg1, s.rval());
+}
 %include "core/assets/ImageAsset.h"
 %include "core/assets/SceneAsset.h"
 %include "core/assets/Prefab.h"

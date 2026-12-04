@@ -24,7 +24,9 @@
 #include "core/Director.h"
 #include "core/Root.h"
 #include "core/Scheduler.h"
+#include "core/assets/ImageAsset.h"
 #include "core/assets/Prefab.h"
+#include "core/data/JSBNativeDataHolder.h"
 #include "core/component/NodeActivator.h"
 #include "core/input/NodePointerProcessor.h"
 #include "core/input/TouchClaims.h"
@@ -1072,7 +1074,35 @@ static bool probeTextureDescriptorCache(se::State &s) {
 }
 SE_BIND_FUNC(probeTextureDescriptorCache)
 
+static bool probeOwnedImageMipmaps(se::State &s) {
+    const uint8_t bytes[]{11, 22, 33, 44, 55, 66, 77, 88};
+    auto *data = static_cast<uint8_t *>(std::malloc(sizeof(bytes)));
+    if (!data) return false;
+    std::memcpy(data, bytes, sizeof(bytes));
+    cc::JSBNativeDataHolder holder(data, sizeof(bytes));
+    cc::IntrusivePtr<cc::ImageAsset> image(ccnew cc::ImageAsset());
+    image->setWidth(4);
+    image->setHeight(2);
+    image->setPixels(holder.getPixels());
+    image->setMipmapLevelDataSize({4, 2, 2});
+    const auto top = image->extractMipmap0();
+    const auto levels = image->extractMipmaps();
+    if (!top || levels.size() != 3 || top->getData() != data || levels[2]->getData() != data + 6) return false;
+    holder.destroy();
+    if (holder.getPixels() || image->getData() != data || !image->destroyImmediate() || image->getData()) return false;
+    image = nullptr;
+    if (std::memcmp(top->getData(), bytes, 4) || std::memcmp(levels[1]->getData(), bytes + 4, 2) ||
+        std::memcmp(levels[2]->getData(), bytes + 6, 2)) return false;
+    if (!top->destroyImmediate() || top->getData() || std::memcmp(levels[0]->getData(), bytes, 4)) return false;
+    levels[0]->setMipmapLevelDataSize({9});
+    if (!levels[0]->extractMipmaps().empty() || levels[0]->extractMipmap0()) return false;
+    s.rval().setBoolean(true);
+    return true;
+}
+SE_BIND_FUNC(probeOwnedImageMipmaps)
+
 static bool registerProbe(se::Object* global) {
+    if (!global->defineFunction("probeOwnedImageMipmaps", _SE(probeOwnedImageMipmaps))) return false;
     if (!global->defineFunction("probeTextureDescriptorCache", _SE(probeTextureDescriptorCache))) return false;
     if (!global->defineFunction("addNativeUITransform", _SE(addNativeUITransform))) return false;
     if (!global->defineFunction("readNativeActivationDepth", _SE(readNativeActivationDepth))) return false;

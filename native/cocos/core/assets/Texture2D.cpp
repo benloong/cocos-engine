@@ -48,7 +48,12 @@ void Texture2D::setMipmaps(const ccstd::vector<IntrusivePtr<ImageAsset>> &value)
         std::copy(std::cbegin(images), std::cend(images), std::back_inserter(mipmaps));
     } else if (value.size() > 1) {
         for (const auto &image : value) {
-            mipmaps.emplace_back(image->extractMipmap0());
+            auto mipmap = image->extractMipmap0();
+            if (!mipmap) {
+                setMipmapParams({});
+                return;
+            }
+            mipmaps.emplace_back(std::move(mipmap));
         }
     }
 

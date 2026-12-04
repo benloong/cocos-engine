@@ -235,6 +235,7 @@ public:
      * 销毁此贴图，清空所有 Mipmap 并释放占用的 GPU 资源。
      */
     bool destroy() override;
+    void destruct() override;
 
     ccstd::any serialize(const ccstd::any &ctxForExporting) override;
     void deserialize(const ccstd::any &serializedData, const ccstd::any &handle) override;

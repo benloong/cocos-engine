@@ -120,6 +120,11 @@ void TextureCube::setMipmaps(const ccstd::vector<ITextureCubeMipmap> &value) {
                 mipmap.top->extractMipmap0(),
                 mipmap.bottom->extractMipmap0(),
             };
+            if (!cubeMap.front || !cubeMap.back || !cubeMap.left ||
+                !cubeMap.right || !cubeMap.top || !cubeMap.bottom) {
+                setMipmapParams({});
+                return;
+            }
             cubeMaps.emplace_back(cubeMap);
         }
     }
@@ -285,6 +290,11 @@ bool TextureCube::destroy() {
     _generatedMipmaps.clear();
     _mipmapAtlas.layout.clear();
     return Super::destroy();
+}
+
+void TextureCube::destruct() {
+    Super::destruct();
+    _mipmapAtlas = {};
 }
 
 ccstd::any TextureCube::serialize(const ccstd::any & /*ctxForExporting*/) {

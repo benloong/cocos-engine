@@ -101,7 +101,8 @@ namespace cc {
 %ignore DebugRendererInfo;
 
 %ignore JSBNativeDataHolder::getData;
-%ignore JSBNativeDataHolder::setData;
+%ignore JSBNativeDataHolder::getPixels;
+%ignore JSBNativeDataHolder::JSBNativeDataHolder(uint8_t *, size_t);
 
 %ignore CCObject::setScriptObject;
 %ignore CCObject::getScriptObject;

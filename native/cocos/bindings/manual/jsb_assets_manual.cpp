@@ -23,6 +23,8 @@
 ****************************************************************************/
 
 #include "bindings/auto/jsb_assets_auto.h"
+#include "bindings/auto/jsb_cocos_auto.h"
+#include "bindings/manual/jsb_assets_manual.h"
 #include "core/assets/Material.h"
 #include "core/assets/SimpleTexture.h"
 #include "core/assets/TextureBase.h"
@@ -37,34 +39,73 @@
     #define JSB_FREE(ptr) delete ptr
 #endif
 
-static bool js_assets_ImageAsset_setData(se::State &s) // NOLINT(readability-identifier-naming)
-{
-    auto *cobj = SE_THIS_OBJECT<cc::ImageAsset>(s);
-    SE_PRECONDITION2(cobj, false, "Invalid Native Object");
-    const auto &args = s.args();
-    size_t argc = args.size();
-    if (argc == 1) {
-        uint8_t *data{nullptr};
-        if (args[0].isObject()) {
-            if (args[0].toObject()->isTypedArray()) {
-                args[0].toObject()->getTypedArrayData(&data, nullptr);
-            } else if (args[0].toObject()->isArrayBuffer()) {
-                args[0].toObject()->getArrayBufferData(&data, nullptr);
-            } else {
-                auto *dataHolder = static_cast<cc::JSBNativeDataHolder *>(args[0].toObject()->getPrivateData());
-                CC_ASSERT_NOT_NULL(dataHolder);
-                data = dataHolder->getData();
-            }
-        } else {
-            CC_ABORTF("setData with '%s'", args[0].toStringForce().c_str());
-        }
-        cobj->setData(data);
-        return true;
+bool cc::bindings::setImageAssetData(ImageAsset *image, const se::Value &source) {
+    if (!source.isObject()) return false;
+    auto *object = source.toObject();
+    uint8_t *data = nullptr;
+    size_t size = 0;
+    if (object->isTypedArray()) {
+        se::Value buffer;
+        uint8_t *base = nullptr;
+        if (!object->getTypedArrayData(&data, &size) || !object->getProperty("buffer", &buffer) ||
+            !buffer.isObject() || !buffer.toObject()->isArrayBuffer() ||
+            !buffer.toObject()->getArrayBufferData(&base, nullptr)) return false;
+        const auto begin = reinterpret_cast<uintptr_t>(base);
+        const auto address = reinterpret_cast<uintptr_t>(data);
+        return address >= begin && image->setPixelBuffer(buffer.toObject(), address - begin, size);
     }
-    SE_REPORT_ERROR("wrong number of arguments: %d, was expecting %d", (int)argc, 0);
-    return false;
+    if (object->isArrayBuffer()) {
+        return object->getArrayBufferData(&data, &size) && image->setPixelBuffer(object, 0, size);
+    }
+    if (object->_getClass() != __jsb_cc_JSBNativeDataHolder_class) return false;
+    auto *holder = static_cast<JSBNativeDataHolder *>(object->getPrivateData());
+    if (!holder) return false;
+    image->setPixels(holder->getPixels());
+    return true;
 }
-SE_BIND_FUNC(js_assets_ImageAsset_setData) // NOLINT(readability-identifier-naming)
+
+namespace {
+bool exportMipmap(cc::ImageAsset *source, cc::ImageAsset *mipmap, se::Value &result) {
+    if (!mipmap || !nativevalue_to_se(mipmap, result, nullptr) || !result.isObject()) return false;
+    if (source == mipmap) return true;
+    se::HandleObject view(mipmap->createMipDataView());
+    se::HandleObject data(se::Object::createPlainObject());
+    return view && data && data->defineOwnProperty("_data", se::Value(view)) &&
+           data->defineOwnProperty("width", se::Value(mipmap->getWidth())) &&
+           data->defineOwnProperty("height", se::Value(mipmap->getHeight())) &&
+           data->defineOwnProperty("format", se::Value(static_cast<uint32_t>(mipmap->getFormat()))) &&
+           data->defineOwnProperty("_compressed", se::Value(true)) &&
+           result.toObject()->setProperty("_nativeData", se::Value(data));
+}
+} // namespace
+
+bool cc::bindings::exportImageMipmap(ImageAsset *image, se::Value &result) {
+    const auto mipmap = image->extractMipmap0();
+    return exportMipmap(image, mipmap.get(), result);
+}
+
+bool cc::bindings::exportImageMipmaps(ImageAsset *image, se::Value &result) {
+    const auto mipmaps = image->extractMipmaps();
+    se::HandleObject array(se::Object::createArrayObject(mipmaps.size()));
+    if (!array) return false;
+    for (uint32_t i = 0; i < mipmaps.size(); ++i) {
+        se::Value mipmap;
+        if (!exportMipmap(image, mipmaps[i].get(), mipmap) || !array->setArrayElement(i, mipmap)) return false;
+    }
+    result.setObject(array);
+    return true;
+}
+
+bool cc::bindings::clearTextureMipmapSlots(se::Object *texture) {
+    const auto *type = texture->_getClass();
+    if (type != __jsb_cc_Texture2D_class && type != __jsb_cc_TextureCube_class) return true;
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    if (!empty || !texture->setProperty("_mipmaps", se::Value(empty))) return false;
+    if (type != __jsb_cc_TextureCube_class) return true;
+    se::Value atlas;
+    return texture->getProperty("_mipmapAtlas", &atlas) &&
+           (!atlas.isObject() || atlas.toObject()->setProperty("layout", se::Value(empty)));
+}
 
 static bool js_assets_SimpleTexture_registerListeners(se::State &s) // NOLINT(readability-identifier-naming)
 {
@@ -176,7 +217,6 @@ bool register_all_assets_manual(se::Object *obj) // NOLINT(readability-identifie
         obj->setProperty("jsb", nsVal);
     }
 
-    __jsb_cc_ImageAsset_proto->defineFunction("setData", _SE(js_assets_ImageAsset_setData));
     __jsb_cc_SimpleTexture_proto->defineFunction("_registerListeners", _SE(js_assets_SimpleTexture_registerListeners));
     __jsb_cc_TextureBase_proto->defineFunction("_registerGFXSamplerUpdatedListener", _SE(js_assets_TextureBase_registerGFXSamplerUpdatedListener));
     __jsb_cc_Material_proto->defineFunction("_registerPassesUpdatedListener", _SE(js_assets_Material_registerPassesUpdatedListener));

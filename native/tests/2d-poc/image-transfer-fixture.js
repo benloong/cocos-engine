@@ -1,6 +1,6 @@
 function installImageTransferObserver(override) {
     const setup = jsb.Node._installNativeShell;
-    const state = globalThis.__imageTransferState = { packets: {}, assets: {}, reads: 0, colorWrites: 0, probed: false };
+    const state = globalThis.__imageTransferState = { packets: {}, assets: {}, reads: 0, colorWrites: 0, probed: false, nativeAssetReferences: Object.hasOwn(jsb.Asset.prototype, 'addRef') };
     if (setup?.length !== 5) return;
     const wrapped = function (...args) {
         if (args[1]?.assetServices) state.assetServices = args[1].assetServices;
@@ -690,12 +690,14 @@ function installImageTransferFixture(cc, mode, override) {
                     try { check(call('texture:' + methodName, () => proto[methodName].call(receiver, 'id')) === undefined, 'texture init/load void result'); } finally { if (saved) define(native, 'call', saved); else delete native.call; }
                     equal(order.splice(0), methodName === 'initDefault' ? ['call', 'initDefault', 'getMipmaps'] : ['syncMipmaps', 'call', 'onLoaded'], 'texture native init/load order');
                 }
-                const base = state.assets.TextureBase, transferBase = base.transfer, nativeDestroy = transferBase.destroyed, legacy = transferBase.legacy, savedDirector = descriptor(legacy, 'director'), savedCall = descriptor(nativeDestroy, 'call');
-                const tex = {}, sampler = {}, batcher = { get _releaseDescriptorSetCache() { order.push('release:get'); return function(a, b) { check(this === batcher && a === tex && b === sampler, 'batcher release args'); order.push('release'); }; } }, receiver = { getGFXTexture() { order.push('texture'); return tex; }, getGFXSampler() { order.push('sampler'); return sampler; } };
-                define(legacy, 'director', { configurable: true, value: { get root() { order.push('root'); return { batcher2D: batcher }; } } });
-                define(nativeDestroy, 'call', { configurable: true, value(owner) { check(this === nativeDestroy && owner === receiver, 'texture destroy base receiver'); order.push('destroy'); return sentinel; } });
-                try { check(call('textureDestroyOrder', () => base.prototype.destroy.call(receiver)) === sentinel, 'texture destroy result'); } finally { define(legacy, 'director', savedDirector); if (savedCall) define(nativeDestroy, 'call', savedCall); else delete nativeDestroy.call; }
-                equal(order.splice(0), ['root', 'root', 'release:get', 'texture', 'sampler', 'release', 'destroy'], 'texture destroy release order');
+                if (state.assets.TextureBase?.transfer && !Object.hasOwn(jsb.TextureBase.prototype, '_destroy')) {
+                    const base = state.assets.TextureBase, transferBase = base.transfer, nativeDestroy = transferBase.destroyed, legacy = transferBase.legacy, savedDirector = descriptor(legacy, 'director'), savedCall = descriptor(nativeDestroy, 'call');
+                    const tex = {}, sampler = {}, batcher = { get _releaseDescriptorSetCache() { order.push('release:get'); return function(a, b) { check(this === batcher && a === tex && b === sampler, 'batcher release args'); order.push('release'); }; } }, receiver = { getGFXTexture() { order.push('texture'); return tex; }, getGFXSampler() { order.push('sampler'); return sampler; } };
+                    define(legacy, 'director', { configurable: true, value: { get root() { order.push('root'); return { batcher2D: batcher }; } } });
+                    define(nativeDestroy, 'call', { configurable: true, value(owner) { check(this === nativeDestroy && owner === receiver, 'texture destroy base receiver'); order.push('destroy'); return sentinel; } });
+                    try { check(call('textureDestroyOrder', () => base.prototype.destroy.call(receiver)) === sentinel, 'texture destroy result'); } finally { define(legacy, 'director', savedDirector); if (savedCall) define(nativeDestroy, 'call', savedCall); else delete nativeDestroy.call; }
+                    equal(order.splice(0), ['root', 'root', 'release:get', 'texture', 'sampler', 'release', 'destroy'], 'texture destroy release order');
+                }
                 const realTexture = new jsb.Texture2D(); check(call('realTextureDestroy', () => realTexture.destroy()) === true, 'native texture destruction'); weak.push(Object.assign(new WeakRef(realTexture), { label: 'destroyed-texture' }));
                 cases.mipmapTransfer = true;
             })();
@@ -704,14 +706,21 @@ function installImageTransferFixture(cc, mode, override) {
             (() => {
                 const proto = state.assetServices.prototype, url = descriptor(proto, 'nativeUrl'), fake = { _nativeUrl: '', _native: '', _uuid: 'image-transfer' };
                 check(call('assetEmptyURL', () => url.get.call(fake)) === '', 'empty native URL'); fake._native = '/memory'; check(call('assetRawURL', () => url.get.call(fake)) === 'memory' && fake._nativeUrl === '', 'raw URL uncached'); fake._nativeUrl = sentinel; check(call('assetCachedURL', () => url.get.call(fake)) === sentinel, 'cached URL value');
-                const owner = { _ref: 9007199254740992, addAssetRef() { order.push('add'); }, decAssetRef() { order.push('dec'); } };
-                check(call('assetRefDecrement', () => proto.decRef.call(owner, false)) === owner && owner._ref === 9007199254740991, 'exact double decrement'); owner._ref = 3n; call('assetRefBigInt', () => proto.decRef.call(owner, false)); check(owner._ref === 2n, 'bigint decrement'); call('assetRefIncrement', () => proto.addRef.call(owner)); check(owner._ref === 3n && call('assetRefCount', () => descriptor(proto, 'refCount').get.call(owner)) === 3n, 'bigint increment/reference view'); equal(order.splice(0), ['dec', 'dec', 'add'], 'native reference notification order');
+                const owner = state.nativeAssetReferences ? new jsb.Asset()
+                    : { _ref: 9007199254740992, addAssetRef() { order.push('add'); }, decAssetRef() { order.push('dec'); } };
+                if (state.nativeAssetReferences) {
+                    check(call('assetRefIncrement', () => owner.addRef()) === owner && owner.refCount === 1, 'native reference increment');
+                    check(call('assetRefDecrement', () => owner.decRef(false)) === owner &&
+                        call('assetRefCount', () => owner.refCount) === 0, 'native reference decrement');
+                } else {
+                    check(call('assetRefDecrement', () => proto.decRef.call(owner, false)) === owner && owner._ref === 9007199254740991, 'exact double decrement'); owner._ref = 3n; call('assetRefBigInt', () => proto.decRef.call(owner, false)); check(owner._ref === 2n, 'bigint decrement'); call('assetRefIncrement', () => proto.addRef.call(owner)); check(owner._ref === 3n && call('assetRefCount', () => descriptor(proto, 'refCount').get.call(owner)) === 3n, 'bigint increment/reference view'); equal(order.splice(0), ['dec', 'dec', 'add'], 'native reference notification order');
+                }
                 const field = descriptor(proto, '_nativeAsset'), file = {}; call('assetFileSet', () => field.set.call(file, sentinel)); check(call('assetFileGet', () => field.get.call(file)) === sentinel, 'native asset file view');
                 const legacy = state.assetServices.legacy, previous = descriptor(legacy, 'assetManager'), release = { tryRelease(asset) { check(asset === owner, 'release asset identity'); order.push('release'); } };
                 define(legacy, 'assetManager', { configurable: true, value: { getReleaseManager() { order.push('manager'); return release; } } });
-                owner._ref = 1;
+                if (state.nativeAssetReferences) owner.addRef(); else owner._ref = 1;
                 try { call('assetAutoRelease', () => proto.decRef.call(owner)); } finally { define(legacy, 'assetManager', previous); }
-                equal(order.splice(0), ['dec', 'manager', 'release'], 'auto release after native decrement');
+                equal(order.splice(0), state.nativeAssetReferences ? ['manager', 'release'] : ['dec', 'manager', 'release'], 'auto release after native decrement');
                 fake._nativeUrl = ''; fake._native = '.png'; const named = call('assetNamedURL', () => url.get.call(fake)); check(typeof named === 'string' && fake._nativeUrl === named, 'named URL preserves actual transform');
                 cases.assetTransfer = true;
             })();
