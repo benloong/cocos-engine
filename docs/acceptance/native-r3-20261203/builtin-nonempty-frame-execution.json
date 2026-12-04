@@ -1,0 +1,114 @@
+{
+  "product": "9f7545c497",
+  "operatingSystem": "Windows Release",
+  "command": "node native/tests/2d-poc/run-frame-baseline.cjs <player> <exported-data> <result> --native-builtin-frame-sample",
+  "source": [
+    {
+      "file": "native/tests/2d-poc/native-builtin-frame-fixture.js",
+      "sha256": "c5d826932152f8c1c90987cf52bb031bd9a8dea0b83d3e1553c1c715b739bf67"
+    },
+    {
+      "file": "native/tests/2d-poc/run-frame-baseline.cjs",
+      "sha256": "157bd241b6622233954d2c977c8551f7d1be24b950a027cea8e28aed31177e3d"
+    },
+    {
+      "file": "native/tests/2d-poc/frame-execution-coverage.cjs",
+      "sha256": "c41290da9a4e393003cea7dd75ac3c6afa7e39ca023b858ae805e3d162994cfd"
+    }
+  ],
+  "profiles": [
+    {
+      "mode": "nonempty",
+      "player": "96de93b58d9b060b2b2efabc46e6a8a42a2b28206ecf2274424a131b5d02d6f2",
+      "sdk": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "c5d826932152f8c1c90987cf52bb031bd9a8dea0b83d3e1553c1c715b739bf67",
+      "components": 4,
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      },
+      "steadyFrames": {
+        "first": 72,
+        "last": 161,
+        "count": 90
+      },
+      "postCalibrationFrames": 10,
+      "calibration": [
+        "getter",
+        "Proxy get trap",
+        "Director listener",
+        "Promise reaction"
+      ],
+      "vmAPIEntriesPerFrame": {
+        "96": 100
+      },
+      "scriptBodyExecutions": 0,
+      "promiseReactions": 0,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-nonempty-frame-final.json",
+        "sha256": "dc2580299c3c7f7741da19ec4a79004d5cf188011ad70afbfed06fb8761dc140"
+      },
+      "log": {
+        "file": "native/tests/2d-poc/build/frame-baseline-nj1o2v/player.log",
+        "sha256": "84da266a0486a36a5b81a9a9c885dfeef23f6a6bf1bc4ad1afcefd33d6de35d4"
+      }
+    },
+    {
+      "mode": "empty",
+      "player": "96de93b58d9b060b2b2efabc46e6a8a42a2b28206ecf2274424a131b5d02d6f2",
+      "sdk": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "fixture": "7bcdf1caf3333512a7f5a020610eb050bd58fd1462c63abe04400107f17059e0",
+      "components": 0,
+      "steadyFrames": {
+        "first": 71,
+        "last": 130,
+        "count": 60
+      },
+      "postCalibrationFrames": 10,
+      "calibration": [
+        "getter",
+        "Proxy get trap",
+        "Director listener",
+        "Promise reaction"
+      ],
+      "vmAPIEntriesPerFrame": {
+        "0": 70
+      },
+      "scriptBodyExecutions": 0,
+      "promiseReactions": 0,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-builtin-empty-frame-final.json",
+        "sha256": "1a936975294a120b80875377b8dc12d1756e86278eb23a3b9cc9346c7900d854"
+      },
+      "log": {
+        "file": "native/tests/2d-poc/build/frame-baseline-CYzNtG/player.log",
+        "sha256": "bd9890acaa5028d17f7fa0cf55b95aebce61ef3cd1ae5f4414cdec7e0278cf28"
+      }
+    }
+  ],
+  "diagnostics": "Precise execution coverage spans frame and gap. VM API entries are reported separately from script body execution."
+}

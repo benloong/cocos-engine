@@ -389,6 +389,8 @@ R3 两条线均在 Windows Release 验证，按节点保存证据并提交。纯
 
 39 项主表复测全部正常退出。对照冻结 Web，34 项一致，3 项在两端均无可用公开入口。Material 提交销毁后的再次销毁、Mask 销毁后的内部 Graphics 成员关系仍有差异，留在 R4 对应类型的生命周期门禁。R3 主表保留这两项未对齐记录。[纯内置线主表复测](acceptance/native-r3-20261203/builtin-lifecycle-main.json)
 
+非空对照场景挂载原生 Camera、RenderRoot2D、UITransform 和 Graphics。关闭帧内观测回调后，中心像素在测量前后从红色变为绿色，背景保持黑色。Windows Release 的 90 个连续稳态帧及其帧间均没有脚本函数体执行或 Promise reaction，正校准后另有 10 帧同样通过。非空场景逐帧记录 96 次 VM API 入口，空 Scene 对照为零。API 入口计数单列，不能作为脚本函数体执行次数。[非空纯内置帧执行验收](acceptance/native-r3-20261203/builtin-nonempty-frame-execution.json)
+
 全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
 当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。环境矩阵保留审计时的实测范围。

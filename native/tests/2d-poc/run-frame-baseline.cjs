@@ -58,7 +58,7 @@ function summarize(log) {
     return { inventory, stageOrder: order, callbacks: result.callbacks, betweenFrameEvents, samples };
 }
 
-function summarizeNativeSample(log) {
+function summarizeNativeSample(log, builtinSample) {
     const frames = new Map();
     let current, start, stop, calibration, result;
     for (const line of log.split(/\r?\n/)) {
@@ -79,10 +79,10 @@ function summarizeNativeSample(log) {
         else if ((m = /FRAME_SAMPLE_RESULT (\{.*\})/.exec(line))) result = JSON.parse(m[1]);
     }
     assert.ok(start && stop && calibration && result, 'missing automatic frame sample markers');
-    assert.equal(result.components, 0);
+    if (!builtinSample) assert.equal(result.components, 0);
     assert.ok(stop - start >= 60 && result.completedFrames >= 60, 'not enough completed steady frames');
     assert.deepEqual(result.callbacks, [['listener', 0], ['promise', 1]]);
-    const samples = [...Array(60)].map((_, i) => frames.get(start + i));
+    const samples = Array.from({ length: builtinSample ? stop - start : 60 }, (_, i) => frames.get(start + i));
     const after = [...Array(10)].map((_, i) => frames.get(calibration + i + 1));
     for (const frame of [...samples, frames.get(calibration), ...after]) {
         assert.ok(frame?.end && frame.gap, 'incomplete frame or following gap');
@@ -100,8 +100,9 @@ async function main() {
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
     const nativeComponentTimers = scenario[0] === '--component-timers';
-    const coverage = nativeComponentTimers || process.env.CC_NATIVE_FRAME_COVERAGE === '1';
-    const nativeSample = ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
+    const builtinSample = scenario[0] === '--native-builtin-frame-sample';
+    const coverage = nativeComponentTimers || builtinSample || process.env.CC_NATIVE_FRAME_COVERAGE === '1';
+    const nativeSample = builtinSample || ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
     const nodeEvents = ['--node-events', '--node-events-reference'].includes(scenario[0]);
     const componentTimers = ['--component-timers', '--component-timers-reference'].includes(scenario[0]);
     const scheduler = ['--native-scheduler', '--native-scheduler-reference'].includes(scenario[0]);
@@ -140,13 +141,13 @@ async function main() {
     const hook = 'return application.init(cc);';
     const original = fs.readFileSync(entry, 'utf8');
     assert.equal(original.split(hook).length, 2, 'expected one application.init hook');
-    const fixture = path.join(__dirname, frameDispatch ? 'component-frame-fixture.js' : widgets ? 'native-widget-fixture.js' : componentTimers ? 'native-component-timers-fixture.js' : scheduler ? 'native-scheduler-fixture.js' : systems ? 'native-systems-fixture.js' : nodeTransforms ? 'native-node-transforms-fixture.js' : nodeEvents ? 'native-node-events-fixture.js' : nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
+    const fixture = path.join(__dirname, builtinSample ? 'native-builtin-frame-fixture.js' : frameDispatch ? 'component-frame-fixture.js' : widgets ? 'native-widget-fixture.js' : componentTimers ? 'native-component-timers-fixture.js' : scheduler ? 'native-scheduler-fixture.js' : systems ? 'native-systems-fixture.js' : nodeTransforms ? 'native-node-transforms-fixture.js' : nodeEvents ? 'native-node-events-fixture.js' : nativeSample ? 'native-frame-sample-fixture.js' : driverScenario ? 'native-driver-fixture.js' : directorScenario ? 'native-director-fixture.js' : destruction ? 'component-destruction-fixture.js' : lifecycle ? 'component-lifecycle-fixture.js' : 'frame-baseline-fixture.js');
     const uiFixture = path.join(__dirname, 'component-ui-fixture.js');
     const rendererFixture = path.join(__dirname, 'component-renderer-fixture.js');
     const compositeFixture = path.join(__dirname, 'component-composite-fixture.js');
     const frameFixture = path.join(__dirname, 'component-frame-fixture.js');
     const cameraFixture = path.join(__dirname, 'component-camera-canvas-fixture.js');
-    const install = frameDispatch ? 'installComponentFrameDispatchProbe' : widgets ? 'installNativeWidgetsFixture' : componentTimers ? 'installNativeComponentTimers' : scheduler ? 'installNativeScheduler' : systems ? 'installNativeSystems' : nodeTransforms ? 'installNativeNodeTransforms' : nodeEvents ? 'installNativeNodeEvents' : nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
+    const install = builtinSample ? 'installNativeBuiltinFrameSample' : frameDispatch ? 'installComponentFrameDispatchProbe' : widgets ? 'installNativeWidgetsFixture' : componentTimers ? 'installNativeComponentTimers' : scheduler ? 'installNativeScheduler' : systems ? 'installNativeSystems' : nodeTransforms ? 'installNativeNodeTransforms' : nodeEvents ? 'installNativeNodeEvents' : nativeSample ? 'installNativeFrameSample' : driverScenario ? 'installNativeDriver' : directorScenario ? 'installNativeDirector' : destruction ? 'installComponentDestruction' : lifecycle ? 'installComponentLifecycle' : 'installFrameBaseline';
     const writable = path.join(run, 'writable');
     fs.mkdirSync(writable);
     fs.writeFileSync(entry, original.replace(hook, () =>
@@ -284,11 +285,26 @@ async function main() {
     }
     if (nativeSample) {
         assert.doesNotMatch(log, /\[ERROR\]/);
-        const result = summarizeNativeSample(log);
+        const result = summarizeNativeSample(log, builtinSample);
         if (coverage) require('./frame-execution-coverage.cjs')(log, result, data, fs.readFileSync(entry, 'utf8'));
-        assert.equal(result.native, scenario[0] === '--native-frame-sample');
+        assert.equal(result.native, builtinSample || scenario[0] === '--native-frame-sample');
         fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
+        if (builtinSample) {
+            assert.equal(result.components, 4);
+            const { active, nativeTypes, types, before, after, background } = result.rendering;
+            assert.ok(active && nativeTypes, 'expected active Native components');
+            assert.deepEqual(types, ['cc.Camera', 'cc.Graphics', 'cc.RenderRoot2D', 'cc.UITransform']);
+            assert.deepEqual(before, [255, 0, 0, 255], 'initial Graphics pixel');
+            assert.deepEqual(after, [0, 255, 0, 255], 'Graphics pixel changed during measured frames');
+            assert.deepEqual(background, [0, 0, 0, 255], 'background pixel');
+            for (const frame of [...result.samples, ...result.after]) {
+                for (const interval of [frame.end, frame.gap]) {
+                    assert.deepEqual(interval.executedFunctions, [], 'script executed in a pure builtin frame');
+                    assert.equal(interval.promiseReactions, 0, 'Promise reaction in a pure builtin frame');
+                }
+            }
+        }
         console.log('Verified automatic frame sample', output);
         return;
     }
