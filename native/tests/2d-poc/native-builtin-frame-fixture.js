@@ -46,6 +46,7 @@ function installNativeBuiltinFrameSample(cc) {
                     nativeTypes: [jsb.CameraComponent, n2d.Graphics, n2d.RenderRoot2D, n2d.UITransform].every(type =>
                         components.some(component => component.constructor === type)) };
                 const callbacks = [], probes = [];
+                const renderCameraEnds = [];
                 director.once(DirectorEvent.BEFORE_UPDATE, function coverageListener() {
                     const frame = director.getTotalFrames();
                     console.log('FRAME_SAMPLE_CALIBRATION');
@@ -55,6 +56,9 @@ function installNativeBuiltinFrameSample(cc) {
                     const proxy = new Proxy({}, { get: function coverageProxyGet() { probes.push('proxy'); return 2; } });
                     probes.push(['getter-api-entries', probeNativeProperty(object)]);
                     probes.push(['proxy-api-entries', probeNativeProperty(proxy)]);
+                    director.root.pipelineEvent.once('render-camera-end', function coverageRenderCameraEnd(selected) {
+                        renderCameraEnds.push(selected === camera.camera);
+                    });
                     Promise.resolve().then(function coveragePromise() { callbacks.push(['promise', director.getTotalFrames() - frame]); });
                     // Collect after rendering so the following frame has to
                     // run even if weak render wrappers were reclaimed.
@@ -65,7 +69,7 @@ function installNativeBuiltinFrameSample(cc) {
                 setTimeout(() => {
                     console.log('FRAME_SAMPLE_RESULT ' + JSON.stringify({
                         native: typeof jsb.Director?._installFrameStages === 'function',
-                        completedFrames, callbacks, probes, components: components.length, rendering,
+                        completedFrames, callbacks, probes, renderCameraEnds, components: components.length, rendering,
                     }));
                     cc.game.end();
                 }, 1200);

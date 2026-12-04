@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeCallbackStorage.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <algorithm>
+    #include <array>
     #include <string>
     #include <unordered_set>
     #include "bindings/jswrapper/SeApi.h"
@@ -69,6 +70,16 @@ struct Node {
     uint32_t nextSymbolId{0};
 };
 std::unordered_set<Node*> nodes;
+Node* watchedOwner{nullptr};
+Node* watchedTable{nullptr};
+struct WatchedSlot {
+    std::string name;
+    Node* list{nullptr};
+    Node* array{nullptr};
+};
+std::array<WatchedSlot, 2> watchedSlots;
+bool watchedSlotsEmpty{false};
+void updateWatchedCallbackSlots(Node* changed);
 Node* find(Value object) {
     if (nodeKey.IsEmpty() || !object->IsObject() || object->IsProxy()) return nullptr;
     Value pointer;
@@ -83,6 +94,21 @@ bool roots(Node* node, Object& result) {
 }
 void disposeCollected(const v8::WeakCallbackInfo<Node>& info) {
     auto* node = info.GetParameter();
+    if (node == watchedOwner) {
+        watchedOwner = nullptr;
+        watchedTable = nullptr;
+        watchedSlotsEmpty = false;
+    } else if (node == watchedTable) {
+        watchedTable = nullptr;
+        watchedSlotsEmpty = false;
+    }
+    for (auto& watched : watchedSlots) {
+        if (node == watched.list || node == watched.array) {
+            watched.list = nullptr;
+            watched.array = nullptr;
+            watchedSlotsEmpty = false;
+        }
+    }
     nodes.erase(node);
     delete node;
 }
@@ -110,6 +136,10 @@ bool setup() {
             delete node;
         }
         nodes.clear();
+        watchedOwner = nullptr;
+        watchedTable = nullptr;
+        watchedSlots = {};
+        watchedSlotsEmpty = false;
         arrayPush.Reset();
         nodeKey.Reset();
         rootsKey.Reset();
@@ -162,7 +192,9 @@ bool storeElement(Node* node, uint32_t index, Value value) {
     Object holder;
     if (!roots(node, holder)) return false;
     if (node->elements.size() <= index) node->elements.resize(static_cast<size_t>(index) + 1);
-    return node->elements[index].setRooted(value, holder, key(std::to_string(index).c_str()));
+    if (!node->elements[index].setRooted(value, holder, key(std::to_string(index).c_str()))) return false;
+    updateWatchedCallbackSlots(node);
+    return true;
 }
 Node* ownerCell(Object owner, bool requireBound) {
     if (ownerKey.IsEmpty() || owner->IsProxy()) return nullptr;
@@ -196,6 +228,33 @@ Value table(Node* cell) {
     auto* value = slot(cell, key("table"));
     return value ? value->value.get() : undefined();
 }
+void updateWatchedCallbackSlots(Node* changed) {
+    if (!changed || (changed != watchedOwner && changed != watchedTable &&
+        std::none_of(watchedSlots.begin(), watchedSlots.end(), [changed](const WatchedSlot& watched) {
+            return changed == watched.list || changed == watched.array;
+        }))) return;
+    watchedTable = watchedOwner ? find(table(watchedOwner)) : nullptr;
+    watchedSlotsEmpty = watchedTable && watchedTable->kind == Kind::TABLE && !watchedTable->projected;
+    for (auto& watched : watchedSlots) {
+        watched.list = nullptr;
+        watched.array = nullptr;
+        if (!watchedTable || watchedTable->projected) continue;
+        const auto* entry = slot(watchedTable, key(watched.name.c_str()));
+        if (!entry || entry->value.get()->IsNullOrUndefined()) continue;
+        watched.list = find(entry->value.get());
+        if (watched.list && watched.list->kind == Kind::LIST && !watched.list->projected) {
+            const auto* infos = slot(watched.list, key("callbackInfos"));
+            if (infos) watched.array = find(infos->value.get());
+        }
+        // Once and off can leave a slot with an empty or canceled list.
+        if (!watched.array || watched.array->kind != Kind::ARRAY || watched.array->projected ||
+            std::any_of(watched.array->elements.begin(), watched.array->elements.end(), [](const Reference& info) {
+                return !info.get()->IsNullOrUndefined();
+            })) {
+            watchedSlotsEmpty = false;
+        }
+    }
+}
 void tableGet(const v8::FunctionCallbackInfo<v8::Value>& args) {
     auto* cell = find(args.Data());
     if (!cell) return;
@@ -204,9 +263,24 @@ void tableGet(const v8::FunctionCallbackInfo<v8::Value>& args) {
 }
 void tableSet(const v8::FunctionCallbackInfo<v8::Value>& args) {
     auto* cell = find(args.Data());
-    if (cell) store(cell, key("table"), args.Length() ? args[0] : undefined());
+    if (cell && store(cell, key("table"), args.Length() ? args[0] : undefined())) updateWatchedCallbackSlots(cell);
 }
 } // namespace
+void watch_native_callback_slots(se::Object* owner, const char* first, const char* second) {
+    watchedOwner = owner ? ownerCell(owner->_getJSObject(), true) : nullptr;
+    watchedTable = nullptr;
+    watchedSlotsEmpty = false;
+    watchedSlots = {};
+    if (!watchedOwner) return;
+    watchedSlots[0].name = first;
+    watchedSlots[1].name = second;
+    updateWatchedCallbackSlots(watchedOwner);
+}
+
+bool watched_native_callback_slots_empty() {
+    return watchedSlotsEmpty;
+}
+
 bool create_private_native_callback_storage(Object object, Kind kind) {
     if (!setup()) return false;
     auto* node = new Node();
@@ -353,12 +427,15 @@ bool native_callback_storage_set(Value owner, Value rawName, Value value, bool& 
             for (size_t i = size; i < node->elements.size(); ++i)
                 if (holder.As<v8::Map>()->Delete(context(), key(std::to_string(i).c_str())).IsNothing()) return false;
             node->elements.resize(size);
+            updateWatchedCallbackSlots(node);
             return true;
         }
         return project_native_callback_storage(owner);
     }
     handled = true;
-    return store(node, property, value);
+    if (!store(node, property, value)) return false;
+    updateWatchedCallbackSlots(node);
+    return true;
 }
 bool native_callback_storage_erase(Value owner, Value rawName, bool& handled) {
     handled = false;
@@ -384,6 +461,7 @@ bool native_callback_storage_erase(Value owner, Value rawName, bool& handled) {
         }
         node->slots.erase(found);
     }
+    updateWatchedCallbackSlots(node);
     return true;
 }
 bool native_callback_storage_keys(Value owner, v8::Local<v8::Array>& result, bool& handled) {
@@ -435,6 +513,7 @@ bool project_native_callback_storage(Value object) {
     auto* node = find(object);
     if (!node || node->projected || node->kind == Kind::OWNER) return true;
     node->projected = true;
+    updateWatchedCallbackSlots(node);
     const auto target = object.As<v8::Object>();
     for (auto& entry : node->slots) {
         const auto value = entry.value.get();

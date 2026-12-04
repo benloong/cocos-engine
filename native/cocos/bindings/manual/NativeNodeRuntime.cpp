@@ -619,6 +619,7 @@ constexpr Builtin2DMethod BUILTIN_2D_METHODS[]{
 };
 std::array<se::Value, std::size(BUILTIN_2D_METHODS)> builtin2DMethods;
 se::Value builtin2DBuilder;
+bool builtin2DInitialized{false};
 se::Value renderSelectionBuilders;
 se::Value renderPipelineNameState;
 enum class RenderPipelineName { UNTRACKED, BUILTIN, CUSTOM };
@@ -5164,7 +5165,7 @@ bool builtin2DMethodValue(Value builder, const Builtin2DMethod& entry, Value& me
 
 bool rememberBuiltin2DBuilder(Value builder) {
     std::array<se::Value, std::size(BUILTIN_2D_METHODS)> methods;
-    Value settings;
+    Value settings, events;
     for (size_t i = 0; i < methods.size(); ++i) {
         const auto& entry = BUILTIN_2D_METHODS[i];
         Value method;
@@ -5183,12 +5184,26 @@ bool rememberBuiltin2DBuilder(Value builder) {
             if (!passiveProperty(runtime, key("defaultSettings"), "value", settings) || !settings->IsObject()) {
                 return true;
             }
+            if (!passiveProperty(runtime, key("events"), "value", events)) return false;
         }
         root(method, methods[i]);
     }
     builtin2DMethods = std::move(methods);
     root(builder, builtin2DBuilder);
     root(settings, builtin2DSettings);
+    Value initialized, emitter, emit, begin, end;
+    builtin2DInitialized = passiveProperty(builder, key("_initialized"), "value", initialized) && truth(initialized);
+    if (!passiveProperty(builder, key("_pipelineEvent"), "value", emitter) ||
+        !passiveProperty(emitter, key("emit"), "value", emit) || !emit->StrictEquals(native_callback_emit_method()) ||
+        !passiveProperty(events, key("RENDER_CAMERA_BEGIN"), "value", begin) || !begin->IsString() ||
+        !passiveProperty(events, key("RENDER_CAMERA_END"), "value", end) || !end->IsString()) {
+        watch_native_callback_slots(nullptr, "", "");
+        return true;
+    }
+    se::Value eventOwner;
+    root(emitter, eventOwner);
+    const v8::String::Utf8Value first(isolate(), begin), second(isolate(), end);
+    watch_native_callback_slots(eventOwner.toObject(), *first, *second);
     return true;
 }
 
@@ -5317,7 +5332,7 @@ bool usesDefaultBuiltin2DCameraSettings(Value camera) {
     return passiveProperty(camera, key("pipelineSettings"), "value", settings, true) && !truth(settings);
 }
 
-bool readBuiltin2DBuilderEligibility(Value builder, Value events, bool& eligible) {
+bool readBuiltin2DBuilderEligibility(Value builder, Value events, bool& eligible, bool trackedEvents = false) {
     eligible = false;
     if (!builtin2DBuilder.isObject() || !builder->StrictEquals(js(builtin2DBuilder))) {
         return true;
@@ -5326,30 +5341,24 @@ bool readBuiltin2DBuilderEligibility(Value builder, Value events, bool& eligible
     // Existing builtin method identities select this path. Explicit settings,
     // custom pass preparation and externally visible camera events use the
     // original builder, including its per-camera configuration object.
-    Value settings, math, value, emitter, emit;
-    if (!passiveProperty(builder, key("_pipelineEvent"), "value", emitter) ||
-        !uses_private_native_callback_storage(emitter) ||
-        !passiveProperty(emitter, key("emit"), "value", emit) || !emit->StrictEquals(native_callback_emit_method())) {
-        return true;
-    }
-    Value table;
-    bool handled;
-    if (!native_callback_storage_get(emitter, key("_callbackTable"), table, handled)) {
-        return false;
-    }
-    if (!handled || !has_private_native_callback_storage(table)) {
-        return true;
-    }
-    for (const char* name : {"RENDER_CAMERA_BEGIN", "RENDER_CAMERA_END"}) {
-        if (!passiveProperty(events, key(name), "value", value) || !value->IsString()) {
+    Value settings, math, value;
+    if (trackedEvents) {
+        if (!watched_native_callback_slots_empty()) return true;
+    } else {
+        Value emitter, emit, table;
+        if (!passiveProperty(builder, key("_pipelineEvent"), "value", emitter) ||
+            !uses_private_native_callback_storage(emitter) ||
+            !passiveProperty(emitter, key("emit"), "value", emit) || !emit->StrictEquals(native_callback_emit_method())) {
             return true;
         }
-        Value listeners;
-        if (!native_callback_storage_get(table, value, listeners, handled)) {
-            return false;
-        }
-        if (!handled || !listeners->IsUndefined()) {
-            return true;
+        bool handled;
+        if (!native_callback_storage_get(emitter, key("_callbackTable"), table, handled)) return false;
+        if (!handled || !has_private_native_callback_storage(table)) return true;
+        for (const char* name : {"RENDER_CAMERA_BEGIN", "RENDER_CAMERA_END"}) {
+            if (!passiveProperty(events, key(name), "value", value) || !value->IsString()) return true;
+            Value listeners;
+            if (!native_callback_storage_get(table, value, listeners, handled)) return false;
+            if (!handled || !listeners->IsUndefined()) return true;
         }
     }
     settings = js(builtin2DSettings);
@@ -5535,19 +5544,24 @@ bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipelin
         return false;
     }
     const auto builder = js(builtin2DBuilder);
-    Value initialized;
-    if (!readRenderBinding(builder, "_initialized", initialized) || !initialized->IsTrue() ||
-        !readRenderBinding(builder, "_initMaterials", method) || builtinPipelineMethod(method, BUILTIN_PIPELINE_INIT).IsEmpty() ||
-        !readRenderBinding(builder, "windowResize", method) || builtinPipelineMethod(method, BUILTIN_CAMERA_RESIZE).IsEmpty() ||
-        !readRenderBinding(builder, "setup", method)) {
-        return false;
+    Value events = undefined();
+    if (selectedByAPI) {
+        if (!builtin2DInitialized) return false;
+    } else {
+        Value initialized, runtime;
+        if (!readRenderBinding(builder, "_initialized", initialized) || !initialized->IsTrue() ||
+            !readRenderBinding(builder, "_initMaterials", method) || builtinPipelineMethod(method, BUILTIN_PIPELINE_INIT).IsEmpty() ||
+            !readRenderBinding(builder, "windowResize", method) || builtinPipelineMethod(method, BUILTIN_CAMERA_RESIZE).IsEmpty() ||
+            !readRenderBinding(builder, "setup", method)) {
+            return false;
+        }
+        const auto builtin = builtinPipelineMethod(method, BUILTIN_PIPELINE_SETUP);
+        if (builtin.IsEmpty() || !builtin->Get(context(), 1).ToLocal(&runtime) || !readRenderBinding(runtime, "events", events)) {
+            return false;
+        }
     }
-    const auto builtin = builtinPipelineMethod(method, BUILTIN_PIPELINE_SETUP);
-    Value runtime, events, state, force, windows;
-    if (builtin.IsEmpty() || !builtin->Get(context(), 1).ToLocal(&runtime) || !readRenderBinding(runtime, "events", events) ||
-        !readRenderBinding(rendering, "dispatchResizeEvents", method)) {
-        return false;
-    }
+    Value state, force, windows;
+    if (!readRenderBinding(rendering, "dispatchResizeEvents", method)) return false;
     const auto dispatch = builtinPipelineMethod(method, FRAMEWORK_RESIZE);
     if (dispatch.IsEmpty() || !dispatch->Get(context(), 2).ToLocal(&state) ||
         !readRenderBinding(state, "force", force) || !readRenderBinding(state, "windows", windows) ||
@@ -5563,7 +5577,7 @@ bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipelin
     // Builder methods, settings and event subscriptions are shared by the
     // frame. This path has not invoked any script between camera checks.
     bool eligible;
-    return cameras.empty() || (readBuiltin2DBuilderEligibility(builder, events, eligible) && eligible);
+    return cameras.empty() || (readBuiltin2DBuilderEligibility(builder, events, eligible, selectedByAPI) && eligible);
 }
 
 bool buildDirectorRenderPipeline(Value receiver, Value setup, bool engineFrame) {
@@ -10029,6 +10043,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == BUILTIN_PIPELINE_INIT) {
         Value runtime, configs, material;
         if (!get(receiver, "_initialized", value)) return false;
+        const bool currentBuiltin = builtin2DBuilder.isObject() && receiver->StrictEquals(js(builtin2DBuilder));
+        if (currentBuiltin) builtin2DInitialized = truth(value);
         result = v8::Integer::New(isolate(), 0);
         if (truth(value)) return true;
         if (!capture(1, runtime) || !get(receiver, "_configs", configs) || !setupBuiltinPipeline(runtime, arg(0), configs) || !get(receiver, "_copyAndTonemapMaterial", material) || !set(material, "_uuid", key("builtin-pipeline-tone-mapping-material"))) return false;
@@ -10036,6 +10052,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!info->CreateDataProperty(context(), key("effectName"), key("pipeline/post-process/tone-mapping")).FromMaybe(false) || !get(receiver, "_copyAndTonemapMaterial", material) || !dynamic(material, "initialize", {info}, ignored) || !get(receiver, "_copyAndTonemapMaterial", material) || !get(material, "effectAsset", value)) return false;
         if (truth(value) && !set(receiver, "_initialized", v8::True(isolate()))) return false;
         if (!get(receiver, "_initialized", value)) return false;
+        if (currentBuiltin) builtin2DInitialized = truth(value);
         result = v8::Integer::New(isolate(), truth(value) ? 0 : 1);
         return true;
     }
@@ -11842,6 +11859,8 @@ void initialize() {
         reflectPreventExtensions.setUndefined();
         builtinPipelineRuntime.setUndefined();
         builtin2DBuilder.setUndefined();
+        builtin2DInitialized = false;
+        watch_native_callback_slots(nullptr, "", "");
         renderSelectionBuilders.setUndefined();
         renderPipelineNameState.setUndefined();
         renderPipelineName = RenderPipelineName::UNTRACKED;

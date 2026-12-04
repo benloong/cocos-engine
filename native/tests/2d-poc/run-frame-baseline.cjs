@@ -292,6 +292,7 @@ async function main() {
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
         if (builtinSample) {
             assert.equal(result.components, 4);
+            assert.deepEqual(result.renderCameraEnds, [true], 'one-shot render event delivered to the expected camera');
             const { active, nativeTypes, types, before, after, background } = result.rendering;
             assert.ok(active && nativeTypes, 'expected active Native components');
             assert.deepEqual(types, ['cc.Camera', 'cc.Graphics', 'cc.RenderRoot2D', 'cc.UITransform']);
