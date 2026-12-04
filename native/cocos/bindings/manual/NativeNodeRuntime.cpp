@@ -2282,30 +2282,21 @@ bool classAttrs(Value ctor, Value& result) {
 }
 
 bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
-    Value components, component, ignored, sealed;
-    if (!get(node, "_components", components)) return false;
-    if (!get(type, "_sealed", sealed)) return false;
-    if (components->IsNull()) return fail("Cannot read properties of null (reading 'length')");
-    result = many ? undefined() : Value(v8::Null(isolate()));
-    for (uint32_t index = 0;; ++index) {
-        bool inside;
-        if (!loopLength(components, index, inside)) return false;
-        if (!inside) return true;
-        if (!get(components, v8::Integer::NewFromUnsigned(isolate(), index), component)) return false;
-        if (!type->IsObject()) return fail("Invalid component constructor");
-        bool matches;
-        if (truth(sealed)) {
-            Value constructor;
-            if (!get(component, "constructor", constructor)) return false;
-            matches = constructor->StrictEquals(type);
-        } else if (!component->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
-        if (!matches) continue;
-        if (!many) {
-            result = component;
-            return true;
-        }
-        if (!dynamic(output, "push", {component}, ignored)) return false;
+    const auto args = v8::Array::New(isolate(), 3);
+    if (!args->CreateDataProperty(context(), 0, node).FromMaybe(false) ||
+        !args->CreateDataProperty(context(), 1, type).FromMaybe(false) ||
+        !args->CreateDataProperty(context(), 2, output).FromMaybe(false)) return false;
+    se::Value arguments, slot;
+    root(args, arguments);
+    v8::TryCatch catcher(isolate());
+    const bool ok = cc::bindings::findLegacyComponents(arguments, many, false, false, slot);
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
     }
+    if (!ok) return false;
+    result = many ? undefined() : Value(v8::Null(isolate()));
+    return many || slot.isNull() || restoreSlotValue(slot, result);
 }
 bool findChildComponents(Value children, Value type, Value output, bool many, Value& result) {
     result = many ? undefined() : Value(v8::Null(isolate()));

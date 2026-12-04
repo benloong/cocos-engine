@@ -6,7 +6,6 @@
     #include <string_view>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
-    #include "core/data/Object.h"
 
 namespace {
 using Value = v8::Local<v8::Value>;
@@ -34,54 +33,23 @@ void findComponents(const v8::FunctionCallbackInfo<v8::Value>& info) {
         info.GetReturnValue().Set(result);
         return;
     }
-    Value components, sealed;
-    if (!get(info[0], "_components", components)) return;
-    if (!get(info[1], "_sealed", sealed)) return;
-    const bool exact = sealed->BooleanValue(isolate());
-    if (components->IsNull()) {
-        isolate()->ThrowException(v8::Exception::TypeError(key("Cannot read properties of null (reading 'length')")));
+    const auto args = v8::Array::New(isolate(), 3);
+    for (uint32_t i = 0; i < 3; ++i) {
+        if (!args->CreateDataProperty(context(), i, info[i]).FromMaybe(false)) return;
+    }
+    se::Value arguments, slot;
+    se::internal::jsToSeValue(isolate(), args, &arguments);
+    v8::TryCatch catcher(isolate());
+    const bool ok = cc::bindings::findLegacyComponents(arguments, multiple, !nativeAPI->IsTrue(), true, slot);
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
         return;
     }
-    Object list;
-    if (!components->ToObject(context()).ToLocal(&list)) return;
-    for (uint32_t i = 0;; ++i) {
-        Value length, component;
-        double count;
-        if (!get(list, "length", length) || !length->NumberValue(context()).To(&count)) return;
-        if (!(i < count)) break;
-        if (!list->Get(context(), i).ToLocal(&component)) return;
-        bool matches;
-        if (exact) {
-            Value constructor;
-            if (!get(component, "constructor", constructor)) return;
-            matches = constructor->StrictEquals(info[1]);
-        } else {
-            if (!info[1]->IsObject()) {
-                isolate()->ThrowException(v8::Exception::TypeError(key("Component constructor must be callable")));
-                return;
-            }
-            if (!component->InstanceOf(context(), info[1].As<v8::Object>()).To(&matches)) return;
-        }
-        if (!matches) continue;
-        if (!nativeAPI->IsTrue()) {
-            Value flags;
-            int32_t bits;
-            if (!get(component, "_objFlags", flags) || !flags->Int32Value(context()).To(&bits)) return;
-            if (bits & static_cast<int32_t>(cc::CCObject::Flags::DESTROYED)) continue;
-        }
-        if (!multiple) {
-            info.GetReturnValue().Set(component);
-            return;
-        }
-        Value push, ignored;
-        if (!get(info[2], "push", push)) return;
-        if (!push->IsFunction()) {
-            isolate()->ThrowException(v8::Exception::TypeError(key("Component output push must be callable")));
-            return;
-        }
-        if (!push.As<v8::Function>()->Call(context(), info[2], 1, &component).ToLocal(&ignored)) return;
-    }
-    if (!multiple) info.GetReturnValue().Set(v8::Null(isolate()));
+    if (!ok || multiple) return;
+    Value result;
+    if (slot.isNull()) result = v8::Null(isolate());
+    else if (!slot.isObject() || !get(slot.toObject()->_getJSObject(), "0", result)) return;
+    info.GetReturnValue().Set(result);
 }
 bool install(se::State& state) {
     if (state.args().size() < 2 || !state.args()[1].isObject()) return true;
@@ -122,7 +90,7 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 } // namespace
 bool register_legacy_node_queries(se::Object* nodeClass) {
-    return nodeClass->defineFunction("_installNativeShell", _SE(install));
+    return cc::bindings::initializeLegacyComponentQueries() && nodeClass->defineFunction("_installNativeShell", _SE(install));
 }
 #else
 bool register_legacy_node_queries(se::Object*) { return false; }

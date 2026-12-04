@@ -11,6 +11,9 @@ bool initializeComponentViews();
 bool rememberComponentView(const se::Value &view);
 #endif
 bool installFirstComponentQueries(se::Object *metadata, const char *section, bool &installed);
+bool initializeLegacyComponentQueries();
+bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDestroyed,
+                          bool numericLength, se::Value &result);
 bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
                                  const char *const *names, size_t count);
 

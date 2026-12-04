@@ -1,0 +1,370 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "59a4c82b6e",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentQuery.cpp",
+      "sha256": "b3b11952405f38b35f4b02bb490052187e3497d656083bee7a8d17f9bc8df486"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentQuery.h",
+      "sha256": "488784b56df8dbed570d3fe8a2f314fae40c176f3513928646263f0c6e91bf4b"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeLegacyNodeQueries.cpp",
+      "sha256": "dd90316045f1b1ce6672b7bfddae39a296246bab9d07f8bf5047b8a4b1289ed6"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "04e94d64fe3fd00360609c61f26db993677aee98b57f6ee078974fa1daa1d64b"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "a0801c58b9a5c9adeda7e6123d49680fa0fda59e2a9d58b4982cf6fdb29c7f78"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-legacy-component-query-fixture.js",
+      "sha256": "cdceef0c946b5929a763a16346a2a44b48d20c69ecd3cc8d6a96b9c0d4d5e0c5"
+    },
+    {
+      "file": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+      "sha256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43"
+    },
+    {
+      "file": "native/tests/2d-poc/verify-generated-query-route.cjs",
+      "sha256": "0b06b91e26ff313d9fc3416b63fa0d6502857361af35e4100f225edbaa4574c5"
+    }
+  ],
+  "query": [
+    {
+      "configuration": "director",
+      "reference": {
+        "file": "r3-legacy-search-ref-director/results.json",
+        "sha256": "b1fa3c1e2c919e7f0a3383159ad5b3cf4880f5ae1c8d5ef56c906be8f8f2ca46"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-candidate-director/results.json",
+        "sha256": "db266503d646324d9f54973f5a87044ab07d62b1c1b3dcb865df6f075afa357b"
+      },
+      "compared": [
+        "states",
+        "trace"
+      ],
+      "logs": [
+        {
+          "file": "r3-legacy-search-ref-director/legacy-component-query.player.log",
+          "sha256": "79fea69e95a1ed09f52bcfecb70b6918e63a60aa1f19b42d6f0d6129c27023c2"
+        },
+        {
+          "file": "r3-legacy-search-candidate-director/legacy-component-query.player.log",
+          "sha256": "4e90f89bc782708e5049bf3c655159dd4af6e4c8ec2180b887a9ac587dac9626"
+        }
+      ],
+      "observed": {
+        "symbol": true,
+        "wide": true,
+        "rawPush": true,
+        "exact": "destroyed",
+        "arrayLike": true,
+        "lengthError": "original",
+        "flagError": "returned",
+        "pushError": "original",
+        "bigintLength": "returned"
+      },
+      "trace": [
+        "symbol",
+        "wide",
+        "symbol",
+        "get push",
+        "push",
+        "wide",
+        "get push",
+        "push",
+        "length",
+        "index"
+      ]
+    },
+    {
+      "configuration": "director-forced",
+      "reference": {
+        "file": "r3-legacy-search-ref-director-forced/results.json",
+        "sha256": "d78701b23b8fd018ab1f2152967b68ca7ed5432d053a80cc215a5e39943fd4e2"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-candidate-director-forced/results.json",
+        "sha256": "25c2fa33fc7a3facb294bfbdfbe31f80d344948921a4e658be2cbb2f0046adaf"
+      },
+      "compared": [
+        "states",
+        "trace"
+      ],
+      "logs": [
+        {
+          "file": "r3-legacy-search-ref-director-forced/legacy-component-query.player.log",
+          "sha256": "28610c8ba647da517407bc82f11a10d7ed4c049be0555ef7f9d242313bdb0371"
+        },
+        {
+          "file": "r3-legacy-search-candidate-director-forced/legacy-component-query.player.log",
+          "sha256": "9b5dbfc55b39244df6c0f4488089944697b9df751cfd18c4b1ee5e54ffb0d1ba"
+        }
+      ],
+      "observed": {
+        "symbol": true,
+        "wide": true,
+        "rawPush": true,
+        "exact": "destroyed",
+        "arrayLike": true,
+        "lengthError": "original",
+        "flagError": "returned",
+        "pushError": "original",
+        "bigintLength": "returned"
+      },
+      "trace": [
+        "symbol",
+        "wide",
+        "symbol",
+        "get push",
+        "push",
+        "wide",
+        "get push",
+        "push",
+        "length",
+        "index"
+      ]
+    },
+    {
+      "configuration": "component",
+      "reference": {
+        "file": "r3-legacy-search-ref-component/results.json",
+        "sha256": "99f3f7ed61773dde2bd440df78bf583ffceaab28fbceaed8d26d06fc2cc16c3e"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-candidate-component/results.json",
+        "sha256": "59516f0408d60b80c13c01c9ded20e7687e39e6c31d75f3467ee36d850ad66b2"
+      },
+      "compared": [
+        "states",
+        "trace"
+      ],
+      "logs": [
+        {
+          "file": "r3-legacy-search-ref-component/legacy-component-query.player.log",
+          "sha256": "5dc7a1e7be3d7bb58141298f119ab361d1e3f04de54d950e5acefebd9b188d3a"
+        },
+        {
+          "file": "r3-legacy-search-candidate-component/legacy-component-query.player.log",
+          "sha256": "6703d441e789f3d3fd071f46542ffdf9a264ee282641cd1f797b7d11cefe0f76"
+        }
+      ],
+      "observed": {
+        "symbol": true,
+        "wide": true,
+        "rawPush": true,
+        "exact": "destroyed",
+        "arrayLike": true,
+        "lengthError": "original",
+        "flagError": "returned",
+        "pushError": "original",
+        "bigintLength": "returned"
+      },
+      "trace": [
+        "symbol",
+        "wide",
+        "symbol",
+        "get push",
+        "push",
+        "wide",
+        "get push",
+        "push",
+        "length",
+        "index"
+      ]
+    },
+    {
+      "configuration": "fallback",
+      "reference": {
+        "file": "r3-legacy-search-ref-fallback/results.json",
+        "sha256": "d02d8e848550354e1a2a9e3690ccd7917219336f496425d336927e833a5a8e97"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-candidate-fallback/results.json",
+        "sha256": "0fa32ab8c87bd033e89a5678ae864b37f41de68dbd05a2265ec0a63e47da4e14"
+      },
+      "compared": [
+        "states",
+        "trace"
+      ],
+      "logs": [
+        {
+          "file": "r3-legacy-search-ref-fallback/legacy-component-query.player.log",
+          "sha256": "6a8ea429650d923ff5356096e34ad0c55156c43e7ee68f6d37293e201793980c"
+        },
+        {
+          "file": "r3-legacy-search-candidate-fallback/legacy-component-query.player.log",
+          "sha256": "55b78888fea8570129fc8ebf08d8a08aa798ceea74337fb828772aa97b233219"
+        }
+      ],
+      "observed": {
+        "symbol": true,
+        "wide": true,
+        "rawPush": true,
+        "exact": "valid",
+        "arrayLike": true,
+        "lengthError": "original",
+        "flagError": "original",
+        "pushError": "original",
+        "bigintLength": "Cannot convert a BigInt value to a number"
+      },
+      "trace": [
+        "symbol",
+        "wide",
+        "symbol",
+        "get push",
+        "push",
+        "wide",
+        "get push",
+        "push",
+        "length",
+        "index"
+      ]
+    }
+  ],
+  "forcedDirectorEntry": {
+    "original": {
+      "file": "r3-live-frame-release-data/main.js",
+      "sha256": "e657c2b786a0fd81bddfe62607248a573c8f7d5b869a130464def1e856751c3e"
+    },
+    "candidate": {
+      "file": "r3-legacy-search-forced-data/main.js",
+      "sha256": "302c38a15a92fb977189f1ecafe39e6364c39166cf8f8cfd8cdb9ddad748ae20"
+    },
+    "removedBeforeSDK": [
+      "_findComponent",
+      "_findComponents",
+      "_findChildComponent",
+      "_findChildComponents"
+    ]
+  },
+  "diagnostics": {
+    "runner": {
+      "file": "native/tests/2d-poc/r3-legacy-search-diagnostic.cjs",
+      "sha256": "f338d25b5e79902880b88234124e7b142359322c1d95fe4e818ff8aab6fa57df"
+    },
+    "unchangedTreeAssertionReplacement": "assert.deepEqual(report.productDiff.split(/\\r?\\n/), ['native/cocos/bindings/manual/NativeComponentQuery.cpp', 'native/cocos/bindings/manual/NativeComponentQuery.h', 'native/cocos/bindings/manual/NativeLegacyNodeQueries.cpp', 'native/cocos/bindings/manual/NativeNodeRuntime.cpp', 'native/cocos/bindings/manual/jsb_scene_manual.cpp']);"
+  },
+  "release": [
+    {
+      "configuration": "director",
+      "reference": {
+        "file": "r3-standalone-destroy-final-director.json",
+        "sha256": "c18102b091609aa38d5aaac9b999115917487882ed46db5c5bcde02eb2a8619f"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-frame-director.json",
+        "sha256": "c653e7a3b0a58d3e13ece78c2046f0d6676875abd58858b6e1909783986cfa3f"
+      },
+      "compared": [
+        "entries",
+        "api",
+        "activation"
+      ],
+      "entries": 47,
+      "log": {
+        "file": "frame-baseline-Pbio15/player.log",
+        "sha256": "44686c79c25bd579132df631f2f0345e2c6b0dae25d783b2bb8fe000d324d2d5"
+      },
+      "buildLog": {
+        "file": "r3-legacy-search-director-build.log",
+        "sha256": "609805f6f6b64f1511239630b759dc2a00a6ae5806134b68a11a80cde0679bde"
+      }
+    },
+    {
+      "configuration": "component",
+      "reference": {
+        "file": "r3-standalone-destroy-final-component.json",
+        "sha256": "ea6d9106719a4a0cb27ff507c75434d36504fcea05a83e2d4ec7a3f41e1f6a87"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-frame-component.json",
+        "sha256": "c6c0f160691899983b0fab43d0e665c72d0b28e6f6878b188b1f5c893142a666"
+      },
+      "compared": [
+        "entries",
+        "api"
+      ],
+      "entries": 47,
+      "log": {
+        "file": "frame-baseline-32z8qU/player.log",
+        "sha256": "c38e08efd86d9fc74b176456d0bc29569a8d42803fe98e2e95f87616d0d96390"
+      },
+      "buildLog": {
+        "file": "r3-legacy-search-component-build.log",
+        "sha256": "fdb9e7e2534cdd352df04db5da9b6f5577386f37a40e8ff2acd067e447d3b046"
+      }
+    },
+    {
+      "configuration": "fallback",
+      "reference": {
+        "file": "r3-standalone-destroy-final-fallback.json",
+        "sha256": "467c7b4d892fb99b38ba373d7d51c1f8db8fca20e93e7b114da17d40576531bb"
+      },
+      "candidate": {
+        "file": "r3-legacy-search-frame-fallback.json",
+        "sha256": "1ab1231d82cc5a2924a5c8c43cf912eb732c0b2c81d2dc6d57b5bc41c26e02d0"
+      },
+      "compared": [
+        "entries",
+        "activation"
+      ],
+      "entries": 47,
+      "log": {
+        "file": "frame-baseline-mzQ7BH/player.log",
+        "sha256": "b5f7f86e8eb401ebebc2ed42c755a2caf88e94043604d00498bb8fe8b23d8faf"
+      },
+      "buildLog": {
+        "file": "r3-legacy-search-fallback-build.log",
+        "sha256": "07812e83be0dade3114c8511a5437786e518aed5bdb9cdca540202f7e477c177"
+      }
+    }
+  ],
+  "rollbackIdentity": {
+    "reference": {
+      "file": "r3-legacy-search-rollback-identity-reference.json",
+      "sha256": "a16e52114d36ad4ec1951444722ac31d38397c4b2e01802f30a52271890c6faf"
+    },
+    "candidate": {
+      "file": "r3-legacy-search-rollback-identity.json",
+      "sha256": "d7ad2e1a9ac51150f5b9930330181aa339b5c232c67011bd7215ec19071360b6"
+    }
+  },
+  "generatedRoute": {
+    "report": {
+      "file": "r3-legacy-search-verified-generated-tree/run/results.json",
+      "sha256": "fb4a0817a0684ad44492b4095bcbe484b7e5895f28ecc45a399d21d4669fea24"
+    },
+    "trace": {
+      "file": "r3-legacy-search-generated-tree.log",
+      "sha256": "9ed30cf95f1b60237c201e28e4a4794a6c965ce55239f37bea1d1447033b7534"
+    }
+  },
+  "strictCompile": {
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "object": {
+      "file": "r3-legacy-search-strict.obj",
+      "sha256": "a68de41d76ce6626b96bc8c77189bdf4c1ade3aa315e57b458a547c55125b368"
+    },
+    "log": {
+      "file": "r3-legacy-search-strict.log",
+      "sha256": "0ca10ee3c3f83bd9fa8f15711f601f2566778adb551f196ebb5ec5d5bcaaecd7"
+    },
+    "response": {
+      "file": "r3-legacy-search-strict.rsp",
+      "sha256": "0ea8df1060fdf34a0184e85eeb40ba79afea48427767c40c32b1134d55469e4d"
+    }
+  },
+  "scope": "Legacy component-array traversal uses se. V8 entry and result adapters, legacy public queries and recursive compatibility dispatch remain. Fallback performance was not measured."
+}

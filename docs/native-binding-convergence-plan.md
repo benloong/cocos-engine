@@ -705,6 +705,8 @@ Director 配置的 ScriptComponent 销毁按顺序读取实际 `internalOnDestro
 
 Director 配置下，未挂载的 ScriptComponent 沿用 C++ 销毁队列，并在请求入队之后及提交的移除阶段检查脚本可见的 `node`。空接收者抛出相应的 TypeError，节点 getter 抛出的原始值传给调用者。失败对象保留待销毁状态，补足脚本移除方法后再次提交会调用该方法并完成销毁。冻结 Web 和两版 SDK 对照 20 项，两版均从 14 项一致增至 19 项一致。唯一剩余的夹具差异是直接写 `_objFlags` 清除加载位，现有实现与生命周期设计 §6.1 的 setter 保护规则都保留该位，这条规则与 Web 实测冲突。三套 Windows Release 配置各对照 47 条生命周期记录，切换分派的 40 个区间亦一致。额外的组件状态和混合销毁夹具在基线及候选分别复现相同的 `cleanup order` 与 `mixed FIFO and Node visibility` 断言，继续作为未通过项。[独立脚本组件销毁验收](acceptance/native-r3-20261203/script-destroy-without-owner.json)
 
+旧 SDK 的 `_findComponent` 与 `_findComponents` 兼容路径共用 C++ 遍历，原来的两份直接 V8 遍历已移除。通过 `se` 在 VM 内完成关系比较、`instanceof` 和原始值传递。回退配置保留已销毁标志过滤和数值长度转换，Director 兼容配置保留关系比较。Windows Release 三套配置及强制禁用生成查询的 Director 诊断，各与基线对照 9 项查询结果和 10 条访问轨迹。三套配置各通过 47 条生命周期对照，生成查询路由及回退配置的 RenderRoot2D 依赖挂载验证通过。旧回调注册、进出 VM 的原始值适配及子树兼容分派仍直接使用 V8，本节点未测兼容路径的性能。[旧组件查询遍历验收](acceptance/native-r3-20261203/legacy-component-search-se.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

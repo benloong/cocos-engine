@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/ScriptValueSlots.h"
+#include "core/data/Object.h"
 
 #include <string_view>
 
@@ -12,6 +13,8 @@
 namespace cc {
 namespace bindings {
 namespace {
+
+se::Value legacyQueryOperations;
 
 // The packet is private to the bound Node method. No function or script
 // object is cached across VM lifetimes.
@@ -142,6 +145,69 @@ bool findOwnedSprite(const Query &query, const se::Value &receiver, const se::Va
 #endif
 
 } // namespace
+
+bool initializeLegacyComponentQueries() {
+    // Keep the host-language coercions in the VM. Arguments and elements
+    // remain in script arrays so Symbol and BigInt keep their exact values.
+    static constexpr char SOURCE[] = R"js((() => {
+        const apply = Reflect.apply;
+        const BuiltinTypeError = TypeError;
+        const numeric = (list, index) => index < +list[0].length;
+        const relational = (list, index) => index < list[0].length;
+        const exact = (slot, args) => slot[0].constructor === args[1];
+        const instance = (slot, args) => slot[0] instanceof args[1];
+        return {
+            list: args => [args[0]._components], sealed: args => !!args[1]._sealed,
+            element: (list, index) => [list[0][index]], push: args => args[2].push,
+            append: (method, args, slot) => { apply(method, args[2], slot); },
+            numeric, relational, exact, instance, flags: slot => slot[0]._objFlags | 0,
+            typeObject: args => { const type = args[1]; return typeof type === 'function' || (typeof type === 'object' && type !== null); },
+            invalidType: numeric => { throw new BuiltinTypeError(numeric ? 'Component constructor must be callable' : 'Invalid component constructor'); },
+            invalidPush: () => { throw new BuiltinTypeError('Component output push must be callable'); },
+        };
+    })())js";
+    if (legacyQueryOperations.isObject()) return true;
+    auto *engine = se::ScriptEngine::getInstance();
+    if (!engine->evalString(SOURCE, 0, &legacyQueryOperations, "jsb/legacy-component-query.js") || !legacyQueryOperations.isObject()) return false;
+    engine->addBeforeCleanupHook([] { legacyQueryOperations.setUndefined(); });
+    return true;
+}
+
+bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDestroyed,
+                          bool numericLength, se::Value &result) {
+    ScriptValueSlots query(legacyQueryOperations.toObject());
+    se::Value viewSlot, sealed, comparison;
+    if (!query.call("list", {arguments}, &viewSlot) || !viewSlot.isObject() ||
+        !query.call("sealed", {arguments}, &sealed) ||
+        !query.function(numericLength ? "numeric" : "relational", comparison)) return false;
+    const bool exact = sealed.toBoolean();
+    if (!many) result.setNull();
+    for (double index = 0;; ++index) {
+        se::Value inside;
+        if (!comparison.toObject()->call({viewSlot, se::Value(index)}, nullptr, &inside)) return false;
+        if (!inside.toBoolean()) return true;
+        se::Value slot, matched, typeObject;
+        if (!query.call("element", {viewSlot, se::Value(index)}, &slot)) return false;
+        if (index == 0 && (!exact || !numericLength) &&
+            (!query.call("typeObject", {arguments}, &typeObject) ||
+             (!typeObject.toBoolean() && !query.call("invalidType", {se::Value(numericLength)})))) return false;
+        if (!query.call(exact ? "exact" : "instance", {slot, arguments}, &matched)) return false;
+        if (!matched.toBoolean()) continue;
+        if (filterDestroyed) {
+            se::Value flags;
+            if (!query.call("flags", {slot}, &flags)) return false;
+            if (flags.toInt32() & static_cast<int32_t>(CCObject::Flags::DESTROYED)) continue;
+        }
+        if (!many) {
+            result = slot;
+            return true;
+        }
+        se::Value push;
+        if (!query.call("push", {arguments}, &push)) return false;
+        if (numericLength && (!push.isObject() || !push.toObject()->isFunction())) return query.call("invalidPush", {});
+        if (!query.call("append", {push, arguments, slot})) return false;
+    }
+}
 
 #if defined(CC_NATIVE_COMPONENT_API)
 bool initializeComponentViews() {
