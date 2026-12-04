@@ -50,7 +50,6 @@ protected:
     bool copyCloneState(Component &target, NodeCloneContext &context) const override;
 
 private:
-    bool collectCloneDependencies(std::vector<const Node *> &nodes) const override;
     friend class Graphics;
     void sourceGeometryChanged() {
         if (_type == 2) invalidateStencil();
@@ -69,8 +68,6 @@ private:
     void invokeOnEnable() override;
     void invokeOnDisable() override;
     void releaseResources() override;
-    void releaseGraphicsSource();
-    Node *_graphicsNode{nullptr};        // One reference while the public path helper belongs to this Mask.
     SpriteFrame *_pendingFrame{nullptr}; // Retained until the stencil Sprite is available.
     bool _hasPendingFrame{false};
     ccstd::string _publicSpriteId; // Identify the selected sibling without retaining it past removal.

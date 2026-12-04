@@ -1,0 +1,142 @@
+{
+  "baseline": "d0a2554f5",
+  "web": {
+    "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+    "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+  },
+  "windowsBuiltin": {
+    "file": "native/tests/2d-poc/build/r3-mask-owner-final-main/results.json",
+    "sha256": "9058e76f09a4ad632e45576f59183157f253e57df46ee9bc76657627b067818f"
+  },
+  "windowsSpecialized": {
+    "file": "native/tests/2d-poc/build/r3-mask-owner-visual-check/results.json",
+    "sha256": "c50614a554388c588df5608dffe01a5ac672225023865e95b6b5ff8fcd92e95e"
+  },
+  "builds": [
+    {
+      "file": "native/tests/2d-poc/build/r3-mask-owner-final-build-director.log",
+      "sha256": "43bf1bc0779fba50e35d558660c68c0de09d751b0fdb123eb3f9d757d6fefeaf"
+    },
+    {
+      "file": "native/tests/2d-poc/build/r3-mask-owner-final-build-component.log",
+      "sha256": "e55876e6c4cc5609895a1616f86300c210a9dc0c5912855c38ff2204d15db18a"
+    },
+    {
+      "file": "native/tests/2d-poc/build/r3-mask-owner-final-build-fallback.log",
+      "sha256": "f42d8d62391177369528edd4c0bd9db375481441068fc6a36856fe77a0002c03"
+    }
+  ],
+  "source": [
+    {
+      "file": "native/cocos/2d/components/Mask.cpp",
+      "sha256": "3d31e5a9fbca6bd685b299e79437c50f63e1fb29ed9b77203ec2003b0b003833"
+    },
+    {
+      "file": "native/cocos/2d/components/Mask.h",
+      "sha256": "bc0ad0625f90861365237ae1e420573050d38cea218ba91384680ac03ecc2d50"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-mask-membership-fixture.js",
+      "sha256": "a394cff82ab555598a2c91d14e84eafaf89887c6a5d493e5c8a9acf2c63dc992"
+    }
+  ],
+  "builtin": {
+    "case": "builtin-Mask",
+    "status": "observed",
+    "trace": [
+      [
+        "destroy",
+        "return",
+        true
+      ],
+      [
+        "flush",
+        "return",
+        "undefined"
+      ]
+    ],
+    "states": {
+      "mounted": {
+        "valid": true,
+        "strictValid": true,
+        "flags": 0,
+        "enabled": true,
+        "enabledInHierarchy": false,
+        "node": "builtin"
+      },
+      "active": {
+        "valid": true,
+        "strictValid": true,
+        "flags": 59392,
+        "enabled": true,
+        "enabledInHierarchy": true,
+        "node": "builtin"
+      },
+      "disabled": {
+        "valid": true,
+        "strictValid": true,
+        "flags": 57344,
+        "enabled": true,
+        "enabledInHierarchy": false,
+        "node": "builtin"
+      },
+      "committed": {
+        "valid": false,
+        "strictValid": false,
+        "flags": 57349,
+        "enabled": true,
+        "enabledInHierarchy": null,
+        "node": null
+      },
+      "remainingTypes": [
+        "cc.UITransform",
+        "cc.Graphics"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "case": "mask-rect-source",
+      "status": "observed",
+      "states": {
+        "reused": false,
+        "pending": true,
+        "retained": true,
+        "maskDestroyed": true,
+        "sourceDestroyed": true
+      }
+    },
+    {
+      "case": "mask-ellipse-source",
+      "status": "observed",
+      "states": {
+        "reused": false,
+        "pending": true,
+        "retained": true,
+        "maskDestroyed": true,
+        "sourceDestroyed": true
+      }
+    },
+    {
+      "case": "mask-custom-source",
+      "status": "observed",
+      "states": {
+        "reused": true,
+        "pending": true,
+        "retained": true,
+        "maskDestroyed": true,
+        "sourceDestroyed": true
+      }
+    }
+  ],
+  "customStencilPixels": {
+    "before": [
+      255,
+      0
+    ],
+    "after": [
+      255,
+      255
+    ]
+  }
+}

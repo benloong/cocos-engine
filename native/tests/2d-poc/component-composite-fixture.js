@@ -28,8 +28,8 @@ async function verifyCompositeComponents(cc, holder, makeUI, ink, native, check)
     stencilHost.addChild(content);
     content.addComponent(Graphics).fillRect(-16, -16, 32, 32);
     mask.type = Mask.Type.GRAPHICS_STENCIL;
-    check(stencilHost.children.some(child => child.name === 'MaskGraphics'), 'custom stencil source was not mounted');
     const path = mask.subComp, pathHost = path.node;
+    check(native ? pathHost === stencilHost : pathHost.parent === stencilHost, 'custom stencil source owner');
     check(path === mask.graphics && path === pathHost.getComponent(Graphics) && !path.enabled, 'public path identity');
     path.fillRect(-4, -4, 8, 8);
     const inside = await ink();
@@ -70,6 +70,12 @@ async function verifyCompositeComponents(cc, holder, makeUI, ink, native, check)
     nestedNode.addChild(content);
     const nested = await ink();
     check(nested === 32, 'intersection of nested stencils ' + nested);
+    if (native) {
+        check(mask.destroy(), 'destroy stencil component');
+        await ink();
+        check(!cc.isValid(mask) && cc.isValid(path) && stencilHost.getComponent(Graphics) === path,
+            'destroying Mask keeps its Graphics on the node');
+    }
     stencilHost.destroy();
     check(await ink() === 0 && !cc.isValid(pathHost) && !cc.isValid(path), 'path helper lifetime');
 
