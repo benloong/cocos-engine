@@ -1986,12 +1986,6 @@ bool assertComponentBase(Value type) {
     return true;
 }
 bool throwComponentScriptValue(const se::Value& slot);
-bool rejectComponentMount(Value node) {
-    Value name, message, constructor, thrown;
-    if (!get(node, "name", name) || !add_native_pointer_values(key("Cannot mount component on "), name, message) || !get(context()->Global(), "Error", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
-    isolate()->ThrowException(thrown);
-    return false;
-}
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
@@ -2004,53 +1998,11 @@ bool canRestoreComponentsThroughSe(Value node) {
 }
 bool packRestoreValue(Value value, se::Value& slot);
 bool restoreMount(Value node, Value component) {
-    if (canRestoreComponentsThroughSe(node)) {
-        se::Value owner, slot;
-        root(node, owner);
-        return packRestoreValue(component, slot) && cc::bindings::mountRestoredComponent(owner, slot, componentRestoreAdapters());
-    }
-    Value type, method, ignored, candidate, direct;
-    if (!get(component, "constructor", type) || !get(js(componentRestore), "assert", method) || !call(method, undefined(), {type}, ignored) || !get(component, "constructor", type)) return false;
-    bool restore = false;
-    for (const char* name : {"Sprite", "Label", "Graphics", "RichText", "Camera", "UIRenderer"}) {
-        if (!directComponentType(name, candidate)) return false;
-        if (!type->StrictEquals(candidate)) continue;
-        if (std::string(name) == "UIRenderer") {
-            if (!get(js(componentRestore), "direct", method) || !call(method, undefined(), {type}, direct)) return false;
-            restore = truth(direct);
-        } else
-            restore = true;
-        break;
-    }
-    uint8_t hooks = 0;
-    if (restore) {
-        Value prototype, invoker;
-        if (!get(type, "prototype", prototype) || !get(prototype, "_restoreNativeProperties", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, component, {}, ignored)) return false;
-    } else {
-        if (!get(component, "constructor", candidate) || !get(js(componentRestore), "direct", method) || !call(method, undefined(), {candidate}, direct)) return false;
-        if (!truth(direct) && component->IsObject()) {
-            se::Value wrapper;
-            root(component, wrapper);
-            if (!cc::bindings::readComponentMountHooks(reflectGet, wrapper, hooks)) return false;
-        } else if (!truth(direct)) {
-            const char* const names[]{"__preload", "onLoad", "onEnable", "start", "update", "lateUpdate", "onDisable", "onDestroy"};
-            for (int i = 0; i < 8; ++i) {
-                if (!get(component, names[i], method)) return false;
-                if (method->IsFunction()) hooks |= 1 << i;
-            }
-        }
-    }
-    bool attached = false;
-    if (componentClassOperations.isObject() && node->IsObject() && component->IsObject()) {
-        se::Value owner, wrapper;
-        root(node, owner);
-        root(component, wrapper);
-        if (!cc::bindings::invokeComponentMount(componentClassOperations, owner, wrapper, hooks, attached)) return false;
-    } else {
-        if (!dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), hooks)}, ignored)) return false;
-        attached = truth(ignored);
-    }
-    return attached ? clearRestoredComponent(component) : rejectComponentMount(node);
+    se::Value owner, nodeSlot, componentSlot;
+    if (node->IsObject()) root(node, owner);
+    else if (!packRestoreValue(node, nodeSlot)) return false;
+    return packRestoreValue(component, componentSlot) &&
+           cc::bindings::mountRestoredComponent(owner, componentSlot, componentRestoreAdapters(), nodeSlot);
 }
 bool restoreInvalid(Value node) {
     Value ignored, name, message, constructor, thrown;

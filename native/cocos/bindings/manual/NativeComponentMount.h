@@ -59,7 +59,8 @@ struct ComponentRestoreAdapters {
     bool (*raiseTypeError)(const char *message);
 };
 
-bool mountRestoredComponent(const se::Value &node, const se::Value &componentSlot, const ComponentRestoreAdapters &adapters);
+bool mountRestoredComponent(const se::Value &node, const se::Value &componentSlot, const ComponentRestoreAdapters &adapters,
+                            const se::Value &nodeSlot = se::Value::Undefined);
 
 struct ComponentReplacementAdapters {
     const ComponentRestoreAdapters &mount;

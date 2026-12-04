@@ -1325,10 +1325,10 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
            createComponentCallback(callback, Value(captures), "", validator);
 }
 
-bool raiseRestoreDiagnostic(const ComponentCalls &ops, const Value &node, const char *prefix) {
+bool raiseRestoreDiagnostic(const ComponentCalls &ops, const Value &node, const char *prefix, const Value &nodeSlot = Value::Undefined) {
     const Value beginning(prefix);
     Value nameSlot, name, primitive, receiver, message, exception;
-    return ops.member(node, Value::Undefined, "name", nameSlot) && nameSlot.toObject()->getArrayElement(0, &name) &&
+    return ops.member(node, nodeSlot, "name", nameSlot) && nameSlot.toObject()->getArrayElement(0, &name) &&
            getComponentPrimitive(ops, name, nameSlot, "default", primitive) && makeArgumentArray({beginning}, receiver) &&
            ops.invokeWithSlots(addition.concat, beginning, receiver, primitive, "capture", message) &&
            constructDiagnostic(ops, "Error", message, exception) &&
@@ -1346,20 +1346,20 @@ bool readRestoredComponentHooks(const ComponentCalls &ops, const ComponentRestor
     return true;
 }
 
-bool mountRestoredComponentValue(const ComponentCalls &ops, const Value &node,
+bool mountRestoredComponentValue(const ComponentCalls &ops, const Value &node, const Value &nodeSlot,
                                  const Value &component, const Value &componentSlot, uint8_t hooks, bool &attached) {
-    if (component.isObject()) return invokeComponentMount(Value(ops.packet), node, component, hooks, attached);
+    if (node.isObject() && component.isObject()) return invokeComponentMount(Value(ops.packet), node, component, hooks, attached);
 
-    Value arguments, method, truth;
+    Value arguments, methodSlot, method, truth;
     if (!makeArgumentArray({Value::Undefined, Value(hooks)}, arguments) || !copyAdditionValue(componentSlot, "0", arguments, "0") ||
-        !ops.read(node, "_mountComponent", method) ||
-        !ops.invokeWithSlots(method, node, Value::Undefined, arguments, "truth", truth)) return false;
+        !ops.member(node, nodeSlot, "_mountComponent", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
+        !ops.invokeWithSlots(method, node, nodeSlot, arguments, "truth", truth)) return false;
     attached = truth.toBoolean();
     return true;
 }
 } // namespace
 
-bool mountRestoredComponent(const Value &node, const Value &componentSlot, const ComponentRestoreAdapters &adapters) {
+bool mountRestoredComponent(const Value &node, const Value &componentSlot, const ComponentRestoreAdapters &adapters, const Value &nodeSlot) {
     ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     Value component, typeSlot, type, method, ignored;
     if (!ops.setup() || !componentSlot.toObject()->getArrayElement(0, &component) || !ops.member(component, componentSlot, "constructor", typeSlot) ||
@@ -1379,8 +1379,8 @@ bool mountRestoredComponent(const Value &node, const Value &componentSlot, const
             (!direct.toBoolean() && !readRestoredComponentHooks(ops, adapters, component, componentSlot, hooks))) return false;
     }
     bool attached = false;
-    if (!mountRestoredComponentValue(ops, node, component, componentSlot, hooks, attached)) return false;
-    if (!attached) return raiseRestoreDiagnostic(ops, node, "Cannot mount component on ");
+    if (!mountRestoredComponentValue(ops, node, nodeSlot, component, componentSlot, hooks, attached)) return false;
+    if (!attached) return raiseRestoreDiagnostic(ops, node, "Cannot mount component on ", nodeSlot);
 
     Value owners;
     return ops.member(adapters.state, Value::Undefined, "restoredNodes", owners) &&

@@ -1,10 +1,10 @@
 function installNodeRuntimeObserver(override, legacySnapshot) {
     const state = globalThis.__nodeRuntimeState = { override, legacySnapshot };
-    if (!legacySnapshot) return;
     const install = jsb.Node._installNativeShell;
+    if (install?.length !== 5) return;
     const wrapped = function (...args) {
         const views = args[1]?.nodeViews;
-        if (views?.restore) {
+        if (legacySnapshot && views?.restore) {
             delete views.restore;
             const componentView = views.descriptors._components, original = componentView.get;
             componentView.get = function () {
@@ -14,7 +14,9 @@ function installNodeRuntimeObserver(override, legacySnapshot) {
             Object.defineProperty(views.type.prototype, '_components', componentView);
             state.omittedRestore = true;
         }
-        return Reflect.apply(install, this, args);
+        const packet = Reflect.apply(install, this, args);
+        if (views?.restore && packet?.restore) state.mount = packet.restore.mount;
+        return packet;
     };
     Object.defineProperty(wrapped, 'length', { value: install.length });
     jsb.Node._installNativeShell = wrapped;
@@ -73,6 +75,37 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const failure = attempt('legacySnapshotVersionError', () => snapshot.call(receiver));
             check(failure.threw && failure.error === sentinel && trace.splice(0).join(',') === 'state 0 1,state 1 1,version', 'legacy version error identity');
             cases.legacySnapshot = true;
+        }
+        const mount = runtime.mount;
+        if (mount) {
+            const item = new cc.UIOpacity(), error = Symbol('borrowed mount error');
+            for (const receiver of [Symbol('borrowed node'), (1n << 150n) + 1n]) {
+                const prototype = Object.getPrototypeOf(Object(receiver));
+                const oldMount = Object.getOwnPropertyDescriptor(prototype, '_mountComponent');
+                let calls = 0, reject = false;
+                try {
+                    Object.defineProperty(prototype, '_mountComponent', { configurable: true, get() {
+                        'use strict';
+                        check(this === receiver, 'raw mount getter receiver');
+                        return function (candidate, hooks) {
+                            'use strict';
+                            check(this === receiver && candidate === item && hooks === 0 && arguments.length === 2, 'raw mount invocation');
+                            ++calls;
+                            if (reject) throw error;
+                            return true;
+                        };
+                    } });
+                    check(mount(receiver, item) === undefined && item.node === null, 'borrowed mount result');
+                    reject = true;
+                    let thrown;
+                    try { mount(receiver, item); } catch (value) { thrown = value; }
+                    check(thrown === error && calls === 2, 'raw mount preserves original error');
+                } finally {
+                    if (oldMount) Object.defineProperty(prototype, '_mountComponent', oldMount);
+                    else delete prototype._mountComponent;
+                }
+            }
+            cases.borrowedMount = true;
         }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
         const warm = fresh(), ctor = warm._eventProcessor.constructor, shared = Object.getPrototypeOf(ctor);
