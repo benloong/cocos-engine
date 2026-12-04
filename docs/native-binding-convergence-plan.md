@@ -711,6 +711,8 @@ Director 的旧 `_findChildComponent` 和 `_findChildComponents` 复用 `se` 查
 
 Director 的四个公开 `getComponent*` 旧 SDK 回退共用 `se` 查询入口。类名解析、首次匹配及结果数组由 C++ 调度，动态方法和子节点字段保持原访问顺序，多项子树查询继续复用同一个输出数组。普通及强制回退两组各对照 16 项结果、28 条访问记录和 296 项 Node 属性。三套 Windows Release 各通过 47 条生命周期记录对照。现有 V8 回调仍负责传入原始实参和投影结果，后续需要迁移入口和注册。[公开组件查询回退验收](acceptance/native-r3-20261203/legacy-public-component-query-se.json)
 
+Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的私有入口。注册点在 SDK 启动前从 Node 类取出回调并在 VM 内保活，`se` 适配发布既有描述符、封装原始实参并投影查询结果。NativeNodeRuntime 中的八个 V8 查询分派已删除。当前 SDK 的普通及强制回退配置各逐项对照 31 个查询状态、296 项公开属性和函数形态，上一版 SDK 的公开查询也通过。强制回退在首次及重建 VM 共对照 136 个挂载区间，行为与 SDK 执行记录一致，兼容脚本出现的区间数保持 36。三套 Windows Release 各通过 47 条生命周期记录对照，独立生成的源码和头文件与 CMake 产物逐字节一致。仅组件及全关闭配置仍使用既有的 `NativeLegacyNodeQueries` 注册。[旧 Director 查询生成绑定验收](acceptance/native-r3-20261203/generated-director-legacy-query.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

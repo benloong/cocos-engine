@@ -89,14 +89,6 @@ enum Method { FIELD,
               BUFFER_SET,
               BIT_GET,
               BIT_SET,
-              GET_COMPONENT,
-              GET_COMPONENTS,
-              GET_CHILD_COMPONENT,
-              GET_CHILD_COMPONENTS,
-              FIND_COMPONENT,
-              FIND_COMPONENTS,
-              FIND_CHILD_COMPONENT,
-              FIND_CHILD_COMPONENTS,
               COMPONENT_SNAPSHOT,
               COMPONENT_PUBLIC_VIEW,
               COMPONENT_RESTORE_SET,
@@ -582,7 +574,7 @@ std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
-se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin;
+se::Value legacy, nodeCtorFunction, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
@@ -2281,34 +2273,6 @@ bool classAttrs(Value ctor, Value& result) {
            cc::bindings::getFieldClassAttrs(ctorSlot, attrsSlot) && restoreSlotValue(attrsSlot, result);
 }
 
-bool runLegacyComponentQuery(Value input, Value type, Value output, bool many, bool descendants, bool publicQuery, Value& result) {
-    const auto args = v8::Array::New(isolate(), 3);
-    if (!args->CreateDataProperty(context(), 0, input).FromMaybe(false) ||
-        !args->CreateDataProperty(context(), 1, type).FromMaybe(false) ||
-        !args->CreateDataProperty(context(), 2, output).FromMaybe(false)) return false;
-    se::Value arguments, slot;
-    root(args, arguments);
-    v8::TryCatch catcher(isolate());
-    bool ok;
-    if (publicQuery) {
-        ok = cc::bindings::queryLegacyNodeComponents(viewNodeClass, classRegistry, arguments, many, descendants, slot);
-    } else if (descendants) {
-        ok = cc::bindings::findLegacyChildComponents(viewNodeClass, arguments, many, slot);
-    } else {
-        ok = cc::bindings::findLegacyComponents(arguments, many, false, false, slot);
-    }
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    if (!ok) return false;
-    if (many && publicQuery) {
-        result = js(slot);
-        return true;
-    }
-    result = many ? undefined() : Value(v8::Null(isolate()));
-    return many || slot.isNull() || restoreSlotValue(slot, result);
-}
 bool passive(Value receiver, const char* name, Value& value) {
     for (Value current = receiver; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
         Value descriptor;
@@ -11199,25 +11163,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return set(receiver, "_native", v8::Null(isolate()));
     }
     if (kind == COMPONENT_SNAPSHOT) return capture(1, value) && componentSnapshot(receiver, value, result);
-    if (kind == GET_COMPONENT || kind == GET_CHILD_COMPONENT || kind == FIND_COMPONENT || kind == FIND_CHILD_COMPONENT) {
-        Value findSlot;
-        if (!capture(1, findSlot)) return false;
-        if (findSlot->IsFunction()) {
-            const bool instance = kind == GET_COMPONENT || kind == GET_CHILD_COMPONENT;
-            Value slot;
-            if (!call(findSlot, receiver, instance ? Arguments{arg(0)} : Arguments{arg(0), arg(1)}, slot)) return false;
-            if (!slot->IsNull()) return get(slot, "0", result);
-            result = slot;
-            return true;
-        }
-    }
-    if (kind >= GET_COMPONENT && kind <= GET_CHILD_COMPONENTS) {
-        const bool many = kind == GET_COMPONENTS || kind == GET_CHILD_COMPONENTS;
-        const bool descendants = kind == GET_CHILD_COMPONENT || kind == GET_CHILD_COMPONENTS;
-        return runLegacyComponentQuery(receiver, arg(0), undefined(), many, descendants, true, result);
-    }
-    if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return runLegacyComponentQuery(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, false, false, result);
-    if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return runLegacyComponentQuery(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, true, false, result);
     if (kind == UI_TRANSFORM_GET) {
         if (!get(receiver, "_uiTransformComp", value)) return false;
         if (!truth(value)) {
@@ -11371,7 +11316,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         nativeWindowResizeReady = false;
@@ -13201,7 +13146,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "nodeViews", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
-        root(type, viewNodeClass);
         if (!get(setup, "classRegistry", value) || !value->IsObject()) return false;
         root(value, classRegistry);
         if (!get(setup, "serialization", value) || !value->IsObject()) return false;
@@ -13276,39 +13220,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             root(descriptors, members);
             if (!cc::bindings::installNodeDestructionShell(owner, members, componentStateOperations())) return false;
         }
-        const struct {
-            const char* name;
-            Method kind;
-            int length;
-        } queries[]{
-            {"getComponent", GET_COMPONENT, 1}, {"getComponents", GET_COMPONENTS, 1}, {"getComponentInChildren", GET_CHILD_COMPONENT, 1}, {"getComponentsInChildren", GET_CHILD_COMPONENTS, 1}};
-        Value generatedLists, publicSlot, publicChildSlot;
-        if (!get(setup, "generatedListAPI", generatedLists) || !get(setup, "publicComponentSlot", publicSlot) || !get(setup, "publicChildSlot", publicChildSlot)) return false;
-        for (const auto& entry : queries) {
-            if (generatedFirst && (entry.kind == GET_COMPONENT || entry.kind == GET_CHILD_COMPONENT)) continue;
-            if (truth(generatedLists) && (entry.kind == GET_COMPONENTS || entry.kind == GET_CHILD_COMPONENTS)) continue;
-            Arguments captures;
-            if (entry.kind == GET_COMPONENT) captures.emplace_back(publicSlot);
-            if (entry.kind == GET_CHILD_COMPONENT) captures.emplace_back(publicChildSlot);
-            if (!installMember(proto, snapshot, entry.name, entry.kind, entry.length, false, NO_SETTER, captures)) return false;
-        }
-        const struct {
-            const char* name;
-            Method kind;
-            int length;
-        } helpers[]{
-            {"_findComponent", FIND_COMPONENT, 2}, {"_findComponents", FIND_COMPONENTS, 3}, {"_findChildComponent", FIND_CHILD_COMPONENT, 2}, {"_findChildComponents", FIND_CHILD_COMPONENTS, 3}};
-        Value generated, findSlot, findChildSlot;
-        if (!get(setup, "hasGeneratedFindComponents", generated) || !get(setup, "findComponentSlot", findSlot) || !get(setup, "findChildSlot", findChildSlot)) return false;
-        for (const auto& entry : helpers) {
-            if (generatedFirst && (entry.kind == FIND_COMPONENT || entry.kind == FIND_CHILD_COMPONENT)) continue;
-            if ((truth(generated) || findSlot->IsFunction()) && entry.kind == FIND_COMPONENTS) continue;
-            if (findChildSlot->IsFunction() && entry.kind == FIND_CHILD_COMPONENTS) continue;
-            Arguments captures;
-            if (entry.kind == FIND_COMPONENT) captures.emplace_back(findSlot);
-            if (entry.kind == FIND_CHILD_COMPONENT) captures.emplace_back(findChildSlot);
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, captures)) return false;
-        }
+        se::Value querySetup;
+        root(setup, querySetup);
+        if (!cc::bindings::installLegacyDirectorQueries(querySetup, generatedFirst)) return false;
         Value restore;
         if (!get(setup, "restore", restore)) return false;
         if (restore->IsObject()) {
