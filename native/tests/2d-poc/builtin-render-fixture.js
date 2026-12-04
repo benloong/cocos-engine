@@ -254,7 +254,35 @@ function installBuiltinRenderFixture(cc, mode, variant) {
                 if (listDescriptor) Object.defineProperty(root, 'cameraList', listDescriptor);
                 else delete root.cameraList;
             }
-            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, frameMethods, cameraIterations, fullBuiltinSetupAccepted: false };
+            const builderMap = cc.rendering.customPipelineBuilderMap;
+            const originalBuiltin = builderMap.get('Builtin');
+            const beforeRegistryOverride = draws;
+            try {
+                builderMap.set('Builtin', fixtureBuilder);
+                call('actual-render-direct-builder-replacement', () => director.tick(0.016));
+                check(draws > beforeRegistryOverride, 'mutating the public builder registry changes the active builder');
+            } finally {
+                builderMap.set('Builtin', originalBuiltin);
+            }
+            const mapGetDescriptor = Object.getOwnPropertyDescriptor(builderMap, 'get');
+            const getBuilder = builderMap.get;
+            let registryLookups = 0;
+            try {
+                Object.defineProperty(builderMap, 'get', {
+                    configurable: true,
+                    value(name) {
+                        check(this === builderMap, 'builder map lookup receiver');
+                        if (name === 'Builtin') ++registryLookups;
+                        return Reflect.apply(getBuilder, this, [name]);
+                    },
+                });
+                call('actual-render-builder-map-get-override', () => director.tick(0.016));
+                check(registryLookups === 1, 'renderer observes the overridden builder lookup exactly once');
+            } finally {
+                if (mapGetDescriptor) Object.defineProperty(builderMap, 'get', mapGetDescriptor);
+                else delete builderMap.get;
+            }
+            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, frameMethods, cameraIterations, registryLookups, fullBuiltinSetupAccepted: false };
         } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
         const result = { mode, variant, cases, observations, rendering, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = null;
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-render-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;

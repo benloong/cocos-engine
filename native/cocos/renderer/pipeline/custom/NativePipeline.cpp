@@ -33,6 +33,7 @@
 #include "cocos/renderer/pipeline/custom/LayoutGraphTypes.h"
 #include "cocos/renderer/pipeline/custom/LayoutGraphUtils.h"
 #include "cocos/renderer/pipeline/custom/NativeBuiltinUtils.h"
+#include "cocos/renderer/pipeline/custom/NativePipelineFrame.h"
 #include "cocos/renderer/pipeline/custom/NativePipelineTypes.h"
 #include "cocos/renderer/pipeline/custom/NativeRenderGraphUtils.h"
 #include "cocos/renderer/pipeline/custom/NativeUtils.h"
@@ -1373,8 +1374,9 @@ void buildLayoutGraphNodeBuffer(
 
 se::Value buildRPVal;
 NativePipeline *activeGraphBuilder = nullptr;
+BuiltinFrameBuilder builtinFrameBuilder = nullptr;
 
-void buildRenderPipeline() {
+void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
     if (buildRPVal.isUndefined()) {
         auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
         se::Value jsbVal;
@@ -1384,6 +1386,9 @@ void buildRenderPipeline() {
         se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
             buildRPVal.setUndefined();
         });
+    }
+    if (builtinFrameBuilder && buildRPVal.isObject() && builtinFrameBuilder(buildRPVal.toObject(), pipeline, cameras)) {
+        return;
     }
     se::ValueArray args;
     buildRPVal.toObject()->call(args, nullptr);
@@ -1597,14 +1602,17 @@ bool NativePipeline::destroy() noexcept {
 }
 
 void NativePipeline::render(const ccstd::vector<scene::Camera *> &cameras) {
-    std::ignore = cameras;
     const auto *sceneData = pipelineSceneData.get();
     auto *commandBuffer = device->getCommandBuffer();
     auto *previous = activeGraphBuilder;
     activeGraphBuilder = this;
-    buildRenderPipeline();
+    buildRenderPipeline(*this, cameras);
     activeGraphBuilder = previous;
     executeRenderGraph(renderGraph);
+}
+
+void setBuiltinFrameBuilder(BuiltinFrameBuilder builder) {
+    builtinFrameBuilder = builder;
 }
 
 NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) {
@@ -1683,19 +1691,37 @@ bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
     return true;
 }
 
-bool NativePipeline::buildBuiltin2D(const ccstd::vector<scene::Camera *> &cameras) {
+namespace {
+
+bool buildBuiltin2DList(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras, bool newGraph) {
     // Validate every entry before modifying the graph so an unsupported
     // camera can send the entire list through the compatibility builder.
     ccstd::vector<Builtin2DCamera> passes(cameras.size());
     for (size_t index = 0; index < cameras.size(); ++index) {
-        if (!prepareBuiltin2D(*this, *cameras[index], passes[index])) {
+        if (!prepareBuiltin2D(pipeline, *cameras[index], passes[index])) {
             return false;
         }
     }
+    if (newGraph) {
+        pipeline.beginSetup();
+    }
     for (const auto &pass : passes) {
-        addBuiltin2DPass(*this, pass);
+        addBuiltin2DPass(pipeline, pass);
+    }
+    if (newGraph) {
+        pipeline.endSetup();
     }
     return true;
+}
+
+} // namespace
+
+bool NativePipeline::buildBuiltin2D(const ccstd::vector<scene::Camera *> &cameras) {
+    return buildBuiltin2DList(*this, cameras, false);
+}
+
+bool buildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
+    return buildBuiltin2DList(pipeline, cameras, true);
 }
 
 const MacroRecord &NativePipeline::getMacros() const {

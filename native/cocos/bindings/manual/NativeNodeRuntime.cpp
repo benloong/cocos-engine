@@ -56,6 +56,7 @@
     #include "core/scene-graph/NodeCloneTopology.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
     #include "renderer/pipeline/custom/NativePipelineTypes.h"
+    #include "renderer/pipeline/custom/NativePipelineFrame.h"
     #include "scene/DirectionalLight.h"
     #include "scene/ReflectionProbe.h"
     #include "scene/ReflectionProbeManager.h"
@@ -631,6 +632,10 @@ se::Value renderArrayIteratorPrototype;
 se::Value renderArrayIteratorNext;
 se::Value renderResizeForceGetter;
 se::Value renderResizeForceSetter;
+se::Value renderArrayPrototype;
+se::Value renderMapGet;
+se::Value renderRootPipelineGetter;
+se::Value renderRootCamerasGetter;
 struct BuiltinScriptRange {
     int id;
     int beginLine;
@@ -5179,14 +5184,24 @@ bool installBuiltinPipeline(Value builder) {
 }
 
 Object builtinPipelineMethod(Value method, Method operation) {
+    const auto matches = [operation](Object data) {
+        Value kind;
+        return data->Get(context(), 0).ToLocal(&kind) &&
+               kind->StrictEquals(v8::Integer::New(isolate(), operation));
+    };
+    Value metadata;
+    if (!tagged(method, metadata)) {
+        return {};
+    }
+    if (metadata->IsArray() && matches(metadata.As<v8::Object>())) {
+        return metadata.As<v8::Object>();
+    }
     for (const auto& entry : strictMethods) {
         if (!method->StrictEquals(js(entry.function))) {
             continue;
         }
         const auto data = js(entry.data).As<v8::Object>();
-        Value kind;
-        if (data->Get(context(), 0).ToLocal(&kind) &&
-            kind->StrictEquals(v8::Integer::New(isolate(), operation))) {
+        if (matches(data)) {
             return data;
         }
         break;
@@ -5302,8 +5317,8 @@ bool readRenderArrayElement(v8::Local<v8::Array> list, uint32_t index, Value& va
            element->IsObject() && own(element.As<v8::Object>(), "value", value);
 }
 
-bool noPendingRenderResize(Value cameras, Value force, Value windows) {
-    if (nativeWindowResizeForced || !usesStockRenderIterator(cameras) || !usesStockRenderIterator(windows) ||
+bool idleRenderResizeState(Value force, Value windows) {
+    if (nativeWindowResizeForced || !usesStockRenderIterator(windows) ||
         windows.As<v8::Array>()->Length() != 0 ||
         !hasRenderMethod(force, key("force"), "get", renderResizeForceGetter) ||
         !hasRenderMethod(force, key("force"), "set", renderResizeForceSetter)) {
@@ -5311,24 +5326,30 @@ bool noPendingRenderResize(Value cameras, Value force, Value windows) {
     }
     Value length, writable;
     const auto pending = windows.As<v8::Array>();
-    if (!pending->GetOwnPropertyDescriptor(context(), key("length")).ToLocal(&length) || !length->IsObject() ||
-        !own(length.As<v8::Object>(), "writable", writable) || !writable->IsTrue()) {
-        return false;
-    }
+    return pending->GetOwnPropertyDescriptor(context(), key("length")).ToLocal(&length) && length->IsObject() &&
+           own(length.As<v8::Object>(), "writable", writable) && writable->IsTrue();
+}
+
+bool hasUnchangedRenderWindow(Value camera, const cc::scene::Camera* nativeCamera) {
+    auto* window = nativeCamera ? nativeCamera->getWindow() : nullptr;
+    auto* windowWrapper = window ? se::NativePtrToObjectMap::findFirst(window) : nullptr;
+    return windowWrapper && windowWrapper->_getClass() == __jsb_cc_scene_RenderWindow_class &&
+           hasRenderMethod(camera, key("window"), "get", renderCameraWindowGetter) &&
+           hasRenderMethod(windowWrapper->_getJSObject(), key("isRenderWindowResized"), "value", renderWindowResized) &&
+           !window->isRenderWindowResized();
+}
+
+bool noPendingRenderResize(Value cameras, Value force, Value windows) {
+    if (!usesStockRenderIterator(cameras) || !idleRenderResizeState(force, windows)) return false;
     const auto list = cameras.As<v8::Array>();
     for (uint32_t index = 0; index < list->Length(); ++index) {
         Value camera;
-        if (!readRenderArrayElement(list, index, camera) ||
-            !hasRenderMethod(camera, key("window"), "get", renderCameraWindowGetter)) {
+        if (!readRenderArrayElement(list, index, camera)) {
             return false;
         }
         auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
         auto* nativeCamera = wrapper ? static_cast<cc::scene::Camera*>(wrapper->getPrivateData()) : nullptr;
-        auto* window = nativeCamera ? nativeCamera->getWindow() : nullptr;
-        auto* windowWrapper = window ? se::NativePtrToObjectMap::findFirst(window) : nullptr;
-        if (!windowWrapper || windowWrapper->_getClass() != __jsb_cc_scene_RenderWindow_class ||
-            !hasRenderMethod(windowWrapper->_getJSObject(), key("isRenderWindowResized"), "value", renderWindowResized) ||
-            window->isRenderWindowResized()) {
+        if (!hasUnchangedRenderWindow(camera, nativeCamera)) {
             return false;
         }
     }
@@ -5455,6 +5476,94 @@ bool tryBuiltin2DGraphList(Value builder, Value pipeline, Value cameras, Value e
     }
     handled = native->buildBuiltin2D(selected);
     return true;
+}
+
+bool readRenderBinding(Value owner, const char* name, Value& value) {
+    if (passiveProperty(owner, key(name), "value", value)) return true;
+    Value getter;
+    if (!passiveProperty(owner, key(name), "get", getter)) return false;
+    const auto data = builtinPipelineMethod(getter, CONSTANT_GET);
+    return !data.IsEmpty() && data->Get(context(), 1).ToLocal(&value);
+}
+
+bool tryBuildBuiltin2DFrame(se::Object* callback, cc::render::NativePipeline& native,
+                            const ccstd::vector<cc::scene::Camera*>& cameras) {
+    if (!builtin2DBuilder.isObject() || !directorRootView.isObject() || nativeWindowResizeForced ||
+        !renderArrayPrototype.isObject() ||
+        !hasRenderMethod(js(renderArrayPrototype), v8::Symbol::GetIterator(isolate()), "value", renderArrayValues) ||
+        !renderArrayIteratorPrototype.isObject() ||
+        !hasRenderMethod(js(renderArrayIteratorPrototype), key("next"), "value", renderArrayIteratorNext)) {
+        return false;
+    }
+    const auto bridge = builtinPipelineMethod(callback->_getJSObject(), ROOT_BUILD_CALLBACK);
+    Value legacy, director, method, getter;
+    if (bridge.IsEmpty() || !bridge->Get(context(), 1).ToLocal(&legacy) ||
+        !readRenderBinding(legacy, "director", director) || !readRenderBinding(director, "buildRenderPipeline", method) ||
+        !passiveProperty(director, key("_root"), "get", getter) || builtinPipelineMethod(getter, DIRECTOR_ROOT_GET).IsEmpty()) {
+        return false;
+    }
+    const auto directorBuild = builtinPipelineMethod(method, DIRECTOR_BUILD_PIPELINE);
+    auto* root = cc::Director::getInstance()->getRoot();
+    if (directorBuild.IsEmpty() || !root || &root->getCameraList() != &cameras ||
+        directorRootView.toObject()->getPrivateData() != root ||
+        !hasRenderMethod(js(directorRootView), key("customPipeline"), "get", renderRootPipelineGetter) ||
+        !hasRenderMethod(js(directorRootView), key("cameraList"), "get", renderRootCamerasGetter)) {
+        return false;
+    }
+    auto* pipeline = se::NativePtrToObjectMap::findFirst(static_cast<cc::render::Pipeline*>(&native));
+    if (!pipeline || !hasRenderMethod(pipeline->_getJSObject(), key("beginSetup"), "value", renderBeginSetup) ||
+        !hasRenderMethod(pipeline->_getJSObject(), key("endSetup"), "value", renderEndSetup)) {
+        return false;
+    }
+
+    Value setup, macro, name, rendering, service, builders;
+    if (!directorBuild->Get(context(), 1).ToLocal(&setup) ||
+        !readRenderBinding(setup, "legacy", legacy) || !readRenderBinding(legacy, "rendering", rendering) ||
+        !readRenderBinding(setup, "macro", macro) || !readRenderBinding(macro, "CUSTOM_PIPELINE_NAME", name) ||
+        !name->StrictEquals(key("Builtin")) || !readRenderBinding(rendering, "getCustomPipeline", service)) {
+        return false;
+    }
+    const auto registry = builtinPipelineMethod(service, PIPELINE_GET_BUILDER);
+    if (registry.IsEmpty() || !registry->Get(context(), 1).ToLocal(&setup) ||
+        !readRenderBinding(setup, "builders", builders) || !builders->IsMap() ||
+        !hasRenderMethod(builders, key("get"), "value", renderMapGet)) {
+        return false;
+    }
+    se::Value map, chosen;
+    se::internal::jsToSeValue(isolate(), builders, &map);
+    if (!map.isObject() || !map.toObject()->getMapElement(se::Value("Builtin"), &chosen) ||
+        !chosen.isObject() || !js(chosen)->StrictEquals(js(builtin2DBuilder))) {
+        return false;
+    }
+    const auto builder = js(builtin2DBuilder);
+    Value initialized;
+    if (!readRenderBinding(builder, "_initialized", initialized) || !initialized->IsTrue() ||
+        !readRenderBinding(builder, "_initMaterials", method) || builtinPipelineMethod(method, BUILTIN_PIPELINE_INIT).IsEmpty() ||
+        !readRenderBinding(builder, "windowResize", method) || builtinPipelineMethod(method, BUILTIN_CAMERA_RESIZE).IsEmpty() ||
+        !readRenderBinding(builder, "setup", method)) {
+        return false;
+    }
+    const auto builtin = builtinPipelineMethod(method, BUILTIN_PIPELINE_SETUP);
+    Value runtime, events, state, force, windows;
+    if (builtin.IsEmpty() || !builtin->Get(context(), 1).ToLocal(&runtime) || !readRenderBinding(runtime, "events", events) ||
+        !readRenderBinding(rendering, "dispatchResizeEvents", method)) {
+        return false;
+    }
+    const auto dispatch = builtinPipelineMethod(method, FRAMEWORK_RESIZE);
+    if (dispatch.IsEmpty() || !dispatch->Get(context(), 2).ToLocal(&state) ||
+        !readRenderBinding(state, "force", force) || !readRenderBinding(state, "windows", windows) ||
+        !idleRenderResizeState(force, windows)) {
+        return false;
+    }
+    for (auto* camera : cameras) {
+        auto* wrapper = se::NativePtrToObjectMap::findFirst(camera);
+        cc::scene::Camera* selected;
+        if (!wrapper || !hasUnchangedRenderWindow(wrapper->_getJSObject(), camera) ||
+            !getBuiltin2DGraphCamera(builder, wrapper->_getJSObject(), events, selected) || selected != camera) {
+            return false;
+        }
+    }
+    return cc::render::buildBuiltin2DFrame(native, cameras);
 }
 
 bool setupBuiltinPipeline(Value runtime, Value pipeline, Value configs) {
@@ -11735,8 +11844,10 @@ bool remember_native_render_frame_methods(se::Object*) {
         {__jsb_cc_scene_RenderWindow_proto, "setRenderWindowResizeHandled", &renderWindowResizeHandled},
     };
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        cc::render::setBuiltinFrameBuilder(nullptr);
         for (auto* value : {&renderBeginSetup, &renderEndSetup, &renderWindowResized, &renderWindowResizeHandled,
-                            &renderCameraWindowGetter, &renderArrayValues, &renderArrayIteratorPrototype, &renderArrayIteratorNext}) {
+                            &renderCameraWindowGetter, &renderArrayValues, &renderArrayIteratorPrototype, &renderArrayIteratorNext,
+                            &renderArrayPrototype, &renderMapGet, &renderRootPipelineGetter, &renderRootCamerasGetter}) {
             value->setUndefined();
         }
     });
@@ -11752,6 +11863,17 @@ bool remember_native_render_frame_methods(se::Object*) {
     if (passiveProperty(__jsb_cc_scene_Camera_proto->_getJSObject(), key("window"), "get", getter)) {
         root(getter, renderCameraWindowGetter);
     }
+    const auto rootPrototype = __jsb_cc_Root_proto->_getJSObject();
+    if (passiveProperty(rootPrototype, key("customPipeline"), "get", getter)) {
+        root(getter, renderRootPipelineGetter);
+    }
+    if (passiveProperty(rootPrototype, key("cameraList"), "get", getter)) {
+        root(getter, renderRootCamerasGetter);
+    }
+    Value mapGet;
+    if (passiveProperty(v8::Map::New(isolate()), key("get"), "value", mapGet)) {
+        root(mapGet, renderMapGet);
+    }
     const auto array = v8::Array::New(isolate());
     Value values, iterator, next;
     if (!passiveProperty(array, v8::Symbol::GetIterator(isolate()), "value", values) ||
@@ -11763,8 +11885,10 @@ bool remember_native_render_frame_methods(se::Object*) {
         return false;
     }
     root(values, renderArrayValues);
+    root(array->GetPrototype(), renderArrayPrototype);
     root(prototype, renderArrayIteratorPrototype);
     root(next, renderArrayIteratorNext);
+    cc::render::setBuiltinFrameBuilder(tryBuildBuiltin2DFrame);
     return true;
 }
 
