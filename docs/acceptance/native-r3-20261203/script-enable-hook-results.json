@@ -1,0 +1,192 @@
+{
+  "baseline": "c44bcdd744",
+  "referenceProduct": "f92e4f30b2",
+  "source": [
+    {
+      "file": "native/cocos/core/component/Component.h",
+      "sha256": "30cc7d62bbe4e126c3a40ef67870343a0fa83da1b06693ad7546a5879451680a"
+    },
+    {
+      "file": "native/cocos/core/component/Component.cpp",
+      "sha256": "f9edd99856968d0231915f03817625ed460e140423499ea2b5fa560945e77332"
+    },
+    {
+      "file": "native/cocos/core/component/ScriptComponent.h",
+      "sha256": "0160110bfdefb6c71a1fb34f364dbe897c83ca6ab6180702b0459aad8b94f97d"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "688a55b239b94c51ecd62f796b882b025038eaf74ebea4b07c2b9990b809f3bf"
+    },
+    {
+      "file": "native/tests/2d-poc/component-hook-result-probe.js",
+      "sha256": "71c3343a296ca47f93542113755d427619db73574eb016614fc0b3312762d1dc"
+    }
+  ],
+  "builds": [
+    {
+      "mode": "director",
+      "lifecycleEntries": 47,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-destruction-generated-frame-director.json",
+        "sha256": "d9cb4ff9fb96ede5d1b6993779d4f5e02b0a50d9e15bf052d4bf707a49eca188"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-frame-director.json",
+        "sha256": "c095e16854358aaa852a7fdd265fc659e351b974031f54d819389ad8b03a345e"
+      },
+      "buildLog": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-director-build.log",
+        "sha256": "118b1e642c7a768e6552783bc8404885aac28d0c989e7765e1b294577abf821d"
+      },
+      "generatedBinding": {
+        "file": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "6d3f59b63206aa54aa9d6eb44aae990c1a698ab435146ea9b8965887d4b30e4b"
+      }
+    },
+    {
+      "mode": "component",
+      "lifecycleEntries": 47,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-destruction-generated-frame-component.json",
+        "sha256": "32e1ceb0ce515d7a8b5da56170813641eaaa19c2aa387a32ffe38a2b812c2970"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-frame-component.json",
+        "sha256": "081df69aa62abba93ab44b81527fd964838ed3e59360201da1391d8f2f062730"
+      },
+      "buildLog": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-component-build.log",
+        "sha256": "c6962b02150098240cb96fe25eb8eb14006650470f09d8ed98bcdfa9be8ff429"
+      },
+      "generatedBinding": {
+        "file": "native/tests/2d-poc/build/gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "62e99c48463be24d6545ea83fbf087793fd09ff5720acad7f82dd49355cbd229"
+      }
+    },
+    {
+      "mode": "fallback",
+      "lifecycleEntries": 47,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-destruction-generated-frame-fallback.json",
+        "sha256": "c9d8b47a1b51965a9ff9666b4e745b7aaa93ae4b71a6c31af7abbe1340e1e03f"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-frame-fallback.json",
+        "sha256": "1e754797ad0dbba65ef43fe1554c79cfb1baa67debc8c38af4ed4f8a0abdfdf3"
+      },
+      "buildLog": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-fallback-build.log",
+        "sha256": "6696dc1999fe755349bb4dc79b5771d86036a5b0312f65f745e15f01c1b00ae2"
+      },
+      "generatedBinding": {
+        "file": "native/tests/2d-poc/build/frame-probe-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "fa56e073a738e7b96829fbe11abd58c93401d446d2352166343c1692d0f9547b"
+      }
+    }
+  ],
+  "probes": [
+    {
+      "mode": "director",
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-exact-reference-director/player.log",
+        "sha256": "f9d77a39314a2dbb3628c2ded4eef4737ff60e0834443d464f62ca0c578bf0ba"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-probe-director/player.log",
+        "sha256": "b386962b6653308c796722ecac5678eaa36b04266389b2698199d3de140faefe"
+      }
+    },
+    {
+      "mode": "component",
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-exact-reference-component/player.log",
+        "sha256": "d24cdfad24cea2a5c3169ead3f2991aae26ec61e25f3b10ee07aeae0ad42ff52"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-probe-component/player.log",
+        "sha256": "faa09a0fca7efe90ac6d956c14fd9d76b0449c3cc17a690393c187c6ace03cd4"
+      }
+    }
+  ],
+  "sdk": [
+    {
+      "version": "current",
+      "vms": 2,
+      "transitionIntervals": 40,
+      "frameChecks": 14,
+      "engineScriptIntervals": 0,
+      "transition": {
+        "reference": {
+          "file": "native/tests/2d-poc/build/r3-explicit-enable-result-transition-reference-current.json",
+          "sha256": "c88cb5225af145acdc11ef1579dadb35524736709909048fef5879060ee7bf51"
+        },
+        "candidate": {
+          "file": "native/tests/2d-poc/build/r3-explicit-enable-result-transition-current.json",
+          "sha256": "9c7a2f5c7d399bae8bc6251daaad2a288f41de32f4c2f765b5c3ded6f86faf15"
+        }
+      },
+      "frame": {
+        "reference": {
+          "file": "native/tests/2d-poc/build/r3-legacy-frame-audit-current.json",
+          "sha256": "832563649106bee43e5a9562b0dbd10649316c9550b6451de095351742c4bd2a"
+        },
+        "candidate": {
+          "file": "native/tests/2d-poc/build/r3-explicit-enable-result-dispatch-current.json",
+          "sha256": "9c8db31e62e2fa4c2d9b0986c95b4ba6d495b9274118d86ba56b8cccb74edac0"
+        }
+      }
+    },
+    {
+      "version": "previous",
+      "vms": 2,
+      "transitionIntervals": 40,
+      "frameChecks": 14,
+      "engineScriptIntervals": 10,
+      "transition": {
+        "reference": {
+          "file": "native/tests/2d-poc/build/r3-explicit-enable-result-transition-reference-previous.json",
+          "sha256": "a38b4e741bfc22bb05660728677664a2daec4cc26250d455d83b2eb2f22ad500"
+        },
+        "candidate": {
+          "file": "native/tests/2d-poc/build/r3-explicit-enable-result-transition-previous.json",
+          "sha256": "ef3438707a723774b2428b6855526b69764e475d2274b79ec6f0897ef0574d6e"
+        }
+      },
+      "frame": {
+        "reference": {
+          "file": "native/tests/2d-poc/build/r3-legacy-frame-audit-legacy.json",
+          "sha256": "a185c1613ca60f6a7ccef47b4bf88313cfe2453746ccc564aa0344df85e1bda6"
+        },
+        "candidate": {
+          "file": "native/tests/2d-poc/build/r3-explicit-enable-result-dispatch-previous.json",
+          "sha256": "3d3d92f28f08259883eda5bf62ba7ace772fd8dc6e17e30abc40cbba2fa89258"
+        }
+      }
+    }
+  ],
+  "strictCompile": [
+    {
+      "unit": "scene",
+      "command": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-strict-scene.rsp",
+        "sha256": "d42a734e7d48a724bdad309765fc4db5cb08817ffedf15fb605d380a264dbe75"
+      },
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-strict-scene.log",
+        "sha256": "7c4f18b8f681e91c7c3a9bf0b8e71dc3645a66c181043c9192d78db6ec855e43"
+      }
+    },
+    {
+      "unit": "component",
+      "command": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-strict-component.rsp",
+        "sha256": "cbbfcbf4fb6604a7ea041b86c152ce9e57a9da46f8bc4c2921e0f13172abb2e7"
+      },
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-strict-component.log",
+        "sha256": "b02120f9f0f2132c73bb1ae5d9686caeee9b0e5b1c229045a811210e06f33607"
+      }
+    }
+  ]
+}

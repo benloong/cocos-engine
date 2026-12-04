@@ -26,6 +26,9 @@ public:
     };
     static void setFrameCallbacks(FrameCallbacks callbacks) { _frame = callbacks; }
     static void setActivationCallback(ActivationCallback callback) { _activationCallback = callback; }
+#ifndef SWIG
+    bool setEnabledAndNotify(bool enabled) { return setEnabledInternal(enabled); }
+#endif
     const ccstd::string &getScriptClassId() const { return _scriptClassId; }
     uint8_t getLifecycleHooks() const override { return _hooks; }
     // Instance fields can install hooks after the base constructor runs.

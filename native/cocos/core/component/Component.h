@@ -149,6 +149,7 @@ protected:
         return true;
     }
     virtual bool invokeFrame(Hook hook, double dt);
+    bool setEnabledInternal(bool enabled);
     virtual void invokePreload() {}
     virtual void invokeOnLoad() {}
     virtual void invokeOnEnable() { onEnable(); }

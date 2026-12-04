@@ -254,11 +254,13 @@ bool Component::cleanComponent(bool legacyHook) {
 }
 
 void Component::setEnabled(bool enabled) {
-    if (_enabled == enabled) {
-        return;
-    }
+    setEnabledInternal(enabled);
+}
+
+bool Component::setEnabledInternal(bool enabled) {
+    if (_enabled == enabled) return true;
     _enabled = enabled;
-    if (_node == nullptr) return;
+    if (_node == nullptr) return true;
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!isManagedComponent()) {
         if (enabled) {
@@ -266,11 +268,11 @@ void Component::setEnabled(bool enabled) {
         } else {
             onDisable();
         }
-        return;
+        return true;
     }
 #endif
     auto *runtime = NodeActivator::getRuntime();
-    if (runtime && _node->isActiveInHierarchy()) runtime->setEffectiveEnabled(this, enabled);
+    return !runtime || !_node->isActiveInHierarchy() || runtime->setEffectiveEnabled(this, enabled);
 }
 
 void Component::setObjectFlags(uint32_t value) {

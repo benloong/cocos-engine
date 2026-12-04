@@ -80,7 +80,42 @@ try {
             check(caught === reporterError && fastReports === 2, 'failed reporter propagates its original error');
             jsb.Node._componentFramePhase(0);
         }
-        console.log('COMPONENT_HOOK_RESULT_OK originalError=true emptySuccess=true noPeer=true deferredRecovery=true');
+        const enableChanges = [];
+        let rejectDisable = true;
+        check(jsb.Node._installComponentActivation((receiver, event) => {
+            if (event === 3) {
+                enableChanges.push(receiver.name);
+                return !rejectDisable;
+            }
+            return true;
+        }, 1, false), 'install explicit activation results');
+        check(jsb.Node._installComponentFrames(() => 0, null), 'install empty frame query');
+        const change = new jsb.Node('enabled state change');
+        const changing = jsb.Node._createScriptComponent('Changing', 0);
+        changing.name = 'Changing';
+        check(change._mountComponent(changing, 1 << 6), 'mount disable hook');
+        check(jsb.Node._componentActivation(change, true, false), 'activate node');
+        check(jsb.Node._componentActivation(changing, false, true) === false, 'failed local disable returns false');
+        check(jsb.Node._componentActivation(changing, false, true) && enableChanges.length === 1, 'unchanged local value does not retry');
+        rejectDisable = false;
+        check(jsb.Node._componentActivation(changing, true, true), 'restore local enabled');
+        check(jsb.Node._componentActivation(changing, false, true) &&
+            enableChanges.join() === 'Changing,Changing', 'later local transition retries unfinished disable');
+
+        let queryCalls = 0;
+        let rejectQuery = true;
+        check(jsb.Node._installComponentFrames((_receiver, hook) => {
+            if (hook !== 0) return 0;
+            ++queryCalls;
+            return rejectQuery ? undefined : 0;
+        }, null), 'install explicit frame query results');
+        check(jsb.Node._componentActivation(changing, true, true) === false && queryCalls === 1,
+            'failed frame query returns false through local enable');
+        check(jsb.Node._componentActivation(changing, true, true) && queryCalls === 1, 'unchanged enabled value does not query again');
+        rejectQuery = false;
+        check(jsb.Node._componentActivation(changing, false, true), 'disable after failed query');
+        check(jsb.Node._componentActivation(changing, true, true) && queryCalls === 2, 'later enable retries frame query');
+        console.log('COMPONENT_HOOK_RESULT_OK originalError=true emptySuccess=true noPeer=true deferredRecovery=true localEnableResult=true');
         console.log('COMPONENT_HOOK_REPORTER_CASES ' + fastReports);
         return 'OK';
     })();

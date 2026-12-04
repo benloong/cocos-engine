@@ -1839,7 +1839,12 @@ bool cc::bindings::componentActivation(se::State &s) {
     if (node) {
         ok = activator.activateNode(node, args[1].toBoolean());
     } else if (args[2].toBoolean()) {
-        component->setEnabled(args[1].toBoolean());
+        const bool enabled = args[1].toBoolean();
+        if (component->getKind() == cc::Component::Kind::Script) {
+            ok = static_cast<cc::ScriptComponent *>(component)->setEnabledAndNotify(enabled);
+        } else {
+            component->setEnabled(enabled);
+        }
     } else if (args[1].isBoolean()) {
         ok = activator.setEffectiveEnabled(component, args[1].toBoolean());
     } else {

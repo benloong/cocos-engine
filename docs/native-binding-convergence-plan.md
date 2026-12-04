@@ -733,6 +733,8 @@ Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的�
 
 以 `d0a2554f5` 的冻结 Web 记录走查完整生命周期。两版 Windows Release SDK 的 72 项主表各有 65 项一致、4 项差异、3 项双方入口不可用，分别复现两项激活失败后的 `taskDepth` 差异和 Material、Mask 的既有差异。当前 SDK 的 8 项公开入口均与 Web 一致。两版各在两个 VM 通过 11 项包装保活；该路径仍经过 [NativeComponentOwnership 的 GC 开始通知](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L177)，用于在 GC 判断可达性前区分图内引用与外部 C++ 引用，并补做终结器中延迟的根调整。行为通过与脚本后端依赖仍分别验收。[生命周期与包装保活复核](acceptance/native-r3-20261203/r3-lifecycle-and-wrapper-audit.json)
 
+脚本组件写入本地 `enabled` 后，生成的激活入口将 C++ 启停和帧 hook 登记结果返回给调用者。原有 setter 保留签名，内置组件继续走各自的 C++ 虚函数。两套启用配置的旧玩家均把停用失败返回为成功，候选玩家逐项验证停用失败、帧查询失败、同值写入及随后状态转换的重试。三套 Windows Release 配置各对照 47 条生命周期记录。两版 SDK 各通过两个 VM 的 40 个转换区间和 14 组帧行为检查。与上一节点相同，当前 SDK 的 10 个帧采样区间均无引擎 JS，上一版仍进入旧薄壳。直接 V8 的异常捕获和上报边界仍待处理。[脚本组件启停结果验收](acceptance/native-r3-20261203/script-enable-hook-results.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。
