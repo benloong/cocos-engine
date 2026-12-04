@@ -18,6 +18,7 @@ namespace {
 using se::Value;
 Value generatedMount;
 Value generatedRead;
+Value generatedAddition;
 Value nativeShellState;
 Value nativeSetActive;
 Value box;
@@ -222,11 +223,12 @@ struct ClassLookup : ScriptValueSlots {
 };
 } // namespace
 
-bool initializeComponentMount(se::Object *prototype) {
+bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
     auto *engine = se::ScriptEngine::getInstance();
     engine->addBeforeCleanupHook([] {
         generatedMount.setUndefined();
         generatedRead.setUndefined();
+        generatedAddition.setUndefined();
         nativeShellState.setUndefined();
         nativeSetActive.setUndefined();
         box.setUndefined();
@@ -239,6 +241,10 @@ bool initializeComponentMount(se::Object *prototype) {
         snapshotTypeError = nullptr;
         nodeActiveTypeError = nullptr;
     });
+    // Keep the generated apply callback private to the Native binding.
+    if (!nodeClass->getProperty("_dispatchComponentAddition", &generatedAddition) ||
+        !generatedAddition.isObject() || !generatedAddition.toObject()->isFunction() ||
+        !nodeClass->deleteProperty("_dispatchComponentAddition")) return false;
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
     Value object, objectPrototype, valueOf, call, bind, is;
@@ -980,24 +986,6 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
     return true;
 }
 
-bool dispatchNodeAddition(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[3].isObject() || !additionAdapters) return false;
-    const auto &setup = args[0];
-    const auto &invocation = args[3];
-    Value node;
-    if (!invocation.toObject()->getArrayElement(1, &node)) return false;
-    const auto &adapters = *additionAdapters;
-    if (!node.isObject() || !adapters.operations.isObject()) return adapters.legacyAdd(setup, invocation, state.rval());
-    ComponentAddition ops(adapters);
-    bool editor = false;
-    if (!ops.setup() || !ops.propertyTruthy(setup, "editor", editor)) return false;
-    Value arguments, slot;
-    return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, slot) &&
-           addNodeComponent(ops, setup, node, slot, editor, state.rval());
-}
-SE_BIND_FUNC(dispatchNodeAddition)
-
 bool dispatchNodeActiveSetter(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
@@ -1054,6 +1042,20 @@ bool readReplaceableNodeMethod(const Value &prototype, const Value &descriptors,
 }
 } // namespace
 
+bool dispatchNodeComponentAddition(const Value &setup, const Value &invocation, Value &result) {
+    if (!invocation.isObject() || !additionAdapters) return false;
+    Value node;
+    if (!invocation.toObject()->getArrayElement(1, &node)) return false;
+    const auto &adapters = *additionAdapters;
+    if (!node.isObject() || !adapters.operations.isObject()) return adapters.legacyAdd(setup, invocation, result);
+    ComponentAddition ops(adapters);
+    bool editor = false;
+    if (!ops.setup() || !ops.propertyTruthy(setup, "editor", editor)) return false;
+    Value arguments, slot;
+    return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, slot) &&
+           addNodeComponent(ops, setup, node, slot, editor, result);
+}
+
 bool installNodeActiveSetter(const Value &prototype, const Value &descriptors, const Value &operations,
                              bool (*raiseTypeError)(const char *)) {
     const Value name("active");
@@ -1080,10 +1082,8 @@ bool installNodeComponentAddition(const Value &prototype, const Value &descripto
     bool replaceable = false;
     if (!readReplaceableNodeMethod(prototype, descriptors, name, actual, replaceable)) return false;
     if (!replaceable) return true;
-    se::HandleObject functions(se::Object::createPlainObject());
-    Value callback, replacement, installed;
-    if (!functions || !functions->defineFunction("addComponent", _SE(dispatchNodeAddition)) ||
-        !functions->getProperty("addComponent", &callback) || !createComponentCallback(callback, setup, "addComponent", replacement) ||
+    Value replacement, installed;
+    if (!createComponentCallback(generatedAddition, setup, "addComponent", replacement) ||
         !actual.toObject()->defineOwnProperty("value", replacement)) return false;
     additionAdapters = &adapters;
     return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();

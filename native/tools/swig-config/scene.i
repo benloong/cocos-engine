@@ -86,6 +86,12 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %}
 #endif
 
+#ifdef CC_SWIG_NATIVE_DIRECTOR
+%{
+#include "bindings/manual/NativeComponentMount.h"
+%}
+#endif
+
 %typemap(out, func_only=1) cc::MaterialProperty %{
 	ccstd::visit(
         [&](auto &param) {
@@ -803,6 +809,14 @@ CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
 %enddef
 CC_PUBLIC_COMPONENT_QUERY(_findComponent, true)
 CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
+#ifdef CC_SWIG_NATIVE_DIRECTOR
+%exception cc::Node::_dispatchComponentAddition {
+    return cc::bindings::dispatchNodeComponentAddition(s.args()[0], s.args()[3], s.rval());
+}
+%extend cc::Node {
+    static void _dispatchComponentAddition(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
+}
+#endif
 %typemap(out, func_only=1) cc::ScriptComponent * {
     const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
     $1->release();

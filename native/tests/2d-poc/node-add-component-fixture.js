@@ -1,4 +1,7 @@
 function observeNodeAddComponent() {
+    if ('_dispatchComponentAddition' in jsb.Node || '_dispatchComponentAddition' in jsb.Node.prototype) {
+        throw Error('NODE_ADD_COMPONENT_FAILED internal addition callback is exposed before SDK initialization');
+    }
     const setup = jsb.Node._installNativeShell;
     if (setup?.length !== 5) return;
     const wrapped = function (...args) {
@@ -543,8 +546,14 @@ function installNodeAddComponentFixture(cc, mode) {
         driver.action = driver.result = null;
         for (const item of nodes.reverse()) item._destroyImmediate();
         director.resume();
+        const { value, writable, enumerable, configurable } = Object.getOwnPropertyDescriptor(cc.Node.prototype, 'addComponent');
+        const surface = {
+            constructor: Object.getOwnPropertyNames(jsb.Node).sort(),
+            prototype: Object.getOwnPropertyNames(cc.Node.prototype).sort(),
+            addComponent: { name: value.name, length: value.length, writable, enumerable, configurable },
+        };
         const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
-        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results }), sampleFile);
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ native, restarted, observations, results, surface }), sampleFile);
         console.log('NODE_ADD_COMPONENT ' + JSON.stringify({ sampleFile }));
         if (native && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
         else cc.game.end();

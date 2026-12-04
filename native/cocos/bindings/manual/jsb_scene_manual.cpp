@@ -2126,7 +2126,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     }
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject()) ||
-        !cc::bindings::initializeComponentMount(__jsb_cc_Node_proto)) return false;
+        !cc::bindings::initializeComponentMount(__jsb_cc_Node_proto, nodeVal.toObject())) return false;
     #endif
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
