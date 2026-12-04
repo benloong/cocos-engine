@@ -19,6 +19,7 @@
     #include "2d/framework/ToggleContainer.h"
     #include "bindings/auto/jsb_2d_auto.h"
     #include "bindings/auto/jsb_assets_auto.h"
+    #include "bindings/auto/jsb_render_auto.h"
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
@@ -54,6 +55,7 @@
     #include "core/scene-graph/NodeCloneContext.h"
     #include "core/scene-graph/NodeCloneTopology.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
+    #include "renderer/pipeline/custom/NativePipelineTypes.h"
     #include "scene/DirectionalLight.h"
     #include "scene/ReflectionProbe.h"
     #include "scene/ReflectionProbeManager.h"
@@ -596,7 +598,28 @@ se::Value diagnosticState;
 v8::Global<v8::String> diagnosticErrorMapURL;
 se::Value builtinPipelineRuntime;
 enum class PipelineMath { FLOOR, ROUND, CLAMP_SIZE };
+constexpr std::array PIPELINE_MATH_NAMES{"floor", "round", "max"};
 std::array<se::Value, 3> pipelineMathMethods;
+struct Builtin2DMethod {
+    const char* pass;
+    const char* name;
+    Method kind;
+};
+constexpr Builtin2DMethod BUILTIN_2D_METHODS[]{
+    {nullptr, "_setupPipelinePreview", BUILTIN_CAMERA_PREVIEW},
+    {nullptr, "_setupCameraConfigs", BUILTIN_CAMERA_SETUP},
+    {nullptr, "_preparePipelinePasses", BUILTIN_CAMERA_PASSES},
+    {nullptr, "_setupBuiltinCameraConfigs", BUILTIN_CAMERA_CONFIG},
+    {nullptr, "_buildSimplePipeline", BUILTIN_RENDER_SIMPLE},
+    {"_forwardPass", "getConfigOrder", BUILTIN_PASS_ORDER},
+    {"_forwardPass", "configCamera", BUILTIN_PASS_CONFIG},
+    {"_toneMappingPass", "getConfigOrder", BUILTIN_PASS_ORDER},
+    {"_toneMappingPass", "configCamera", BUILTIN_PASS_CONFIG},
+    {"_uiPass", "getConfigOrder", BUILTIN_PASS_ORDER},
+};
+std::array<se::Value, std::size(BUILTIN_2D_METHODS)> builtin2DMethods;
+se::Value builtin2DBuilder;
+se::Value builtin2DSettings;
 struct BuiltinScriptRange {
     int id;
     int beginLine;
@@ -841,7 +864,7 @@ bool construct(Value constructor, Arguments arguments, Value newTarget, Value& r
 }
 // Inspect descriptors without running getters or Proxy traps. An unfamiliar
 // codec environment keeps its original constructor and decoding path.
-bool passiveProperty(Value object, Value name, const char* field, Value& result) {
+bool passiveProperty(Value object, Value name, const char* field, Value& result, bool allowMissing = false) {
     while (object->IsObject()) {
         if (object->IsProxy()) return false;
         Value descriptor;
@@ -851,11 +874,12 @@ bool passiveProperty(Value object, Value name, const char* field, Value& result)
         if (!object.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject()) {
             const auto data = descriptor.As<v8::Object>();
-            return data->HasOwnProperty(context(), key(field)).FromMaybe(false) && data->Get(context(), key(field)).ToLocal(&result);
+            return own(data, field, result);
         }
         object = object.As<v8::Object>()->GetPrototype();
     }
-    return false;
+    result = undefined();
+    return allowMissing;
 }
 bool functionSource(Value value, const char* expected, bool engine = false, const char* resource = "src/cocos-js/cc.js", bool passive = false) {
     if (!value->IsFunction() || value->IsProxy()) return false;
@@ -5109,6 +5133,8 @@ bool installBuiltinCamera(Value builder, Object prototype, Object runtime, int s
     }
     return installBuiltinRender(builder, prototype, runtime, scriptId) && installBuiltinForward(builder, runtime, scriptId);
 }
+bool rememberBuiltin2DBuilder(Value builder);
+
 bool installBuiltinPipeline(Value builder) {
     if (!builder->IsObject() || builder->IsProxy() || !builtinPipelineRuntime.isObject()) return true;
     const auto prototype = builder.As<v8::Object>()->GetPrototype();
@@ -5138,8 +5164,140 @@ bool installBuiltinPipeline(Value builder) {
     for (const auto* name : {"types", "pipeline", "events"})
         if (!get(js(builtinPipelineRuntime), name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
     if (!installMember(prototype.As<v8::Object>(), descriptors, "setup", BUILTIN_PIPELINE_SETUP, 2, false, NO_SETTER, {runtime}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors, "_initMaterials", BUILTIN_PIPELINE_INIT, 1, false, NO_SETTER, {runtime}, true, true)) return false;
-    return installBuiltinCamera(builder, prototype.As<v8::Object>(), runtime, scriptId);
+    return installBuiltinCamera(builder, prototype.As<v8::Object>(), runtime, scriptId) && rememberBuiltin2DBuilder(builder);
 }
+
+Object builtinPipelineMethod(Value method, Method operation) {
+    for (const auto& entry : strictMethods) {
+        if (!method->StrictEquals(js(entry.function))) {
+            continue;
+        }
+        const auto data = js(entry.data).As<v8::Object>();
+        Value kind;
+        if (data->Get(context(), 0).ToLocal(&kind) &&
+            kind->StrictEquals(v8::Integer::New(isolate(), operation))) {
+            return data;
+        }
+        break;
+    }
+    return {};
+}
+
+bool builtin2DMethodValue(Value builder, const Builtin2DMethod& entry, Value& method) {
+    Value receiver = builder;
+    return (!entry.pass || passiveProperty(builder, key(entry.pass), "value", receiver)) &&
+           passiveProperty(receiver, key(entry.name), "value", method);
+}
+
+bool rememberBuiltin2DBuilder(Value builder) {
+    std::array<se::Value, std::size(BUILTIN_2D_METHODS)> methods;
+    Value settings;
+    for (size_t i = 0; i < methods.size(); ++i) {
+        const auto& entry = BUILTIN_2D_METHODS[i];
+        Value method;
+        if (!builtin2DMethodValue(builder, entry, method)) {
+            return true;
+        }
+        const auto data = builtinPipelineMethod(method, entry.kind);
+        if (data.IsEmpty()) {
+            return true;
+        }
+        if (entry.kind == BUILTIN_CAMERA_PREVIEW) {
+            Value runtime;
+            if (!data->Get(context(), 1).ToLocal(&runtime)) {
+                return false;
+            }
+            if (!passiveProperty(runtime, key("defaultSettings"), "value", settings) || !settings->IsObject()) {
+                return true;
+            }
+        }
+        root(method, methods[i]);
+    }
+    builtin2DMethods = std::move(methods);
+    root(builder, builtin2DBuilder);
+    root(settings, builtin2DSettings);
+    return true;
+}
+
+bool tryBuiltin2DGraph(Value builder, Value pipeline, Value camera, Value events, bool& handled) {
+    handled = false;
+    if (!builtin2DBuilder.isObject() || !builder->StrictEquals(js(builtin2DBuilder)) ||
+        !pipeline->IsObject() || pipeline->IsProxy() || !camera->IsObject() || camera->IsProxy()) {
+        return true;
+    }
+    auto* pipelineWrapper = se::internal::getPrivate(isolate(), pipeline);
+    auto* cameraWrapper = se::internal::getPrivate(isolate(), camera);
+    if (!pipelineWrapper || pipelineWrapper->_getClass() != __jsb_cc_render_Pipeline_class ||
+        !cameraWrapper || cameraWrapper->_getClass() != __jsb_cc_scene_Camera_class) {
+        return true;
+    }
+    auto* native = cc::render::NativePipeline::getActiveGraphBuilder(
+        static_cast<cc::render::Pipeline*>(pipelineWrapper->getPrivateData()));
+    auto* nativeCamera = static_cast<cc::scene::Camera*>(cameraWrapper->getPrivateData());
+    if (!native || !nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
+        nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW) {
+        return true;
+    }
+
+    // Existing builtin method identities select this path. Explicit settings,
+    // custom pass preparation and externally visible camera events use the
+    // original builder, including its per-camera configuration object.
+    Value settings, math, value, emitter, emit;
+    if (!passiveProperty(camera, key("pipelineSettings"), "value", settings, true) || truth(settings) ||
+        !passiveProperty(builder, key("_pipelineEvent"), "value", emitter) ||
+        !uses_private_native_callback_storage(emitter) ||
+        !passiveProperty(emitter, key("emit"), "value", emit) || !emit->StrictEquals(native_callback_emit_method())) {
+        return true;
+    }
+    for (const char* name : {"RENDER_CAMERA_BEGIN", "RENDER_CAMERA_END"}) {
+        if (!passiveProperty(events, key(name), "value", value)) {
+            return true;
+        }
+        bool known;
+        bool empty;
+        if (!empty_private_native_callback_target(emitter.As<v8::Object>(), value, known, empty)) {
+            return false;
+        }
+        if (!known || !empty) {
+            return true;
+        }
+    }
+    settings = js(builtin2DSettings);
+    if (!passiveProperty(settings, key("_passes"), "value", value, true) || truth(value)) {
+        return true;
+    }
+    for (const char* name : {"bloom", "fxaa", "fsr"}) {
+        Value effect;
+        if (!passiveProperty(settings, key(name), "value", effect) ||
+            !passiveProperty(effect, key("enabled"), "value", value) || truth(value)) {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < builtin2DMethods.size(); ++i) {
+        if (!builtin2DMethodValue(builder, BUILTIN_2D_METHODS[i], value) ||
+            !value->StrictEquals(js(builtin2DMethods[i]))) {
+            return true;
+        }
+    }
+    Value uiPass;
+    if (!passiveProperty(builder, key("_uiPass"), "value", uiPass) ||
+        !passiveProperty(uiPass, key("configCamera"), "value", value, true) || truth(value)) {
+        return true;
+    }
+    if (!passiveProperty(context()->Global(), key("Math"), "value", math)) {
+        return true;
+    }
+    size_t index = 0;
+    for (const char* name : PIPELINE_MATH_NAMES) {
+        const auto& original = pipelineMathMethods[index++];
+        if (!original.isObject() || !passiveProperty(math, key(name), "value", value) || !value->StrictEquals(js(original))) {
+            return true;
+        }
+    }
+    handled = native->buildBuiltin2D(*nativeCamera);
+    return true;
+}
+
 bool setupBuiltinPipeline(Value runtime, Value pipeline, Value configs) {
     Value types, formats, features, api, sys, renderer, device, left, right, sample, value, other, method, ignored, shadows, output, supportNamespace;
     if (!get(runtime, "types", types) || !get(types, "format", formats) || !get(types, "features", features) || !get(types, "api", api) || !get(runtime, "sys", sys) || !get(runtime, "renderer", renderer)) return false;
@@ -9597,6 +9755,9 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (truth(value)) return true;
         if (!capture(1, runtime) || !get(runtime, "events", events)) return false;
         return each(arg(0), [&](Value camera) {
+            bool handled;
+            if (!tryBuiltin2DGraph(receiver, arg(1), camera, events, handled)) return false;
+            if (handled) return true;
             Value scene, window, configs, cameraConfigs, emitter;
             if (!get(camera, "scene", scene)) return false;
             if (!truth(scene)) return true;
@@ -11374,6 +11535,9 @@ void initialize() {
         reflectExtensible.setUndefined();
         reflectPreventExtensions.setUndefined();
         builtinPipelineRuntime.setUndefined();
+        builtin2DBuilder.setUndefined();
+        builtin2DSettings.setUndefined();
+        for (auto& method : builtin2DMethods) method.setUndefined();
         diagnosticState.setUndefined();
         diagnosticErrorMapURL.Reset();
         directorConstructorKey.Reset();
@@ -11396,15 +11560,14 @@ bool remember_native_pipeline_math(se::Object* global) {
     if (!global->getProperty("Math", &math) || !math.isObject()) {
         return false;
     }
-    constexpr std::array names{"floor", "round", "max"};
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         for (auto& method : pipelineMathMethods) {
             method.setUndefined();
         }
     });
-    for (size_t index = 0; index < names.size(); ++index) {
+    for (size_t index = 0; index < PIPELINE_MATH_NAMES.size(); ++index) {
         se::Value method;
-        if (!math.toObject()->getProperty(names[index], &method) || !method.isObject() || !method.toObject()->isFunction()) {
+        if (!math.toObject()->getProperty(PIPELINE_MATH_NAMES[index], &method) || !method.isObject() || !method.toObject()->isFunction()) {
             return false;
         }
         pipelineMathMethods[index].setObject(method.toObject(), true);

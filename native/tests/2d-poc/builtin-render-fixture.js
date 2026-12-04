@@ -153,7 +153,52 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             call('actual-default-black', () => director.tick(0.016)); const black = read(); check(black === 0, 'default Builtin Simple did not update black geometry');
             sprite.color = new cc.Color(255, 255, 255, 255);
             call('actual-default-white', () => director.tick(0.016)); const white = read(); check(white === pixels, 'default Builtin Simple did not submit changed Sprite geometry');
-            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, fullBuiltinSetupAccepted: false };
+
+            const events = director.root.pipelineEvent;
+            const begin = 'render-camera-begin', end = 'render-camera-end';
+            const cameraEvents = [];
+            const onEnd = selected => { if (selected === camera.camera) cameraEvents.push('end'); };
+            const onBegin = selected => {
+                if (selected !== camera.camera) return;
+                cameraEvents.push('begin');
+                events.on(end, onEnd);
+            };
+            try {
+                events.on(begin, onBegin);
+                call('actual-default-camera-events', () => director.tick(0.016));
+                equal(cameraEvents, ['begin', 'end'], 'begin can install a subscriber for the same camera end');
+            } finally {
+                events.off(begin, onBegin);
+                events.off(end, onEnd);
+            }
+
+            let customCameraConfig = 0;
+            const renderCamera = camera.camera;
+            const oldSettings = renderCamera.pipelineSettings;
+            try {
+                renderCamera.pipelineSettings = {
+                    ...builder._cameraConfigs.settings,
+                    _passes: [{
+                        getConfigOrder: () => 0,
+                        configCamera(selected) { if (selected === renderCamera) ++customCameraConfig; },
+                    }],
+                };
+                call('actual-default-camera-settings', () => director.tick(0.016));
+                check(customCameraConfig === 1 && read() === pixels, 'camera-specific pass configuration and drawing');
+            } finally {
+                renderCamera.pipelineSettings = oldSettings;
+            }
+
+            const fullViewportPixels = target.readPixels();
+            camera.rect = new cc.Rect(0.25, 0.125, 0.5, 0.75);
+            call('actual-default-partial-viewport', () => director.tick(0.016));
+            const nativeViewportPixels = target.readPixels();
+            cc.macro.CUSTOM_PIPELINE_NAME = 'NativeSimpleRenderFixture';
+            call('actual-custom-partial-viewport', () => director.tick(0.016));
+            const customViewportPixels = target.readPixels();
+            check(nativeViewportPixels.some((byte, i) => byte !== fullViewportPixels[i]), 'partial viewport changes the image');
+            check(nativeViewportPixels.every((byte, i) => byte === customViewportPixels[i]), 'partial viewport matches the custom builder');
+            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, fullBuiltinSetupAccepted: false };
         } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
         const result = { mode, variant, cases, observations, rendering, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = null;
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-render-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;

@@ -22,7 +22,11 @@
  THE SOFTWARE.
 ****************************************************************************/
 
+#include <cmath>
+#include <limits>
+
 #include "bindings/jswrapper/SeApi.h" // IWYU pragma: keep
+#include "cocos/core/scene-graph/Layers.h"
 #include "cocos/renderer/pipeline/Define.h"
 #include "cocos/renderer/pipeline/PipelineSceneData.h"
 #include "cocos/renderer/pipeline/PipelineStateManager.h"
@@ -1368,6 +1372,8 @@ void buildLayoutGraphNodeBuffer(
 }
 
 se::Value buildRPVal;
+NativePipeline *activeGraphBuilder = nullptr;
+
 void buildRenderPipeline() {
     if (buildRPVal.isUndefined()) {
         auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
@@ -1381,6 +1387,32 @@ void buildRenderPipeline() {
     }
     se::ValueArray args;
     buildRPVal.toObject()->call(args, nullptr);
+}
+
+bool makeBuiltin2DViewport(const scene::Camera &camera, uint32_t width, uint32_t height, gfx::Viewport &viewport) {
+    const auto &rect = camera.getViewport();
+    const auto round = [](double value) {
+        const double lower = std::floor(value);
+        return value - lower >= 0.5 ? lower + 1.0 : lower;
+    };
+    const double left = round(static_cast<double>(rect.x) * width);
+    const double top = round(static_cast<double>(rect.y) * height);
+    const double viewportWidth = std::max(round(static_cast<double>(rect.z) * width), 1.0);
+    const double viewportHeight = std::max(round(static_cast<double>(rect.w) * height), 1.0);
+    const auto fits = [](double value, double minimum, double maximum) {
+        return value >= minimum && value <= maximum;
+    };
+    if (!fits(left, std::numeric_limits<int32_t>::min(), std::numeric_limits<int32_t>::max()) ||
+        !fits(top, std::numeric_limits<int32_t>::min(), std::numeric_limits<int32_t>::max()) ||
+        !fits(viewportWidth, 1.0, std::numeric_limits<uint32_t>::max()) ||
+        !fits(viewportHeight, 1.0, std::numeric_limits<uint32_t>::max())) {
+        return false;
+    }
+    viewport.left = static_cast<int32_t>(left);
+    viewport.top = static_cast<int32_t>(top);
+    viewport.width = static_cast<uint32_t>(viewportWidth);
+    viewport.height = static_cast<uint32_t>(viewportHeight);
+    return true;
 }
 
 } // namespace
@@ -1568,8 +1600,64 @@ void NativePipeline::render(const ccstd::vector<scene::Camera *> &cameras) {
     std::ignore = cameras;
     const auto *sceneData = pipelineSceneData.get();
     auto *commandBuffer = device->getCommandBuffer();
+    auto *previous = activeGraphBuilder;
+    activeGraphBuilder = this;
     buildRenderPipeline();
+    activeGraphBuilder = previous;
     executeRenderGraph(renderGraph);
+}
+
+NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) {
+    return activeGraphBuilder == pipeline ? activeGraphBuilder : nullptr;
+}
+
+bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
+    auto *window = camera.getWindow();
+    if (!camera.getScene() || !window ||
+        (camera.getVisibility() & static_cast<uint32_t>(Layers::LayerList::DEFAULT)) != 0) {
+        return false;
+    }
+    const auto &color = window->getColorName();
+    const auto &depthStencil = window->getDepthStencilName();
+    if (!containsResource(color) || !containsResource(depthStencil)) {
+        return false;
+    }
+
+    const auto width = std::max(window->getWidth(), 1U);
+    const auto height = std::max(window->getHeight(), 1U);
+    gfx::Viewport viewport;
+    if (!makeBuiltin2DViewport(camera, width, height, viewport)) {
+        return false;
+    }
+
+    std::unique_ptr<RenderPassBuilder> pass(addRenderPass(width, height, "default"));
+    const auto flags = camera.getClearFlag();
+    const auto clearColorMask = static_cast<uint32_t>(gfx::ClearFlagBit::COLOR) | scene::Camera::SKYBOX_FLAG;
+    if ((static_cast<uint32_t>(flags) & clearColorMask) != 0) {
+        pass->addRenderTarget(color, gfx::LoadOp::CLEAR, gfx::StoreOp::STORE, camera.getClearColor());
+    } else {
+        pass->addRenderTarget(color, gfx::LoadOp::LOAD, gfx::StoreOp::STORE);
+    }
+    const auto clearDepthStencil = flags & gfx::ClearFlagBit::DEPTH_STENCIL;
+    if (clearDepthStencil != gfx::ClearFlagBit::NONE) {
+        pass->addDepthStencil(depthStencil, gfx::LoadOp::CLEAR, gfx::StoreOp::DISCARD,
+                              camera.getClearDepth(), static_cast<uint8_t>(camera.getClearStencil()), clearDepthStencil);
+    } else {
+        pass->addDepthStencil(depthStencil, gfx::LoadOp::LOAD, gfx::StoreOp::DISCARD);
+    }
+    pass->setViewport(viewport);
+
+    std::unique_ptr<RenderQueueBuilder> opaque(pass->addQueue(QueueHint::OPAQUE));
+    std::unique_ptr<SceneBuilder> opaqueScene(opaque->addScene(&camera, SceneFlags::OPAQUE));
+    auto blendFlags = SceneFlags::BLEND | SceneFlags::UI;
+    if (getProfiler() && (camera.getCameraUsage() == scene::CameraUsage::GAME_VIEW ||
+                         (camera.getCameraUsage() == scene::CameraUsage::GAME && window->getSwapchain()))) {
+        blendFlags |= SceneFlags::PROFILER;
+        pass->setShowStatistics(true);
+    }
+    std::unique_ptr<RenderQueueBuilder> blend(pass->addQueue(QueueHint::BLEND));
+    std::unique_ptr<SceneBuilder> blendScene(blend->addScene(&camera, blendFlags));
+    return true;
 }
 
 const MacroRecord &NativePipeline::getMacros() const {
