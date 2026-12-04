@@ -403,6 +403,10 @@ Material 与 Mask 修复后复跑同一份 39 项主表，36 项有公开入口�
 
 本次在帧内解析到原生成方法时，`beginSetup`/`endSetup` 直接调用当前 `NativePipeline`，窗口状态查询和标记 resize 已处理直接调用 `RenderWindow`。脚本覆盖保留 getter、原接收者和调用顺序。验证中，同一非空场景由每帧 15 次降到 12 次，106 个连续稳态帧及其帧间和正校准后 10 帧均无脚本函数体或 Promise reaction。39 项主表复跑维持 36 项一致、3 项两端无可用入口。依据上一轮堆栈和本轮消除的三个调用，剩余入口归属相机与 resize 迭代、建图回桥、构建器查找、相机列表包装和 resize 状态写入。[建图与窗口状态直调验收](acceptance/native-r3-20261203/builtin-pipeline-setup-resize.json)
 
+默认相机列表由 `NativePipeline` 先验证整批相机，再按原顺序构建。窗口均未请求 resize 且待处理列表为空时跳过遍历。检测到自定义迭代器、相机设置或渲染事件订阅时使用原有迭代和回调顺序。Windows Release 同场景入口从每帧 12 次降到 3 次。正式运行覆盖 78 个连续稳态帧及帧间和正校准后 10 帧，脚本函数体和 Promise reaction 均为零，移除临时探针后重建的 92 帧复测仍为 3 次。第 110 帧堆栈定位到建图回桥、`Root.cameraList` 数组投影及构建器查找。39 项主表维持 36 项一致、3 项两端无入口，8 项公开类型生命周期专项也与冻结 Web 一致。独立重生成 scene、2d、assets、render 共八个 SWIG 文件，与 CMake 产物逐字节一致，生成文件无直接 VM 引用。[相机列表与空 resize 验收](acceptance/native-r3-20261203/builtin-native-camera-iteration.json)
+
+R3 纯内置退出门禁仍开放。默认建图的三个外围入口仍经过现有运行时。Node 和 Prefab 的外部引用保活仍借助 GC 开始通知，现有 se 的状态查询和主动收集无法替代自动 GC 的回调；组件列表恢复兼容路径仍有直接的原始异常捕获与重抛边界。以上依赖分别记录，生成物检查及零脚本函数体执行不关闭旧分派与 se 门禁。
+
 全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
 当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。环境矩阵保留审计时的实测范围。

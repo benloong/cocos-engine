@@ -1,0 +1,209 @@
+{
+  "baseline": "d0a2554f5",
+  "referenceProduct": "09c4b136b2",
+  "product": "8859cb462958de9adcd8b8e6e7a15af1e4d0ce0b",
+  "build": "Windows x64 Release",
+  "lifecycle": {
+    "cases": 39,
+    "aligned": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "differences": [],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-native-camera-array-main/results.json",
+      "sha256": "910a9e8cd7e2714728905cc5d98d9aed31560208eac51e4352a480de66964837"
+    }
+  },
+  "frame": {
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-pipeline-setup-resize-frame.json",
+      "sha256": "aa74f055c90e4991c5e033ca05208c5e37dacdf6bea767744cd4f70a9a45fcfa"
+    },
+    "beforeEntries": 12,
+    "entries": {
+      "min": 3,
+      "max": 3
+    },
+    "consecutiveSteadyFrames": 78,
+    "postCalibrationFrames": 10,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "scriptBodyExecutions": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-native-camera-array-frame.json",
+      "sha256": "58e6e3749b2713348cca45c51b5cf693cac8ac999471ccd0c7b8838193919ed6"
+    },
+    "trace": {
+      "file": "native/tests/2d-poc/build/frame-baseline-2kwKKK/player.log",
+      "sha256": "2dc5aa454255d506e2c54e186ac801fc2a1d9fa0175006b39ad53f49e5609838"
+    },
+    "restoredBuild": {
+      "player": "ac21e972ab7d0d7f16d3813bfa942bdd5f6ad68d4090eded3adbb646e89da8ac",
+      "frames": 92,
+      "entries": {
+        "min": 3,
+        "max": 3
+      },
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-camera-array-final-frame.json",
+        "sha256": "6483c2c7115bdefc3dccce195e020cb26d12714d54677201b604cec0629b18d6"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/frame-baseline-l7KSFa/player.log",
+        "sha256": "777fd7ff874475f8827961e938c2f2af248c49b7f4dd825a05bd24da9f9ee428"
+      }
+    }
+  },
+  "attribution": {
+    "frame": 110,
+    "binary": "051deab0dbbf831a1d2f485bf22aa52f32b54c09a85a25b241a47dc7796056cf",
+    "trace": {
+      "file": "native/tests/2d-poc/build/frame-baseline-VugkCd/player.log",
+      "sha256": "15ad070403698ed3b4fc3feb02d1733eda81751756170122bdc8f855275cc481"
+    },
+    "symbols": {
+      "file": "native/tests/2d-poc/build/r3-native-camera-array-stack-symbols.log",
+      "sha256": "c14df9143da967bf380de73fc6c7285deae21999116b02218f17dabfef47033c"
+    },
+    "map": {
+      "file": "native/tests/2d-poc/build/r3-native-camera-array-stack.map",
+      "sha256": "ca8f54fa4a97a1d2cdcd160571a8b841a2af3411bc92fec7e3308bec7dcad602"
+    },
+    "roles": [
+      {
+        "count": 1,
+        "source": "NativePipeline::render -> existing JSB build callback."
+      },
+      {
+        "count": 1,
+        "source": "Generated Root.cameraList getter -> array element wrapping."
+      },
+      {
+        "count": 1,
+        "source": "Builder registry lookup in the existing render setup callback (inferred from dispatch chain and source)."
+      }
+    ],
+    "note": "Temporary stack capture removed before the final Release frame run."
+  },
+  "targeted": {
+    "render": {
+      "vmRuns": 2,
+      "observationsPerVm": 39,
+      "cameraIterations": 2,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-camera-array-render.json",
+        "sha256": "d4bbffc266a3092d68cc35b306155bfd35cbca143fdb4d209a3daba0ac2a990b"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-render-0BUVe7/player.log",
+        "sha256": "f134240772e3826d230deb2e78affa3c8200864f7ea404bb6b07e02a6e8d16b6"
+      }
+    },
+    "camera": {
+      "vmRuns": 2,
+      "observationsPerVm": 63,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-camera-array-camera.json",
+        "sha256": "afe7fabf39e52be2850fdfe332e0480b329fd90fc62f1825091f919004a2bf55"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-camera-ANKDHs/player.log",
+        "sha256": "7b419b8ca07fc702aac3ea979af8d64da66a296aa01003d1e770bf27dbb06c65"
+      }
+    }
+  },
+  "builtinPublicLifecycle": {
+    "cases": 8,
+    "differences": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-native-camera-array-public-types/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "bindings": {
+    "byteMatches": 8,
+    "directVmReferencesInGeneratedFiles": 0,
+    "files": [
+      {
+        "module": "scene",
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "module": "scene",
+        "file": "jsb_scene_auto.cpp",
+        "sha256": "6d3f59b63206aa54aa9d6eb44aae990c1a698ab435146ea9b8965887d4b30e4b"
+      },
+      {
+        "module": "2d",
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "module": "2d",
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "module": "assets",
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "module": "assets",
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06"
+      },
+      {
+        "module": "render",
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "module": "render",
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ]
+  },
+  "open": [
+    "Default build bridge, camera list projection and builder registry still pass through the existing runtime.",
+    "Native wrapper ownership still relies on V8 GC-prologue notification for Node and Prefab.",
+    "Original exception preservation in restoration fallback still relies on the direct V8 catch/rethrow boundary.",
+    "User ScriptComponent implementation and mixed acceptance are scheduled at the final implementation node."
+  ]
+}
