@@ -417,7 +417,7 @@ Material 与 Mask 修复后复跑同一份 39 项主表，36 项有公开入口�
 
 Prefab 包装的常规 C++ 引用增减通过既有引用观察器同步调整根。纯内置 Prefab 的分配触发 GC 专项验证引用保留时包装和字段身份一致，释放后可回收，同进程重建 VM 后复测通过。原播放器在同步调整根的断言失败。Node 图内引用、终结器期间的补偿以及 Prefab 编译计划的所有权仍沿用 GC 开始通知。
 
-上述 Prefab 包装保活是历史验收。当前包装合同由下文的 se 直接管理方案取代。原生建图入口前的身份及描述符校验仍在后端适配中。现有 se 调用结果只交付成功状态及正常返回值，恢复事务的整段异常仍由原有后端适配保存。[历史零入口整帧与 Prefab 验收](acceptance/native-r3-20261203/builtin-native-frame-and-prefab-root.json)
+上述 Prefab 包装保活是历史验收。当前包装合同由下文的 se 直接管理方案取代。原生建图入口前的身份及描述符校验仍在后端适配中。现有 se 调用结果只交付成功状态及正常返回值，旧 SDK 的恢复事务仍由原有后端适配保存整段异常。[历史零入口整帧与 Prefab 验收](acceptance/native-r3-20261203/builtin-native-frame-and-prefab-root.json)
 
 全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
@@ -446,6 +446,8 @@ Node 的 `IntrusivePtr<Component>` 数组保留 C++ 组件。生成绑定以原�
 R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口来自旧批处理模块加载时注册的 `recordedRendererInfoPool`。该池没有被 Native 批处理使用，容量已在初始下限 128，维护过程仍将长度写回 128。C++ 维护跳过普通可写数组的同值长度写入，实际截断、代理赋值和用户回调沿用已有路径。Windows Release 对照中，旧播放器有一帧进入 VM 一次，新播放器 184 个稳态帧及校准后 10 帧的帧内和帧间均为零。R3 纯内置默认场景的整帧观测门禁通过。已发布节点的异常恢复、旧分派和现有 se 依赖仍分别验收，容器实际收缩和完整维护覆盖归 R6。[容器收缩与整帧复测](acceptance/native-r3-20261203/builtin-frame-minimum-capacity.json)
 
 已发布组件列表恢复确认使用生成的摘除方法后，原生内置组件直接进入 `Node::removeComponent`。普通替换和失败回滚共用该路径，脚本覆盖仍收到原接收者和原参数。恢复和材质的 `IteratorClose` 改用已有 se 调用边界，由私有脚本函数仅负责保留任意原始抛出值，C++ 继续决定访问和关闭顺序。专项覆盖 `next` 抛出、访问异常优先于 `return` 异常、关闭期间嵌套恢复以及原成员关系和顺序。额外脚本仅在这些显式列表操作期间运行。恢复作用域和单节点事务自身的异常保存、回滚及重抛仍经过原有后端适配。[已发布组件列表恢复验收](acceptance/native-r3-20261203/published-component-restore-se.json)
+
+后续将当前 SDK 的单节点替换和跨节点恢复作用域接入同一个 se 调用边界。失败记录保留原始脚本值，由 C++ 执行回滚、恢复作用域和 `_isCloning`，再按既有优先级交付异常。专项验证回滚自身抛错优先、`throw undefined`、嵌套恢复与迭代器关闭、后续节点失败撤销先前提交。旧 SDK 的兼容恢复分派与诊断构造的原始值抛出仍由 NativeNodeRuntime 适配。R3 的纯内置默认帧观测和当前 SDK 的已发布恢复回归均通过，旧分派、诊断边界及默认渲染选择的 se 依赖仍开放。[发布恢复事务与作用域验收](acceptance/native-r3-20261203/published-component-rollback-se.json)
 
 ### ScriptComponent 最终实现与混合验收
 
@@ -655,7 +657,7 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `71f8baf04d` 将当前 SDK 的 [`start`、`update`、`lateUpdate` 实际调用](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1604)接入 se。[批量游标](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1622)在 C++ 中跟踪已进入的回调，沿用组件删除、启停和重入时的调度顺序。JSB 在安装阶段交付分派函数身份，旧 SDK 与自定义分派沿用兼容入口。Windows Release 的首次 VM 和重建后各验证三条帧路径，当前 SDK 均未执行引擎 JS 分派。三种 Windows Release 配置通过生成绑定、Node 查询和公开面检查。两个启用配置各 72 个生命周期用例中，69 项与基线一致，3 项 Asset 缺少入口。旧组合夹具的帧检查通过，随后的 Prefab 清单排序断言在新旧玩家均失败。回调接收者、参数、同组顺序、报告原值后继续及批量取消通过。相同 SDK 上 134 个挂载区间及 146 个恢复区间行为和覆盖均一致。P7 同场景的带计数诊断保持回调数一致，纯脚本稳态中位帧时由 1.096 ms 增至 2.576 ms，每帧 V8 入口由约 6 次增至约 1028 次。混合场景稳态中位帧时由 0.650 ms 增至 1.758 ms。每个版本一个进程，计时仅用于诊断，发布版性能待独立复测。[原始帧异常上报](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1171)仍经过 V8 适配。[帧回调验收](acceptance/native-r3-20261203/script-component-live-frame-dispatch.json)
 
-R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写视图的 V8 兼容入口供缺少类操作元数据的 SDK 使用。恢复及材质迭代已沿用 se 关闭迭代器并保留访问项抛出的原值。`addComponent` 借用到原始值、缺少元数据或缺少标准构造校验输入时仍走旧适配。Node/Component 的额外包装保活已删除。恢复作用域的底层适配仍处理异常捕获重抛及兼容回滚。[单 Node 替换事务](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2047)仍由 NativeNodeRuntime 捕获和重抛回滚中的异常，[原始值抛出](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2006)仍使用 V8。Component 兼容构造入口的原始值封装及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写视图的 V8 兼容入口供缺少类操作元数据的 SDK 使用。恢复及材质迭代已沿用 se 关闭迭代器并保留访问项抛出的原值。`addComponent` 借用到原始值、缺少元数据或缺少标准构造校验输入时仍走旧适配。Node/Component 的额外包装保活已删除。当前 SDK 的恢复作用域经 se 交付异常，兼容回滚仍保留后端入口。[单 Node 替换事务](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2047)仍由 NativeNodeRuntime 捕获和重抛回滚中的异常，[原始值抛出](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2006)仍使用 V8。Component 兼容构造入口的原始值封装及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 `a80baa1bb1` 在 [C++ 中缓存当前批次的脚本接收者](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1625)。回调重入清理缓存时，正在执行的批次仍持有其接收者，旧分派保留 JS 数组。两版 SDK 的首次 VM 与重建后帧检查均与上一节点一致，当前 SDK 的六个帧回调区间未执行引擎 JS。三种 Windows Release 配置的生成绑定、查询和公开面通过对照，启用配置各 69 项生命周期与上一节点一致，各有 3 项 Asset 缺少测试入口。134 个挂载区间、146 个恢复区间和 3 项激活深度检查与上一节点一致。
 

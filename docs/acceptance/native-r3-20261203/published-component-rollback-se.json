@@ -1,0 +1,130 @@
+{
+  "baseline": "d0a2554f5",
+  "previousProduct": "eff4ffda1f",
+  "product": "6e14ac589a3c733469bfc171ca4fedaddd936ddf",
+  "build": "Windows x64 Release",
+  "playerSHA256": "4e6b7bf4a05b49b852594fcecb6c6b7823669b1c8b7f28e1fa48a7622537f98f",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "publishedSingleNode": {
+    "assertions": [
+      "published reorder preserves both objects",
+      "custom unmount getter and receiver are observed once",
+      "failed mount retains the original exception",
+      "rollback removes the mounted prefix and restores the old order",
+      "successful retry commits after rollback",
+      "rollback exception takes precedence over the original failure",
+      "undefined is preserved as the original thrown value"
+    ],
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-published-rollback-reference/results.json",
+      "sha256": "658c8c9fc9143ec4223389a3f3ed1a6d6fbc739aa1087a39419f621edbe4370a"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-full-final-detach/results.json",
+      "sha256": "9cc4d5ae5757a32c7707af8bb48b453192f89cc0d2165b367f6f698a23789300"
+    },
+    "reorderVMEntriesOutsideFrame": {
+      "reference": 496,
+      "native": 500
+    }
+  },
+  "publishedRestoreScope": {
+    "assertions": [
+      "mount error wins over iterator return error",
+      "iterator close may run a nested restore",
+      "mount failure restores published membership",
+      "next error does not close the iterator",
+      "next failure preserves published membership",
+      "scope rolls back an earlier successful node commit",
+      "scope restores cloning state before propagating undefined"
+    ],
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-published-full-rollback-reference-iterator/results.json",
+      "sha256": "a032f73b0f60a83376ae28df348aa9c000930ca71d0c1949552d4a6b22306243"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-full-final-iterator/results.json",
+      "sha256": "ade69ed367023cbeb6f5afc49567e1be84b309413af87fd59a625c59a739d8e3"
+    }
+  },
+  "material": {
+    "vmRuns": 2,
+    "observations": 332,
+    "behaviorIdentical": true,
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-published-iterator-material.json",
+      "sha256": "c91b49cea89918574de223e62b9052d15e97254db92e1b53e2b823e97f98044e"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-full-material.json",
+      "sha256": "a1e6d128eaac2f6d57a0ccc88e07ceac0ab258b039166275335e9be7cfde6b53"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-full-final-main/results.json",
+      "sha256": "1107ce442a71f7d238abb245a02e94908438e070a3a2af79ade0e5f1a49c1a42"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-published-full-final-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "frames": {
+    "steadyFrames": 227,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-published-full-frame.json",
+      "sha256": "5b0f34c99e774de827bf6c63c50e84714951e2348a5f08f577d92e933dec4a1e"
+    }
+  },
+  "openGates": [
+    "Legacy SDK restore dispatch and newly constructed diagnostic values still use the backend adapter.",
+    "Default renderer eligibility still calls backend descriptor and identity checks."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
