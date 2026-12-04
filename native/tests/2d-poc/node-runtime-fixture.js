@@ -1,8 +1,14 @@
-function installNodeRuntimeObserver(override, legacySnapshot) {
-    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot };
+function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup) {
+    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot, legacyCleanup };
     const install = jsb.Node._installNativeShell;
     if (install?.length !== 5) return;
     const wrapped = function (...args) {
+        const cleanup = args[1]?.componentCleanup;
+        if (legacyCleanup && cleanup?.operations) {
+            const { operations, ...legacy } = cleanup;
+            args[1] = { ...args[1], componentCleanup: legacy };
+            state.omittedCleanup = !!operations;
+        }
         const views = args[1]?.nodeViews;
         if (legacySnapshot && views?.restore) {
             delete views.restore;
@@ -232,6 +238,45 @@ function installNodeRuntimeFixture(cc, mode, override) {
             cases.borrowedRestore = true;
         }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
+        if (runtime.legacyCleanup) {
+            check(runtime.omittedCleanup, 'cleanup operations were omitted');
+            const host = fresh();
+            host.active = false;
+            const inner = host.addComponent(cc.UIOpacity);
+            const outer = host.addComponent(cc.UITransform);
+            const trace = [];
+            let thrown = sentinel;
+            inner._onPreDestroy = function () {
+                check(this === inner, 'inner cleanup receiver');
+                trace.push('inner');
+                throw thrown;
+            };
+            outer._onPreDestroy = function () {
+                check(this === outer, 'outer cleanup receiver');
+                trace.push('outer');
+                inner._destroyImmediate();
+                trace.push('unreachable');
+            };
+            const result = attempt('legacy-builtin-nested-cleanup', () => outer._destroyImmediate());
+            check(result.threw && result.error === sentinel && trace.join() === 'outer,inner', 'legacy built-in cleanup propagates the nested error');
+            check(cc.isValid(outer) && cc.isValid(inner) && host._readComponents().includes(outer) &&
+                host._readComponents().includes(inner), 'legacy built-in cleanup retains membership after failure');
+            thrown = undefined;
+            const undefinedResult = attempt('legacy-builtin-undefined-cleanup', () => outer._destroyImmediate());
+            check(undefinedResult.threw && undefinedResult.error === undefined, 'legacy built-in cleanup propagates throw undefined');
+            inner._onPreDestroy = 0;
+            const invalid = attempt('legacy-builtin-noncallable-cleanup', () => inner._destroyImmediate());
+            check(invalid.threw && invalid.error instanceof TypeError && invalid.error.message === 'Node runtime method is not callable',
+                'legacy built-in cleanup rejects a non-callable override');
+            delete inner._onPreDestroy;
+            delete outer._onPreDestroy;
+            call('legacy-builtin-cleanup-retry', () => {
+                outer._destroyImmediate();
+                inner._destroyImmediate();
+            });
+            check(!cc.isValid(outer) && !cc.isValid(inner) && host._readComponents().length === 0, 'legacy built-in cleanup can be retried');
+            cases.legacyBuiltinCleanup = true;
+        }
         if (commit) {
             const host = fresh();
             host.active = false;

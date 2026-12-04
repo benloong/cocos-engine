@@ -2007,7 +2007,7 @@ bool throwComponentScriptValue(const se::Value& slot);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
-        cc::bindings::raiseComponentRestoreTypeError,
+        cc::bindings::raiseComponentTypeError,
     };
     return adapters;
 }
@@ -2060,7 +2060,7 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
         componentClassOperations, componentRestoreScope, legacy, serializationState, componentRestore,
         [](const se::Value& node, const se::Value& stagedSlot, const se::Value& nodeSlot) {
             return restoreCommitThroughSe(node, &stagedSlot, nodeSlot);
-        }, cc::bindings::raiseComponentRestoreTypeError,
+        }, cc::bindings::raiseComponentTypeError,
     };
     return adapters;
 }
@@ -2082,7 +2082,7 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
         componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
         restoreCommitFromSlot,
-        cc::bindings::raiseComponentRestoreTypeError,
+        cc::bindings::raiseComponentTypeError,
     };
     return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
 }
@@ -8248,7 +8248,7 @@ const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
     static const cc::bindings::WritableComponentAdapters adapters{
         componentClassOperations, callBuiltin,
         restoreCommitFromSlot,
-        cc::bindings::visitComponentIteratorValue, cc::bindings::raiseComponentRestoreTypeError,
+        cc::bindings::visitComponentIteratorValue, cc::bindings::raiseComponentTypeError,
     };
     return adapters;
 }
@@ -13675,15 +13675,7 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     const std::string name(stage);
     handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed" || name == "destruct"));
     if (!handled) return true;
-    v8::TryCatch catcher(isolate());
-    const bool ok = cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, fail);
-    // A generated void binding can return undefined while a nested user hook
-    // has thrown. Preserve that exception across the whole cleanup stage.
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    return ok;
+    return cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, cc::bindings::raiseComponentTypeError);
 }
 bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {
     Value data;

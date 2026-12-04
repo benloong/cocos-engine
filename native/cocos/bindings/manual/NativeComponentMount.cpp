@@ -341,7 +341,7 @@ struct ClassLookup : ScriptValueSlots {
 };
 } // namespace
 
-bool raiseComponentRestoreTypeError(const char *message) {
+bool raiseComponentTypeError(const char *message) {
     if (throwRestoreTypeError.isObject()) {
         throwRestoreTypeError.toObject()->call({Value(message)}, nullptr);
     }
