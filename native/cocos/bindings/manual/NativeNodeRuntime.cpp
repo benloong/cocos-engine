@@ -630,6 +630,7 @@ se::Value renderEndSetup;
 se::Value renderWindowResized;
 se::Value renderWindowResizeHandled;
 se::Value renderCameraWindowGetter;
+se::Value renderCameraSettingsGetter;
 se::Value renderArrayValues;
 se::Value renderArrayIteratorPrototype;
 se::Value renderArrayIteratorNext;
@@ -5327,8 +5328,11 @@ bool noPendingRenderResize(Value cameras, Value force, Value windows) {
     return true;
 }
 
-bool usesDefaultBuiltin2DCameraSettings(Value camera) {
+bool usesDefaultBuiltin2DCameraSettings(Value camera, cc::scene::Camera& nativeCamera) {
     Value settings;
+    if (hasRenderMethod(camera, key("pipelineSettings"), "get", renderCameraSettingsGetter)) {
+        return !cc::bindings::scriptCameraHasPipelineSettings(nativeCamera);
+    }
     return passiveProperty(camera, key("pipelineSettings"), "value", settings, true) && !truth(settings);
 }
 
@@ -5402,7 +5406,7 @@ bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scen
     auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
     auto* nativeCamera = wrapper ? static_cast<cc::scene::Camera*>(wrapper->getPrivateData()) : nullptr;
     if (!nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
-        nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW || !usesDefaultBuiltin2DCameraSettings(camera)) {
+        nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW || !usesDefaultBuiltin2DCameraSettings(camera, *nativeCamera)) {
         return true;
     }
     bool eligible;
@@ -5569,8 +5573,10 @@ bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipelin
         return false;
     }
     for (auto* camera : cameras) {
+        if (selectedByAPI && cc::bindings::scriptCameraHasPipelineSettings(*camera)) return false;
         const auto view = renderWrapperOrPrototype(camera, __jsb_cc_scene_Camera_class, __jsb_cc_scene_Camera_proto);
-        if (!view->IsObject() || !hasStockRenderWindowMethods(view, camera) || !usesDefaultBuiltin2DCameraSettings(view)) {
+        if (!view->IsObject() || !hasStockRenderWindowMethods(view, camera) ||
+            (!selectedByAPI && !usesDefaultBuiltin2DCameraSettings(view, *camera))) {
             return false;
         }
     }
@@ -11898,7 +11904,7 @@ bool remember_native_render_frame_methods(se::Object*) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::render::setBuiltinFrameEligibility(nullptr);
         for (auto* value : {&renderBeginSetup, &renderEndSetup, &renderWindowResized, &renderWindowResizeHandled,
-                            &renderCameraWindowGetter, &renderArrayValues, &renderArrayIteratorPrototype, &renderArrayIteratorNext,
+                            &renderCameraWindowGetter, &renderCameraSettingsGetter, &renderArrayValues, &renderArrayIteratorPrototype, &renderArrayIteratorNext,
                             &renderArrayPrototype, &renderMapGet, &renderRootPipelineGetter, &renderRootCamerasGetter}) {
             value->setUndefined();
         }
@@ -11914,6 +11920,9 @@ bool remember_native_render_frame_methods(se::Object*) {
     Value getter;
     if (passiveProperty(__jsb_cc_scene_Camera_proto->_getJSObject(), key("window"), "get", getter)) {
         root(getter, renderCameraWindowGetter);
+    }
+    if (passiveProperty(__jsb_cc_scene_Camera_proto->_getJSObject(), key("pipelineSettings"), "get", getter)) {
+        root(getter, renderCameraSettingsGetter);
     }
     const auto rootPrototype = __jsb_cc_Root_proto->_getJSObject();
     if (passiveProperty(rootPrototype, key("customPipeline"), "get", getter)) {

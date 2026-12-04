@@ -174,15 +174,23 @@ function installBuiltinRenderFixture(cc, mode, variant) {
 
             let customCameraConfig = 0;
             const renderCamera = camera.camera;
+            const settingsBinding = Object.getOwnPropertyDescriptor(jsb.Camera.prototype, 'pipelineSettings');
+            check(!Object.hasOwn(jsb.Camera.prototype, 'hasScriptPipelineSettings') &&
+                !Object.hasOwn(jsb.Camera.prototype, 'setHasScriptPipelineSettings'), 'camera settings state is internal');
+            if (settingsBinding) {
+                check(nativeSource(settingsBinding.get) && nativeSource(settingsBinding.set), 'generated settings accessor');
+            }
             const oldSettings = renderCamera.pipelineSettings;
             try {
-                renderCamera.pipelineSettings = {
+                const cameraSettings = {
                     ...builder._cameraConfigs.settings,
                     _passes: [{
                         getConfigOrder: () => 0,
                         configCamera(selected) { if (selected === renderCamera) ++customCameraConfig; },
                     }],
                 };
+                renderCamera.pipelineSettings = cameraSettings;
+                check(renderCamera.pipelineSettings === cameraSettings, 'camera settings preserve object identity');
                 call('actual-default-camera-settings', () => director.tick(0.016));
                 check(customCameraConfig === 1 && read() === pixels, 'camera-specific pass configuration and drawing');
             } finally {

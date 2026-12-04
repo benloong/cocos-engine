@@ -236,6 +236,8 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %ignore cc::scene::Camera::getMatProjInv;
 %ignore cc::scene::Camera::getMatViewProj;
 %ignore cc::scene::Camera::getMatViewProjInv;
+%ignore cc::scene::Camera::hasScriptPipelineSettings;
+%ignore cc::scene::Camera::setHasScriptPipelineSettings;
 
 %ignore cc::scene::RenderWindow::onNativeWindowDestroy;
 %ignore cc::scene::RenderWindow::onNativeWindowResume;
@@ -511,6 +513,14 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %attribute(cc::scene::Camera, cc::scene::TrackingType, trackingType, getTrackingType, setTrackingType);
 %attribute(cc::scene::Camera, cc::scene::CameraType, cameraType, getCameraType, setCameraType);
 %attribute(cc::scene::Camera, uint32_t, cameraId, getCameraId);
+#ifdef CC_SWIG_NATIVE_DIRECTOR
+%exception cc::scene::Camera::pipelineSettings {
+    return cc::bindings::scriptCameraPipelineSettings(s);
+}
+%extend cc::scene::Camera {
+    se::Value pipelineSettings;
+}
+#endif
 
 %attribute(cc::scene::RenderScene, ccstd::string&, name, getName);
 %attribute(cc::scene::RenderScene, ccstd::vector<cc::IntrusivePtr<cc::scene::Camera>>&, cameras, getCameras);

@@ -66,10 +66,83 @@
     #include "bindings/manual/NativeComponentMount.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
+    #include "scene/Camera.h"
 #endif
 #include "scene/Model.h"
 #if defined(CC_NATIVE_DIRECTOR) && defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
+#endif
+
+#if defined(CC_NATIVE_DIRECTOR)
+namespace cc::bindings {
+namespace {
+se::Value cameraPipelineSettings;
+se::Value getCameraPipelineSettings;
+se::Value setCameraPipelineSettings;
+se::Value cameraSettingsBoolean;
+
+bool initializeCameraPipelineSettings() {
+    if (cameraPipelineSettings.isObject()) return true;
+    auto *engine = se::ScriptEngine::getInstance();
+    auto *global = engine->getGlobalObject();
+    se::Value type, prototype, get, set, boolean;
+    if (!global->getProperty("WeakMap", &type) || !type.isObject() ||
+        !type.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
+        !prototype.toObject()->getProperty("get", &get) || !get.isObject() ||
+        !prototype.toObject()->getProperty("set", &set) || !set.isObject() ||
+        !global->getProperty("Boolean", &boolean) || !boolean.isObject()) {
+        return false;
+    }
+    se::HandleObject settings(se::Object::createObjectWithConstructor(type.toObject()));
+    if (!settings) return false;
+    cameraPipelineSettings.setObject(settings, true);
+    getCameraPipelineSettings = get;
+    setCameraPipelineSettings = set;
+    cameraSettingsBoolean = boolean;
+    engine->addBeforeCleanupHook([]() {
+        cameraPipelineSettings.setUndefined();
+        getCameraPipelineSettings.setUndefined();
+        setCameraPipelineSettings.setUndefined();
+        cameraSettingsBoolean.setUndefined();
+    });
+    return true;
+}
+} // namespace
+
+bool scriptCameraPipelineSettings(se::State &state) {
+    auto *owner = state.thisObject();
+    if (!owner || owner->_getClass() != __jsb_cc_scene_Camera_class || !owner->getPrivateData() ||
+        !initializeCameraPipelineSettings()) {
+        return false;
+    }
+    const se::Value receiver(owner);
+    if (state.args().empty()) {
+        return getCameraPipelineSettings.toObject()->call({receiver}, cameraPipelineSettings.toObject(), &state.rval());
+    }
+    auto *camera = owner->getTypedPrivateData<scene::Camera>();
+    const auto &settings = state.args()[0];
+    se::Value enabled;
+    if (!cameraSettingsBoolean.toObject()->call({settings}, nullptr, &enabled) || !enabled.isBoolean() ||
+        !setCameraPipelineSettings.toObject()->call({receiver, settings}, cameraPipelineSettings.toObject())) {
+        return false;
+    }
+    camera->setHasScriptPipelineSettings(enabled.toBoolean());
+    return true;
+}
+
+bool scriptCameraHasPipelineSettings(scene::Camera &camera) {
+    if (!camera.hasScriptPipelineSettings()) return false;
+    auto *wrapper = se::NativePtrToObjectMap::findFirst(&camera);
+    if (wrapper && cameraPipelineSettings.isObject()) {
+        se::Value settings;
+        if (!getCameraPipelineSettings.toObject()->call({se::Value(wrapper)}, cameraPipelineSettings.toObject(), &settings) ||
+            !settings.isUndefined()) return true;
+    }
+    // The old wrapper and its settings can collect while Native owns the Camera.
+    camera.setHasScriptPipelineSettings(false);
+    return false;
+}
+} // namespace cc::bindings
 #endif
 
 #ifndef JSB_ALLOC

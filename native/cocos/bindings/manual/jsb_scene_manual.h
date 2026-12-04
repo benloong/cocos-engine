@@ -32,6 +32,14 @@ class Object;
 
 bool register_all_scene_manual(se::Object *obj);
 
+namespace cc::scene {
+class Camera;
+}
+namespace cc::bindings {
+bool scriptCameraPipelineSettings(se::State &state);
+bool scriptCameraHasPipelineSettings(scene::Camera &camera);
+} // namespace cc::bindings
+
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods();
 namespace cc::bindings {
