@@ -1067,6 +1067,7 @@ se::Value activationCallback;
 se::Value activationInstaller;
 se::Value frameInstaller;
 se::Value framePhaseEntry;
+se::Value spriteFactoryEntry;
 // Enabled only by an explicit version on the installed callback; old thin
 // shells keep receiving strings. Codes match ActivationEvent in component.jsb.ts.
 bool activationEventCodes{false};
@@ -1944,7 +1945,9 @@ cc::deferred::Callbacks destruction{
     },
 };
 
-bool installDestruction(se::State &s) {
+} // namespace
+
+bool cc::bindings::installDestruction(se::State &s) {
     const auto &args = s.args();
     if (args.empty() || args.size() > 2 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     if (args.size() == 2 && !args[1].isBoolean()) return false;
@@ -1953,7 +1956,8 @@ bool installDestruction(se::State &s) {
     cc::deferred::install(&destruction);
     return true;
 }
-SE_BIND_FUNC(installDestruction)
+
+namespace {
 
 template <class T>
 bool createBoundComponent(se::State &s) {
@@ -1963,7 +1967,13 @@ bool createBoundComponent(se::State &s) {
     return ok;
 }
 
-bool createUIComponent(se::State &s) {
+bool createSpriteComponent(se::State &s) {
+    return createBoundComponent<cc::Sprite>(s);
+}
+
+} // namespace
+
+bool cc::bindings::createUIComponent(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isString()) return false;
     const auto &name = s.args()[0].toString();
     if (name == "UITransform") return createBoundComponent<cc::UITransform>(s);
@@ -1984,12 +1994,12 @@ bool createUIComponent(se::State &s) {
     if (name == "UIOpacity") return createBoundComponent<cc::UIOpacity>(s);
     return false;
 }
-SE_BIND_FUNC(createUIComponent)
 
-bool createSpriteComponent(se::State &s) {
-    return createBoundComponent<cc::Sprite>(s);
+bool cc::bindings::dispatchSpriteFactory(se::State &s) {
+    return invokeComponentLifecycleEntry(s, spriteFactoryEntry, 0, createSpriteComponent);
 }
-SE_BIND_FUNC(createSpriteComponent)
+
+namespace {
 
 bool retainMountedReceiver(cc::Component *component, se::Object *receiver) {
     #if defined(CC_NATIVE_DIRECTOR)
@@ -2181,14 +2191,16 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction",
                              "_installComponentActivation", "_componentActivation", "_installComponentFrames",
-                             "_componentFramePhase", "_trackComponentTimers"}) {
+                             "_componentFramePhase", "_trackComponentTimers", "_installDestruction",
+                             "_createUIComponent", "_createSpriteComponent"}) {
         se::Value method;
         if (!nodeVal.toObject()->getProperty(name, &method) || !method.isObject() ||
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     }
     if (!wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentActivation", activationInstaller) ||
         !wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentFrames", frameInstaller) ||
-        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_componentFramePhase", framePhaseEntry)) return false;
+        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_componentFramePhase", framePhaseEntry) ||
+        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_createSpriteComponent", spriteFactoryEntry)) return false;
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject()) ||
         !cc::bindings::initializeComponentMount(__jsb_cc_Node_proto, nodeVal.toObject())) return false;
@@ -2306,13 +2318,11 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         activationInstaller.setUndefined();
         frameInstaller.setUndefined();
         framePhaseEntry.setUndefined();
+        spriteFactoryEntry.setUndefined();
         activationEventCodes = false;
         tracksComponentTimers = false;
         mountedReceivers.clear();
     });
-    nodeVal.toObject()->defineFunction("_installDestruction", _SE(installDestruction));
-    nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
-    nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), cc::bindings::componentActivation)) return false;
     #endif

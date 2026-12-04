@@ -59,6 +59,9 @@ bool componentActivation(se::State &state);
 bool dispatchComponentFrameInstall(se::State &state);
 bool dispatchComponentFramePhase(se::State &state);
 bool trackComponentTimers(se::State &state);
+bool installDestruction(se::State &state);
+bool createUIComponent(se::State &state);
+bool dispatchSpriteFactory(se::State &state);
     #endif
 } // namespace bindings
 } // namespace cc

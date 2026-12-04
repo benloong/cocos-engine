@@ -1,0 +1,305 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "a5110b1b07",
+  "source": [
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "02b55b3ff474ff2584a9108b5f2bcc5d727b308e0e0fffe04b8f596640131ada"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "b77ee8a34fbcc79ea4e9cb5211efdb3c73f60cfeb14ff6752f3bae21bb16da2a"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.h",
+      "sha256": "9988ee7b0e1bad473a653c436ba4ba23849b32dc7b8760a457019f73146ba6be"
+    },
+    {
+      "file": "native/tests/2d-poc/component-destruction-install-probe.js",
+      "sha256": "5a98121657f6792d0f1b306009df88f7a3ba24cfb8fbcbc1873c03a7aa954577"
+    }
+  ],
+  "startup": [
+    {
+      "mode": "director",
+      "reference": {
+        "file": "r3-destruction-generated-final-ref-director/player.log",
+        "sha256": "f7b74fad98c38df2436722adb308a60400c2778cdf658b4561f741952fe86b9a"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-final-candidate-director/player.log",
+        "sha256": "a130186d9264e7809aa97a621f1ca4555436fff275465f775a1ee518dfe17d8b"
+      },
+      "surface": [
+        [
+          "_installDestruction",
+          "",
+          0,
+          [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "_createUIComponent",
+          "",
+          0,
+          [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "_createSpriteComponent",
+          "",
+          0,
+          [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "entries": [
+        [
+          "first",
+          "immediate"
+        ],
+        [
+          "first",
+          "immediate"
+        ],
+        [
+          "second",
+          "immediate"
+        ]
+      ]
+    },
+    {
+      "mode": "component",
+      "reference": {
+        "file": "r3-destruction-generated-final-ref-component/player.log",
+        "sha256": "bc34e0ad0db92d68edc7caa77cabb701b075df4a111b9a859a74e69b50b7eaf5"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-final-candidate-component/player.log",
+        "sha256": "256b2aae9a6214be500316aaeb8b483a2dd1183dfe7cd2052cd92e6a88806e87"
+      },
+      "surface": [
+        [
+          "_installDestruction",
+          "",
+          0,
+          [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "_createUIComponent",
+          "",
+          0,
+          [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "_createSpriteComponent",
+          "",
+          0,
+          [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "entries": [
+        [
+          "first",
+          "immediate"
+        ],
+        [
+          "first",
+          "immediate"
+        ],
+        [
+          "second",
+          "immediate"
+        ]
+      ]
+    }
+  ],
+  "sdk": [
+    {
+      "version": "current",
+      "vms": 2,
+      "callbackIntervals": 626,
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "reference": {
+        "file": "r3-destruction-generated-ref-current.json",
+        "sha256": "8194b263b686c36a3cfd7740378e9e9511fcaaa710a19ff20b5e266f32a2ba71"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-candidate-current.json",
+        "sha256": "2f351de0280adac6aef32ef082fe4148a24a847936e8f88dd8ab565ec955b3cb"
+      }
+    },
+    {
+      "version": "previous",
+      "vms": 2,
+      "callbackIntervals": 626,
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "reference": {
+        "file": "r3-destruction-generated-ref-previous.json",
+        "sha256": "33ec9056f10f9341349b3eee625f67e7ff583205cf3726aa6193816dfc8e6f47"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-candidate-previous.json",
+        "sha256": "4cc9987cda6ff71a0dbc625d07be396eb886df93a325107eff711f3061e4aa55"
+      }
+    }
+  ],
+  "frames": [
+    {
+      "mode": "director",
+      "entries": 47,
+      "reference": {
+        "file": "r3-frame-generated-frame-director.json",
+        "sha256": "2c95b9b1139ad369da3feb9c469c4d3af08dc541ea8a35ea2278b4fa1b630b19"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-frame-director.json",
+        "sha256": "d9cb4ff9fb96ede5d1b6993779d4f5e02b0a50d9e15bf052d4bf707a49eca188"
+      }
+    },
+    {
+      "mode": "component",
+      "entries": 47,
+      "reference": {
+        "file": "r3-frame-generated-frame-component.json",
+        "sha256": "c29d9a9009af6530ae7c074a4630734d2e5166701bad63d8a238a6eb1b9f2c00"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-frame-component.json",
+        "sha256": "32e1ceb0ce515d7a8b5da56170813641eaaa19c2aa387a32ffe38a2b812c2970"
+      }
+    },
+    {
+      "mode": "fallback",
+      "entries": 47,
+      "reference": {
+        "file": "r3-frame-generated-frame-fallback.json",
+        "sha256": "72d795e9de895d57e95d43b596548b79fbffa3369a97a30cf6b4c636ae6ef33b"
+      },
+      "candidate": {
+        "file": "r3-destruction-generated-frame-fallback.json",
+        "sha256": "c9d8b47a1b51965a9ff9666b4e745b7aaa93ae4b71a6c31af7abbe1340e1e03f"
+      }
+    }
+  ],
+  "generated": [
+    {
+      "mode": "director",
+      "files": [
+        {
+          "output": {
+            "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+            "sha256": "6d3f59b63206aa54aa9d6eb44aae990c1a698ab435146ea9b8965887d4b30e4b"
+          },
+          "repeat": {
+            "file": "r3-destruction-generated-swig-director/jsb_scene_auto.cpp",
+            "sha256": "6d3f59b63206aa54aa9d6eb44aae990c1a698ab435146ea9b8965887d4b30e4b"
+          }
+        },
+        {
+          "output": {
+            "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          },
+          "repeat": {
+            "file": "r3-destruction-generated-swig-director/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "component",
+      "files": [
+        {
+          "output": {
+            "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+            "sha256": "62e99c48463be24d6545ea83fbf087793fd09ff5720acad7f82dd49355cbd229"
+          },
+          "repeat": {
+            "file": "r3-destruction-generated-swig-component/jsb_scene_auto.cpp",
+            "sha256": "62e99c48463be24d6545ea83fbf087793fd09ff5720acad7f82dd49355cbd229"
+          }
+        },
+        {
+          "output": {
+            "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          },
+          "repeat": {
+            "file": "r3-destruction-generated-swig-component/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          }
+        }
+      ]
+    }
+  ],
+  "strictCompile": {
+    "unit": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "log": {
+      "file": "r3-destruction-generated-strict.log",
+      "sha256": "6364b7daa9e01bb87bcb4e99dc6442c8875003742a81c5f08bdb471df57d968e"
+    }
+  }
+}
