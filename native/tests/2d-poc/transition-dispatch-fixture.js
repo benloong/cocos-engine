@@ -3,7 +3,10 @@ function installTransitionDispatchObserver(override) {
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
         const metadata = args[1];
-        if (metadata?.componentState) state.legacy = metadata.componentState.legacy;
+        if (metadata?.componentState) {
+            state.legacy = metadata.componentState.legacy;
+            state.activation = metadata.componentState.activationState;
+        }
         if (metadata?.windowResizeState) state.resize = metadata.windowResizeState.state;
         if (metadata?.directorScheduler) state.native = metadata.directorScheduler.native;
         if (metadata?.directorEvents && override) {
@@ -87,6 +90,49 @@ function installTransitionDispatchFixture(cc, mode, override) {
         check(read > 0 && (activationError.threw ? activationError.error === sentinel : reported === sentinel), 'actual getter error'); delete component.onEnable; node.active = false; trace.length = 0;
         call('componentDestroy', () => { node.destroy(); node._destroyImmediate(); }); equal(trace.splice(0), ['destroy'], 'internal destroy getter'); weak.push(new WeakRef(node), new WeakRef(component));
         if (cases.native) {
+            const activationOrder = [];
+            let fail = true;
+            const failingNode = new cc.Node('Direct activation retry');
+            failingNode.active = false;
+            failingNode.parent = director.getScene();
+            const failing = failingNode.addComponent(Lifecycle);
+            failing.trace = trace;
+            failing.enabled = false;
+            failingNode.active = true;
+            Object.defineProperty(failing, 'onEnable', { configurable: true, get() {
+                activationOrder.push('get');
+                return function () {
+                    check(this === failing, 'direct activation receiver');
+                    activationOrder.push('call');
+                    if (fail) throw sentinel;
+                };
+            } });
+            const directFailure = attempt('directComponentActivationError', () => jsb.Node._componentActivation(failing, true, true));
+            check(directFailure.threw && directFailure.error === sentinel, 'direct activation keeps pending exception');
+            const savedCaller = Object.getOwnPropertyDescriptor(state.activation, 'caller');
+            const envelope = {};
+            Object.defineProperty(state.activation, 'caller', { configurable: true, get() {
+                activationOrder.push('caller');
+                return envelope;
+            } });
+            try {
+                const result = call('componentActivationCallerError', () => jsb.Node._componentActivation(failing, true, false));
+                check(result === false && envelope.error === sentinel, 'compatibility caller receives original error');
+            } finally {
+                Object.defineProperty(state.activation, 'caller', savedCaller);
+            }
+            const enableHook = Object.getOwnPropertyDescriptor(failing, 'onEnable');
+            Object.defineProperty(failing, 'onEnable', { configurable: true, value: 1 });
+            const notCallable = attempt('directComponentActivationTypeError', () => jsb.Node._componentActivation(failing, true, false));
+            check(notCallable.threw && notCallable.error instanceof TypeError &&
+                notCallable.error.message === 'receiver.onEnable is not a function', 'direct activation type error');
+            Object.defineProperty(failing, 'onEnable', enableHook);
+            fail = false;
+            check(call('directComponentActivationRetry', () => jsb.Node._componentActivation(failing, true, false)), 'retry unfinished activation');
+            equal(activationOrder, ['get', 'call', 'get', 'call', 'caller', 'caller', 'get', 'call'], 'direct activation hook order');
+            failingNode.destroy();
+            failingNode._destroyImmediate();
+            trace.length = 0;
             const batchNode = new cc.Node('Batch load error'); batchNode.active = false; batchNode.parent = director.getScene();
             const batchComponent = batchNode.addComponent(Lifecycle); batchComponent.trace = trace; let reports = 0;
             Object.defineProperty(batchComponent, 'onLoad', { configurable: true, get() { return function () { throw sentinel; }; } });

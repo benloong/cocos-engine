@@ -54,7 +54,8 @@ struct FlagAccessors {
     se::Value generatedActivation;
     bool (*activate)(se::State &){nullptr};
     se::Value activationDispatcher;
-    ComponentActivationHook invokeActivationHook{nullptr};
+    se::Value activationCallerState;
+    ComponentActivationHook invokeActivationWithCompatibility{nullptr};
     se::Value activationState;
     se::Value callerReader;
     se::Value callerWriter;
@@ -3041,16 +3042,42 @@ bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)
     return getFunction(node, "_componentActivation", accessors.generatedActivation);
 }
 
-void configureComponentActivationHooks(const Value &dispatcher, ComponentActivationHook invoke) {
+void configureComponentActivationHooks(const Value &dispatcher, const Value &callerState,
+                                       ComponentActivationHook invokeWithCompatibility) {
     accessors.activationDispatcher = dispatcher;
-    accessors.invokeActivationHook = invoke;
+    accessors.activationCallerState = callerState;
+    accessors.invokeActivationWithCompatibility = invokeWithCompatibility;
+}
+
+static bool canPropagateActivationFailure(bool &direct) {
+    direct = false;
+    const auto &state = accessors.activationCallerState;
+    if (!state.isObject() || state.toObject()->isProxy()) return true;
+
+    // Classify the caller slot without invoking a getter on the success path.
+    // Accessors and inherited slots keep the compatibility delivery contract.
+    Value descriptor;
+    if (!accessors.descriptor.toObject()->call({state, Value("caller")}, nullptr, &descriptor)) return false;
+    if (!descriptor.isObject()) return true;
+    Value ownsValue;
+    if (!accessors.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &ownsValue)) return false;
+    if (!ownsValue.toBoolean()) return true;
+    Value slot;
+    bool hasCaller = false;
+    if (!captureProperty(descriptor, "value", slot) || !slotTruthy(slot, hasCaller)) return false;
+    direct = !hasCaller;
+    return true;
 }
 
 bool dispatchComponentActivationHook(const Value &dispatcher, const Value &receiver, const char *name,
                                      ComponentActivationHookMode mode, bool &handled) {
-    handled = accessors.invokeActivationHook && accessors.activationDispatcher.isObject() && dispatcher.isObject() &&
+    handled = accessors.invokeActivationWithCompatibility && accessors.activationDispatcher.isObject() && dispatcher.isObject() &&
               dispatcher.toObject()->strictEquals(accessors.activationDispatcher.toObject());
-    return !handled || accessors.invokeActivationHook(receiver, name, mode);
+    if (!handled) return true;
+    bool direct = false;
+    if (mode != ComponentActivationHookMode::REPORT_FAILURE && !canPropagateActivationFailure(direct)) return false;
+    return direct ? invokeComponentActivationHook(receiver, name, mode, raiseAccessorTypeError)
+                  : accessors.invokeActivationWithCompatibility(receiver, name, mode);
 }
 
 bool invokeComponentActivationHook(const Value &receiver, const char *name, ComponentActivationHookMode mode,

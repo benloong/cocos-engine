@@ -1,0 +1,212 @@
+{
+  "baseline": "f0cbe03cd9",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "sha256": "67c2147b32d0c01dd4978974bdc1f4159a235d80294e0002ea38d2f23774b7de"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.h",
+      "sha256": "d1c785f89d5e8f3080b6d784869407e169b3d1aea6657739bcaef82a85a11c96"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "a4c57ada5cc7f028c6ab0b382e4f3f834615713a6744c41d30699e9185f527f2"
+    },
+    {
+      "file": "native/tests/2d-poc/component-hook-result-probe.js",
+      "sha256": "9120061336ba78b5d905f1caed2333c8694c0eaca1cb470beaf555f1a96d2f65"
+    },
+    {
+      "file": "native/tests/2d-poc/transition-dispatch-fixture.js",
+      "sha256": "809d6d3525c737fa25d2d193b969f968051a18e63c5ddea76b67fa2bf1bf33d5"
+    }
+  ],
+  "configurations": [
+    {
+      "id": "director",
+      "lifecycleEntries": 47,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-frame-director.json",
+        "sha256": "c095e16854358aaa852a7fdd265fc659e351b974031f54d819389ad8b03a345e"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-frame-director.json",
+        "sha256": "bccab8a929834d6bf69ec73b9ac5afecf920d20a09170ab743349dd037d87cba"
+      },
+      "buildLog": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-director-build.log",
+        "sha256": "050bfcc13237acf6cc9bff06569a246577107c0ccb14455cf13de0c13c6afac7"
+      }
+    },
+    {
+      "id": "component",
+      "lifecycleEntries": 47,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-frame-component.json",
+        "sha256": "081df69aa62abba93ab44b81527fd964838ed3e59360201da1391d8f2f062730"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-frame-component.json",
+        "sha256": "a067454c2810a6484a428c5f58a4706ff1af253c81ae9cc607432d9c46e07c50"
+      },
+      "buildLog": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-component-build.log",
+        "sha256": "89eae03e64512f939aa01800e41c21fcf5e9a2bb5b098dadeb438967568b59aa"
+      }
+    },
+    {
+      "id": "fallback",
+      "lifecycleEntries": 47,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-frame-fallback.json",
+        "sha256": "1e754797ad0dbba65ef43fe1554c79cfb1baa67debc8c38af4ed4f8a0abdfdf3"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-frame-fallback.json",
+        "sha256": "0d0c80bb963b229e7811a52e113b3f41886cd1ea8a6d6def6003055bfcd838f4"
+      },
+      "buildLog": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-fallback-build.log",
+        "sha256": "345757545d71e725652f2e20e2b22562d1bab0b10677e964c73b5361efa8b96d"
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "sdk": "current",
+      "profile": "default",
+      "vmRuns": 2,
+      "callbackIntervals": 48,
+      "syntheticTypeErrorsViaSe": 2,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-current-ref-default.json",
+        "sha256": "cdfc8516610f509f985d00074856c52eb6e812d19082b4369e44bb05104a40c1"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-current-new-default.json",
+        "sha256": "e28257c6eb89f6cd9922b6effc6e7b8695ee2d5c5ae6d58ac2250bf09b6dab78"
+      }
+    },
+    {
+      "sdk": "current",
+      "profile": "getter",
+      "vmRuns": 2,
+      "callbackIntervals": 48,
+      "syntheticTypeErrorsViaSe": 2,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-current-ref-getter.json",
+        "sha256": "014f7493553710ad2bdf7ad60509ab694b0872d12881c3052d94a3b961fd841e"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-current-new-getter.json",
+        "sha256": "6695654f9ff134091c9450a740a7dd8f47f414a9a93332e6bf94494553388c11"
+      }
+    },
+    {
+      "sdk": "previous",
+      "profile": "default",
+      "vmRuns": 2,
+      "callbackIntervals": 48,
+      "syntheticTypeErrorsViaSe": 2,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-previous-ref-default.json",
+        "sha256": "6d176f9ab24477236d04be27c7b45e37d054efca59b7f913029cb7e0b9b58cc4"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-previous-new-default.json",
+        "sha256": "ef9d4d33a363401f696dac19f52e82fcf46feec153b69eead31b627a60024f10"
+      }
+    },
+    {
+      "sdk": "previous",
+      "profile": "getter",
+      "vmRuns": 2,
+      "callbackIntervals": 48,
+      "syntheticTypeErrorsViaSe": 2,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-previous-ref-getter.json",
+        "sha256": "352242a60cf3aed1e83776fa98144b81c6e5659f25bf71bdb6f874841936a8c6"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-final-previous-new-getter.json",
+        "sha256": "7bd80eb0c88615d04da6fbd93089e4995353ec12dd19a0ff46f37b1d5f0154e9"
+      }
+    }
+  ],
+  "frameDispatch": [
+    {
+      "sdk": "current",
+      "vmRuns": 2,
+      "groups": 14,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-dispatch-current.json",
+        "sha256": "9c8db31e62e2fa4c2d9b0986c95b4ba6d495b9274118d86ba56b8cccb74edac0"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-coverage-current.json",
+        "sha256": "01f62b9f81fefed4a7a84aa8b944d94a9c68c7912a3403f56432bbd170c27625"
+      }
+    },
+    {
+      "sdk": "previous",
+      "vmRuns": 2,
+      "groups": 14,
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-explicit-enable-result-dispatch-previous.json",
+        "sha256": "3d3d92f28f08259883eda5bf62ba7ace772fd8dc6e17e30abc40cbba2fa89258"
+      },
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-coverage-previous.json",
+        "sha256": "e082541b34d6e3761d1825b07c895baa597ad7abdb52226f2dc87c1918cc31ec"
+      }
+    }
+  ],
+  "frameFailure": [
+    {
+      "id": "reference-frame-probe",
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-reference-frame-probe/player.log",
+        "sha256": "efe8a38bc063adfb3678a6fc4459009c17cb6a01e5024a0ec4badde3f5078b69"
+      }
+    },
+    {
+      "id": "frame-probe-director",
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-frame-probe-director/player.log",
+        "sha256": "2306b76e396ba64ba8b8319cebb4bf21eba0a0b8f0c27cf79ad0e6942983568f"
+      }
+    },
+    {
+      "id": "frame-probe-component",
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-frame-probe-component/player.log",
+        "sha256": "cfad7d87bd605d6593e8a6231b77f689500ab40f7ac3f202d9ee80503113a170"
+      }
+    }
+  ],
+  "strictCompile": [
+    {
+      "unit": "NativeComponentFlags",
+      "command": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-strict-NativeComponentFlags.rsp",
+        "sha256": "78b9574b6bd1014239caeb95d1a3a0f336066a44aa3970c6fed47f5d15d622ec"
+      },
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-strict-NativeComponentFlags.log",
+        "sha256": "9df5d0970742da7b7aa9a382f73246d7227caba1f9f3c0d4da369dc809ba8e83"
+      }
+    },
+    {
+      "unit": "NativeNodeRuntime",
+      "command": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-strict-NativeNodeRuntime.rsp",
+        "sha256": "9f87dd61b0e51cd168cc83d063a93c0ed9ab21a9d3255d3c73fdca67720bd233"
+      },
+      "log": {
+        "file": "native/tests/2d-poc/build/r3-direct-activation-strict-NativeNodeRuntime.log",
+        "sha256": "81dbae459e7cc8fc74fe465b07ded152e640d330fafd6c981ec171259ffe5234"
+      }
+    }
+  ]
+}

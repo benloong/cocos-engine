@@ -5,7 +5,7 @@ try {
         activation._activationEventProtocol = 1;
         jsb.Node._installComponentActivation(activation, 1, false);
         const error = Error('R1 hook query failure');
-        let fail = true, empty = false, calls = [];
+        let fail = true, empty = false, failFrame = false, calls = [];
         function dispatch(receiver, hook) {
             if (hook === 0) {
                 calls.push('query:' + receiver.name);
@@ -13,6 +13,7 @@ try {
                 return empty ? 0 : 8 | 16;
             }
             calls.push('frame:' + receiver.name);
+            if (failFrame) throw error;
             return 0;
         }
         jsb.Node._installComponentFrames(dispatch);
@@ -50,6 +51,12 @@ try {
         calls = [];
         jsb.Node._componentFramePhase(16, 0.1);
         check(calls.join() === 'frame:DeferredA,frame:DeferredB', 'recovered callbacks run once');
+        calls = []; failFrame = true; caught = undefined;
+        try { jsb.Node._componentFramePhase(16, 0.1); } catch (value) { caught = value; }
+        check(caught === error && calls.join() === 'frame:DeferredA', 'frame call failure propagates without calling its peer');
+        calls = []; failFrame = false;
+        jsb.Node._componentFramePhase(16, 0.1);
+        check(calls.join() === 'frame:DeferredA,frame:DeferredB', 'next frame retries the registered callbacks');
         jsb.Node._componentFramePhase(0);
         let fastReports = 0;
         if (typeof jsb.Director?._installFrameStages === 'function') {

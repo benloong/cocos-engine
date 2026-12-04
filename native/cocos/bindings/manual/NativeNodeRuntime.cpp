@@ -12959,11 +12959,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             Value owner, snapshot;
             if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
                 !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
-            Value dispatch;
-            if (!get(setup, "dispatch", dispatch)) return false;
-            se::Value dispatcher;
+            Value dispatch, callerState;
+            if (!get(setup, "dispatch", dispatch) || !get(state, "activationState", callerState)) return false;
+            se::Value dispatcher, caller;
             if (dispatch->IsFunction()) root(dispatch, dispatcher);
-            cc::bindings::configureComponentActivationHooks(dispatcher, invokeActivationHookWithCaller);
+            if (callerState->IsObject()) root(callerState, caller);
+            cc::bindings::configureComponentActivationHooks(dispatcher, caller, invokeActivationHookWithCaller);
         }
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {

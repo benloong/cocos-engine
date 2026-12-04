@@ -33,7 +33,8 @@ enum class ComponentActivationHookMode { REQUIRED,
                                          REPORT_FAILURE,
                                          DESTROY };
 using ComponentActivationHook = bool (*)(const se::Value &, const char *, ComponentActivationHookMode);
-void configureComponentActivationHooks(const se::Value &dispatcher, ComponentActivationHook invoke);
+void configureComponentActivationHooks(const se::Value &dispatcher, const se::Value &callerState,
+                                       ComponentActivationHook invokeWithCompatibility);
 bool dispatchComponentActivationHook(const se::Value &dispatcher, const se::Value &receiver, const char *name,
                                      ComponentActivationHookMode mode, bool &handled);
 bool invokeComponentActivationHook(const se::Value &receiver, const char *name, ComponentActivationHookMode mode,
