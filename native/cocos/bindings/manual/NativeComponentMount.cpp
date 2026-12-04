@@ -26,6 +26,48 @@ Value nativeShellState;
 Value nativeSetActive;
 Value box;
 Value isUndefined;
+Value guardedIteratorVisit;
+Value iteratorVisitStep;
+
+struct IteratorVisit {
+    void *data;
+    bool (*visit)(void *);
+    bool (*close)(void *);
+};
+thread_local const IteratorVisit *activeIteratorVisit{nullptr};
+
+bool runIteratorVisitStep(se::State &state) {
+    const auto &args = state.args();
+    if (!activeIteratorVisit || args.size() != 1 || !args[0].isBoolean()) return false;
+    const auto &current = *activeIteratorVisit;
+    state.rval().setBoolean(args[0].toBoolean() ? current.close(current.data) : current.visit(current.data));
+    return true;
+}
+SE_BIND_FUNC(runIteratorVisitStep)
+
+bool initializeIteratorVisitGuard(se::ScriptEngine *engine) {
+    // Let the script stack preserve arbitrary thrown values across IteratorClose.
+    // The native callback still owns each visit and the close operation.
+    static constexpr char SOURCE[] = R"js((function (step) {
+        try {
+            return step(false);
+        } catch (error) {
+            try { step(true); } catch (_) {}
+            throw error;
+        }
+    }))js";
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value guard, step;
+    if (!callbacks || !callbacks->defineFunction("step", _SE(runIteratorVisitStep)) ||
+        !callbacks->getProperty("step", &step) || !step.isObject() ||
+        !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guard, "native:component-iterator-close") ||
+        !guard.isObject() || !guard.toObject()->isFunction()) {
+        return false;
+    }
+    guardedIteratorVisit.setObject(guard.toObject(), true);
+    iteratorVisitStep.setObject(step.toObject(), true);
+    return true;
+}
 
 struct AdditionIntrinsics {
     Value create;
@@ -238,6 +280,8 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         nativeSetActive.setUndefined();
         box.setUndefined();
         isUndefined.setUndefined();
+        guardedIteratorVisit.setUndefined();
+        iteratorVisitStep.setUndefined();
         addition = {};
         resetComponentFrameGetters();
         additionAdapters = nullptr;
@@ -251,7 +295,8 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         return nodeClass->getProperty(name, &callback) && callback.isObject() &&
                callback.toObject()->isFunction() && nodeClass->deleteProperty(name);
     };
-    if (!takeCallback("_dispatchComponentAddition", generatedAddition) ||
+    if (!initializeIteratorVisitGuard(engine) ||
+        !takeCallback("_dispatchComponentAddition", generatedAddition) ||
         !takeCallback("_dispatchActiveSetter", generatedActiveSetter)) return false;
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
@@ -267,6 +312,17 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
            prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction() &&
            prototype->getProperty("_unmountComponent", &generatedUnmount) && generatedUnmount.isObject() && generatedUnmount.toObject()->isFunction() &&
            prototype->getProperty("_readComponents", &generatedRead) && generatedRead.isObject() && generatedRead.toObject()->isFunction();
+}
+
+bool visitComponentIteratorValue(void *data, bool (*visit)(void *), bool (*close)(void *)) {
+    const IteratorVisit current{data, visit, close};
+    struct RestoreVisit {
+        const IteratorVisit *previous;
+        ~RestoreVisit() { activeIteratorVisit = previous; }
+    } restore{std::exchange(activeIteratorVisit, &current)};
+    Value result;
+    return guardedIteratorVisit.toObject()->call({iteratorVisitStep}, nullptr, &result) &&
+           result.isBoolean() && result.toBoolean();
 }
 
 bool rememberComponentShellState(se::Object *prototype) {

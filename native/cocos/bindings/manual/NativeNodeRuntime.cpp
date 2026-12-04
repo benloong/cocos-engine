@@ -2003,19 +2003,6 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-bool visitScriptIteratorValue(void* data, bool (*visit)(void*), bool (*close)(void*)) {
-    v8::TryCatch catcher(isolate());
-    if (visit(data)) return true;
-    if (catcher.HasCaught()) {
-        const auto failure = catcher.Exception();
-        catcher.Reset();
-        close(data);
-        catcher.Reset();
-        isolate()->ThrowException(failure);
-        if (catcher.HasCaught()) catcher.ReThrow();
-    }
-    return false;
-}
 struct RestoreException {
     v8::TryCatch& catcher;
     Value thrown;
@@ -2037,7 +2024,7 @@ bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher, const se::Value* 
     RestoreException exception{catcher, {}};
     const cc::bindings::ComponentReplacementAdapters adapters{
         componentRestoreAdapters(), reflectConstruct,
-        visitScriptIteratorValue, &exception, RestoreException::save, RestoreException::raise,
+        cc::bindings::visitComponentIteratorValue, &exception, RestoreException::save, RestoreException::raise,
     };
     se::Value owner;
     root(node, owner);
@@ -2218,7 +2205,7 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
     v8::TryCatch catcher(isolate());
     RestoreException exception{catcher, {}};
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
-        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, visitScriptIteratorValue,
+        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
         [](const se::Value& slot) {
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
@@ -8449,7 +8436,7 @@ const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
         },
-        visitScriptIteratorValue, fail,
+        cc::bindings::visitComponentIteratorValue, fail,
     };
     return adapters;
 }
@@ -13421,7 +13408,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "views", value) || !value->IsObject()) return false;
         root(value, materialViews);
         se::Value bind, sync, release;
-        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, cc::bindings::visitScriptIterable, visitScriptIteratorValue, bind, sync, release, fail)) return false;
+        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, cc::bindings::visitScriptIterable, cc::bindings::visitComponentIteratorValue, bind, sync, release, fail)) return false;
         const auto packet = v8::Object::New(isolate());
         if (!packet->CreateDataProperty(context(), key("bind"), js(bind)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("sync"), js(sync)).FromMaybe(false) ||

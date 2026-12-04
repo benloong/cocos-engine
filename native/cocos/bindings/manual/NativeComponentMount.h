@@ -72,6 +72,7 @@ struct ComponentReplacementAdapters {
 };
 
 bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters, const se::Value *stagedSlot = nullptr);
+bool visitComponentIteratorValue(void *data, bool (*visit)(void *), bool (*close)(void *));
 
 struct ComponentRestoreScopeAdapters {
     const se::Value &operations;
