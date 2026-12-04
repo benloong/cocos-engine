@@ -1,0 +1,163 @@
+{
+  "baseline": "d0a2554f5",
+  "product": "5d6b2d56179aca21bf97850db6f58122fdbe6768",
+  "ownershipProduct": "93da30f799",
+  "previousProduct": "e0ba2b7578",
+  "build": "Windows x64 Release",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "seWrappers": {
+    "assertions": [
+      "mount",
+      "reuse live wrapper",
+      "old wrapper collectable while Native component is still mounted",
+      "read recreates the proper wrapper and retains Native fields",
+      "public queries reuse the replacement wrapper",
+      "unmount clears Native membership"
+    ],
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-se-wrapper-render-final-gc/results.json",
+      "sha256": "5a9e9c05cac79505ca33242de78095be594eec7307744c4a5f327d9f3508682d"
+    },
+    "previousExpectedFailure": {
+      "file": "native/tests/2d-poc/build/r3-se-wrapper-old-gc/results.json",
+      "sha256": "00a0c5b207f1be0019fc8c1ab1eb908ef82c9a5abd6864e0c28f68d40702db89"
+    },
+    "assembly": {
+      "assertions": 24,
+      "native": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-render-final-assembly/results.json",
+        "sha256": "dd0f71b7b4e8fa7bf2c8a43d9e6031895ed94941360d1e9dac3621b50178af18"
+      }
+    },
+    "generatedSceneBinding": {
+      "source": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-fresh-swig/jsb_scene_auto.cpp",
+        "sha256": "6aeca17293f0dc75f68330e25cfeacef6c873447f4ac5e0f32555e7c6c96f200"
+      },
+      "header": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-fresh-swig/jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      "matchesCMake": true
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "baseline": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-se-wrapper-render-final-main/results.json",
+      "sha256": "a70a4ba32b3100bccd625f31373861d49946ab1df08e3a7cd07e709483cb8ca4"
+    },
+    "publicSupplement": {
+      "equal": 8,
+      "comparison": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-render-final-public/comparison.json",
+        "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+      }
+    }
+  },
+  "frames": {
+    "sampleDurationMs": 6500,
+    "fixture": {
+      "file": "native/tests/2d-poc/build/r3-se-wrapper-long-fixture.js",
+      "sha256": "68674e9845dd85f3c091aea1eb4bc514c6aec216456136c3c89dfa1e0bfa72d4"
+    },
+    "native": {
+      "playerSHA256": "b7b274e254209630e32eeab49a584662b601d3f067a1525f8c81903d70f1a4b1",
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-render-long.json",
+        "sha256": "7997f514e39ec65e5b0c4e5deeedb9d488211454918c20839e6ca18cfbf67bc4"
+      },
+      "steadyFrames": 196,
+      "postCalibrationFrames": 10,
+      "vmEntriesOutsideCalibration": [
+        {
+          "frame": 214,
+          "kind": "frame",
+          "entries": 1
+        }
+      ],
+      "javascriptBodies": 0,
+      "promiseReactions": 0
+    },
+    "reference": {
+      "playerSHA256": "4ad080b1e46e2a5fe63f949fc75fd3cbb3178fea210b00d86757acf7fa1f7e3c",
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-render-long-reference.json",
+        "sha256": "68d1355196e642a54758ee5ecd2d2bdf39df49e193f5c36d9efa8a709c054dad"
+      },
+      "steadyFrames": 196,
+      "postCalibrationFrames": 10,
+      "vmEntriesOutsideCalibration": [
+        {
+          "frame": 212,
+          "kind": "frame",
+          "entries": 1
+        }
+      ],
+      "javascriptBodies": 0,
+      "promiseReactions": 0
+    },
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "beforeCameraFix": {
+      "traces": [
+        {
+          "file": "native/tests/2d-poc/build/r3-se-wrapper-final-frame.json",
+          "sha256": "7b114da1e87f1b56008b2fe7b16725d5c32c826e162df9d4f349a87fb49a541d"
+        },
+        {
+          "file": "native/tests/2d-poc/build/r3-se-wrapper-frame-repeat1.json",
+          "sha256": "c31cffc7d81dc83ef32622037b36fd7ee851ae8700f973c01601abb315b060ef"
+        },
+        {
+          "file": "native/tests/2d-poc/build/r3-se-wrapper-frame-repeat2.json",
+          "sha256": "8fb6206c9340fcb57b32e45deed12df82bd6f2d86316091945ee2cb5ff2d392b"
+        }
+      ],
+      "symbolizedStack": {
+        "file": "native/tests/2d-poc/build/r3-se-wrapper-stack-symbols.log",
+        "sha256": "6361dff682179257651eb39b44d0068ead6ab37e81a28fd032b346bad0703f2e"
+      },
+      "renderFallbackEntries": 3,
+      "remainingEntry": "Director maintenance -> shrinkRegistered -> shrinkArray -> setNumber"
+    }
+  },
+  "webImplementationChanged": false,
+  "mixedAcceptanceRun": false,
+  "userScriptComponentAcceptanceRun": false
+}
