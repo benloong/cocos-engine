@@ -46,7 +46,7 @@ const hasNativeAssetReferences = typeof nativeAddRef === 'function';
 
 assetProto._ctor = function () {
     this.loaded = true; // deprecated in v3.3
-    if (!hasNativeAssetReferences) this._ref = 0;
+    this._ref = 0;
     this.__nativeRefs = {};
     this.__jsb_ref_id = undefined;
     this._iN$t = null;
@@ -62,7 +62,7 @@ let nativeAssetView: any;
 if (jsb.Node._installNativeShell?.length === 5) {
     nativeAssetView = jsb.Node._installNativeShell(undefined, { assetInitialization: {
         prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto),
-        utilities: js, createMap, nativeFile: true, nativeReferences: hasNativeAssetReferences,
+        utilities: js, createMap, nativeFile: true,
     } });
 }
 

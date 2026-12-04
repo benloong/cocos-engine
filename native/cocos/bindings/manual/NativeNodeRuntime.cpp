@@ -10505,8 +10505,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return true;
     }
     if (kind == ASSET_CTOR) {
-        Value utilities, expected, object, fields, nativeReferences;
-        if (!capture(3, nativeReferences) || !set(receiver, "loaded", v8::True(isolate())) || (!nativeReferences->IsTrue() && !set(receiver, "_ref", v8::Integer::New(isolate(), 0))) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
+        Value utilities, expected, object, fields;
+        if (!set(receiver, "loaded", v8::True(isolate())) || !set(receiver, "_ref", v8::Integer::New(isolate(), 0)) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
         const auto extras = v8::Object::New(isolate());
         extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
         if (!set(receiver, "__editorExtras__", extras) || !capture(1, utilities) || !capture(2, expected) || !get(utilities, "createMap", method)) return false;
@@ -12732,8 +12732,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     }
     if (!get(metadata, "assetInitialization", setup)) return false;
     if (setup->IsObject()) {
-        Value utilities, map, nativeReferences;
-        if (!get(setup, "nativeReferences", nativeReferences) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "utilities", utilities) || !get(setup, "createMap", map) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_CTOR, 0, false, NO_SETTER, {utilities, map, nativeReferences}, false, true)) return false;
+        Value utilities, map;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "utilities", utilities) || !get(setup, "createMap", map) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_CTOR, 0, false, NO_SETTER, {utilities, map}, false, true)) return false;
         if (!get(setup, "nativeFile", value)) return false;
         if (value->IsTrue()) {
             const auto packet = v8::Object::New(isolate());
