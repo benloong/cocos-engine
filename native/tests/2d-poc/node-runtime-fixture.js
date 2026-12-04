@@ -304,6 +304,51 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 if (priorMatcher) define(directType, Symbol.hasInstance, priorMatcher);
                 else delete directType[Symbol.hasInstance];
             }
+            for (const receiver of [sentinel, large]) {
+                const prototype = Object.getPrototypeOf(Object(receiver));
+                const methods = {
+                    getComponent(dependency) {
+                        'use strict';
+                        check(this === receiver && dependency === cc.UITransform, 'raw addition dependency receiver');
+                        trace.push('dependency');
+                        return transform;
+                    },
+                    _shellState() {
+                        'use strict';
+                        check(this === receiver, 'raw addition state receiver');
+                    },
+                    _mountComponent(candidate, hooks) {
+                        'use strict';
+                        check(this === receiver && candidate.constructor === type && hooks === 0, 'raw addition mount receiver');
+                        trace.push('mount');
+                        return true;
+                    },
+                    emit(event, candidate) {
+                        'use strict';
+                        check(this === receiver && event === 'component-added' && candidate.constructor === type, 'raw addition event receiver');
+                        trace.push('emit');
+                        if (reject) throw sentinel;
+                    },
+                };
+                let reject = false;
+                const prior = Object.keys(methods).map(key => [key, descriptor(prototype, key)]);
+                try {
+                    for (const [key, value] of Object.entries(methods)) define(prototype, key, { configurable: true, value });
+                    trace.length = 0;
+                    const component = call('legacy-addition-borrowed', () => add.call(receiver, type));
+                    check(component.constructor === type && trace.splice(0).join() === 'dependency,mount,emit',
+                        'raw addition preserves dependency and notification order');
+                    reject = true;
+                    const failure = attempt('legacy-addition-borrowed-error', () => add.call(receiver, type));
+                    check(failure.threw && failure.error === sentinel && trace.join() === 'dependency,mount,emit',
+                        'raw addition propagates the notification exception');
+                } finally {
+                    for (const [key, property] of prior) {
+                        if (property) define(prototype, key, property);
+                        else delete prototype[key];
+                    }
+                }
+            }
             cases.legacyAdditionQuery = true;
         }
         if (runtime.legacyCleanup) {

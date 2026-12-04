@@ -9300,9 +9300,9 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             return true;
         },
         cc::bindings::raiseComponentScriptValue,
-        [](const se::Value& node, const se::Value& componentSlot) {
-            return restoreCommitThroughSe(node) &&
-                   cc::bindings::mountRestoredComponent(node, componentSlot, componentRestoreAdapters());
+        [](const se::Value& node, const se::Value& nodeSlot, const se::Value& componentSlot) {
+            return restoreCommitThroughSe(node, nullptr, nodeSlot) &&
+                   cc::bindings::mountRestoredComponent(node, componentSlot, componentRestoreAdapters(), nodeSlot);
         },
         fail,
     };
