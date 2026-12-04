@@ -95,11 +95,39 @@ function installNodeViewsFixture(cc, mode, override) {
         const globalOwner = { getSceneGlobals() { return large; }, setSceneGlobals(value) { check(value === symbol && this._globalRef === symbol, 'globals write order'); } };
         check(call('globals', () => Reflect.apply(globals, globalOwner, [])) === large, 'raw globals'); call('globalsSet', () => Reflect.apply(globalSet, globalOwner, [symbol]));
         const nodeCtor = descriptor(proto, '_ctor'), sceneCtor = sceneProto._ctor;
-        const fakeScene = {}; const apply = function (receiver, args) { check(this === nodeCtor.value && receiver === fakeScene && Object.prototype.toString.call(args) === '[object Arguments]' && args.length === 2 && args[0] === symbol && args[1] === large, 'actual arguments object'); order.push('apply'); };
+        const fakeScene = {}; let sceneReceiver = fakeScene;
+        const apply = function (receiver, args) {
+            check(this === nodeCtor.value && receiver === sceneReceiver && Object.prototype.toString.call(args) === '[object Arguments]' &&
+                args.length === 2 && args[0] === symbol && args[1] === large, 'actual arguments object');
+            let strictArguments = false;
+            try { Reflect.get(args, 'callee'); } catch (error) { strictArguments = error instanceof TypeError; }
+            check(strictArguments, 'strict Scene arguments');
+            order.push('apply');
+        };
         const applyDescriptor = descriptor(nodeCtor.value, 'apply');
         try { define(nodeCtor.value, 'apply', { configurable: true, get() { order.push('apply:get'); return apply; } }); call('sceneApplyOverride', () => Reflect.apply(sceneCtor, fakeScene, [symbol, large])); cases.sceneApply = order.splice(0); }
         finally { if (applyDescriptor) define(nodeCtor.value, 'apply', applyDescriptor); else delete nodeCtor.value.apply; }
         check(fakeScene._inited === false && fakeScene._globalRef === null, 'scene fields after apply override');
+        if (mode === 'ON') {
+            function SceneShellTarget() {}
+            const rejected = {};
+            try {
+                define(nodeCtor.value, 'apply', {
+                    configurable: true,
+                    value(receiver, args) {
+                        if (receiver === rejected) throw sentinel;
+                        check(Object.getPrototypeOf(receiver) === SceneShellTarget.prototype, 'Scene constructor uses actual newTarget');
+                        sceneReceiver = receiver;
+                        Reflect.apply(apply, this, [receiver, args]);
+                    },
+                });
+                const constructed = call('sceneConstructApplyOverride', () => Reflect.construct(sceneCtor, [symbol, large], SceneShellTarget));
+                check(constructed === sceneReceiver && constructed._prefabSyncedInLiveReload === false, 'Scene construction result');
+                check(attempt('sceneApplyOverrideError', () => Reflect.apply(sceneCtor, rejected, [])).error === sentinel &&
+                    !Object.hasOwn(rejected, '_inited'), 'Scene apply exception prevents field writes');
+                cases.sceneConstructApply = order.splice(0);
+            } finally { if (applyDescriptor) define(nodeCtor.value, 'apply', applyDescriptor); else delete nodeCtor.value.apply; }
+        }
         if (mode !== 'OFF') {
             runNativeWidgetOperations(0);
             const root = director.getScene().children.find(value => value.name === 'Native widget probe');

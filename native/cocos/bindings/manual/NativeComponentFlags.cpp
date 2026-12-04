@@ -131,6 +131,10 @@ struct FlagAccessors {
     se::Value nodeProcessorBase;
     se::Value scriptNodeLegacy;
     ScriptNodeShellOperations scriptNodeOperations{};
+    se::Value sceneNodeClass;
+    se::Value sceneArguments;
+    se::Value functionApply;
+    bool (*raiseSceneShellTypeError)(const char *){nullptr};
     bool (*raiseNodeProcessorTypeError)(const char *){nullptr};
     bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
@@ -2765,26 +2769,103 @@ bool constructScriptNodeShell(se::State &state) {
     return true; // The allocated receiver is the implicit constructor result.
 }
 SE_BIND_FUNC(constructScriptNodeShell)
-} // namespace
 
-bool createScriptNodeShellConstructor(const Value &legacy, const ScriptNodeShellOperations &operations,
-                                      Value &target, Value &result) {
-    se::HandleObject callbacks(se::Object::createPlainObject());
-    Value prototype, apply, construct, handler;
-    if (!callbacks || !callbacks->defineFunction("target", _SE(emptyShellTarget)) ||
-        !callbacks->defineFunction("apply", _SE(applyScriptNodeShell)) ||
-        !callbacks->defineFunction("construct", _SE(constructScriptNodeShell)) ||
-        !getFunction(callbacks, "target", target) || !getFunction(callbacks, "apply", apply) ||
-        !getFunction(callbacks, "construct", construct) || !readProperty(target, "prototype", prototype) ||
+bool createNodeShellProxy(se::Object *callbacks, uint32_t length, Value &result) {
+    Value target, prototype, apply, construct, handler;
+    if (!callbacks->defineFunction("target", _SE(emptyShellTarget)) || !getFunction(callbacks, "target", target) ||
+        !getFunction(callbacks, "apply", apply) || !getFunction(callbacks, "construct", construct) ||
+        !readProperty(target, "prototype", prototype) ||
         !target.toObject()->defineOwnProperty("name", Value(""), false, false, true) ||
-        !target.toObject()->defineOwnProperty("length", Value(1), false, false, true) ||
+        !target.toObject()->defineOwnProperty("length", Value(length), false, false, true) ||
         !createStrictSetterHandler(apply, handler) || !handler.toObject()->defineOwnProperty("construct", construct)) return false;
     se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
     if (!proxy || !prototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
-    accessors.scriptNodeLegacy = legacy;
-    accessors.scriptNodeOperations = operations;
     result.setObject(proxy, true);
     return true;
+}
+
+bool initializeScriptSceneFields(const Value &owner, const Value &arguments) {
+    const auto raise = accessors.raiseSceneShellTypeError;
+    Value prototype, constructor, applySlot, apply;
+    if (!captureProperty(accessors.sceneNodeClass, "prototype", prototype) ||
+        !captureStrictProperty(prototype, "_ctor", constructor, raise) ||
+        !captureStrictProperty(constructor, "apply", applySlot, raise) ||
+        !applySlot.toObject()->getArrayElement(0, &apply)) return false;
+    if (!apply.isObject() || !apply.toObject()->isFunction()) return raise("Node runtime method is not callable");
+    if (apply.toObject()->strictEquals(accessors.functionApply.toObject())) {
+        Value target;
+        if (!constructor.toObject()->getArrayElement(0, &target) || !target.isObject() || !target.toObject()->isFunction())
+            return raise("Node runtime method is not callable");
+        if (!accessors.reflectApply.toObject()->call({target, owner, arguments}, nullptr)) return false;
+    } else {
+        se::HandleObject inputs(se::Object::createArrayObject(2));
+        Value originalArguments, invocation;
+        // The legacy override receives the Scene function's strict Arguments object.
+        if (!inputs || !accessors.reflectApply.toObject()->call({accessors.sceneArguments, Value::Undefined, arguments}, nullptr, &originalArguments) ||
+            !inputs->defineOwnProperty("0", owner) || !inputs->defineOwnProperty("1", originalArguments) ||
+            !makeStrictCall(apply, constructor, Value(inputs), invocation) ||
+            !accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, invocation}, nullptr)) return false;
+    }
+    return writeNodeRuntimeProperty(owner, "_inited", Value(false), raise) &&
+           writeNodeRuntimeProperty(owner, "_renderSceneInternal", Value::Null, raise) &&
+           writeNodeRuntimeProperty(owner, "_globalRef", Value::Null, raise) &&
+           writeNodeRuntimeProperty(owner, "_prefabSyncedInLiveReload", Value(false), raise);
+}
+
+bool applyScriptSceneShell(se::State &state) {
+    const auto &args = state.args();
+    Value receiver, arguments;
+    if (args.size() == 3 && args[2].isObject() && readAccessorReceiver(args[2], receiver) &&
+        args[2].toObject()->getArrayElement(2, &arguments)) {
+        initializeScriptSceneFields(receiver, arguments);
+    }
+    return true; // Preserve a pending script exception.
+}
+SE_BIND_FUNC(applyScriptSceneShell)
+
+bool constructScriptSceneShell(se::State &state) {
+    const auto &args = state.args();
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    if (args.size() == 3 && empty &&
+        accessors.reflectConstruct.toObject()->call({args[0], Value(empty), args[2]}, nullptr, &state.rval()) &&
+        state.rval().isObject()) {
+        initializeScriptSceneFields(state.rval(), args[1]);
+    }
+    return true;
+}
+SE_BIND_FUNC(constructScriptSceneShell)
+} // namespace
+
+bool createScriptNodeShellConstructor(const Value &legacy, const ScriptNodeShellOperations &operations, Value &result) {
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    if (!callbacks || !callbacks->defineFunction("apply", _SE(applyScriptNodeShell)) ||
+        !callbacks->defineFunction("construct", _SE(constructScriptNodeShell)) ||
+        !createNodeShellProxy(callbacks, 1, result)) return false;
+    accessors.scriptNodeLegacy = legacy;
+    accessors.scriptNodeOperations = operations;
+    return true;
+}
+
+bool installScriptSceneShellConstructor(const Value &prototype, const Value &descriptors,
+                                        const Value &nodeClass, bool (*raiseTypeError)(const char *)) {
+    Value selected;
+    if (!selectComponentMember(prototype, descriptors, "_ctor", "value", selected)) return false;
+    if (!selected.isObject()) return true;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value function, functionPrototype, replacement, defined;
+    constexpr char makeArguments[] = "(function () { 'use strict'; return arguments; })";
+    if (!callbacks || !getFunction(global.toObject(), "Function", function) || !readProperty(function, "prototype", functionPrototype) ||
+        !functionPrototype.isObject() || !getFunction(functionPrototype.toObject(), "apply", accessors.functionApply) ||
+        !se::ScriptEngine::getInstance()->evalString(makeArguments, 0, &accessors.sceneArguments, "jsb/scene-shell-arguments.js") ||
+        !callbacks->defineFunction("apply", _SE(applyScriptSceneShell)) ||
+        !callbacks->defineFunction("construct", _SE(constructScriptSceneShell)) ||
+        !createNodeShellProxy(callbacks, 0, replacement) ||
+        !selected.toObject()->defineOwnProperty("value", replacement)) return false;
+    accessors.sceneNodeClass = nodeClass;
+    accessors.raiseSceneShellTypeError = raiseTypeError;
+    return accessors.reflectDefine.toObject()->call({prototype, Value("_ctor"), selected}, nullptr, &defined) &&
+           defined.isBoolean() && defined.toBoolean();
 }
 
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {

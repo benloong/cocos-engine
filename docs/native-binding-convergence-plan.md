@@ -679,6 +679,8 @@ Node 变换向量和 Widget 对齐向量共用 se getter、setter 和逐坐标�
 
 Node 坐标和整组变换向量的描述符由 se 发布，Widget 对齐向量复用同一实现。标准路径调用 `Reflect.defineProperty`，脚本覆盖 `Object.defineProperty` 或描述符原型提供附加字段时按原调用合同分派。测试验证了描述符形状、覆盖方法的接收者和发布顺序，以及不可配置字段拒绝写入后的部分发布。两版 SDK 各对照 126 个 Node 运行时区间，区间内均未执行引擎 JS，se 失败日志数一致。Prefab 变换字段、Node 清理、组件恢复和查询分别对照 30、84、146 和 90 个区间，三种 Windows Release 配置各对照 47 条生命周期记录。Widget 两次 VM 的各 1,152 组原始数值与基线一致，运行器在两版玩家仍因相同的既有日志返回 1。se 实现通过禁用 C++ RTTI 和异常的定向编译。现有 V8 边界继续传递原始接收者和属性键、处理迭代器异常和特殊索引。[变换访问器描述符验收](acceptance/native-r3-20261203/node-transform-accessor-descriptors.json)
 
+Scene 的脚本壳构造、Node 构造器选择及字段发布改用原有 se，删除 `SCENE_CTOR` 分派和 TS 构造回退。标准 `apply` 路径直接以原始实参调用 Node 壳。脚本显式替换 `apply` 时，经 se 调用专用函数取得严格模式的 `arguments` 对象，再传给脚本覆写。两版 SDK 各对照 94 个 Node 查询和 Scene 区间。每版的六个覆盖区间由执行旧 TS 构造器变为仅执行上述实参封装，所有区间均未执行 SDK 的引擎 JS。覆盖抛错时继续传递同一异常，Scene 字段写入停止，每个 VM 新增一条 se 调用失败日志。Node 运行时两版 SDK 各对照 126 个区间，另对照 Prefab 变换、Node 清理和组件恢复。三种 Windows Release 配置各对照 47 条生命周期记录，se 实现通过禁用 C++ RTTI 和异常的定向编译。[Scene 脚本壳构造验收](acceptance/native-r3-20261203/scene-script-shell-entry.json)
+
 仍需迁移的生命周期后端调用包含异常交付和包装保活。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

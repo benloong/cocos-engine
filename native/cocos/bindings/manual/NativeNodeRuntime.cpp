@@ -187,7 +187,6 @@ enum Method { FIELD,
               GRAPHICS_PUBLIC_RESTORE,
               GRAPHICS_PUBLIC_FLUSH,
               GRAPHICS_PUBLIC_WARN,
-              SCENE_CTOR,
               SCENE_GLOBAL_GET,
               SCENE_GLOBAL_SET,
               SCENE_RENDER_GET,
@@ -586,7 +585,7 @@ std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
-se::Value legacy, nodeCtorFunction, nodeCtorTarget, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
+se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
@@ -11296,16 +11295,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         // A compound assignment retains its selected typed-array reference.
         return set(value, index, v8::Integer::New(isolate(), truth(arg(0)) ? number | mask : number & ~mask));
     }
-    if (kind == SCENE_CTOR) {
-        Value nodePrototype, ctor, apply;
-        if (!get(js(sceneNodeClass), "prototype", nodePrototype)) return false;
-        if (!passive(nodePrototype, "_ctor", ctor)) return call(js(legacySceneCtor), receiver, arguments, result);
-        // The Node shell proxy has no property or prototype traps.
-        const Value applyOwner = ctor->StrictEquals(js(nodeCtorFunction)) ? js(nodeCtorTarget) : ctor;
-        if (!passive(applyOwner, "apply", apply) || !apply->StrictEquals(js(applyBuiltin))) return call(js(legacySceneCtor), receiver, arguments, result);
-        if (!call(ctor, receiver, arguments, ignored)) return false;
-        return set(receiver, "_inited", v8::False(isolate())) && set(receiver, "_renderSceneInternal", v8::Null(isolate())) && set(receiver, "_globalRef", v8::Null(isolate())) && set(receiver, "_prefabSyncedInLiveReload", v8::False(isolate()));
-    }
     if (kind == SCENE_GLOBAL_GET) return dynamic(receiver, "getSceneGlobals", {}, result);
     if (kind == SCENE_GLOBAL_SET) return set(receiver, "_globalRef", arg(0)) && dynamic(receiver, "setSceneGlobals", {arg(0)}, ignored);
     if (kind == SCENE_RENDER_GET) {
@@ -11431,9 +11420,8 @@ void initialize() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
         strictMethods.clear();
-        nodeCtorTarget.setUndefined();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         nativeWindowResizeReady = false;
@@ -11702,7 +11690,7 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     runtime->CreateDataProperty(context(), key("processor"), js(processorConstructor)).Check();
     const cc::bindings::ScriptNodeShellOperations nodeOperations{
         prepareScriptNodeShell, initializeScriptNodeViews, cc::bindings::resolveNativeNodeShellScene, fail};
-    if (!cc::bindings::createScriptNodeShellConstructor(legacy, nodeOperations, nodeCtorTarget, nodeCtorFunction) ||
+    if (!cc::bindings::createScriptNodeShellConstructor(legacy, nodeOperations, nodeCtorFunction) ||
         !runtime->CreateDataProperty(context(), key("ctor"), js(nodeCtorFunction)).FromMaybe(false)) return false;
     constructor = runtime;
     return true;
@@ -13422,12 +13410,13 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "scene", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "node", value) || !value->IsObject()) return false;
-        root(value, sceneNodeClass);
-        Value ctor;
-        if (!get(descriptors, "_ctor", ctor) || !ctor->IsObject() || !get(ctor, "value", value) || !value->IsFunction()) return false;
-        root(value, legacySceneCtor);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installMember(proto, snapshot, "_ctor", SCENE_CTOR, 0, false, NO_SETTER, {}) || !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
+        se::Value host, members, nodeClass;
+        root(proto, host);
+        root(snapshot, members);
+        root(value, nodeClass);
+        if (!cc::bindings::installScriptSceneShellConstructor(host, members, nodeClass, fail) ||
+            !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
         Value loading;
         if (!get(setup, "loading", loading)) return false;
         if (loading->IsObject()) {
