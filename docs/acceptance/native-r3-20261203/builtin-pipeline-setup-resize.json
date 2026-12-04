@@ -1,0 +1,128 @@
+{
+  "baseline": "d0a2554f5",
+  "referenceProduct": "77158040b5",
+  "product": "02786ad473254b4dcdbe7453f6c1bfe0b8a56a7c",
+  "build": "Windows x64 Release",
+  "lifecycle": {
+    "cases": 39,
+    "aligned": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "differences": [],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-pipeline-setup-resize-main/results.json",
+      "sha256": "06bb50fc5b7a2d3e18ba878b7925570965f46305e8fad2d62a6e85701ba7ffed"
+    }
+  },
+  "frame": {
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-frame.json",
+      "sha256": "a5760ef9425d146872819a6869409eee585d28fed774e4f7a4c472118a50b102"
+    },
+    "referenceEntries": 15,
+    "entries": {
+      "min": 12,
+      "max": 12
+    },
+    "consecutiveSteadyFrames": 106,
+    "postCalibrationFrames": 10,
+    "nativeComponents": [
+      "cc.Camera",
+      "cc.Graphics",
+      "cc.RenderRoot2D",
+      "cc.UITransform"
+    ],
+    "pixels": [
+      [
+        255,
+        0,
+        0,
+        255
+      ],
+      [
+        0,
+        255,
+        0,
+        255
+      ],
+      [
+        0,
+        0,
+        0,
+        255
+      ]
+    ],
+    "scriptBodyExecutions": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-pipeline-setup-resize-frame.json",
+      "sha256": "aa74f055c90e4991c5e033ca05208c5e37dacdf6bea767744cd4f70a9a45fcfa"
+    },
+    "rawLog": {
+      "file": "native/tests/2d-poc/build/frame-baseline-kbDLON/player.log",
+      "sha256": "1a8dc0788395023359221e90fcbedb32c2f694e99f8cb089520e9beb932cf27d"
+    }
+  },
+  "changes": [
+    "beginSetup and endSetup call the active native pipeline when the resolved method is the original SWIG method.",
+    "The original window resize query and acknowledgement call RenderWindow directly. Getter resolution and replacement methods still run on the original receiver."
+  ],
+  "remaining": {
+    "entries": 12,
+    "method": "Steady-frame total measured. Roles inferred from the preceding stack capture and the three removed calls; this run did not capture new stacks.",
+    "roles": [
+      "camera and resize iterators",
+      "JSB graph build entry",
+      "cameraList wrapping",
+      "builder registry lookup",
+      "resize dispatch state write"
+    ]
+  },
+  "targeted": {
+    "render": {
+      "vmRuns": 2,
+      "observationsPerVm": 38,
+      "overriddenMethods": [
+        "get:beginSetup",
+        "beginSetup",
+        "get:isRenderWindowResized",
+        "isRenderWindowResized",
+        "get:setRenderWindowResizeHandled",
+        "setRenderWindowResizeHandled",
+        "get:endSetup",
+        "endSetup"
+      ],
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-pipeline-setup-resize-render.json",
+        "sha256": "7a805055179abc38c6bad47b0091191ca439c33c8254e17eecde1e344cb60d43"
+      },
+      "rawLog": {
+        "file": "native/tests/2d-poc/build/builtin-render-gNdCaD/player.log",
+        "sha256": "e4848c2caabef6e201bcb502a253aef6e97cf0656663e89e181b4886d0426977"
+      }
+    },
+    "camera": {
+      "vmRuns": 2,
+      "observationsPerVm": 63,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-pipeline-setup-resize-camera.json",
+        "sha256": "97ab3139f60d6c3a862b0a351d5cf0f7eda7ccaab4b72ac43ceaf72e99def9a6"
+      },
+      "rawLog": {
+        "file": "native/tests/2d-poc/build/builtin-camera-tiFxwN/player.log",
+        "sha256": "89c2d1e4535481fd02cc96375c8fa34a47de5a78d132c260301ff4d0e216045a"
+      }
+    }
+  },
+  "sdk": {
+    "sha256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "fingerprint": "unregistered"
+  }
+}
