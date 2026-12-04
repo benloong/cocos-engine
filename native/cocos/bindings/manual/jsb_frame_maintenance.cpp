@@ -53,6 +53,20 @@ bool setNumber(Object object, const char *name, double value) {
     if (written.IsNothing()) return false;
     return written.FromJust() || fail("Cannot assign container storage property");
 }
+bool setArrayLength(Object storage, double length) {
+    // A cache at its minimum capacity has nothing to truncate. A write to
+    // a proxy or a read-only length still has the original assignment semantics.
+    if (storage->IsArray() && !storage->IsProxy() && storage.As<v8::Array>()->Length() == length) {
+        auto *isolate = v8::Isolate::GetCurrent();
+        Value descriptor, writable;
+        if (!storage->GetOwnPropertyDescriptor(isolate->GetCurrentContext(), key("length")).ToLocal(&descriptor) ||
+            !descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "writable", writable)) {
+            return false;
+        }
+        if (writable->IsTrue()) return true;
+    }
+    return setNumber(storage, "length", length);
+}
 bool array(Object object, const char *name, Object &value) {
     Value field;
     if (!get(object, name, field)) return false;
@@ -171,7 +185,7 @@ bool shrinkPool(Object pool) {
     if (!number(pool, "_nextAvail", next) || !setNumber(pool, "_nextAvail", next - count)) return false;
     Object data;
     if (!array(pool, "_freePool", data) || !number(pool, "_nextAvail", next)) return false;
-    return setNumber(data, "length", next + 1);
+    return setArrayLength(data, next + 1);
 }
 bool shrinkArray(Object pool, bool recycle) {
     const char *storage = recycle ? "_data" : "array";
@@ -191,7 +205,7 @@ bool shrinkArray(Object pool, bool recycle) {
         // RecyclePool rereads storage after calling element destructors.
         if (!array(pool, storage, data)) return false;
     }
-    return setNumber(recycle ? data : destination, "length", target);
+    return setArrayLength(recycle ? data : destination, target);
 }
 bool shrinkContainers() {
     const auto receiver = manager.toObject()->_getJSObject();

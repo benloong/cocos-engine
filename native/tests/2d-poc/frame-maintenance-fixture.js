@@ -63,6 +63,25 @@ function installFrameMaintenanceFixture(cc, native) {
             cases.builtins = { free: pool._nextAvail + 1, recycled: recycled.data.length, cached: cached.array.length };
 
             reset();
+            const minimum = new RecyclePool(() => ({}), 128);
+            sample('minimumCapacity', 6);
+            check(minimum.data.length === 128, 'minimum capacity remains unchanged');
+            if (native) check(counts.minimumCapacity === 0, 'unused minimum cache enters VM: ' + counts.minimumCapacity);
+
+            reset();
+            const observed = new RecyclePool(() => ({}), 128);
+            const assignments = [];
+            observed._data = new Proxy(observed.data, {
+                set (target, name, value, receiver) {
+                    if (name === 'length') assignments.push(value);
+                    return Reflect.set(target, name, value, receiver);
+                },
+            });
+            sample('minimumCapacityProxy', 6);
+            check(assignments.join() === '128' && observed.data.length === 128, 'proxy observes the length assignment');
+            cases.minimumCapacity = { capacity: minimum.data.length, proxyAssignments: assignments };
+
+            reset();
             let serial = 0;
             function poolDestructor(item) { check(this === withDestructor, 'Pool destructor this'); trace.push('p' + item.id); }
             const withDestructor = new Pool(() => ({ id: serial++ }), 2, poolDestructor, 4);

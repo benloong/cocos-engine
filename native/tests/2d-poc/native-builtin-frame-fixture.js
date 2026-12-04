@@ -69,7 +69,7 @@ function installNativeBuiltinFrameSample(cc) {
                     }));
                     cc.game.end();
                 }, 1200);
-            }, 3000);
+            }, 6500);
         }, 300);
         return true;
     };
