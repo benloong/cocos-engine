@@ -73,6 +73,35 @@ runCCObjectLifecycleCase = function (cc, name) {
         globalThis.Map = OriginalMap;
         delete node._mountComponent;
     }
+    const second = new cc.Node('Second published node');
+    cc.director.getScene().addChild(second);
+    const secondComponent = second.addComponent(cc.UIOpacity);
+    let failure;
+    try {
+        scope(() => {
+            node._components = [pending];
+            second._components = [secondComponent, secondComponent];
+        });
+    } catch (error) {
+        failure = error;
+    }
+    check('scope rolls back an earlier successful node commit', failure?.message === 'Invalid restored components on Second published node' &&
+        old.node === node && !pending.node && second._readComponents()[0] === secondComponent);
+    const game = cc.cclegacy.game;
+    const wasCloning = game._isCloning;
+    let caughtUndefined = false;
+    try {
+        scope(() => {
+            game._isCloning = !wasCloning;
+            node._components = [pending];
+            throw undefined;
+        });
+    } catch (error) {
+        caughtUndefined = error === undefined;
+    }
+    check('scope restores cloning state before propagating undefined', caughtUndefined &&
+        game._isCloning === wasCloning && old.node === node && !pending.node);
+    second.destroy();
     node.destroy();
     return { case: name, status: 'observed', states };
 };

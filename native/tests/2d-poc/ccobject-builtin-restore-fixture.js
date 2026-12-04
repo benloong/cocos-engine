@@ -70,6 +70,38 @@ runCCObjectLifecycleCase = function (cc, name) {
         layout.node === node && opacity.node === node && !incoming.node && !rejected.node);
     stage([layout, incoming]);
     check('successful retry commits after rollback', matches(layout, incoming) && incoming.node === node && !opacity.node);
+
+    const rollbackError = Symbol('published restore rollback');
+    error = undefined;
+    node._mountComponent = function (component, hooks) {
+        if (component === rejected) throw originalError;
+        if (component === layout && hooks === -1) throw rollbackError;
+        return originalMount.call(this, component, hooks);
+    };
+    try {
+        stage([rejected]);
+    } catch (caught) {
+        error = caught;
+    } finally {
+        delete node._mountComponent;
+    }
+    check('rollback exception takes precedence over the original failure', error === rollbackError &&
+        matches() && !layout.node && !incoming.node && !rejected.node);
+
+    stage([layout]);
+    let caughtUndefined = false;
+    node._mountComponent = function (component, hooks) {
+        if (component === rejected) throw undefined;
+        return originalMount.call(this, component, hooks);
+    };
+    try {
+        stage([rejected]);
+    } catch (caught) {
+        caughtUndefined = caught === undefined;
+    } finally {
+        delete node._mountComponent;
+    }
+    check('undefined is preserved as the original thrown value', caughtUndefined && matches(layout));
     node.destroy();
     return { case: name, status: 'observed', states };
 };

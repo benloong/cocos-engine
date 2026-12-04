@@ -66,9 +66,6 @@ struct ComponentReplacementAdapters {
     const ComponentRestoreAdapters &mount;
     const se::Value &construct;
     VisitScriptIteratorValue visit;
-    void *exception;
-    void (*saveException)(void *exception);
-    void (*restoreException)(void *exception, bool restored);
 };
 
 bool replaceRestoredComponents(const se::Value &node, const ComponentReplacementAdapters &adapters, const se::Value *stagedSlot = nullptr);
@@ -83,9 +80,6 @@ struct ComponentRestoreScopeAdapters {
     bool (*commit)(const se::Value &nodeSlot);
     bool (*legacyRollback)(const se::Value &nodeSlot, const se::Value &previousSlot);
     bool (*raiseTypeError)(const char *message);
-    void *exception;
-    void (*saveException)(void *exception);
-    void (*restoreException)(void *exception, bool restored);
 };
 
 bool runComponentRestoreScope(const se::Value &restore, const ComponentRestoreScopeAdapters &adapters, se::Value &resultSlot);

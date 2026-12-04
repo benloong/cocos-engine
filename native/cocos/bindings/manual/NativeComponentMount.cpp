@@ -28,6 +28,8 @@ Value box;
 Value isUndefined;
 Value guardedIteratorVisit;
 Value iteratorVisitStep;
+Value captureReplacementStep;
+Value throwReplacementFailure;
 
 struct IteratorVisit {
     void *data;
@@ -36,37 +38,68 @@ struct IteratorVisit {
 };
 thread_local const IteratorVisit *activeIteratorVisit{nullptr};
 
+struct RestoreIteratorVisit {
+    const IteratorVisit *previous;
+    ~RestoreIteratorVisit() { activeIteratorVisit = previous; }
+};
+
 bool runIteratorVisitStep(se::State &state) {
     const auto &args = state.args();
     if (!activeIteratorVisit || args.size() != 1 || !args[0].isBoolean()) return false;
     const auto &current = *activeIteratorVisit;
-    state.rval().setBoolean(args[0].toBoolean() ? current.close(current.data) : current.visit(current.data));
+    state.rval().setBoolean(args[0].toBoolean() ? current.close && current.close(current.data) : current.visit(current.data));
     return true;
 }
 SE_BIND_FUNC(runIteratorVisitStep)
 
-bool initializeIteratorVisitGuard(se::ScriptEngine *engine) {
+bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
     // Let the script stack preserve arbitrary thrown values across IteratorClose.
     // The native callback still owns each visit and the close operation.
-    static constexpr char SOURCE[] = R"js((function (step) {
-        try {
-            return step(false);
-        } catch (error) {
-            try { step(true); } catch (_) {}
-            throw error;
+    static constexpr char SOURCE[] = R"js(([
+        function (step) {
+            try {
+                return step(false);
+            } catch (error) {
+                try { step(true); } catch (_) {}
+                throw error;
+            }
+        },
+        function (step) {
+            try { return [step(false)]; } catch (error) { return [false, error]; }
+        },
+        function (failure) {
+            throw failure[1];
         }
-    }))js";
+    ]))js";
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value guard, step;
+    Value guards, iterator, capture, rethrow, step;
     if (!callbacks || !callbacks->defineFunction("step", _SE(runIteratorVisitStep)) ||
         !callbacks->getProperty("step", &step) || !step.isObject() ||
-        !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guard, "native:component-iterator-close") ||
-        !guard.isObject() || !guard.toObject()->isFunction()) {
+        !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guards, "native:component-restore-guards") || !guards.isObject() ||
+        !guards.toObject()->getArrayElement(0, &iterator) || !iterator.isObject() ||
+        !guards.toObject()->getArrayElement(1, &capture) || !capture.isObject() ||
+        !guards.toObject()->getArrayElement(2, &rethrow) || !rethrow.isObject()) {
         return false;
     }
-    guardedIteratorVisit.setObject(guard.toObject(), true);
+    guardedIteratorVisit.setObject(iterator.toObject(), true);
     iteratorVisitStep.setObject(step.toObject(), true);
+    captureReplacementStep.setObject(capture.toObject(), true);
+    throwReplacementFailure.setObject(rethrow.toObject(), true);
     return true;
+}
+
+bool captureRestoreFailure(void *data, bool (*execute)(void *), Value &failure) {
+    const IteratorVisit current{data, execute, nullptr};
+    const RestoreIteratorVisit restore{std::exchange(activeIteratorVisit, &current)};
+    Value packet, result;
+    uint32_t size = 0;
+    if (!captureReplacementStep.toObject()->call({iteratorVisitStep}, nullptr, &packet) || !packet.isObject() ||
+        !packet.toObject()->getArrayLength(&size) || !packet.toObject()->getArrayElement(0, &result) ||
+        !result.isBoolean()) {
+        return false;
+    }
+    if (size == 2) failure.setObject(packet.toObject(), true);
+    return result.toBoolean();
 }
 
 struct AdditionIntrinsics {
@@ -282,6 +315,8 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         isUndefined.setUndefined();
         guardedIteratorVisit.setUndefined();
         iteratorVisitStep.setUndefined();
+        captureReplacementStep.setUndefined();
+        throwReplacementFailure.setUndefined();
         addition = {};
         resetComponentFrameGetters();
         additionAdapters = nullptr;
@@ -295,7 +330,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         return nodeClass->getProperty(name, &callback) && callback.isObject() &&
                callback.toObject()->isFunction() && nodeClass->deleteProperty(name);
     };
-    if (!initializeIteratorVisitGuard(engine) ||
+    if (!initializeComponentRestoreGuards(engine) ||
         !takeCallback("_dispatchComponentAddition", generatedAddition) ||
         !takeCallback("_dispatchActiveSetter", generatedActiveSetter)) return false;
     // Object.prototype.valueOf applies ToObject, including the error for
@@ -316,10 +351,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
 
 bool visitComponentIteratorValue(void *data, bool (*visit)(void *), bool (*close)(void *)) {
     const IteratorVisit current{data, visit, close};
-    struct RestoreVisit {
-        const IteratorVisit *previous;
-        ~RestoreVisit() { activeIteratorVisit = previous; }
-    } restore{std::exchange(activeIteratorVisit, &current)};
+    const RestoreIteratorVisit restore{std::exchange(activeIteratorVisit, &current)};
     Value result;
     return guardedIteratorVisit.toObject()->call({iteratorVisitStep}, nullptr, &result) &&
            result.isBoolean() && result.toBoolean();
@@ -1431,6 +1463,7 @@ struct ComponentReplacement {
     const Value *preparedSlot;
     ReplacementList staged;
     ReplacementList previous;
+    Value failure;
 
     bool begin(bool &pending) {
         bool valid = false;
@@ -1513,23 +1546,35 @@ struct ComponentReplacement {
 bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdapters &adapters, const Value *stagedSlot) {
     ComponentCalls ops(adapters.mount.operations, adapters.mount.raiseTypeError);
     if (!ops.setup()) return false;
-    ComponentReplacement state{node, adapters, ops, stagedSlot, {}, {}};
+    ComponentReplacement state{node, adapters, ops, stagedSlot, {}, {}, {}};
     const NodeCloneTopology::Components projection{
         &state,
         [](void *data, bool &pending) { return static_cast<ComponentReplacement *>(data)->begin(pending); },
         [](void *data, uint32_t index, bool &inside, bool &equal) { return static_cast<const ComponentReplacement *>(data)->samePrefix(index, inside, equal); },
         [](void *data, uint32_t prefix) { return static_cast<ComponentReplacement *>(data)->updateSuffix(prefix, false); },
-        [](void *data, uint32_t index, bool &inside) { return static_cast<const ComponentReplacement *>(data)->mount(index, inside); },
+        [](void *data, uint32_t index, bool &inside) {
+            auto &state = *static_cast<ComponentReplacement *>(data);
+            struct MountStep {
+                const ComponentReplacement &state;
+                uint32_t index;
+                bool &inside;
+            } step{state, index, inside};
+            return captureRestoreFailure(&step, [](void *payload) {
+                const auto &current = *static_cast<const MountStep *>(payload);
+                return current.state.mount(current.index, current.inside);
+            }, state.failure);
+        },
         [](void *data) {
             auto &state = *static_cast<ComponentReplacement *>(data);
-            return iterateRestoredValues(state.ops, state.staged.slot, state.adapters.visit, data, [](void *data, const Value &componentSlot) {
-                return static_cast<const ComponentReplacement *>(data)->complete(componentSlot);
-            });
+            return captureRestoreFailure(data, [](void *payload) {
+                const auto &replacement = *static_cast<const ComponentReplacement *>(payload);
+                return iterateRestoredValues(replacement.ops, replacement.staged.slot, replacement.adapters.visit,
+                                             payload, [](void *state, const Value &componentSlot) {
+                    return static_cast<const ComponentReplacement *>(state)->complete(componentSlot);
+                });
+            }, state.failure);
         },
-        [](void *data) {
-            const auto &adapters = static_cast<const ComponentReplacement *>(data)->adapters;
-            adapters.saveException(adapters.exception);
-        },
+        [](void *) {},
         [](void *data, uint32_t index) {
             const auto &state = *static_cast<const ComponentReplacement *>(data);
             Value componentSlot;
@@ -1537,8 +1582,10 @@ bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdap
         },
         [](void *data, uint32_t prefix) { return static_cast<ComponentReplacement *>(data)->updateSuffix(prefix, true); },
         [](void *data, bool restored) {
-            const auto &adapters = static_cast<const ComponentReplacement *>(data)->adapters;
-            adapters.restoreException(adapters.exception, restored);
+            const auto &state = *static_cast<const ComponentReplacement *>(data);
+            if (restored && state.failure.isObject()) {
+                throwReplacementFailure.toObject()->call({state.failure}, nullptr);
+            }
         }};
     return NodeCloneTopology::replaceComponents(projection);
 }
@@ -1649,22 +1696,37 @@ bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeA
     scopeSlot.setObject(scopeArray, true);
     adapters.scope = scope;
 
-    RestoreScope state{adapters, ops, !restore.isObject()};
-    Value method, keys;
-    const bool ok = ops.invokeWithSlots(restore, Value::Undefined, addition.undefinedArgument, addition.emptyArguments, "capture", resultSlot) &&
-                    ops.read(scope, "keys", method) && ops.invokeWithSlots(method, scope, Value::Undefined, addition.emptyArguments, "capture", keys) &&
-                    iterateRestoredValues(ops, keys, adapters.visit, &state, [](void *data, const Value &nodeSlot) {
-                        return static_cast<const RestoreScope *>(data)->adapters.commit(nodeSlot);
-                    });
+    struct ScopeExecution {
+        const RestoreScope state;
+        const Value &scope;
+        const Value &scopeSlot;
+        const Value &restore;
+        Value &resultSlot;
+    } execution{{adapters, ops, !restore.isObject()}, scope, scopeSlot, restore, resultSlot};
+    Value failure;
+    const bool ok = captureRestoreFailure(&execution, [](void *data) {
+        auto &current = *static_cast<ScopeExecution *>(data);
+        const auto &ops = current.state.ops;
+        Value method, keys;
+        return ops.invokeWithSlots(current.restore, Value::Undefined, addition.undefinedArgument, addition.emptyArguments, "capture", current.resultSlot) &&
+               ops.read(current.scope, "keys", method) &&
+               ops.invokeWithSlots(method, current.scope, Value::Undefined, addition.emptyArguments, "capture", keys) &&
+               iterateRestoredValues(ops, keys, current.state.adapters.visit, data, [](void *data, const Value &nodeSlot) {
+                   return static_cast<const ScopeExecution *>(data)->state.adapters.commit(nodeSlot);
+               });
+    }, failure);
     if (!ok) {
-        adapters.saveException(adapters.exception);
-        if (!iterateRestoredValues(ops, scopeSlot, adapters.visit, &state, [](void *data, const Value &entrySlot) {
-                return static_cast<const RestoreScope *>(data)->rollback(entrySlot);
-            })) adapters.saveException(adapters.exception);
+        captureRestoreFailure(&execution, [](void *data) {
+            const auto &current = *static_cast<const ScopeExecution *>(data);
+            return iterateRestoredValues(current.state.ops, current.scopeSlot, current.state.adapters.visit,
+                                         data, [](void *data, const Value &entrySlot) {
+                return static_cast<const ScopeExecution *>(data)->state.rollback(entrySlot);
+            });
+        }, failure);
     }
     adapters.scope = outer;
     if (!ops.member(adapters.legacy, Value::Undefined, "game", gameSlot) || !restoreCloning(ops, gameSlot, wasCloning)) return false;
-    adapters.restoreException(adapters.exception, true);
+    if (failure.isObject()) throwReplacementFailure.toObject()->call({failure}, nullptr);
     return ok;
 }
 

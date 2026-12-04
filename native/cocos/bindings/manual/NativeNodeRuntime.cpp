@@ -2003,40 +2003,19 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-struct RestoreException {
-    v8::TryCatch& catcher;
-    Value thrown;
-
-    static void save(void* data) {
-        auto& exception = *static_cast<RestoreException*>(data);
-        if (exception.catcher.HasCaught()) {
-            exception.thrown = exception.catcher.Exception();
-            exception.catcher.Reset();
-        }
-    }
-
-    static void raise(void* data, bool restored) {
-        const auto& exception = *static_cast<RestoreException*>(data);
-        if (restored && !exception.thrown.IsEmpty()) isolate()->ThrowException(exception.thrown);
-    }
-};
-bool restoreCommitThroughSe(Value node, v8::TryCatch& catcher, const se::Value* stagedSlot = nullptr) {
-    RestoreException exception{catcher, {}};
+bool restoreCommitThroughSe(const se::Value& node, const se::Value* stagedSlot = nullptr) {
     const cc::bindings::ComponentReplacementAdapters adapters{
-        componentRestoreAdapters(), reflectConstruct,
-        cc::bindings::visitComponentIteratorValue, &exception, RestoreException::save, RestoreException::raise,
+        componentRestoreAdapters(), reflectConstruct, cc::bindings::visitComponentIteratorValue,
     };
-    se::Value owner;
-    root(node, owner);
-    return cc::bindings::replaceRestoredComponents(owner, adapters, stagedSlot);
+    return cc::bindings::replaceRestoredComponents(node, adapters, stagedSlot);
 }
 bool restoreCommit(Value node) {
-    v8::TryCatch catcher(isolate());
     if (canRestoreComponentsThroughSe(node)) {
-        const bool ok = restoreCommitThroughSe(node, catcher);
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return ok;
+        se::Value owner;
+        root(node, owner);
+        return restoreCommitThroughSe(owner);
     }
+    v8::TryCatch catcher(isolate());
     struct Projection {
         Value node, staged, previous, thrown;
         v8::TryCatch& catcher;
@@ -2112,10 +2091,7 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
     static const cc::bindings::ComponentSnapshotAdapters adapters{
         componentClassOperations, componentRestoreScope, legacy, serializationState, componentRestore,
         [](const se::Value& node, const se::Value& stagedSlot) {
-            v8::TryCatch catcher(isolate());
-            const bool ok = restoreCommitThroughSe(js(node), catcher, &stagedSlot);
-            if (catcher.HasCaught()) catcher.ReThrow();
-            return ok;
+            return restoreCommitThroughSe(node, &stagedSlot);
         }, fail,
     };
     return adapters;
@@ -2202,11 +2178,14 @@ bool restoreScopeEntryLegacy(Value node, Value previous) {
     return same || (each(current, [&](Value component) { return dynamic(node, "_unmountComponent", {component}, ignored); }) && each(previous, [&](Value component) { return dynamic(node, "_mountComponent", {component, v8::Integer::New(isolate(), -1)}, ignored); }));
 }
 bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) {
-    v8::TryCatch catcher(isolate());
-    RestoreException exception{catcher, {}};
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
         componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
         [](const se::Value& slot) {
+            se::Value owner;
+            if (!slot.toObject()->getArrayElement(0, &owner)) return false;
+            if (owner.isObject() && componentClasses.isObject() && componentRestore.isObject()) {
+                return restoreCommitThroughSe(owner);
+            }
             Value node;
             return restoreSlotValue(slot, node) && restoreCommit(node);
         },
@@ -2214,11 +2193,9 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
             Value node, previous;
             return restoreSlotValue(nodeSlot, node) && restoreSlotValue(previousSlot, previous) && restoreScopeEntryLegacy(node, previous);
         },
-        fail, &exception, RestoreException::save, RestoreException::raise,
+        fail,
     };
-    const bool ok = cc::bindings::runComponentRestoreScope(restore, adapters, returned);
-    if (catcher.HasCaught()) catcher.ReThrow();
-    return ok;
+    return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
 }
 bool restoreTransaction(Value restore, Value& result) {
     const auto outer = restoreScope();
