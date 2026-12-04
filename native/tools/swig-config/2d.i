@@ -445,6 +445,22 @@ public:
 %import "2d/assets/Font.h"
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
+#ifdef CC_SWIG_COMPONENT_RUNTIME
+%{
+#include "bindings/manual/NativeSpriteConstructor.h"
+%}
+%exception cc::Sprite::_dispatchSpriteConstruction {
+    const auto &args = s.args();
+    return cc::bindings::dispatchSpriteConstruction(args[0], args[1], args[2], args[3], s.rval());
+}
+%exception cc::Sprite::_dispatchSpriteShell {
+    return cc::bindings::dispatchSpriteShell(s.args()[0], s.args()[3]);
+}
+%extend cc::Sprite {
+    static void _dispatchSpriteConstruction(const se::Value &handler, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
+    static void _dispatchSpriteShell(const se::Value &metadata, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
+}
+#endif
 %include "2d/components/Sprite.h"
 %exception cc::Label::Label() {
     if (constructManagedComponent<cc::Label>(s)) return true;

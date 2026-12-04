@@ -12,6 +12,9 @@ class Sprite;
 
 namespace cc::bindings {
 bool registerSpriteConstructor(se::Object *global);
+bool dispatchSpriteConstruction(const se::Value &handler, const se::Value &target, const se::Value &arguments,
+                                const se::Value &newTarget, se::Value &result);
+bool dispatchSpriteShell(const se::Value &metadata, const se::Value &invocation);
 bool synchronizeClonedSprite(const Sprite &sprite, se::Object *source, se::Object *wrapper);
 bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backend);
 bool installSpriteCenterMethods(const se::Value &prototype, const se::Value &descriptors);

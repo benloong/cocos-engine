@@ -36,6 +36,7 @@ struct SpriteAccessors {
     Value centerGet;
     Value centerSet;
     Value toNumber;
+    Value generatedShell;
     bool (*raisePublicTypeError)(const char *){nullptr};
     bool (*missingMath)(){nullptr};
     bool (*warnMissingAtlas)(unsigned){nullptr};
@@ -506,26 +507,25 @@ bool reject(se::Object *handler, const se::Value &target) {
     return false;
 }
 
-bool constructSprite(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
-    auto *handler = args[0].toObject();
+} // namespace
+
+bool dispatchSpriteConstruction(const Value &configuration, const Value &target, const Value &arguments,
+                                const Value &newTarget, Value &result) {
+    if (!configuration.isObject() || !newTarget.isObject()) return false;
+    auto *handler = configuration.toObject();
     se::Value published, construct;
     if (!handler->getProperty("published", &published)) return false;
-    if (!args[3].toObject()->strictEquals(published.toObject())) {
+    if (!newTarget.toObject()->strictEquals(published.toObject())) {
         se::Value get, expected, actual;
         if (!handler->getProperty("reflectGet", &get) || !handler->getProperty("prototype", &expected) ||
-            !get.toObject()->call({args[3], se::Value("prototype")}, nullptr, &actual)) return false;
-        if (!actual.isObject() || !actual.toObject()->strictEquals(expected.toObject())) return reject(handler, args[3]);
+            !get.toObject()->call({newTarget, se::Value("prototype")}, nullptr, &actual)) return false;
+        if (!actual.isObject() || !actual.toObject()->strictEquals(expected.toObject())) return reject(handler, newTarget);
     }
     // The generated constructor owns allocation and _ctor. An admitted alias
     // has the same prototype. Do not read its prototype a second time.
     return handler->getProperty("constructNative", &construct) &&
-           construct.toObject()->call({args[1], args[2]}, nullptr, &state.rval());
+           construct.toObject()->call({target, arguments}, nullptr, &result);
 }
-SE_BIND_FUNC(constructSprite)
-
-} // namespace
 
 bool registerSpriteConstructor(se::Object *global) {
     se::Value ns, sprite, prototype, reflect, get, construct, object, create, describe, proxyType, handler, raise;
@@ -540,11 +540,16 @@ bool registerSpriteConstructor(se::Object *global) {
     constexpr char raiseTypeError[] = "((TypeError) => message => { throw new TypeError(message); })(TypeError)";
     if (!se::ScriptEngine::getInstance()->evalString(raiseTypeError, 0, &raise, "jsb/sprite-constructor-error.js")) return false;
     auto *traps = handler.toObject();
-    se::Value bind, check, constructTrap, callTrap;
+    se::Value bind, check, shell, constructTrap, callTrap;
+    // Capture the SWIG callbacks before the public Sprite constructor is published.
+    const auto takeCallback = [&](const char *name, Value &callback) {
+        return sprite.toObject()->getProperty(name, &callback) && callback.isObject() &&
+               callback.toObject()->isFunction() && sprite.toObject()->deleteProperty(name);
+    };
+    if (!takeCallback("_dispatchSpriteConstruction", check) || !takeCallback("_dispatchSpriteShell", shell)) return false;
     if (!traps->defineOwnProperty("prototype", prototype) || !traps->defineOwnProperty("reflectGet", get) ||
         !traps->defineOwnProperty("constructNative", construct) || !traps->defineOwnProperty("describe", describe) ||
-        !traps->defineOwnProperty("raise", raise) || !traps->defineFunction("construct", _SE(constructSprite)) ||
-        !traps->getProperty("construct", &check) || !check.toObject()->getProperty("bind", &bind) ||
+        !traps->defineOwnProperty("raise", raise) || !check.toObject()->getProperty("bind", &bind) ||
         !bind.toObject()->call({se::Value::Undefined, handler}, check.toObject(), &constructTrap) ||
         !bind.toObject()->call({se::Value::Undefined, se::Value(SUBCLASS_MESSAGE)}, raise.toObject(), &callTrap) ||
         !traps->defineOwnProperty("construct", constructTrap) || !traps->defineOwnProperty("apply", callTrap)) return false;
@@ -565,6 +570,7 @@ bool registerSpriteConstructor(se::Object *global) {
         frame = {};
         spriteAccessors = {};
     });
+    spriteAccessors.generatedShell = shell;
     if (!initializeSpriteAtlasAccessors(global, proxyType, bind, create, describe, raise) ||
         !initializeSpriteFrameAccessors(global, get, object, create) ||
         !initializeSpriteFacade(object, reflect, create, construct)) return false;
@@ -869,19 +875,18 @@ bool initializeSpriteShell(const Value &operations, const Value &receiver, const
            shell.callReceiverMethod(method) && adapters.installState(receiverSlot);
 }
 
-bool dispatchSpriteShell(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[3].isObject() || !shellAdapters) return false;
-    const Value &metadata = args[0];
-    const Value &invocation = args[3];
+} // namespace
+
+bool dispatchSpriteShell(const Value &metadata, const Value &invocation) {
+    if (!invocation.isObject() || !shellAdapters) return false;
     Value operations, receiver, receiverSlot;
     if (!frame.get.toObject()->call({metadata, Value("operations")}, nullptr, &operations) ||
         !captureSpriteReceiver(invocation, receiverSlot) || !receiverSlot.toObject()->getArrayElement(0, &receiver)) return false;
     const auto &selected = receiver.isObject() && operations.isObject() ? operations : legacyShellOperations;
     return initializeSpriteShell(selected, receiver, receiverSlot, metadata, *shellAdapters);
 }
-SE_BIND_FUNC(dispatchSpriteShell)
 
+namespace {
 bool readOwnSpriteValue(const Value &descriptor, Value &value) {
     if (!descriptor.isObject()) return true;
     Value own;
@@ -2451,11 +2456,9 @@ bool installSpriteShellConstructor(const Value &prototype, const Value &descript
     Value current;
     if (!getReplaceableSpriteMethod(prototype, descriptors, name, current)) return false;
     if (!current.isObject()) return true;
-    Value reader, prepare, bound, replacement, installed;
+    Value reader, bound, replacement, installed;
     if (!facade.create.toObject()->call({Value::Null}, nullptr, &reader) ||
-        !reader.toObject()->defineFunction("apply", _SE(dispatchSpriteShell)) ||
-        !reader.toObject()->getProperty("apply", &prepare) ||
-        !spriteAccessors.bind.toObject()->call({Value::Undefined, metadata}, prepare.toObject(), &bound) ||
+        !spriteAccessors.bind.toObject()->call({Value::Undefined, metadata}, spriteAccessors.generatedShell.toObject(), &bound) ||
         !reader.toObject()->defineOwnProperty("apply", bound)) return false;
     se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.getterTarget, reader}));
     if (!invoke || !createSpriteCall(Value(invoke), replacement) || !current.toObject()->defineOwnProperty("value", replacement)) return false;

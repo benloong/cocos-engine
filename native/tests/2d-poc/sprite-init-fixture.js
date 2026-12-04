@@ -1,4 +1,9 @@
 function installSpriteInitObserver(override) {
+    for (const name of ['_dispatchSpriteConstruction', '_dispatchSpriteShell']) {
+        if (name in n2d.Sprite || name in n2d.Sprite.prototype) {
+            throw Error('SPRITE_INIT_FAILED internal constructor callback is exposed before SDK initialization');
+        }
+    }
     const setup = jsb.Node._installNativeShell;
     const state = globalThis.__spriteInit = { packets: {}, reads: 0, colorWrites: 0, probed: false };
     if (setup?.length !== 5) return;
@@ -714,8 +719,13 @@ function installSpriteInitFixture(cc, mode, override) {
             director.getScene().addChild(node); node.addComponent(cc[name]);
         }
         cases.liveAtShutdown = true;
+        const surface = {
+            constructor: Object.getOwnPropertyNames(n2d.Sprite).sort(),
+            prototype: Object.getOwnPropertyNames(n2d.Sprite.prototype).sort(),
+            published: cc.Sprite === n2d.Sprite,
+        };
         const id = restarted ? 1 : 0;
-        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, direct, cases, collected, getterNotProbed: !state.probed, observations }), marker + '.' + id + '.json');
+        jsb.fileUtils.writeStringToFile(JSON.stringify({ mode, override, direct, cases, collected, getterNotProbed: !state.probed, observations, surface }), marker + '.' + id + '.json');
         console.log('SPRITE_INIT ' + JSON.stringify({ id }));
         if (restart && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); } else cc.game.end();
     }
