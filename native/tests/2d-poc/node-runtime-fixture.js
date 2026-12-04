@@ -150,16 +150,35 @@ function installNodeRuntimeFixture(cc, mode, override) {
         call('enable', () => processor.setEnabled(true)); check(processor.isEnabled === true, 'enable state'); call('disable', () => processor.setEnabled(false)); check(!processor.isEnabled, 'disable state'); call('reattach', () => processor.reattach());
         const mask = descriptor(processor, 'maskList');
         if (mode !== 'OFF') {
+            check(mask.enumerable && mask.configurable && mask.get.name === 'get' && mask.get.length === 0 &&
+                mask.set.name === 'set' && mask.set.length === 1, 'mask accessor descriptors');
             const originalRevision = descriptor(jsb.Node, '_inputOrderRevision'), originalMasks = descriptor(jsb.Node, '_inputMasks'), trace = [];
             let revision = Symbol('revision'), currentMasks = Symbol('masks');
+            let throwRevision = false;
             try {
-                define(jsb.Node, '_inputOrderRevision', { configurable: true, get() { trace.push('revision:callee'); return function () { check(this === jsb.Node && arguments.length === 0, 'revision receiver'); trace.push('revision'); return revision; }; } });
+                define(jsb.Node, '_inputOrderRevision', { configurable: true, get() { trace.push('revision:callee'); return function () { check(this === jsb.Node && arguments.length === 0, 'revision receiver'); trace.push('revision'); if (throwRevision) throw sentinel; return revision; }; } });
                 define(jsb.Node, '_inputMasks', { configurable: true, value(owner) { check(this === jsb.Node && owner === node, 'mask owner'); trace.push('masks'); return currentMasks; } });
                 check(call('maskGet', () => processor.maskList) === currentMasks, 'mask raw result');
                 check(call('maskCached', () => processor.maskList) === currentMasks, 'cached masks');
                 call('maskSet', () => { processor.maskList = large; }); check(call('maskSetRead', () => processor.maskList) === large, 'mask raw write');
                 cases.masks = trace.splice(0); revision = Symbol('next'); currentMasks = sentinel;
                 check(call('maskRefresh', () => processor.maskList) === sentinel, 'mask revision refresh');
+                throwRevision = true;
+                check(attempt('maskRevisionError', () => mask.set.call(large, large)).error === sentinel, 'setter keeps raw revision exception');
+                throwRevision = false;
+                check(call('maskAfterRevisionError', () => mask.get.call(sentinel)) === large, 'setter publishes raw value before revision lookup');
+                trace.length = 0;
+                revision = -0;
+                currentMasks = 'zero';
+                check(call('maskNegativeZero', () => processor.maskList) === 'zero', 'first zero refreshes masks');
+                revision = 0;
+                currentMasks = 'changed';
+                check(call('maskPositiveZero', () => processor.maskList) === 'zero', 'signed zeros share a revision');
+                revision = NaN;
+                check(call('maskNaNFirst', () => processor.maskList) === 'changed', 'NaN refreshes masks');
+                currentMasks = 'changed again';
+                check(call('maskNaNAgain', () => processor.maskList) === 'changed again' &&
+                    trace.filter(entry => entry === 'masks').length === 3, 'NaN always refreshes masks');
             } finally { define(jsb.Node, '_inputOrderRevision', originalRevision); define(jsb.Node, '_inputMasks', originalMasks); }
         }
         cases.fields = Object.keys(processor).filter(name => name !== '__priority' && name !== 'cachedCameraPriority').sort();

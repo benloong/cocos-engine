@@ -2321,6 +2321,64 @@ bool createNodeProcessorConstructor(const Value &base, Value &target, Value &pro
     return true;
 }
 
+namespace {
+bool callNodeMaskBinding(const char *name, const Value &arguments, Value &result) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    const auto raise = accessors.raiseNodeProcessorTypeError;
+    Value binding, node;
+    return captureProperty(global, "jsb", binding) && captureStrictProperty(binding, "Node", node, raise) &&
+           captureNamedInvocation(node, name, arguments, result, raise);
+}
+
+bool readNodeProcessorMasks(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject()) return false;
+    const auto &cache = args[0];
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    Value revision, previous;
+    bool same = false;
+    if (!empty || !callNodeMaskBinding("_inputOrderRevision", Value(empty), revision) ||
+        !captureProperty(cache, "1", previous) || !sameEnabledValue({previous, true}, revision, same)) return false;
+    if (!same) {
+        se::HandleObject node(se::Object::createArrayObject(1));
+        Value masks;
+        if (!node || !copyArgument(cache, "0", Value(node), "0") ||
+            !callNodeMaskBinding("_inputMasks", Value(node), masks) ||
+            !copySlotValue(masks, cache, "2") || !copySlotValue(revision, cache, "1")) return false;
+    }
+    Value result;
+    return captureProperty(cache, "2", result) && projectSlotValue(accessors.reflectGet, result, state.rval());
+}
+SE_BIND_FUNC(readNodeProcessorMasks)
+
+bool writeNodeProcessorMasks(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 4 || !args[0].isObject()) return false;
+    Value arguments, supplied, revision;
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    return empty && args[3].toObject()->getArrayElement(2, &arguments) &&
+           firstSetterArgument(arguments, supplied) && copySlotValue(supplied, args[0], "2") &&
+           callNodeMaskBinding("_inputOrderRevision", Value(empty), revision) &&
+           copySlotValue(revision, args[0], "1");
+}
+SE_BIND_FUNC(writeNodeProcessorMasks)
+} // namespace
+
+bool createNodeProcessorMaskAccessors(const Value &nodeSlot, Value &getter, Value &setter) {
+    se::HandleObject cache(se::Object::createArrayObject(3));
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value reader, writer, read, write, get, set;
+    return cache && callbacks && copySlotValue(nodeSlot, Value(cache), "0") &&
+           cache->defineOwnProperty("1", Value(-1)) && cache->defineOwnProperty("2", Value::Null) &&
+           callbacks->defineFunction("read", _SE(readNodeProcessorMasks)) &&
+           callbacks->defineFunction("write", _SE(writeNodeProcessorMasks)) &&
+           getFunction(callbacks, "read", reader) && getFunction(callbacks, "write", writer) &&
+           accessors.bind.toObject()->call({Value::Undefined, Value(cache)}, reader.toObject(), &read) &&
+           accessors.bind.toObject()->call({Value::Undefined, Value(cache)}, writer.toObject(), &write) &&
+           createProjectedGetterHandler(read, get) && createStrictSetterHandler(write, set) &&
+           instantiateStateGetter(get, "get", getter) && instantiateStateSetter(set, setter);
+}
+
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
                                       bool (*raiseTypeError)(const char *)) {
     const Value receiver(owner);

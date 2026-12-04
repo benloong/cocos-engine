@@ -69,8 +69,6 @@ enum Method { FIELD,
               VECTOR_GET,
               VECTOR_SET,
               UI_TRANSFORM,
-              MASKS_GET,
-              MASKS_SET,
               ENABLED,
               SET_ENABLED,
               REATTACH,
@@ -1669,8 +1667,6 @@ bool mathViews(Value owner) {
 }
 bool finishNodeProcessorView(se::Object* processor, const se::Value& nodeSlot) {
     const auto result = processor->_getJSObject();
-    Value node;
-    if (!get(js(nodeSlot), "0", node)) return false;
     Value director, ignored, ns, enabled;
     if (!globalDirector(director)) return false;
     if (!director->IsNullOrUndefined() && !optional(director, "_bindPointerMouseState", {result}, ignored)) return false;
@@ -1678,11 +1674,14 @@ bool finishNodeProcessorView(se::Object* processor, const se::Value& nodeSlot) {
     if (!director->IsNullOrUndefined() && !optional(director, "_bindPointerTouchState", {result}, ignored)) return false;
     if (!globalNode(ns) || !get(ns, "_inputEnabled", enabled)) return false;
     if (!enabled->IsFunction()) return true;
-    const auto state = v8::Array::New(isolate(), 3);
-    state->CreateDataProperty(context(), 0, node).Check();
-    state->CreateDataProperty(context(), 1, v8::Integer::New(isolate(), -1)).Check();
-    state->CreateDataProperty(context(), 2, v8::Null(isolate())).Check();
-    return accessor(result, key("maskList"), MASKS_GET, MASKS_SET, {state});
+    se::Value getter, setter;
+    if (!cc::bindings::createNodeProcessorMaskAccessors(nodeSlot, getter, setter)) return false;
+    const auto descriptor = v8::Object::New(isolate());
+    return descriptor->CreateDataProperty(context(), key("get"), js(getter)).FromMaybe(false) &&
+           descriptor->CreateDataProperty(context(), key("set"), js(setter)).FromMaybe(false) &&
+           descriptor->CreateDataProperty(context(), key("configurable"), v8::True(isolate())).FromMaybe(false) &&
+           descriptor->CreateDataProperty(context(), key("enumerable"), v8::True(isolate())).FromMaybe(false) &&
+           define(result, key("maskList"), descriptor);
 }
 bool createNodeProcessor(se::Object* owner, se::Value& result) {
     se::HandleObject nodeSlot(se::Object::createArrayObject(1));
@@ -11352,20 +11351,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         });
     }
     if (kind == UI_TRANSFORM) return capture(1, value) && dynamic(value, "getComponent", {key("cc.UITransform")}, result);
-    if (kind == MASKS_GET || kind == MASKS_SET) {
-        Value state, current, previous, node;
-        if (!capture(1, state)) return false;
-        const auto array = state.As<v8::Array>();
-        if (kind == MASKS_SET) {
-            if (!array->Set(context(), 2, arg(0)).FromMaybe(false) || !input("_inputOrderRevision", {}, current)) return false;
-            return array->Set(context(), 1, current).FromMaybe(false);
-        }
-        if (!input("_inputOrderRevision", {}, current) || !array->Get(context(), 1).ToLocal(&previous)) return false;
-        if (!previous->StrictEquals(current)) {
-            if (!array->Get(context(), 0).ToLocal(&node) || !input("_inputMasks", {node}, value) || !array->Set(context(), 2, value).FromMaybe(false) || !array->Set(context(), 1, current).FromMaybe(false)) return false;
-        }
-        return array->Get(context(), 2).ToLocal(&result);
-    }
     if (kind == REATTACH) return true;
     if (!get(receiver, "node", value)) return false;
     if (kind == ENABLED) return input("_inputEnabled", {value}, result);

@@ -74,6 +74,7 @@ bool createNodeProcessorView(const se::Value &target, const se::Value &newTarget
                              const se::Value &base, se::Value &result, bool (*raiseTypeError)(const char *));
 bool createNodeProcessorConstructor(const se::Value &base, se::Value &target, se::Value &prototype, se::Value &constructor,
                                     bool (*finish)(se::Object *, const se::Value &), bool (*raiseTypeError)(const char *));
+bool createNodeProcessorMaskAccessors(const se::Value &nodeSlot, se::Value &getter, se::Value &setter);
 struct ScriptNodeViewOperations {
     bool (*createProcessor)(se::Object *, se::Value &);
     bool (*createUIProps)(se::Value &);
