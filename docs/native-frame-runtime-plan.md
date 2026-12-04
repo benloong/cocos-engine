@@ -14,7 +14,7 @@
 
 现有 manual 中的 V8 业务分派、函数标记、原型补丁与源码/SDK 指纹选择属于待收口实现。已测区间零引擎 JS 只证明执行位置，不等于独立 Native 对象模型或后端无关性；既有 P0–P7 及分批验收不自动关闭本次 R0–R8 门禁。保留通过审查的 Component、NodeActivator、ComponentScheduler、Node 数组和复制核心，不重写已验证能力。
 
-原 G0–G7 顺序由 R0 审计/基线 → R1 生命周期调用结果合同与原有 se 融合 → R2 Object/Node/Component 核心闭环 → R3 SWIG 与 se 绑定闭环 → R4 2D/Asset → R5 Prefab/Scene → R6 Director/输入/渲染/维护 → R7 删除协议/隐藏实现 → R8 完整发布替代。R1 是前置条件；R3 检查绑定只通过原有 se 接口访问脚本引擎，并执行 Windows Release 行为回归。每单元验证后移除旧业务分支，不能仅将 v8 类型改为 se 类型后继续运行绑定层业务。
+按[总计划的顺序](native-binding-convergence-plan.md#实施顺序与阶段门禁)，R0–R2 后先用纯内置场景验收 R3 纯内置绑定及 R4–R7 Native 单元，包括 Director、输入和默认渲染。用户组件生命周期、组件定时器，以及用户组件与内置组件共存的整帧用例，全部在 [ScriptComponent 最终实现](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)中执行和签收。R8 完整发布复用该节点的证据。R3 检查绑定只通过原有 se 接口访问脚本引擎，并执行 Windows Release 行为回归。每单元验证后移除对应旧业务分支。
 
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
@@ -492,7 +492,7 @@ Native 的 `scheduler.jsb.ts` 保留原公共类身份和参数适配，并通�
 
 ## 分阶段交付
 
-以下整帧阶段 0–6 及历史批次保留原交付范围；后续先按本文件开头的 R0–R8 修正实现边界，再完成对应整帧与发布门禁。不得仅在 manual 层搬运 TS 算法或将 V8 类型替换为 se 类型后认定阶段完成。
+以下整帧阶段 0–6 及历史批次记录当时的交付和验收范围。当前实现与验收按本文件开头的 R0–R8 执行，历史表中涉及用户组件且需复验的混合用例统一归入 [ScriptComponent 最终实现](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)。不得仅在 manual 层搬运 TS 算法或将 V8 类型替换为 se 类型后认定阶段完成。
 
 **第八十四批已验收。** CSM/反射及 RGBE 依赖已接入 C++，真实点光、四级阴影与平面反射的变化、移除和恢复均有实际像素校验；修复原生非退化斜近平面投影及派生缓存，旧播放器六组矩阵检查及镜面输出失败单独校准。无脚本管理器时直接读取原生探针登记表，不新增脚本类型或 JSB 算法。普通与 loader 各两个 VM、每个 VM 200 个区间，仅故意断言保留三个诊断函数，其余无引擎脚本。165 组配置、普通 Release 回退、两个 C++ 文件格式和栈门禁通过，Web 不变。完整探针组件/管理器生命周期、状态权威、内部隐藏、整帧和默认启用仍未签收。[本批验收](acceptance/native-2d-20261129/native-builtin-shadow.json) · [职责与后续](native-input-runtime.md#第八十四批csm反射提交与斜近平面投影)
 

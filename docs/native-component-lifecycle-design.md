@@ -571,7 +571,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 ## 11. 分阶段实施计划
 
-2026-12-01 重定：P0–P7 保留原功能验收范围，后续按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R0 清点职责、合同及真实后端，R1 完成生命周期调用结果合同并保持原有 se 融合，R2 补齐 Native 对象核心，R3 以 Node、Sprite 和用户脚本组件验证生成绑定、se 依赖和 Windows Release 行为。每批验证后删除对应手写业务，最终另验公开面、完整矩阵与发布。
+P0–P7 记录原功能验收范围，当前按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R0 清点职责、合同及后端，R1 完成生命周期调用结果合同并保持原有 se 融合，R2 补齐 Native 对象核心。R3 纯内置线及 R4–R7 的组件验收使用纯内置场景。剩余 33 项主表、纯用户场景和全部用户组件与内置组件的混合用例统一归入 [ScriptComponent 最终实现](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)。每批验证后删除对应手写业务，完整发布沿用最终实现节点的验收记录。
 
 P0–P7 验收组件生命周期。Director 的原生帧驱动、输入与事件派发、系统更新和渲染提交按[原生平台整帧执行迁移计划](native-frame-runtime-plan.md)继续推进。该计划以“零 JS”为最终验收条件：没有用户自定义 ScriptComponent 的场景每帧在 Native 层运行，事件派发和系统更新也不进入 JS；ScriptComponent 转发的用户脚本事件不计入（口径见[总计划执行门禁](native-binding-convergence-plan.md)）。
 
