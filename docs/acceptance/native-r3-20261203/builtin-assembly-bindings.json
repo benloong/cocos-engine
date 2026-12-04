@@ -1,0 +1,135 @@
+{
+  "baseline": "d0a2554f5",
+  "design": "7d3f00faa8",
+  "product": "d6e3ce5b50a98c69cdd95f548f21e3993c621303",
+  "build": "Windows x64 Release",
+  "playerSHA256": "4ad080b1e46e2a5fe63f949fc75fd3cbb3178fea210b00d86757acf7fa1f7e3c",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "assembly": {
+    "fixture": "native/tests/2d-poc/ccobject-builtin-assembly-fixture.js",
+    "fixtureSHA256": "c08d9407e26d99f831f6e8202710cfdbe8d950a071677044a0018c103f362891",
+    "assertions": [
+      "detached graph is inactive",
+      "construct without an owner",
+      "reject unbound value",
+      "mount three built-ins",
+      "read native membership in order",
+      "mount does not enable components",
+      "reject duplicate mount",
+      "reject mount on a second owner",
+      "reject unmount on a different owner",
+      "failed operations preserve both lists",
+      "unmount clears membership and owner",
+      "reject repeated unmount",
+      "caller retains detached component across GC",
+      "remount transfers ownership",
+      "remount preserves public identity and fields",
+      "reject pending destruction",
+      "reject mount on a pending owner",
+      "mount canvas with an explicit render root and camera",
+      "canvas keeps the camera reference before activation",
+      "reverse unmount restores the unpublished list",
+      "detached canvas still references its detached camera",
+      "root replacement preserves the original removal error",
+      "failed root replacement withdraws its native membership",
+      "detached replacement can be retried"
+    ],
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-assembly-final-target/results.json",
+      "sha256": "42735db2613901b2088c38bae297f4ab625345bd6f6e583c4ebf0dd22cd58795"
+    },
+    "previousPlayerSHA256": "d40059db9270f381f7dca6575ac97b519732f88431d875cee0a750d5fd7316de",
+    "previousFailure": "failed root replacement withdraws its native membership",
+    "previousResult": {
+      "file": "native/tests/2d-poc/build/r3-assembly-old-regression/results.json",
+      "sha256": "4b5de02c3c02ef0e98aca3de0618427b6467bcee42fc931479ca4199e39ff4fe"
+    }
+  },
+  "swig": {
+    "input": "native/tools/swig-config/scene.i",
+    "reproducedFromCMakeArguments": true,
+    "generated": [
+      {
+        "name": "jsb_scene_auto.cpp",
+        "sha256": "6d3f59b63206aa54aa9d6eb44aae990c1a698ab435146ea9b8965887d4b30e4b"
+      },
+      {
+        "name": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      }
+    ]
+  },
+  "mainLifecycle": {
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "different": 0,
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-assembly-final-main/results.json",
+      "sha256": "c3ec8ca3e617f9ec4985f1ef34c6946a598dedc04436b91151c2af6fa85dbaa6"
+    }
+  },
+  "publicSupplement": {
+    "equal": 8,
+    "different": 0,
+    "comparison": {
+      "file": "native/tests/2d-poc/build/r3-assembly-final-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "frame": {
+    "consecutiveSteadyFrames": 94,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "positiveCalibrationVMEntries": 465,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-assembly-final-frame.json",
+      "sha256": "995a08743266fd88ccb07ff275c3ef784d39f6fcbc52f6bc050589e47cb9a5a2"
+    }
+  },
+  "openR3": [
+    "The rollback withdraws the new component slot. Cleanup already performed by a removal listener follows the existing published-node contract.",
+    "Passive wrapper identity checks and automatic GC root reconciliation still use the existing backend adapter.",
+    "Published component restoration and iterator cleanup still preserve the original exception through the existing backend adapter.",
+    "Scene and Prefab loading preparation, transaction rollback, and publication are R5 work."
+  ],
+  "webImplementationChanged": false,
+  "mixedAcceptanceRun": false
+}
