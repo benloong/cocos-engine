@@ -1149,7 +1149,7 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
         return makeArgumentArray({Value("Component constructor returned a different type")}, message) &&
                constructDiagnostic(ops, "TypeError", message, exception) && ops.adapters.throwDiagnostic(exception);
     }
-    if (!ops.adapters.commitMount(node, instance) ||
+    if (!ops.adapters.commitMount(node, instanceSlot) ||
         !notifyAddedComponent(ops, setup, node, instance, direct, editor)) return false;
     result = instance;
     return true;
