@@ -1,0 +1,99 @@
+{
+  "product": "0fcbfc1f09bf0e7b1651cca6a0c28987e82a0658",
+  "lifecycle": {
+    "commit": "0fcbfc1f09bf0e7b1651cca6a0c28987e82a0658",
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "reports": [
+      {
+        "file": "native/tests/2d-poc/build/r3-render-events-state-main/results.json",
+        "sha256": "f04f1d11e604ae81668799e58d045c9c57e11dff7a8452906c37023279726e71"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-render-events-state-main-retry/results.json",
+        "sha256": "3c8484a58742898ee2455ff3dcbeded62e6797b9c85c8d8f177f55cccab2f1c1"
+      }
+    ],
+    "failedProcessAttempts": [
+      {
+        "run": 1,
+        "case": "asset-Prefab",
+        "exitCode": 3221225480,
+        "signal": null
+      },
+      {
+        "run": 1,
+        "case": "asset-SceneAsset",
+        "exitCode": null,
+        "signal": "SIGTERM"
+      },
+      {
+        "run": 1,
+        "case": "builtin-UITransform",
+        "exitCode": 3221225480,
+        "signal": null
+      },
+      {
+        "run": 2,
+        "case": "asset-shared-reference",
+        "exitCode": 3221225480,
+        "signal": null
+      }
+    ],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    }
+  },
+  "frames": {
+    "player": "67b67ee494c36f119130fd3509c14e240ff0ad930e986421648f624bbb883741",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "steadyFrames": 273,
+    "postCalibrationFrames": 10,
+    "renderCameraEnds": [
+      true
+    ],
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-render-events-state-final-frame.json",
+      "sha256": "322e7148f70f907a8ed42c385b0f5e4cc1576482df3b1d467bc163c6fcedd36d"
+    }
+  },
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-builtin-render.cjs ON",
+    "run-event-target.cjs ON",
+    "run-frame-baseline.cjs --native-builtin-frame-sample",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "MSVC targeted compile of NativeCallbackStorage.cpp and NativeNodeRuntime.cpp (/GR- /EHs-c-)"
+  ],
+  "render": {
+    "file": "native/tests/2d-poc/build/r3-render-events-state-final-render.json",
+    "sha256": "7f0137288daa3a1c89b536d9384a287fa8e5a74a049c7c729a71aaaddfe8d804"
+  },
+  "eventTarget": {
+    "observations": 86,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-render-events-state-final-target.json",
+      "sha256": "7c554f50e3f8b352bb9c2a7400110b6ec8e1d75dbc39bc4da00c5080bb82fd8d"
+    }
+  },
+  "targetedCompile": [
+    {
+      "file": "native/tests/2d-poc/build/r3-render-events-state-Runtime-strict.log",
+      "sha256": "8ed98a94b37b2c13ee410843cb3cae014bba8a5871ff47edc8753e0d8a51966d"
+    },
+    {
+      "file": "native/tests/2d-poc/build/r3-render-events-state-Callback-strict.log",
+      "sha256": "553f20cde1dfaeda02b692604b377d13856f34c86ae318b9f7f66510de676259"
+    }
+  ],
+  "observation": "After the one-shot camera event, empty or canceled lists allow the native path in all ten measured frames. Each main table case completed successfully on at least one of the two runs of the same player.",
+  "build": "Windows x64 Release",
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}

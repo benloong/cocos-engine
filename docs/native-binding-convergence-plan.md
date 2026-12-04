@@ -465,6 +465,10 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 管线选择已接入 `CUSTOM_PIPELINE_NAME` 写入和现有构建器注册表。Native 帧通过 se 读取 Map 的实际条目，仍支持注册或替换构建器和回退到 Forward。逐帧选择不再调用替换后的 Map 查找方法，显式调用 `getCustomPipeline()` 沿用原查找语义。此节点复用现有 SDK 元数据。相机设置、渲染事件和其他默认帧条件仍需从描述符探测改为正式状态入口。[管线选择验收](acceptance/native-r3-20261203/render-api-selection.json)
 
+默认构建器的初始化和渲染事件订阅已改为记录状态。正式事件 API 增删监听器时更新 Native 判断，空槽及已取消的监听不再延长兼容分派。一次性相机渲染事件在校准帧送达，之后恢复放行纯内置帧。[渲染事件状态验收](acceptance/native-r3-20261203/render-event-state.json)
+
+`Camera.pipelineSettings` 由 SWIG 生成公开访问器。脚本设置通过现有 se 的 WeakMap 随原包装存放，Native Camera 只记录是否显式配置。无配置时由 Native 状态直接选择路径。显式配置继续提供原对象，清除配置或旧包装回收后可回到默认路径。[相机配置验收](acceptance/native-r3-20261203/render-camera-settings.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

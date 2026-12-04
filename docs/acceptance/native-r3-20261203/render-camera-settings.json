@@ -1,0 +1,70 @@
+{
+  "product": "047fb6183f423e9feff67c219d5e7309219df322",
+  "lifecycle": {
+    "commit": "047fb6183f423e9feff67c219d5e7309219df322",
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "reports": [
+      {
+        "file": "native/tests/2d-poc/build/r3-camera-settings-main/results.json",
+        "sha256": "bb26727881f3dc239725b018bc10134a9ff2b478fe5bd29a43fe820087f3b7b3"
+      }
+    ],
+    "failedProcessAttempts": [],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    }
+  },
+  "frames": {
+    "player": "54fb3cda728ef9c10d0bd1d112b611efedbc1c87f1ef3015a1425a4b9a0a3b9a",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "steadyFrames": 271,
+    "postCalibrationFrames": 10,
+    "renderCameraEnds": [
+      true
+    ],
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-camera-settings-frame.json",
+      "sha256": "3f800fd5ee42034dc41df3aa454fbd5e28c6e3c9cee20f839d9cef358ed9158c"
+    }
+  },
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-builtin-render.cjs ON",
+    "run-frame-baseline.cjs --native-builtin-frame-sample",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "Generate SWIG scene bindings independently with CMake arguments and compare files"
+  ],
+  "render": {
+    "observations": 84,
+    "candidate": {
+      "file": "native/tests/2d-poc/build/r3-camera-settings-render.json",
+      "sha256": "e29982c507adf644afa43380304e25ef5c4415ba21696dca36e1a53aa58708b7"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-api-render-selection-render.json",
+      "sha256": "567567e7f63eb7cd7944347c7acdbee5c63972256524434ba00a6f25b3a50feb"
+    },
+    "sameCamerasAndPixels": true
+  },
+  "generatedBindings": [
+    {
+      "file": "native/tests/2d-poc/build/r3-camera-settings-independent-swig/jsb_scene_auto.cpp",
+      "sha256": "82b9f3e450b1cbe9fb7a45951422aa59f050aa1eaad69da18be3bacd9da6e92d"
+    },
+    {
+      "file": "native/tests/2d-poc/build/r3-camera-settings-independent-swig/jsb_scene_auto.h",
+      "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+    }
+  ],
+  "settingsIdentity": "Camera stores a boolean and the existing se realm owns a WeakMap keyed by the wrapper. The generated getter and setter preserve registered settings object identity; implementation flags are absent from the generated JavaScript class.",
+  "build": "Windows x64 Release",
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
