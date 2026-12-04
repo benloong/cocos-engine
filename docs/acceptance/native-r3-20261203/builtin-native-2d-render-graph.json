@@ -1,0 +1,254 @@
+{
+  "baseline": "d0a2554f5",
+  "referenceProduct": "779893d776",
+  "product": "b364962d55695c492a5f2565c81d15cc7c4a2da7",
+  "build": "Windows x64 Release",
+  "nativePath": "Existing Builtin setup -> NativePipeline::buildBuiltin2D -> render pass, attachments, viewport and queues",
+  "compatibility": "Custom builders, explicit or editor camera settings, subscribed camera events and full 3D keep their existing paths.",
+  "lifecycle": {
+    "cases": 39,
+    "aligned": 36,
+    "differences": [],
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-main/results.json",
+      "sha256": "9058e5ea38a23d1b15829691d5402a3ba5b761b56c461166578db26fdc82bc02"
+    }
+  },
+  "frame": {
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-frame-api-final-frame.json",
+      "sha256": "cee40f2826ec42813f331a23e65c4204d5bafdba69447f155b1ec37396b59f7c"
+    },
+    "referenceEntries": 82,
+    "production": {
+      "player": "f03f7c93fc9894c350b5bf268fb3d8b3dbc1fee33dc27a6370b7fe8f3b20fccc",
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-frame.json",
+        "sha256": "a5760ef9425d146872819a6869409eee585d28fed774e4f7a4c472118a50b102"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/frame-baseline-Qm0xr6/player.log",
+        "sha256": "6a650f6146f2c87694d8ab63baa9e8c13f529849f315356a3385c894c94aa9e3"
+      },
+      "consecutiveSteadyFrames": 93,
+      "postCalibrationFrames": 10,
+      "entries": {
+        "min": 15,
+        "max": 15
+      },
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      },
+      "scriptBodyExecutions": 0,
+      "promiseReactions": 0
+    }
+  },
+  "stacks": {
+    "capture": "Temporary Windows FrameTrace::beforeCall CaptureStackBackTrace probe with matching MSVC linker map, removed from final Release build.",
+    "intermediate": {
+      "capturedFrame": 110,
+      "entries": 43,
+      "trace": {
+        "file": "native/tests/2d-poc/build/frame-baseline-aJxkXl/player.log",
+        "sha256": "7824632f483cf4845ce12ef3560dac7f5f150054f9e811c5d1831f7ef7d93338"
+      },
+      "symbols": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-stack-symbols.log",
+        "sha256": "94d87e36611bae47a5d7f0528832cd9ab1633448969209e8afec7edea213c993"
+      },
+      "linkMap": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-stack.map",
+        "sha256": "93db692171deb4a27385819556d408f56f9adf64c48eafb0bc5ad2832cc931c8"
+      },
+      "passiveDescriptorChecks": 28
+    },
+    "final": {
+      "capturedFrame": 110,
+      "entries": 15,
+      "trace": {
+        "file": "native/tests/2d-poc/build/frame-baseline-7Kojgn/player.log",
+        "sha256": "0b6f4c4edc5d9be08b0b44d01be738f7d40c7b09a376ffe0cd9aef7cf2efcb70"
+      },
+      "symbols": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-stack-symbols.log",
+        "sha256": "e2fcbe6d7dc4fa941d6d25d62c943ef2a06df0c3ff7f4cd54803433e47e64df0"
+      },
+      "linkMap": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-stack.map",
+        "sha256": "54fecdbe561b541f2689155b1f0cdc6285117ddcb9bbfb5da410522d2850cb4d"
+      },
+      "groups": [
+        [
+          8,
+          "?call > ?each > ?runBody > ?call > ?dynamic"
+        ],
+        [
+          2,
+          "?call > ?dynamic > ?runBody > ?call > ?dynamic"
+        ],
+        [
+          1,
+          "?call > ?call > ?render > ?frameMoveEnd > ?frameMove"
+        ],
+        [
+          1,
+          "?setArrayElement > ?js_cc_Root_cameraList_get > ?jsbGetterWrapper > ?js_cc_Root_cameraList_getRegistry > ?get"
+        ],
+        [
+          1,
+          "?call > ?dynamic > ?runBody > ?call > ?runBody"
+        ],
+        [
+          1,
+          "?call > ??R<lambda_de21a903e9f7e0b4113e1d84c3e6417d> > ?each > ?runBody > ?call"
+        ],
+        [
+          1,
+          "?set > ?runBody > ?call > ?dynamic > ?runBody"
+        ]
+      ],
+      "roles": [
+        {
+          "count": 8,
+          "source": "Iterator creation and next calls in resize and builtin setup loops."
+        },
+        {
+          "count": 2,
+          "source": "Generated beginSetup and endSetup calls."
+        },
+        {
+          "count": 1,
+          "source": "NativePipeline::render enters the existing JSB graph build callback."
+        },
+        {
+          "count": 1,
+          "source": "Root.cameraList generated binding materializes the one-element array."
+        },
+        {
+          "count": 1,
+          "source": "Pipeline builder lookup in the existing registry."
+        },
+        {
+          "count": 1,
+          "source": "Per-window resize check."
+        },
+        {
+          "count": 1,
+          "source": "Resize dispatch state write."
+        }
+      ]
+    }
+  },
+  "focused": {
+    "render": {
+      "observationsPerVm": 37,
+      "vmRuns": 2,
+      "rendering": {
+        "pixels": 256,
+        "after": 256,
+        "black": 0,
+        "white": 256,
+        "draws": true,
+        "effectReady": true,
+        "materialName": "pipeline/post-process/tone-mapping",
+        "customFixtureBuilder": true,
+        "actualDefaultBuiltinSimple": true,
+        "cameraEvents": [
+          "begin",
+          "end"
+        ],
+        "customCameraConfig": 1,
+        "partialViewportMatchesCustom": true,
+        "fullBuiltinSetupAccepted": false
+      },
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-render.json",
+        "sha256": "7aa1c8bec3f724694755bc6b9305c01fd62f66a835c5c890462b2fb376517e33"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-render-mUHnLM/player.log",
+        "sha256": "526ebff9e8ad2cb069c260c50ef90372311f9b5cc9f6af62fb867753560a3aa1"
+      }
+    },
+    "camera": {
+      "observationsPerVm": 63,
+      "vmRuns": 2,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-camera.json",
+        "sha256": "b1b2be6ca9c2729639dcff4866bd72d03deb6556c10c3ea3ed81f0fbec1c9a6f"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-camera-aewLvX/player.log",
+        "sha256": "909a63f5c793587620cc9f78b0e9fe8318cd2be1d807abb6efccbd3cca3b8364"
+      }
+    },
+    "renderUnknownModule": {
+      "observationsPerVm": 37,
+      "vmRuns": 2,
+      "rendering": {
+        "pixels": 256,
+        "after": 256,
+        "black": 0,
+        "white": 256,
+        "draws": true,
+        "effectReady": true,
+        "materialName": "pipeline/post-process/tone-mapping",
+        "customFixtureBuilder": true,
+        "actualDefaultBuiltinSimple": true,
+        "cameraEvents": [
+          "begin",
+          "end"
+        ],
+        "customCameraConfig": 1,
+        "partialViewportMatchesCustom": true,
+        "fullBuiltinSetupAccepted": false
+      },
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-native-2d-render-graph-final-render-custom-bundle.json",
+        "sha256": "d2fe82793746ab3e26028f79aea4bf85781bf80561b39065e55dae0e3cde2fc6"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-render-o2rXcE/player.log",
+        "sha256": "af7959c65d8add94665bc97b9e3c4dc4d57c184f9bbf2e9cfd010418149331b6"
+      }
+    }
+  },
+  "sdk": {
+    "sha256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "releaseFingerprint": "unregistered"
+  }
+}
