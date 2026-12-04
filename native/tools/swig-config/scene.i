@@ -774,6 +774,15 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %exception cc::Node::_componentActivation {
     return cc::bindings::componentActivation(s);
 }
+%exception cc::Node::_installComponentFrames {
+    return cc::bindings::dispatchComponentFrameInstall(s);
+}
+%exception cc::Node::_componentFramePhase {
+    return cc::bindings::dispatchComponentFramePhase(s);
+}
+%exception cc::Node::_trackComponentTimers {
+    return cc::bindings::trackComponentTimers(s);
+}
 %exception cc::Node::_requestDestruction {
     // This overload has already matched. A cleanup failure can leave a
     // script exception pending and must not be retried as an arity mismatch.
@@ -852,6 +861,9 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     static void _componentFlags(const se::Value &receiver, const se::Value &value = se::Value::Undefined);
     static void _installComponentActivation(const se::Value &dispatcher = se::Value::Undefined, const se::Value &protocol = se::Value::Undefined, const se::Value &tracksTimers = se::Value::Undefined);
     static void _componentActivation(const se::Value &receiver = se::Value::Undefined, const se::Value &enabled = se::Value::Undefined, const se::Value &changeLocal = se::Value::Undefined);
+    static void _installComponentFrames(const se::Value &dispatcher = se::Value::Undefined, const se::Value &batch = se::Value::Undefined, const se::Value &reserved = se::Value::Undefined);
+    static void _componentFramePhase(const se::Value &phase = se::Value::Undefined, const se::Value &dt = se::Value::Undefined, const se::Value &reserved = se::Value::Undefined);
+    static void _trackComponentTimers(const se::Value &receiver = se::Value::Undefined, const se::Value &key = se::Value::Undefined);
     static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
     static void _findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
     static void _findComponent(const se::Value &intrinsics, const se::Value &node, const se::Value &type);

@@ -23,6 +23,8 @@
 ****************************************************************************/
 
 #include "jsb_scene_manual.h"
+
+#include <algorithm>
 #include "2d/components/RichText.h"
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
@@ -1063,6 +1065,8 @@ ccstd::unordered_map<const cc::Component *, se::Value> mountedReceivers;
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
 se::Value activationInstaller;
+se::Value frameInstaller;
+se::Value framePhaseEntry;
 // Enabled only by an explicit version on the installed callback; old thin
 // shells keep receiving strings. Codes match ActivationEvent in component.jsb.ts.
 bool activationEventCodes{false};
@@ -1581,52 +1585,56 @@ bool installComponentActivation(se::State &s) {
     return true;
 }
 
-bool wrapActivationInstaller(se::Object *nodeClass) {
+bool wrapComponentLifecycleEntry(se::Object *nodeClass, const char *name, se::Value &entry) {
     se::Value original, proxy;
     auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
     se::HandleObject handler(se::Object::createPlainObject());
-    if (!handler || !nodeClass->getProperty("_installComponentActivation", &original) || !original.isObject() ||
+    if (!handler || !nodeClass->getProperty(name, &original) || !original.isObject() ||
         !global->getProperty("Proxy", &proxy) || !proxy.isObject() || !handler->defineOwnProperty("apply", original)) return false;
     se::HandleObject wrapped(se::Object::createObjectWithConstructor(proxy.toObject(), {original, se::Value(handler)}));
     se::Value prototype;
     if (!wrapped || !original.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !prototype.toObject()->defineOwnProperty("constructor", se::Value(wrapped), true, false, true) ||
-        !nodeClass->setProperty("_installComponentActivation", se::Value(wrapped))) return false;
+        !nodeClass->setProperty(name, se::Value(wrapped))) return false;
     // The proxy apply trap receives the complete argument list in the VM.
-    activationInstaller.setObject(original.toObject(), true);
+    entry.setObject(original.toObject(), true);
+    return true;
+}
+
+bool invokeComponentLifecycleEntry(se::State &state, const se::Value &entry, uint32_t maxArguments, bool (*invoke)(se::State &)) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[0].isObject() || !entry.isObject() ||
+        !args[0].toObject()->strictEquals(entry.toObject())) return invoke(state);
+    uint32_t count = 0;
+    if (!args[2].isObject() || !args[2].toObject()->getArrayLength(&count)) return false;
+    // One extra argument preserves invalid-arity detection without copying
+    // arbitrary trailing arguments into native storage.
+    count = std::min(count, maxArguments + 1);
+    se::ValueArray metadata(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!args[2].toObject()->getArrayElement(i, &metadata[i])) return false;
+    }
+    se::State call(nullptr, metadata);
+    if (!invoke(call)) return false;
+    state.rval() = call.rval();
     return true;
 }
 
 } // namespace
 
 bool cc::bindings::dispatchComponentActivationInstall(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 3 || !args[0].isObject() || !activationInstaller.isObject() ||
-        !args[0].toObject()->strictEquals(activationInstaller.toObject())) return installComponentActivation(state);
-    state.rval().setBoolean(false);
-    uint32_t count = 0;
-    if (!args[2].isObject() || !args[2].toObject()->getArrayLength(&count)) return false;
-    if (count != 1 && count != 3) return true;
-    se::ValueArray metadata(count);
-    for (uint32_t i = 0; i < count; ++i) {
-        if (!args[2].toObject()->getArrayElement(i, &metadata[i])) return false;
-    }
-    se::State call(nullptr, metadata);
-    if (!installComponentActivation(call)) return false;
-    state.rval() = call.rval();
-    return true;
+    return invokeComponentLifecycleEntry(state, activationInstaller, 3, installComponentActivation);
 }
 
-namespace {
-
-bool trackComponentTimers(se::State &s) {
+bool cc::bindings::trackComponentTimers(se::State &s) {
     if (s.args().empty() || s.args().size() > 2) return false;
     if (auto *component = boundComponent(s.args()[0])) {
         component->markScriptTimerTarget(s.args().size() == 2 && s.args()[1].isString() ? s.args()[1].toString() : ccstd::string{});
     }
     return true;
 }
-SE_BIND_FUNC(trackComponentTimers)
+
+namespace {
 
 bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
     auto found = mountedReceivers.find(component);
@@ -1780,7 +1788,6 @@ bool installComponentFrames(se::State &s) {
     s.rval().setBoolean(true);
     return true;
 }
-SE_BIND_FUNC(installComponentFrames)
 
 bool componentFramePhase(se::State &s) {
     const auto &args = s.args();
@@ -1800,9 +1807,16 @@ bool componentFramePhase(se::State &s) {
     }
     return true;
 }
-SE_BIND_FUNC(componentFramePhase)
 
 } // namespace
+
+bool cc::bindings::dispatchComponentFrameInstall(se::State &state) {
+    return invokeComponentLifecycleEntry(state, frameInstaller, 2, installComponentFrames);
+}
+
+bool cc::bindings::dispatchComponentFramePhase(se::State &state) {
+    return invokeComponentLifecycleEntry(state, framePhaseEntry, 2, componentFramePhase);
+}
 
 bool cc::bindings::componentActivation(se::State &s) {
     const auto &args = s.args();
@@ -2166,12 +2180,15 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction",
-                             "_installComponentActivation", "_componentActivation"}) {
+                             "_installComponentActivation", "_componentActivation", "_installComponentFrames",
+                             "_componentFramePhase", "_trackComponentTimers"}) {
         se::Value method;
         if (!nodeVal.toObject()->getProperty(name, &method) || !method.isObject() ||
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     }
-    if (!wrapActivationInstaller(nodeVal.toObject())) return false;
+    if (!wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentActivation", activationInstaller) ||
+        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentFrames", frameInstaller) ||
+        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_componentFramePhase", framePhaseEntry)) return false;
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject()) ||
         !cc::bindings::initializeComponentMount(__jsb_cc_Node_proto, nodeVal.toObject())) return false;
@@ -2287,14 +2304,13 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         activationInstaller.setUndefined();
+        frameInstaller.setUndefined();
+        framePhaseEntry.setUndefined();
         activationEventCodes = false;
         tracksComponentTimers = false;
         mountedReceivers.clear();
     });
     nodeVal.toObject()->defineFunction("_installDestruction", _SE(installDestruction));
-    nodeVal.toObject()->defineFunction("_trackComponentTimers", _SE(trackComponentTimers));
-    nodeVal.toObject()->defineFunction("_installComponentFrames", _SE(installComponentFrames));
-    nodeVal.toObject()->defineFunction("_componentFramePhase", _SE(componentFramePhase));
     nodeVal.toObject()->defineFunction("_createUIComponent", _SE(createUIComponent));
     nodeVal.toObject()->defineFunction("_createSpriteComponent", _SE(createSpriteComponent));
     #if defined(CC_NATIVE_DIRECTOR)

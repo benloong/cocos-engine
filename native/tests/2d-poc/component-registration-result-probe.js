@@ -1,7 +1,8 @@
 try {
     (function () {
         const check = (v, label) => { if (!v) throw Error(label); };
-        const activationSurface = ['_installComponentActivation', '_componentActivation'].map(name => {
+        const activationSurface = ['_installComponentActivation', '_componentActivation', '_installComponentFrames',
+            '_componentFramePhase', '_trackComponentTimers'].map(name => {
             const descriptor = Object.getOwnPropertyDescriptor(jsb.Node, name);
             const fn = descriptor.value;
             return { name, functionName: fn.name, length: fn.length, ownKeys: Object.getOwnPropertyNames(fn).sort(),
@@ -55,9 +56,12 @@ try {
         const owner = new jsb.Node('frame registration');
         for (let i = 0; i < 2; ++i) check(owner._mountComponent(jsb.Node._createScriptComponent('FrameRegistration' + i, 0), 16 | 32), 'mount frame target');
         check(jsb.Node._componentActivation(owner, true, false), 'activate frame targets');
-        jsb.Node._componentFramePhase(8);
+        jsb.Node._componentFramePhase(8, 'ignored', null, null);
         const run = () => { const before = batches; jsb.Node._componentFramePhase(16, 0.1); check(batches === before + 1 && items === 0, 'old batch preserved after rejection'); };
         run(); ++cases;
+        const beforeInvalidPhase = batches;
+        jsb.Node._componentFramePhase(16, 0.1, null, null);
+        check(batches === beforeInvalidPhase, 'update rejects trailing values'); ++cases;
         for (const args of [[rejected, 7], [rejected, undefined], [rejected, true], [rejected, {}], [rejected, null, 0], [rejected, null, null, null]]) {
             check(jsb.Node._installComponentFrames(...args) === false, 'invalid frame metadata rejected'); run(); ++cases;
         }
@@ -71,7 +75,8 @@ try {
         jsb.Node._componentFramePhase(16, 0.1);
         check(items === 2, 'legacy registration selects individual dispatch'); ++cases;
         check(propertyReads === 0, 'Native never queries optional callback properties');
-        jsb.Node._componentFramePhase(0);
+        // Reset and start ignore trailing values; update requires exactly dt.
+        jsb.Node._componentFramePhase(0, 'ignored', null, null);
         console.log('COMPONENT_REGISTRATION_RESULT_OK cases=' + cases + ' optionalReads=0 originalSymbol=true preservedCallbacks=true legacy=true');
         return 'OK';
     })();

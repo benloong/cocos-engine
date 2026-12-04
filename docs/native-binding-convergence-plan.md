@@ -719,6 +719,8 @@ Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的�
 
 `_installComponentActivation` 与 `_componentActivation` 改由 SWIG 生成。安装入口的 `se` apply 适配把完整参数数组交给 C++ 校验，保留拒绝多余参数、旧回调继续生效和两种事件协议。激活继续使用原 C++ 调度，两个入口的函数形态与上一节点一致。Director 和仅组件 API 配置分别通过 20 项注册探针，两版 SDK 各对照两个 VM 的 136 个挂载与激活区间，脚本覆盖记录一致。三套 Windows Release 各通过 47 条生命周期记录对照，两套启用配置的 SWIG 输出可独立逐字节重建。保留现有 V8 `TryCatch` 边界，原有 `se` 没有返回原始抛出值的受保护调用接口。在每个激活或帧钩子外执行 JS 捕获会改变现有零引擎 JS 验收结果。[组件激活生成绑定验收](acceptance/native-r3-20261203/generated-component-activation.json)
 
+`_installComponentFrames`、`_componentFramePhase` 和 `_trackComponentTimers` 改由 SWIG 生成。帧安装和阶段入口复用激活注册的原始参数适配，保留拒绝多余的帧安装参数、reset/start 忽略尾随参数及 update/lateUpdate 的参数检查。两种启用配置各通过 21 项注册探针，函数形态一致。两版 SDK 的帧钩子查询、分派以及 VM 重建结果逐项一致，真实薄壳帧回调继续保留原始异常和报告器抛出的替代值。三套 Windows Release 各对照 47 条生命周期记录，两套启用配置的独立 SWIG 结果与 CMake 产物逐字节一致。定时器专项在基线与候选均停在 `disable entered engine JS 20`，保留为未通过记录。[组件帧入口验收](acceptance/native-r3-20261203/generated-component-frame-entries.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

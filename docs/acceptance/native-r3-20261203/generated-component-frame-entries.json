@@ -1,0 +1,497 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "6f9c731b68",
+  "source": [
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "7946e3befcac8192af5a325bd9b5ca009bdcef281bb3f2b16a76f2e14c89db3c"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "f08c9961cc7d1f8e445a5d434ae0f0ee387955be7bfa2a3b01d2d7ee024f451f"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.h",
+      "sha256": "c60f187d82a0766dabd16f91df7a337ca0f63767de8255b03f8c1eada833e571"
+    },
+    {
+      "file": "native/tests/2d-poc/component-registration-result-probe.js",
+      "sha256": "a20c6783bbd22f5693233c638f68bc6c62da09192e5d499179772416b6ac7b23"
+    },
+    {
+      "file": "native/tests/2d-poc/run-frame-adapter-contract.cjs",
+      "sha256": "f152d7dae5bddca41b317901658f73c62d3495cd6aef336abc7d5065e594eaee"
+    }
+  ],
+  "registration": [
+    {
+      "id": "director",
+      "reference": {
+        "file": "r3-frame-generated-probe-ref-director/player.log",
+        "sha256": "1985c385f8ffc70cbeafea78d1a35a1cadbf53568ca1d4a93fe49cf0014ed944"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-probe-candidate-director/player.log",
+        "sha256": "9e54480cc065759016e8f09b931c4a63b1ce704f1e53ec06e6bc780c1020b12c"
+      },
+      "cases": 21,
+      "surface": [
+        {
+          "name": "_installComponentActivation",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_componentActivation",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_installComponentFrames",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_componentFramePhase",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_trackComponentTimers",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "component",
+      "reference": {
+        "file": "r3-frame-generated-probe-ref-component/player.log",
+        "sha256": "e7834f7905cab601957cbadfb693f66ccc1ca7d6c961ce6b177ea3406a716997"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-probe-candidate-component/player.log",
+        "sha256": "e13f8b722e663c55021301489824dec005f891a555105513c93d0f438424388f"
+      },
+      "cases": 21,
+      "surface": [
+        {
+          "name": "_installComponentActivation",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_componentActivation",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_installComponentFrames",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_componentFramePhase",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "_trackComponentTimers",
+          "functionName": "",
+          "length": 0,
+          "ownKeys": [
+            "arguments",
+            "caller",
+            "length",
+            "name",
+            "prototype"
+          ],
+          "prototypeConstructor": true,
+          "flags": [
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    }
+  ],
+  "dispatch": [
+    {
+      "sdk": "current",
+      "reference": {
+        "file": "r3-frame-generated-ref-dispatch.json",
+        "sha256": "23bcba5b53c448547d141515ff1dfb1b4107443e090b720d2a37d67aa6a91aec"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-candidate-dispatch.json",
+        "sha256": "399e10f82335a89eb4a8d3dfce5abbb62c55adc66b2842e840f0182c818d6d78"
+      },
+      "fields": [
+        "checks",
+        "dispatch",
+        "queries",
+        "sessions"
+      ],
+      "sessions": 2,
+      "logs": [
+        {
+          "file": "frame-baseline-rskdrM/player.log",
+          "sha256": "9f62e1f5a2a00627e25b98c18712d6c6ae4b0530f37f002a9fa044d86fa621ef"
+        },
+        {
+          "file": "frame-baseline-i5R9sJ/player.log",
+          "sha256": "5e88c3619840701f415f76277d14acf6f7bac16db32419399b71746947250df6"
+        }
+      ]
+    },
+    {
+      "sdk": "previous",
+      "reference": {
+        "file": "r3-frame-generated-ref-previous-dispatch.json",
+        "sha256": "d3ee33125fc929d3818d353e9e19adeec83756001bb41803171faf047c0091ec"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-candidate-previous-dispatch.json",
+        "sha256": "906102485c52b7432ee700da28ac59427c71ff91c17ab83bb8b80f4a335b26fc"
+      },
+      "fields": [
+        "checks",
+        "dispatch",
+        "queries",
+        "sessions"
+      ],
+      "sessions": 2,
+      "logs": [
+        {
+          "file": "frame-baseline-OcpTg4/player.log",
+          "sha256": "c006cf24ae6403a845e4f8e331c81ec2b0bdc8c132511f89b4a007f9331cefe3"
+        },
+        {
+          "file": "frame-baseline-aKYzfb/player.log",
+          "sha256": "c9d71330b387f0d1053308659112457adbb7f7037dfc4567206884e8e558fb60"
+        }
+      ]
+    }
+  ],
+  "frameContract": [
+    {
+      "role": "ref",
+      "report": {
+        "file": "r3-frame-generated-ref-frame-contract/report.json",
+        "sha256": "4ac4fb08b8c0ab64454c06efc4fd80e4b3ff4a58b6ba2a9c30c1c7f8c91086c1"
+      },
+      "logs": [
+        {
+          "file": "r3-frame-generated-ref-frame-contract/player-0.log",
+          "sha256": "589dc54d5b0a7c5e52d1c8c0a99040dacd01da5fda3669b4b2b0032b06cce304"
+        },
+        {
+          "file": "r3-frame-generated-ref-frame-contract/player-1.log",
+          "sha256": "566e1be38778ca4045a1e08f705039c73009b46f7b22b797fb4f3e837e6d6843"
+        }
+      ]
+    },
+    {
+      "role": "candidate",
+      "report": {
+        "file": "r3-frame-generated-candidate-frame-contract/report.json",
+        "sha256": "e7ac4b84b3d8c8a71ef3936a53547146b2419f8778600dbdbdcf3931d5e6b789"
+      },
+      "logs": [
+        {
+          "file": "r3-frame-generated-candidate-frame-contract/player-0.log",
+          "sha256": "ec37313ac9c5f38e2b85de0aaeca4a00090d923774f9d7f8e82f128b40833696"
+        },
+        {
+          "file": "r3-frame-generated-candidate-frame-contract/player-1.log",
+          "sha256": "00f8976c7c128f1ab8278c72aaa01c400eec8428a4775f3c50135b5e2f5d6f63"
+        }
+      ]
+    }
+  ],
+  "release": [
+    {
+      "config": "component-lifecycle-player-release",
+      "reference": {
+        "file": "r3-generated-activation-frame-director.json",
+        "sha256": "5434895a8e009638c37933fd3e0e9f350c953e916c63118828ef0823c77c54ad"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-frame-director.json",
+        "sha256": "2c95b9b1139ad369da3feb9c469c4d3af08dc541ea8a35ea2278b4fa1b630b19"
+      },
+      "fields": [
+        "entries",
+        "api",
+        "activation"
+      ],
+      "entries": 47,
+      "generated": {
+        "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "6fe2f84c70743a18553970b3dfbb4035d9a73be05bc4c76e4479904959960f0e"
+      },
+      "regeneration": [
+        {
+          "direct": {
+            "file": "r3-frame-generated-reproduce-director/jsb_scene_auto.cpp",
+            "sha256": "6fe2f84c70743a18553970b3dfbb4035d9a73be05bc4c76e4479904959960f0e"
+          },
+          "cmake": {
+            "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+            "sha256": "6fe2f84c70743a18553970b3dfbb4035d9a73be05bc4c76e4479904959960f0e"
+          }
+        },
+        {
+          "direct": {
+            "file": "r3-frame-generated-reproduce-director/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          },
+          "cmake": {
+            "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          }
+        }
+      ],
+      "log": {
+        "file": "frame-baseline-YscVtD/player.log",
+        "sha256": "bc12aa61e0ba3ea93fc5768a4eab4deede5405a1252a572dacf3802fe33a5864"
+      },
+      "buildLog": {
+        "file": "r3-frame-generated-director-build.log",
+        "sha256": "2c3afe0845229073a5f0d8890a5c72a0af6b345f384ac7809d9a78cfc1aa07d8"
+      }
+    },
+    {
+      "config": "gpu-win-trace-lifecycle-release",
+      "reference": {
+        "file": "r3-generated-activation-frame-component.json",
+        "sha256": "6d93fd7c203837357000cb5603aa564cc2e4b438b64d13e0648ff579fb98ba46"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-frame-component.json",
+        "sha256": "c29d9a9009af6530ae7c074a4630734d2e5166701bad63d8a238a6eb1b9f2c00"
+      },
+      "fields": [
+        "entries",
+        "api"
+      ],
+      "entries": 47,
+      "generated": {
+        "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "f6105384e5f9f32e39271fe78126113e761a4e0bfb41f5767f1bb53221ce7531"
+      },
+      "regeneration": [
+        {
+          "direct": {
+            "file": "r3-frame-generated-reproduce-component/jsb_scene_auto.cpp",
+            "sha256": "f6105384e5f9f32e39271fe78126113e761a4e0bfb41f5767f1bb53221ce7531"
+          },
+          "cmake": {
+            "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+            "sha256": "f6105384e5f9f32e39271fe78126113e761a4e0bfb41f5767f1bb53221ce7531"
+          }
+        },
+        {
+          "direct": {
+            "file": "r3-frame-generated-reproduce-component/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          },
+          "cmake": {
+            "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          }
+        }
+      ],
+      "log": {
+        "file": "frame-baseline-06tR8M/player.log",
+        "sha256": "51b3e23b194444bc77b35c1e866548fb3489039e8c8a1b6f395abaabbac879cc"
+      },
+      "buildLog": {
+        "file": "r3-frame-generated-component-build.log",
+        "sha256": "559c36f39f0af55ad3d060f1ef02ec00ed6ef7738d04dbe59c07e7e88e4d1427"
+      }
+    },
+    {
+      "config": "frame-probe-release",
+      "reference": {
+        "file": "r3-generated-activation-frame-fallback.json",
+        "sha256": "2067838d22f465310be24cb85830edff6b8e7bf81df30f77b62f98d33e17e025"
+      },
+      "candidate": {
+        "file": "r3-frame-generated-frame-fallback.json",
+        "sha256": "72d795e9de895d57e95d43b596548b79fbffa3369a97a30cf6b4c636ae6ef33b"
+      },
+      "fields": [
+        "entries",
+        "activation"
+      ],
+      "entries": 47,
+      "generated": {
+        "file": "frame-probe-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "fa56e073a738e7b96829fbe11abd58c93401d446d2352166343c1692d0f9547b"
+      },
+      "regeneration": [],
+      "log": {
+        "file": "frame-baseline-JsiuKk/player.log",
+        "sha256": "37865d783a454562a28763177ca6379637316ba863efe26751359202fb85d6a2"
+      },
+      "buildLog": {
+        "file": "r3-frame-generated-fallback-build.log",
+        "sha256": "956ec1f1671ebffd7f1e9c5c963b00b36215c484a2e0b0d5e36eca4f20d28cee"
+      }
+    }
+  ],
+  "timerCoverage": {
+    "reference": {
+      "file": "frame-baseline-e7isYN/player.log",
+      "sha256": "efb9445609e63897cb8173ede90eb36dda890180c8f8463062e3f170472251a3"
+    },
+    "candidate": {
+      "file": "frame-baseline-2Hznx7/player.log",
+      "sha256": "426ebf296f27bec9b18f37427ccbde3f11b32c022e0b0c192d666ff420ef51ce"
+    },
+    "sameFailure": "NATIVE_COMPONENT_TIMERS_FAILED Error: disable entered engine JS 20"
+  },
+  "registrationDriver": {
+    "file": "r3-frame-generated-probe-driver.cjs",
+    "sha256": "6e375d320e6b98286101f33f1b9fb052d92a6acd2407daa2c3ae7a0e8ee8eee5"
+  },
+  "strictCompile": {
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "object": {
+      "file": "r3-frame-generated-strict.obj",
+      "sha256": "2ee5710b5588e0f3c5ada30857827a143b1a5e560449116c22d73f377c1b11b4"
+    },
+    "log": {
+      "file": "r3-frame-generated-strict.log",
+      "sha256": "f56c86b75036e288febd5ad80ef8a851b77750e583d69b29348d97150346a318"
+    },
+    "response": {
+      "file": "r3-frame-generated-strict.rsp",
+      "sha256": "cdc48e9d79c442fa0b55d33740b56d2ed1e41902b51196ddaa8a19d1942ab95e"
+    },
+    "existingWarnings": "Existing jsb_classtype.h RTTI instantiations are outside the new frame entry code."
+  }
+}
