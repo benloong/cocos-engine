@@ -123,6 +123,9 @@ struct FlagAccessors {
     const ComponentStateOperations *stateOperations{nullptr};
     bool (*throwScriptValue)(const se::Value &){nullptr};
     FieldCleanupMetadata fields;
+    se::Value nodeProcessorBase;
+    bool (*finishNodeProcessor)(se::Object *, const se::Value &){nullptr};
+    bool (*raiseNodeProcessorTypeError)(const char *){nullptr};
     bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
     const se::Value *helperState{nullptr};
@@ -2268,6 +2271,54 @@ bool createNodeProcessorView(const Value &target, const Value &newTarget, const 
     }
     Value receiver;
     return makeValueSlot(result, receiver) && writeStrictProperty(receiver, "_node", nodeSlot, raiseTypeError);
+}
+
+namespace {
+bool rejectNodeProcessorCall(se::State &) {
+    accessors.raiseNodeProcessorTypeError("Class constructor NodeEventProcessor requires new");
+    return true; // The VM carries the pending script exception.
+}
+SE_BIND_FUNC(rejectNodeProcessorCall)
+
+bool constructNodeProcessorView(se::State &state) {
+    const auto &args = state.args();
+    Value slot, processor;
+    if (args.size() == 3 && captureProperty(args[1], "0", slot) &&
+        createNodeProcessorView(args[0], args[2], slot, accessors.nodeProcessorBase,
+                                processor, accessors.raiseNodeProcessorTypeError) &&
+        accessors.finishNodeProcessor(processor.toObject(), slot)) {
+        state.rval() = processor;
+    }
+    return true; // Keep pending errors and the Proxy's normal return checks.
+}
+SE_BIND_FUNC(constructNodeProcessorView)
+} // namespace
+
+bool createNodeProcessorConstructor(const Value &base, Value &target, Value &prototype, Value &constructor,
+                                    bool (*finish)(se::Object *, const Value &), bool (*raiseTypeError)(const char *)) {
+    accessors.nodeProcessorBase = base;
+    accessors.finishNodeProcessor = finish;
+    accessors.raiseNodeProcessorTypeError = raiseTypeError;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    se::HandleObject instancePrototype(se::Object::createPlainObject());
+    se::HandleObject handler(se::Object::createPlainObject());
+    Value inherited, construct;
+    if (!callbacks || !instancePrototype || !handler ||
+        !callbacks->defineFunction("target", _SE(rejectNodeProcessorCall)) ||
+        !callbacks->defineFunction("construct", _SE(constructNodeProcessorView)) ||
+        !getFunction(callbacks, "target", target) || !getFunction(callbacks, "construct", construct) ||
+        !readProperty(base, "prototype", inherited) ||
+        !accessors.setPrototypeOf.toObject()->call({Value(instancePrototype), inherited}, nullptr) ||
+        !accessors.setPrototypeOf.toObject()->call({target, base}, nullptr) ||
+        !target.toObject()->defineOwnProperty("name", Value("NodeEventProcessor"), false, false, true) ||
+        !target.toObject()->defineOwnProperty("length", Value(1), false, false, true) ||
+        !target.toObject()->defineOwnProperty("prototype", Value(instancePrototype), false, false, false) ||
+        !handler->defineOwnProperty("construct", construct)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, Value(handler)}));
+    if (!proxy || !instancePrototype->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
+    prototype.setObject(instancePrototype, true);
+    constructor.setObject(proxy, true);
+    return true;
 }
 
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,

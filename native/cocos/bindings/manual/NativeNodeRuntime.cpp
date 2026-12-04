@@ -588,7 +588,7 @@ struct StrictMethod {
 };
 std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
-se::Value sharedProcessor, processorConstructor, uiProperties, vec3, quat, valueType;
+se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
 se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
@@ -1667,13 +1667,10 @@ bool mathViews(Value owner) {
     }
     return true;
 }
-bool constructProcessor(Value node, Value newTarget, Value target, Value& result) {
-    se::Value targetFunction, constructor, nodeSlot, processor;
-    root(target, targetFunction);
-    root(newTarget, constructor);
-    if (!captureComponentScriptValue(node, nodeSlot) ||
-        !cc::bindings::createNodeProcessorView(targetFunction, constructor, nodeSlot, sharedProcessor, processor, fail)) return false;
-    result = js(processor);
+bool finishNodeProcessorView(se::Object* processor, const se::Value& nodeSlot) {
+    const auto result = processor->_getJSObject();
+    Value node;
+    if (!get(js(nodeSlot), "0", node)) return false;
     Value director, ignored, ns, enabled;
     if (!globalDirector(director)) return false;
     if (!director->IsNullOrUndefined() && !optional(director, "_bindPointerMouseState", {result}, ignored)) return false;
@@ -1687,17 +1684,12 @@ bool constructProcessor(Value node, Value newTarget, Value target, Value& result
     state->CreateDataProperty(context(), 2, v8::Null(isolate())).Check();
     return accessor(result, key("maskList"), MASKS_GET, MASKS_SET, {state});
 }
-void constructTrap(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    Value node, result;
-    if (!get(args[1], "0", node)) return;
-    if (constructProcessor(node, args[2], args[0], result)) args.GetReturnValue().Set(result);
-}
 bool createNodeProcessor(se::Object* owner, se::Value& result) {
-    const auto constructor = js(processorConstructor);
-    Value processor;
-    if (!constructProcessor(owner->_getJSObject(), constructor, constructor.As<v8::Proxy>()->GetTarget(), processor)) return false;
-    root(processor, result);
-    return true;
+    se::HandleObject nodeSlot(se::Object::createArrayObject(1));
+    return nodeSlot && nodeSlot->defineOwnProperty("0", se::Value(owner)) &&
+           cc::bindings::createNodeProcessorView(processorTarget, processorConstructor, se::Value(nodeSlot),
+                                                 sharedProcessor, result, fail) &&
+           finishNodeProcessorView(result.toObject(), se::Value(nodeSlot));
 }
 
 bool createNodeUIProps(se::Value& result) {
@@ -11455,7 +11447,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         nativeWindowResizeReady = false;
@@ -11698,18 +11690,10 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     }
     if (!get(metadata, "legacy", value) || !value->IsObject()) return fail("Invalid Node legacy namespace");
     root(value, legacy);
-    v8::Local<v8::Function> target, trap;
-    if (!v8::Function::New(
-             context(), [](const v8::FunctionCallbackInfo<v8::Value>&) { fail("Class constructor NodeEventProcessor requires new"); }, {}, 1)
-             .ToLocal(&target) ||
-        !v8::Function::New(context(), constructTrap, {}, 3, v8::ConstructorBehavior::kThrow).ToLocal(&trap)) return false;
-    target->SetName(key("NodeEventProcessor"));
-    const auto prototype = v8::Object::New(isolate()), handler = v8::Object::New(isolate());
-    Value sharedPrototype;
-    if (!get(js(sharedProcessor), "prototype", sharedPrototype) || !prototype->SetPrototype(context(), sharedPrototype).FromMaybe(false) || !target->SetPrototype(context(), js(sharedProcessor)).FromMaybe(false)) return false;
-    if (!target->DefineOwnProperty(context(), key("prototype"), prototype, static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum | v8::DontDelete)).FromMaybe(false) || !handler->CreateDataProperty(context(), key("construct"), trap).FromMaybe(false)) return false;
-    v8::Local<v8::Proxy> proxy;
-    if (!v8::Proxy::New(context(), target, handler).ToLocal(&proxy) || !prototype->DefineOwnProperty(context(), key("constructor"), proxy, v8::DontEnum).FromMaybe(false)) return false;
+    se::Value processorPrototype;
+    if (!cc::bindings::createNodeProcessorConstructor(sharedProcessor, processorTarget, processorPrototype,
+                                                     processorConstructor, finishNodeProcessorView, fail)) return false;
+    const auto prototype = processorPrototype.toObject()->_getJSObject();
     const struct {
         const char* name;
         Method method;
@@ -11726,11 +11710,10 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
         if (!make(FIELD, "", 0, {key(fields[i])}, value)) return false;
         root(value, runtimeGetters[i]);
     }
-    root(proxy, processorConstructor);
     const auto runtime = v8::Object::New(isolate()), getters = v8::Object::New(isolate());
     for (size_t i = 0; i < runtimeGetters.size(); ++i) getters->CreateDataProperty(context(), key(fields[i]), js(runtimeGetters[i])).Check();
     runtime->CreateDataProperty(context(), key("getters"), getters).Check();
-    runtime->CreateDataProperty(context(), key("processor"), proxy).Check();
+    runtime->CreateDataProperty(context(), key("processor"), js(processorConstructor)).Check();
     v8::Local<v8::Function> nodeConstructor;
     if (!v8::Function::New(context(), constructNodeShell, {}, 1).ToLocal(&nodeConstructor)) return false;
     nodeConstructor->SetName(key(""));

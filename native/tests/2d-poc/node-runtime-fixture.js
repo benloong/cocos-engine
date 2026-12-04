@@ -173,6 +173,11 @@ function installNodeRuntimeFixture(cc, mode, override) {
         const derived = call('newTarget', () => Reflect.construct(ctor, [node, { [Symbol.iterator]() { throw sentinel; } }], target));
         check(Object.getPrototypeOf(derived) === NewTarget.prototype && prototypeReads === 1 && derived.node === node, 'newTarget and ignored argument');
         if (native) {
+            cases.processorConstructorKeys = Reflect.ownKeys(ctor).map(String);
+            cases.processorPrototypeKeys = Reflect.ownKeys(ctor.prototype).map(String);
+            const declared = descriptor(ctor.prototype, 'constructor');
+            check(declared.value === ctor && declared.writable && !declared.enumerable && declared.configurable &&
+                Object.getPrototypeOf(ctor.prototype) === shared.prototype, 'processor constructor back-reference');
             let reads = 0;
             const nonObjectPrototype = new Proxy(function () {}, { get(value, property, receiver) {
                 if (property === 'prototype') { ++reads; return null; }
@@ -181,6 +186,12 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const ordinary = call('processorDefaultPrototype', () => Reflect.construct(ctor, [node], nonObjectPrototype));
             check(Object.getPrototypeOf(ordinary) === Object.prototype && ordinary._node === node &&
                 ordinary.cachedCameraPriority === 0 && reads === 1, 'non-object newTarget prototype falls back to Object.prototype');
+            const throwingTarget = new Proxy(function () {}, { get(value, property, receiver) {
+                if (property === 'prototype') throw sentinel;
+                return Reflect.get(value, property, receiver);
+            } });
+            check(attempt('processorNewTargetError', () => Reflect.construct(ctor, [node], throwingTarget)).error === sentinel,
+                'newTarget lookup throws original error');
         }
         const oldClaim = descriptor(ctor.prototype, 'claimedTouchIdList');
         try { define(ctor.prototype, 'claimedTouchIdList', { configurable: true, set() { throw sentinel; } }); check(attempt('fieldSetterError', () => new ctor(node)).error === sentinel, 'raw field setter error'); }
