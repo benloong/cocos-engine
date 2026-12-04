@@ -1,6 +1,14 @@
 try {
     (function () {
         const check = (v, label) => { if (!v) throw Error(label); };
+        const activationSurface = ['_installComponentActivation', '_componentActivation'].map(name => {
+            const descriptor = Object.getOwnPropertyDescriptor(jsb.Node, name);
+            const fn = descriptor.value;
+            return { name, functionName: fn.name, length: fn.length, ownKeys: Object.getOwnPropertyNames(fn).sort(),
+                prototypeConstructor: fn.prototype?.constructor === fn,
+                flags: [descriptor.enumerable, descriptor.writable, descriptor.configurable] };
+        });
+        console.log('COMPONENT_ACTIVATION_SURFACE ' + JSON.stringify(activationSurface));
         const sentinel = Symbol('registration snapshot failure');
         let propertyReads = 0, activationCalls = 0, numeric = true, cases = 0;
         const activation = (receiver, event) => {
@@ -21,7 +29,8 @@ try {
         };
         check(jsb.Node._installComponentActivation(activation, 1, false), 'explicit activation registration success'); activate(); ++cases;
         const rejected = () => { throw Error('rejected callback entered'); };
-        for (const args of [[rejected, 2, false], [rejected, NaN, false], [rejected, 1, 'false'], [rejected, 1], [rejected, 1, false, 0]]) {
+        for (const args of [[], [rejected, 2, false], [rejected, NaN, false], [rejected, 1, 'false'],
+            [rejected, 1], [rejected, 1, false, 0], [rejected, 1, false, 0, 0]]) {
             check(jsb.Node._installComponentActivation(...args) === false, 'invalid activation metadata rejected'); activate(); ++cases;
         }
         let later = 0, caught;
