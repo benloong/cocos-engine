@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeComponentMount.h"
 
 #if defined(CC_NATIVE_DIRECTOR)
+    #include <algorithm>
     #include <cmath>
     #include <string>
     #include <string_view>
@@ -17,6 +18,7 @@ namespace cc::bindings {
 namespace {
 using se::Value;
 Value generatedMount;
+Value generatedUnmount;
 Value generatedRead;
 Value generatedAddition;
 Value generatedActiveSetter;
@@ -228,6 +230,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
     auto *engine = se::ScriptEngine::getInstance();
     engine->addBeforeCleanupHook([] {
         generatedMount.setUndefined();
+        generatedUnmount.setUndefined();
         generatedRead.setUndefined();
         generatedAddition.setUndefined();
         generatedActiveSetter.setUndefined();
@@ -262,6 +265,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
            bind.toObject()->call({Value::Undefined, Value::Undefined}, is.toObject(), &isUndefined) && isUndefined.isObject() &&
            initializeAdditionIntrinsics(engine->getGlobalObject(), object, objectPrototype, bind, is) &&
            prototype->getProperty("_mountComponent", &generatedMount) && generatedMount.isObject() && generatedMount.toObject()->isFunction() &&
+           prototype->getProperty("_unmountComponent", &generatedUnmount) && generatedUnmount.isObject() && generatedUnmount.toObject()->isFunction() &&
            prototype->getProperty("_readComponents", &generatedRead) && generatedRead.isObject() && generatedRead.toObject()->isFunction();
 }
 
@@ -1331,7 +1335,22 @@ bool getComponentPrimitive(const ComponentCalls &ops, const Value &value, const 
 bool updateRestoredNode(const ComponentCalls &ops, const Value &node, const Value &componentSlot, bool restore) {
     Value method, ignored;
     if (!ops.read(node, restore ? "_mountComponent" : "_unmountComponent", method)) return false;
-    if (!restore) return ops.invokeWithSlots(method, node, Value::Undefined, componentSlot, nullptr, ignored);
+    if (!restore) {
+        if (sameComponentMethod(method, generatedUnmount)) {
+            Value receiver;
+            if (!componentSlot.toObject()->getArrayElement(0, &receiver)) return false;
+            IntrusivePtr<Node> owner(boundNode(node));
+            auto *component = boundComponent(receiver);
+            if (owner && component && component->getKind() == Component::Kind::Native) {
+                // The generated entry returns false for an absent component.
+                // After a live membership check, false is a cleanup failure.
+                const auto &components = owner->getComponents();
+                return std::find(components.begin(), components.end(), component) == components.end() ||
+                       owner->removeComponent(component);
+            }
+        }
+        return ops.invokeWithSlots(method, node, Value::Undefined, componentSlot, nullptr, ignored);
+    }
     se::HandleObject arguments(se::Object::createArrayObject(2));
     return arguments && copyAdditionValue(componentSlot, "0", Value(arguments), "0") && arguments->defineOwnProperty("1", Value(-1)) &&
            ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
