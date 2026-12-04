@@ -31,6 +31,7 @@ function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup, leg
         }
         const packet = Reflect.apply(install, this, args);
         if (classes && packet) state.classDispatch = packet;
+        if (args[1]?.diagnosticsState && packet) state.diagnostics = packet.state;
         if (views?.restore && packet?.restore) {
             state.mount = packet.restore.mount;
             state.read = packet.restore.read;
@@ -379,6 +380,33 @@ function installNodeRuntimeFixture(cc, mode, override) {
             check(missing.threw && missing.error instanceof TypeError && host._readComponents().length === 1,
                 'missing built-in name is rejected without changing membership');
             cases.missingAdditionMessage = missing.error.message;
+
+            const sprite = new cc.Sprite();
+            const diagnostics = runtime.diagnostics, originalWarn = diagnostics.ccWarn;
+            let warning;
+            try {
+                diagnostics.ccWarn = function (message) {
+                    'use strict';
+                    check(this === undefined && arguments.length === 1, 'Sprite warning receiver');
+                    warning = message;
+                };
+                call('sprite-missing-atlas-warning', () => sprite.changeSpriteFrameFromAtlas('missing'));
+                check(warning?.startsWith('Warning 16377, please go to https://github.com/cocos/cocos-engine/blob/') &&
+                    warning.endsWith('/EngineErrorMap.md#16377 to see details.'), 'Sprite release warning text');
+                cases.spriteWarning = warning;
+            } finally {
+                diagnostics.ccWarn = originalWarn;
+            }
+            const math = descriptor(globalThis, 'Math');
+            try {
+                delete globalThis.Math;
+                const failure = attempt('sprite-missing-math', () => { sprite.fillStart = 0.5; });
+                check(failure.threw && failure.error instanceof ReferenceError && failure.error.message === 'Math is not defined',
+                    'Sprite reports missing Math');
+            } finally {
+                define(globalThis, 'Math', math);
+            }
+            cases.spriteDiagnostics = true;
         }
         if (runtime.legacyCleanup) {
             check(runtime.omittedCleanup, 'cleanup operations were omitted');

@@ -112,6 +112,8 @@ bool installComponentSnapshotView(const se::Value &prototype, const se::Value &d
                                   const ComponentSnapshotAdapters &adapters, bool writable);
 bool raiseComponentTypeError(const char *message);
 bool raiseComponentScriptValue(const se::Value &slot);
+bool raiseComponentReferenceError(const char *message);
+bool reportComponentWarning(const se::Value &diagnostics, const se::Value &url, unsigned id);
 bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup);
 
 struct WritableComponentAdapters {

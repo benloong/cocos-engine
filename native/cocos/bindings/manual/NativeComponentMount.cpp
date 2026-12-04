@@ -35,6 +35,7 @@ Value iteratorVisitStep;
 Value captureReplacementStep;
 Value throwRestoreSlot;
 Value throwRestoreTypeError;
+Value throwReferenceError;
 Value legacyRestoreInstanceOf;
 Value legacyClassMatchers;
 
@@ -90,10 +91,13 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
                 invalidOperand: function () { throw new ErrorType('Right-hand side of instanceof is not an object'); },
                 reject: function (suffix, ctor) { throw new TypeError(ctor ? ctor.name + suffix : suffix); }
             };
-        })(Reflect.apply, Function.prototype[Symbol.hasInstance], Symbol.hasInstance, TypeError)
+        })(Reflect.apply, Function.prototype[Symbol.hasInstance], Symbol.hasInstance, TypeError),
+        (function (ErrorType) {
+            return function (message) { throw new ErrorType(message); };
+        })(ReferenceError)
     ]))js";
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value guards, iterator, capture, rethrow, instanceOf, step, typeError, matchers;
+    Value guards, iterator, capture, rethrow, instanceOf, step, typeError, matchers, referenceError;
     if (!callbacks || !callbacks->defineFunction("step", _SE(runIteratorVisitStep)) ||
         !callbacks->getProperty("step", &step) || !step.isObject() ||
         !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guards, "native:component-restore-guards") || !guards.isObject() ||
@@ -102,7 +106,8 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
         !guards.toObject()->getArrayElement(2, &rethrow) || !rethrow.isObject() ||
         !guards.toObject()->getArrayElement(3, &instanceOf) || !instanceOf.isObject() ||
         !guards.toObject()->getArrayElement(4, &typeError) || !typeError.isObject() ||
-        !guards.toObject()->getArrayElement(5, &matchers) || !matchers.isObject()) {
+        !guards.toObject()->getArrayElement(5, &matchers) || !matchers.isObject() ||
+        !guards.toObject()->getArrayElement(6, &referenceError) || !referenceError.isObject()) {
         return false;
     }
     guardedIteratorVisit.setObject(iterator.toObject(), true);
@@ -112,6 +117,7 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
     throwRestoreTypeError.setObject(typeError.toObject(), true);
     legacyRestoreInstanceOf.setObject(instanceOf.toObject(), true);
     legacyClassMatchers.setObject(matchers.toObject(), true);
+    throwReferenceError.setObject(referenceError.toObject(), true);
     return true;
 }
 
@@ -377,6 +383,28 @@ bool raiseComponentScriptValue(const Value &slot) {
     return raiseRestoreSlot(slot, 0);
 }
 
+bool raiseComponentReferenceError(const char *message) {
+    if (throwReferenceError.isObject()) {
+        throwReferenceError.toObject()->call({Value(message)}, nullptr);
+    }
+    return false;
+}
+
+bool reportComponentWarning(const Value &diagnostics, const Value &urlSlot, unsigned id) {
+    if (!diagnostics.isObject() || !urlSlot.isObject()) return raiseComponentTypeError("Native warning metadata is unavailable");
+    const auto number = std::to_string(id);
+    const Value prefix("Warning " + number + ", please go to ");
+    const Value suffix("#" + number + " to see details.");
+    se::HandleObject arguments(se::Object::createArrayObject(2));
+    Value method, text;
+    if (!arguments || !copyAdditionValue(urlSlot, "0", Value(arguments), "0") ||
+        !arguments->defineOwnProperty("1", suffix) ||
+        !addition.apply.toObject()->call({addition.concat, prefix, Value(arguments)}, nullptr, &text) ||
+        !addition.get.toObject()->call({diagnostics, Value("ccWarn")}, nullptr, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseComponentTypeError("Node runtime method is not callable");
+    return method.toObject()->call({text}, nullptr);
+}
+
 bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup) {
     auto invokeBody = [&body] { return body(); };
     Value failure;
@@ -404,6 +432,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         captureReplacementStep.setUndefined();
         throwRestoreSlot.setUndefined();
         throwRestoreTypeError.setUndefined();
+        throwReferenceError.setUndefined();
         legacyRestoreInstanceOf.setUndefined();
         legacyClassMatchers.setUndefined();
         addition = {};

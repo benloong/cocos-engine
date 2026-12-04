@@ -581,7 +581,7 @@ se::Value materialViews;
 se::Value assetManagement, releaseTemps;
 se::Value schedulerRuntime, schedulerClass, directorScheduler, nativeDirector, directorRootView;
 se::Value sceneLoading;
-se::Value diagnosticState;
+se::Value diagnosticState, spriteWarningURL;
 v8::Global<v8::String> diagnosticErrorMapURL;
 se::Value builtinPipelineRuntime;
 enum class PipelineMath { FLOOR, ROUND, CLAMP_SIZE };
@@ -1687,7 +1687,7 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
         reflectConstruct,
         componentColor,
         installComponentStateSlot,
-        fail,
+        cc::bindings::raiseComponentTypeError,
     };
     se::Value owner, snapshot, metadata;
     root(prototype, owner);
@@ -6982,7 +6982,7 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
         root(prototype, owner);
         root(descriptors, snapshot);
         root(home, methodHome);
-        return cc::bindings::installSpriteRestoration(owner, snapshot, methodHome, reflectPrototype, fail);
+        return cc::bindings::installSpriteRestoration(owner, snapshot, methodHome, reflectPrototype, cc::bindings::raiseComponentTypeError);
     }
     if (!type->StrictEquals(key("Label")) && !type->StrictEquals(key("Graphics")) && !type->StrictEquals(key("RichText")) && !type->StrictEquals(key("UIRenderer"))) return true;
     const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
@@ -7029,15 +7029,16 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
         {"fillCenter", "", ""},
         {"customMaterial", "_customMaterial", ""}};
     for (const auto& entry : fields) {
-        if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend, fail, [] {
-                isolate()->ThrowException(v8::Exception::ReferenceError(key("Math is not defined")));
-                return false;
+        if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend,
+                                                      cc::bindings::raiseComponentTypeError, [] {
+                return cc::bindings::raiseComponentReferenceError("Math is not defined");
             })) return false;
     }
-    return cc::bindings::installSpriteAtlasMethod(owner, snapshot, metadata, fail,
-                                                [](unsigned id) { return nativeReleaseWarning(id, {}); }) &&
-           cc::bindings::installSpriteMaterialSync(owner, snapshot, fail) &&
-           cc::bindings::installSpriteMaterialRefresh(owner, snapshot, fail);
+    return cc::bindings::installSpriteAtlasMethod(owner, snapshot, metadata, cc::bindings::raiseComponentTypeError, [](unsigned id) {
+               return cc::bindings::reportComponentWarning(diagnosticState, spriteWarningURL, id);
+           }) &&
+           cc::bindings::installSpriteMaterialSync(owner, snapshot, cc::bindings::raiseComponentTypeError) &&
+           cc::bindings::installSpriteMaterialRefresh(owner, snapshot, cc::bindings::raiseComponentTypeError);
 }
 bool installWidgetPublic(Object prototype, Object descriptors) {
     const auto adapt = [&](Value original, Method kind, const Arguments& captures, int length, Value& result) {
@@ -11202,6 +11203,7 @@ void initialize() {
         for (auto& method : builtin2DMethods) method.setUndefined();
         diagnosticState.setUndefined();
         diagnosticErrorMapURL.Reset();
+        spriteWarningURL.setUndefined();
         directorConstructorKey.Reset();
         rootPoolViewKey.Reset();
         rootFactoryViewKey.Reset();
@@ -12338,6 +12340,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 auto url = v8::String::Concat(isolate(), key("https://github.com/cocos/cocos-engine/blob/"), version.As<v8::String>());
                 url = v8::String::Concat(isolate(), url, key("/EngineErrorMap.md"));
                 diagnosticErrorMapURL.Reset(isolate(), url);
+                if (!packRestoreValue(url, spriteWarningURL)) return false;
             }
             if (rootFactoryTypes[0].type) {
                 Value ctor;
@@ -12789,7 +12792,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "views", value) || !value->IsObject()) return false;
         root(value, materialViews);
         se::Value bind, sync, release;
-        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, cc::bindings::visitScriptIterable, cc::bindings::visitComponentIteratorValue, bind, sync, release, fail)) return false;
+        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, cc::bindings::visitScriptIterable,
+                                                             cc::bindings::visitComponentIteratorValue, bind, sync, release,
+                                                             cc::bindings::raiseComponentTypeError)) return false;
         const auto packet = v8::Object::New(isolate());
         if (!packet->CreateDataProperty(context(), key("bind"), js(bind)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("sync"), js(sync)).FromMaybe(false) ||
@@ -12823,14 +12828,14 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(descriptors, snapshot);
         root(create, makeColor);
         root(write, writeColor);
-        if (!cc::bindings::installRendererColorAccessors(target, snapshot, makeColor, writeColor, fail)) return false;
+        if (!cc::bindings::installRendererColorAccessors(target, snapshot, makeColor, writeColor, cc::bindings::raiseComponentTypeError)) return false;
         if (!installRendererRestoration(prototype, descriptors, key("UIRenderer"), undefined(), undefined())) return false;
         Value cleanup;
         if (!get(setup, "cleanup", cleanup)) return false;
         if (cleanup->IsObject()) {
             se::Value metadata;
             root(cleanup, metadata);
-            if (!cc::bindings::installRendererCleanup(target, snapshot, metadata, fail)) return false;
+            if (!cc::bindings::installRendererCleanup(target, snapshot, metadata, cc::bindings::raiseComponentTypeError)) return false;
         }
     }
     if (!get(metadata, "backendFacade", setup)) return false;
@@ -12851,7 +12856,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(value, writes);
         const auto packet = v8::Object::New(isolate());
         const cc::bindings::RendererColorViewTypes colorTypes{componentColor, componentValueType, objectPrototype, reflectPrototype};
-        if (!cc::bindings::configureRendererColorViews(colorTypes, bindings, writes, create, write, detach, fail) ||
+        if (!cc::bindings::configureRendererColorViews(colorTypes, bindings, writes, create, write, detach, cc::bindings::raiseComponentTypeError) ||
             !packet->CreateDataProperty(context(), key("create"), js(create)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("write"), js(write)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("detach"), js(detach)).FromMaybe(false)) return false;
