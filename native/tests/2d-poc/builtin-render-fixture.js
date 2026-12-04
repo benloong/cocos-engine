@@ -282,6 +282,7 @@ function installBuiltinRenderFixture(cc, mode, variant) {
                 }
             }
             cc.macro.CUSTOM_PIPELINE_NAME = previousName;
+            await nextFrame();
             const root = director.root;
             const listDescriptor = Object.getOwnPropertyDescriptor(root, 'cameraList');
             let cameraIterations = 0;
@@ -297,7 +298,12 @@ function installBuiltinRenderFixture(cc, mode, variant) {
                 });
                 Object.defineProperty(root, 'cameraList', { configurable: true, get() { return cameras; } });
                 call('actual-render-camera-iterator-override', () => director.tick(0.016));
-                check(cameraIterations === 2, 'resize and graph setup both observe the custom camera iterator');
+                const defaultIterations = cameraIterations;
+                cameraIterations = 0;
+                cc.rendering.forceResizeAllWindows();
+                call('actual-render-camera-iterator-on-resize', () => director.tick(0.016));
+                check(cameraIterations === 2, 'explicit resize and graph setup observe the compatibility iterator');
+                cameraIterations = defaultIterations;
             } finally {
                 if (listDescriptor) Object.defineProperty(root, 'cameraList', listDescriptor);
                 else delete root.cameraList;

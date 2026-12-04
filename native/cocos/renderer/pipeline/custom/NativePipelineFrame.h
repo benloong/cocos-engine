@@ -3,18 +3,12 @@
 
 #include "base/std/container/vector.h"
 
-namespace se {
-class Object;
-}
-
 namespace cc {
 namespace scene {
 class Camera;
 }
 namespace render {
-class NativePipeline;
-
-using BuiltinFrameEligibility = bool (*)(se::Object *, NativePipeline &, const ccstd::vector<scene::Camera *> &);
+using BuiltinFrameEligibility = bool (*)(const ccstd::vector<scene::Camera *> &);
 void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility);
 bool isBuiltinFrameResizeForced();
 void setBuiltinFrameResizeForced(bool forced);

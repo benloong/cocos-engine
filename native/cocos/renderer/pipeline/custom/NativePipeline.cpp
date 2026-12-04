@@ -1377,7 +1377,7 @@ NativePipeline *activeGraphBuilder = nullptr;
 BuiltinFrameEligibility builtinFrameEligibility = nullptr;
 bool builtinFrameResizeForced = false;
 
-bool tryBuildBuiltin2DFrame(se::Object *callback, NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
+bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
 
 bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
     if (builtinFrameResizeForced) return false;
@@ -1392,6 +1392,9 @@ bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
 }
 
 void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
+    if (builtinFrameEligibility && tryBuildBuiltin2DFrame(pipeline, cameras)) {
+        return;
+    }
     if (buildRPVal.isUndefined()) {
         auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
         se::Value jsbVal;
@@ -1401,9 +1404,6 @@ void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Ca
         se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
             buildRPVal.setUndefined();
         });
-    }
-    if (builtinFrameEligibility && buildRPVal.isObject() && tryBuildBuiltin2DFrame(buildRPVal.toObject(), pipeline, cameras)) {
-        return;
     }
     se::ValueArray args;
     buildRPVal.toObject()->call(args, nullptr);
@@ -1728,10 +1728,10 @@ bool prepareBuiltin2DList(const NativePipeline &pipeline, const ccstd::vector<sc
     return true;
 }
 
-bool tryBuildBuiltin2DFrame(se::Object *callback, NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
+bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
     ccstd::vector<Builtin2DCamera> passes;
     if (!canBuildBuiltin2DFrame(cameras) || !prepareBuiltin2DList(pipeline, cameras, passes) ||
-        !builtinFrameEligibility(callback, pipeline, cameras)) return false;
+        !builtinFrameEligibility(cameras)) return false;
 
     pipeline.beginSetup();
     for (const auto &pass : passes) {
