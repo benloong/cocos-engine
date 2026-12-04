@@ -607,6 +607,7 @@ constexpr Builtin2DMethod BUILTIN_2D_METHODS[]{
 std::array<se::Value, std::size(BUILTIN_2D_METHODS)> builtin2DMethods;
 se::Value builtin2DBuilder;
 bool builtin2DInitialized{false};
+bool builtin2DRegistered{false};
 se::Value renderSelectionBuilders;
 se::Value renderPipelineNameState;
 enum class RenderPipelineName { UNTRACKED, BUILTIN, CUSTOM };
@@ -5173,19 +5174,23 @@ bool installRenderPipelineName(Value initialization) {
     return true;
 }
 
+bool updateBuiltin2DRegistration() {
+    builtin2DRegistered = false;
+    if (!renderSelectionBuilders.isObject() || !builtin2DBuilder.isObject()) return true;
+    se::Value builder;
+    if (!renderSelectionBuilders.toObject()->getMapElement(se::Value("Builtin"), &builder)) return false;
+    builtin2DRegistered = builder.isObject() && builder.toObject()->strictEquals(builtin2DBuilder.toObject());
+    return true;
+}
+
 bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
-    if (!renderSelectionBuilders.isObject() || renderPipelineName != RenderPipelineName::BUILTIN ||
-        !builtin2DBuilder.isObject() || !builtin2DInitialized || !frameResizeState.isObject() ||
+    if (renderPipelineName != RenderPipelineName::BUILTIN ||
+        !builtin2DRegistered || !builtin2DInitialized || !frameResizeState.isObject() ||
         frameResizePending || !watched_native_callback_slots_empty()) {
         return false;
     }
     const auto* root = cc::Director::getInstance()->getRoot();
     if (!root || &root->getCameraList() != &cameras) return false;
-    se::Value chosen;
-    if (!renderSelectionBuilders.toObject()->getMapElement(se::Value("Builtin"), &chosen) ||
-        !chosen.isObject() || !chosen.toObject()->strictEquals(builtin2DBuilder.toObject())) {
-        return false;
-    }
     return std::none_of(cameras.begin(), cameras.end(), [](cc::scene::Camera* camera) {
         return cc::bindings::scriptCameraHasPipelineSettings(*camera);
     });
@@ -10153,7 +10158,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
         Value setup, builders;
         if (!capture(1, setup) || !get(setup, "builders", builders)) return false;
-        if (kind == PIPELINE_SET_BUILDER) return dynamic(builders, "set", {arg(0), arg(1)}, ignored) && (!arg(0)->StrictEquals(key("Builtin")) || installBuiltinPipeline(arg(1))) && get(setup, "resize", method) && call(method, undefined(), {}, ignored);
+        if (kind == PIPELINE_SET_BUILDER) {
+            return dynamic(builders, "set", {arg(0), arg(1)}, ignored) &&
+                   (!arg(0)->StrictEquals(key("Builtin")) || installBuiltinPipeline(arg(1))) &&
+                   updateBuiltin2DRegistration() && get(setup, "resize", method) && call(method, undefined(), {}, ignored);
+        }
         if (!dynamic(builders, "get", {arg(0)}, result)) return false;
         return truth(result) || dynamic(builders, "get", {key("Forward")}, result);
     }
@@ -11197,6 +11206,7 @@ void initialize() {
         builtin2DInitialized = false;
         watch_native_callback_slots(nullptr, "", "");
         renderSelectionBuilders.setUndefined();
+        builtin2DRegistered = false;
         renderPipelineNameState.setUndefined();
         renderPipelineName = RenderPipelineName::UNTRACKED;
         builtin2DSettings.setUndefined();
@@ -12465,7 +12475,10 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         initialize();
         Value builders;
         if (!get(setup, "builders", builders)) return false;
-        if (builders->IsMap()) root(builders, renderSelectionBuilders);
+        if (builders->IsMap()) {
+            root(builders, renderSelectionBuilders);
+            if (!updateBuiltin2DRegistration()) return false;
+        }
         const auto packet = v8::Object::New(isolate()), state = v8::Object::New(isolate());
         if (!state->CreateDataProperty(context(), key("module"), undefined()).FromMaybe(false)) return false;
         const struct {

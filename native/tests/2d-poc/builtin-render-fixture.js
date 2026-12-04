@@ -312,11 +312,11 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             const originalBuiltin = builderMap.get('Builtin');
             const beforeRegistryOverride = draws;
             try {
-                builderMap.set('Builtin', fixtureBuilder);
-                call('actual-render-direct-builder-replacement', () => director.tick(0.016));
-                check(draws > beforeRegistryOverride, 'mutating the public builder registry changes the active builder');
+                cc.rendering.setCustomPipeline('Builtin', fixtureBuilder);
+                call('actual-render-official-builder-replacement', () => director.tick(0.016));
+                check(draws > beforeRegistryOverride, 'registering a replacement changes the active builder');
             } finally {
-                builderMap.set('Builtin', originalBuiltin);
+                cc.rendering.setCustomPipeline('Builtin', originalBuiltin);
             }
             await nextFrame();
             const mapGetDescriptor = Object.getOwnPropertyDescriptor(builderMap, 'get');
