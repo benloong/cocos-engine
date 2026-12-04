@@ -1098,6 +1098,25 @@ bool writeBuiltinResizeRequest(se::State &state) {
 }
 SE_BIND_FUNC(writeBuiltinResizeRequest)
 
+bool markBuiltinResizeRequest(se::State & /*state*/) {
+    cc::render::setBuiltinFrameResizeForced(true);
+    return true;
+}
+SE_BIND_FUNC(markBuiltinResizeRequest)
+
+bool createBuiltinResizeResponse(Value &response) {
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    se::Value forceResize;
+    if (!callbacks || !callbacks->defineOwnProperty("forceResize", se::Value::Undefined) ||
+        !callbacks->defineFunction("forceResize", _SE(markBuiltinResizeRequest)) ||
+        !callbacks->getProperty("forceResize", &forceResize) || !forceResize.isObject() ||
+        !forceResize.toObject()->defineOwnProperty("name", se::Value("forceResizeAllWindows"), false, false, true)) {
+        return false;
+    }
+    response = callbacks->_getJSObject();
+    return true;
+}
+
 bool installBuiltinResizeRequest(Value state) {
     // Coerce the raw script value before crossing se so Symbol and wide
     // BigInt keep their JavaScript truthiness.
@@ -9631,8 +9650,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_MARK) {
-        cc::render::setBuiltinFrameResizeForced(true);
-        return true;
+        se::State state(nullptr);
+        return markBuiltinResizeRequest(state);
     }
     if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
     if (kind == NODE_PARENT_SET) return set(receiver, "_parentInternal", arg(0)) && set(receiver, "_parentRef", arg(0));
@@ -12694,9 +12713,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     }
     if (!get(metadata, "windowResizeFunction", value)) return false;
     if (truth(value) && nativeWindowResizeReady) {
-        const auto packet = v8::Object::New(isolate());
-        if (!make(WINDOW_RESIZE_MARK, "forceResizeAllWindows", 0, {}, value, true, true) || !packet->CreateDataProperty(context(), key("forceResize"), value).FromMaybe(false)) return false;
-        response = packet;
+        if (!createBuiltinResizeResponse(response)) return false;
     }
     if (!get(metadata, "renderFramework", setup)) return false;
     if (setup->IsObject()) {

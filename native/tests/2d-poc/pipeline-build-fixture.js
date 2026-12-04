@@ -30,6 +30,12 @@ function installPipelineBuildFixture(cc, mode, override) {
             check(descriptor.configurable && descriptor.enumerable && get.name === 'get' && get.length === 0 && set.name === 'set' && set.length === 1, 'stock resize accessor descriptor');
             const originalForce = get();
             try {
+                const { forceResize } = jsb.Node._installNativeShell(undefined, { windowResizeFunction: true });
+                check(source(forceResize) && forceResize.name === 'forceResizeAllWindows' && forceResize.length === 0, 'legacy resize callback shape');
+                set(false);
+                check(forceResize.call(Symbol()) === undefined && get(), 'legacy resize callback ignores its receiver');
+                set(false);
+                check(new forceResize() instanceof forceResize && get(), 'legacy resize callback remains constructible');
                 for (const value of [undefined, false, NaN, '', 0n, Symbol(), 1n << 100n, {}]) {
                     check(set.call(null, value) === undefined && get.call(null) === Boolean(value), 'stock resize state truthiness');
                 }
