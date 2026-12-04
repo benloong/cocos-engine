@@ -595,6 +595,8 @@ se::Value sceneLoading;
 se::Value diagnosticState;
 v8::Global<v8::String> diagnosticErrorMapURL;
 se::Value builtinPipelineRuntime;
+enum class PipelineMath { FLOOR, ROUND, CLAMP_SIZE };
+std::array<se::Value, 3> pipelineMathMethods;
 struct BuiltinScriptRange {
     int id;
     int beginLine;
@@ -750,6 +752,38 @@ bool call(Value method, Value receiver, const Arguments& arguments, Value& resul
 bool dynamic(Value receiver, const char* name, Arguments arguments, Value& result) {
     Value method;
     return get(receiver, name, method) && call(method, receiver, arguments, result);
+}
+bool evaluatePipelineMath(PipelineMath operation, Value method, Value owner, Value input, Value& result) {
+    const auto& original = pipelineMathMethods[static_cast<size_t>(operation)];
+    if (!original.isObject() || !method->StrictEquals(js(original)) || !input->IsNumber()) {
+        if (operation == PipelineMath::CLAMP_SIZE) {
+            return call(method, owner, {input, v8::Integer::New(isolate(), 1)}, result);
+        }
+        return call(method, owner, {input}, result);
+    }
+
+    const double value = input.As<v8::Number>()->Value();
+    double computed = value;
+    switch (operation) {
+        case PipelineMath::FLOOR:
+            computed = std::floor(value);
+            break;
+        case PipelineMath::ROUND: {
+            // ECMAScript rounds ties toward positive infinity and preserves -0.
+            const double fraction = std::modf(value, &computed);
+            if (fraction >= 0.5) {
+                ++computed;
+            } else if (fraction < -0.5) {
+                --computed;
+            }
+            break;
+        }
+        case PipelineMath::CLAMP_SIZE:
+            computed = value < 1.0 ? 1.0 : value;
+            break;
+    }
+    result = v8::Number::New(isolate(), computed);
+    return true;
 }
 bool optional(Value receiver, const char* name, Arguments arguments, Value& result) {
     Value method;
@@ -6157,7 +6191,7 @@ bool builtinRenderCall(Method kind, Object data, Value receiver, const Arguments
     if (!get(runtime, "types", types) || !get(types, "clear", clearFlags) || !get(types, "load", load) || !get(types, "store", store) || !get(runtime, "queue", hints) || !get(runtime, "sceneFlags", sceneFlags)) return false;
     for (const auto& entry : {std::pair<const char*, Value*>{"width", &width}, {"height", &height}}) {
         Value math, maximum, floorOwner, floor, window;
-        if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(camera, "window", window) || !get(window, entry.first, value) || !call(floor, floorOwner, {value}, value) || !call(maximum, math, {value, v8::Integer::New(isolate(), 1)}, *entry.second)) return false;
+        if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(camera, "window", window) || !get(window, entry.first, value) || !evaluatePipelineMath(PipelineMath::FLOOR, floor, floorOwner, value, value) || !evaluatePipelineMath(PipelineMath::CLAMP_SIZE, maximum, math, value, *entry.second)) return false;
     }
     if (!get(receiver, "_cameraConfigs", value) || !get(value, "colorName", colorName) || !get(receiver, "_cameraConfigs", value) || !get(value, "depthStencilName", depthName) || !get(camera, "viewport", viewport)) return false;
     struct Coordinate {
@@ -6172,8 +6206,8 @@ bool builtinRenderCall(Method kind, Object data, Value receiver, const Arguments
         if (entry.clamp) {
             if (!get(context()->Global(), "Math", math) || !get(math, "max", maximum)) return false;
         }
-        if (!get(context()->Global(), "Math", roundOwner) || !get(roundOwner, "round", round) || !get(viewport, entry.source, value) || !multiply_native_pointer_values(value, entry.scale, value) || !call(round, roundOwner, {value}, value)) return false;
-        if (entry.clamp && !call(maximum, math, {value, v8::Integer::New(isolate(), 1)}, value)) return false;
+        if (!get(context()->Global(), "Math", roundOwner) || !get(roundOwner, "round", round) || !get(viewport, entry.source, value) || !multiply_native_pointer_values(value, entry.scale, value) || !evaluatePipelineMath(PipelineMath::ROUND, round, roundOwner, value, value)) return false;
+        if (entry.clamp && !evaluatePipelineMath(PipelineMath::CLAMP_SIZE, maximum, math, value, value)) return false;
         if (!set(target, entry.target, value)) return false;
     }
     if (!get(camera, "clearColor", clearColor)) return false;
@@ -6501,13 +6535,13 @@ bool builtinCameraCall(Method kind, Object data, Value receiver, const Arguments
             // Resolve Math methods before reading the dimension, as in the
             // original nested Math.max(Math.floor(...), 1) expression.
             Value math, max, floorOwner, floor;
-            if (!get(context()->Global(), "Math", math) || !get(math, "max", max) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(window, axis.first, value) || !call(floor, floorOwner, {value}, value) || !call(max, math, {value, v8::Integer::New(isolate(), 1)}, value) || !set(configs, axis.second, value)) return false;
+            if (!get(context()->Global(), "Math", math) || !get(math, "max", max) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(window, axis.first, value) || !evaluatePipelineMath(PipelineMath::FLOOR, floor, floorOwner, value, value) || !evaluatePipelineMath(PipelineMath::CLAMP_SIZE, max, math, value, value) || !set(configs, axis.second, value)) return false;
         }
         for (const auto& axis : {std::pair<const char*, const char*>{"width", "nativeWidth"}, {"height", "nativeHeight"}}) {
             if (!get(configs, "enableShadingScale", value)) return false;
             if (truth(value)) {
                 Value math, max, floorOwner, floor;
-                if (!get(context()->Global(), "Math", math) || !get(math, "max", max) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(configs, axis.second, actual) || !get(configs, "shadingScale", expected) || !multiply_native_pointer_values(actual, expected, value) || !call(floor, floorOwner, {value}, value) || !call(max, math, {value, v8::Integer::New(isolate(), 1)}, value)) return false;
+                if (!get(context()->Global(), "Math", math) || !get(math, "max", max) || !get(context()->Global(), "Math", floorOwner) || !get(floorOwner, "floor", floor) || !get(configs, axis.second, actual) || !get(configs, "shadingScale", expected) || !multiply_native_pointer_values(actual, expected, value) || !evaluatePipelineMath(PipelineMath::FLOOR, floor, floorOwner, value, value) || !evaluatePipelineMath(PipelineMath::CLAMP_SIZE, max, math, value, value)) return false;
             } else if (!get(configs, axis.second, value))
                 return false;
             if (!set(configs, axis.first, value)) return false;
@@ -11356,6 +11390,27 @@ void initialize() {
     });
 }
 } // namespace
+
+bool remember_native_pipeline_math(se::Object* global) {
+    se::Value math;
+    if (!global->getProperty("Math", &math) || !math.isObject()) {
+        return false;
+    }
+    constexpr std::array names{"floor", "round", "max"};
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        for (auto& method : pipelineMathMethods) {
+            method.setUndefined();
+        }
+    });
+    for (size_t index = 0; index < names.size(); ++index) {
+        se::Value method;
+        if (!math.toObject()->getProperty(names[index], &method) || !method.isObject() || !method.toObject()->isFunction()) {
+            return false;
+        }
+        pipelineMathMethods[index].setObject(method.toObject(), true);
+    }
+    return true;
+}
 
 void remember_native_geometry_view(se::Object* prototype, se::Object* fields) {
     if (nativeGeometryViews.empty()) se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { nativeGeometryViews.clear(); });

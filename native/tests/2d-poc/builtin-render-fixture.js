@@ -47,9 +47,11 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             Object.defineProperty(director, 'buildRenderPipeline', { configurable: true, get() { throw raw; } });
             const failed = attempt('bridge-failure', () => jsb.buildRenderPipeline()); check(failed.threw && failed.error === raw, 'bridge raw getter failure');
         } finally { if (buildDescriptor) Object.defineProperty(director, 'buildRenderPipeline', buildDescriptor); else delete director.buildRenderPipeline; }
-        function simple(method, flag, profiler, instrumented, fail) {
+        function simple(method, flag, profiler, instrumented, fail, viewport, windowSize) {
             const trace = [], reads = [], configs = { colorName: 'color', depthStencilName: 'depth', enableProfiler: profiler }, view = {}, color = {};
             const camera = { window: { width: 100.9, height: 60.3 }, viewport: { x: -0.01, y: 0.25, width: 0.5, height: 0.75, get z() { throw raw; }, get w() { throw raw; } }, clearFlag: flag, clearDepth: 0.25, clearStencil: 3, clearColor: { x: 0.2, y: 0.3, z: 0.4, w: 1 } };
+            Object.assign(camera.viewport, viewport);
+            Object.assign(camera.window, windowSize);
             const receiver = { _cameraConfigs: configs, _viewport: view, _clearColor: color };
             const normalized = arg => arg === camera ? 'camera' : arg === view ? { ...view } : arg === color ? { ...color } : arg;
             const queue = { addScene(...args) { check(this === queue, 'scene receiver'); trace.push(['scene', ...args.map(normalized)]); return raw; } };
@@ -90,6 +92,23 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             const trace = []; try { for (const name of ['max', 'floor', 'round']) Object.defineProperty(Math, name, { configurable: true, get() { trace.push(name); return function (...values) { trace.push(name + '-call'); return mathDescriptors[name].value(...values); }; } }); simple(method, 0, false); } finally { for (const name of Object.keys(mathDescriptors)) Object.defineProperty(Math, name, mathDescriptors[name]); } return trace;
         }
         equal(call('simple-math-order', () => mathOrder(proto._buildSimplePipeline)), mathOrder(original._buildSimplePipeline.value), 'Math receiver lookup/call order');
+        for (const [index, value] of [-0, -0.5, -0.5000000000000001, 0.49999999999999994, 0.5, Infinity, -Infinity, NaN].entries()) {
+            const viewport = { x: value, y: value, width: value, height: value };
+            const run = method => simple(method, 0, false, false, false, viewport, { width: 1, height: 1 });
+            const expected = run(original._buildSimplePipeline.value);
+            const actual = call('simple-math-number-' + index, () => run(proto._buildSimplePipeline));
+            check(!expected.error && !actual.error, 'number math succeeds');
+            for (const field of ['left', 'top', 'width', 'height']) {
+                check(Object.is(actual.view[field], expected.view[field]), 'number math parity for ' + field);
+            }
+        }
+        function objectWidth(method) {
+            let conversions = 0;
+            const width = { valueOf() { ++conversions; return 120.5; } };
+            const sample = simple(method, 0, false, false, false, undefined, { width });
+            check(!sample.error && conversions === 1 && sample.trace[0][1] === 120, 'window width coercion');
+        }
+        call('simple-math-coercion', () => objectWidth(proto._buildSimplePipeline));
         function forward(method, fail) {
             const trace = [], contextValues = [], camera = {}, pipeline = {}, configs = {}, cameraConfigs = { remainingPasses: 0 }, receiver = { _configs: configs, _cameraConfigs: cameraConfigs };
             const first = { getRenderOrder() { trace.push('first-order'); return 1; }, get setup() { trace.push('first-get'); return function (p, c, s, selected, context, previous) { check(this === first && p === pipeline && c === configs && s === cameraConfigs && selected === camera && previous === undefined, 'first setup arguments'); check(Reflect.ownKeys(context).join() === 'colorName,depthStencilName' && context.colorName === '' && context.depthStencilName === '', 'fresh pipeline context'); contextValues.push(context); context.colorName = 'rendered'; trace.push('first'); if (fail) throw raw; return raw; }; } };

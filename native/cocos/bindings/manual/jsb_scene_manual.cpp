@@ -2367,7 +2367,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_MaterialInstance_proto->defineFunction("_registerListeners", _SE(js_assets_MaterialInstance_registerListeners));
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    if (!remember_native_root_factories()) return false;
+    if (!remember_native_root_factories() ||
+        !remember_native_pipeline_math(obj)) return false;
 #endif
 
     return true;

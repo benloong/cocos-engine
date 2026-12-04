@@ -19,6 +19,7 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
 void remember_native_geometry_view(se::Object* prototype, se::Object* fields);
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
 bool remember_native_root_factories();
+bool remember_native_pipeline_math(se::Object* global);
 bool is_native_frame_callback_bridge(se::Object* callback);
 bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
