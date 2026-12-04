@@ -181,6 +181,28 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const rejected = attempt('coordinateRejectedSetter', () => { transformReceiver._lpos.z = sentinel; }).error;
             check(rejected instanceof TypeError && rejected.message === 'Readonly Node runtime field', 'coordinate setter rejected');
 
+            const vector = descriptor(transformReceiver, '_lpos'), vectorWrites = [];
+            const iterateCoordinates = Array.prototype[Symbol.iterator];
+            const vectorInput = {
+                get x() { vectorWrites.push('read:x'); return 21; },
+                get y() { vectorWrites.push('read:y'); throw sentinel; },
+                get z() { throw Error('coordinate read after failure'); },
+            };
+            try {
+                Array.prototype[Symbol.iterator] = function () {
+                    if (this.length !== 3 || this[0] !== 'x') return iterateCoordinates.call(this);
+                    let index = 0;
+                    return {
+                        next: () => ({ done: index === this.length, value: this[index++] }),
+                        return() { vectorWrites.push('close'); throw large; },
+                    };
+                };
+                check(attempt('vectorCopyIteratorClose', () => Reflect.apply(vector.set, sentinel, [vectorInput])).error === sentinel,
+                    'vector copy keeps original exception when iterator close throws');
+            } finally { Array.prototype[Symbol.iterator] = iterateCoordinates; }
+            check(vectorWrites.join() === 'read:x,read:y,close' && coordinates[0] === 21,
+                'vector copy keeps the earlier write and closes the iterator');
+
             const failing = makeReceiver();
             define(failing, 'getScene', { configurable: true, get() { throw sentinel; } });
             check(attempt('nodeCtorSceneError', () => Reflect.apply(initialize, failing, [])).error === sentinel &&

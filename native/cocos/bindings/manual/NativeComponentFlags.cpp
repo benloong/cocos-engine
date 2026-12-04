@@ -119,6 +119,8 @@ struct FlagAccessors {
     se::Value nodeCoordinateSetters;
     se::Value typedArrayByteOffset;
     bool (*raiseNodeCoordinateTypeError)(const char *){nullptr};
+    bool (*visitNodeVectorCoordinates)(const se::Value &, const se::Value &){nullptr};
+    bool (*raiseNodeVectorTypeError)(const char *){nullptr};
     se::Value nodeFieldRules;
     se::Value weakMap;
     se::Value weakGet;
@@ -2364,6 +2366,81 @@ bool isNodePrefabCoordinateSetter(const Value &setter, uint32_t offset, uint32_t
     size_t bytes = 0;
     return values.toObject()->getTypedArrayData(&data, &bytes) && data == reinterpret_cast<const uint8_t *>(storage) &&
            bytes / sizeof(double) > static_cast<uint64_t>(offset) + index;
+}
+
+namespace {
+bool captureNodeVectorProperty(const Value &key, Value &property) {
+    Value original;
+    if (!key.toObject()->getArrayElement(0, &original)) return false;
+    if (original.isString()) {
+        property = key;
+        return true;
+    }
+    se::HandleObject marker(se::Object::createPlainObject());
+    se::HandleObject operation(se::Object::createArrayObject(3));
+    Value descriptor, defined;
+    return marker && operation && accessors.create.toObject()->call({Value::Null}, nullptr, &descriptor) &&
+           descriptor.toObject()->defineOwnProperty("value", Value::Undefined) &&
+           operation->defineOwnProperty("0", Value(marker)) && copySlotValue(key, Value(operation), "1") &&
+           operation->defineOwnProperty("2", descriptor) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectDefine, Value::Undefined, Value(operation)}, nullptr, &defined) &&
+           defined.isBoolean() && defined.toBoolean() &&
+           accessors.ownKeys.toObject()->call({Value(marker)}, nullptr, &property);
+}
+
+bool copyNodeVectorCoordinate(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3) return false;
+    const auto &view = args[0];
+    const auto &source = args[1];
+    const auto &key = args[2];
+
+    // Preserve the separate property key coercions for the write and read.
+    se::HandleObject operation(se::Object::createArrayObject(4));
+    Value property, value, target, written;
+    const auto raiseTypeError = accessors.raiseNodeVectorTypeError;
+    bool absent = false;
+    if (!operation || !captureNodeVectorProperty(key, property) ||
+        !FieldRules{raiseTypeError}.member(source, key, value) ||
+        !fieldTarget(view, target, absent)) return false;
+    if (absent) return raiseTypeError("Cannot convert undefined or null to object");
+    if (!operation->defineOwnProperty("0", target) || !copySlotValue(property, Value(operation), "1") ||
+        !copySlotValue(value, Value(operation), "2") || !copySlotValue(view, Value(operation), "3") ||
+        !accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(operation)}, nullptr, &written)) return false;
+    return (written.isBoolean() && written.toBoolean()) || raiseTypeError("Readonly Node runtime field");
+}
+SE_BIND_FUNC(copyNodeVectorCoordinate)
+
+bool writeNodeVector(se::State &state) {
+    const auto &args = state.args();
+    Value arguments, source;
+    bool truthy = false;
+    if (args.size() != 6 || !args[5].toObject()->getArrayElement(2, &arguments) ||
+        !firstSetterArgument(arguments, source) || !slotTruthy(source, truthy)) return false;
+    if (truthy) {
+        Value mapper;
+        if (!accessors.bind.toObject()->call({Value::Undefined, args[0], source}, args[2].toObject(), &mapper)) return false;
+        accessors.visitNodeVectorCoordinates(args[1], mapper);
+    }
+    return true; // IteratorClose may have left the original exception pending.
+}
+SE_BIND_FUNC(writeNodeVector)
+} // namespace
+
+bool createNodeVectorAccessors(const Value &view, const Value &keys, Value &getter, Value &setter,
+                                bool (*visitCoordinates)(const Value &, const Value &),
+                                bool (*raiseTypeError)(const char *)) {
+    accessors.visitNodeVectorCoordinates = visitCoordinates;
+    accessors.raiseNodeVectorTypeError = raiseTypeError;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value writer, copy, bound, handler;
+    return callbacks && accessors.bind.toObject()->call({Value::Undefined, view, Value("0"), view}, accessors.reflectGet.toObject(), &getter) &&
+           getter.toObject()->defineOwnProperty("name", Value("get"), false, false, true) &&
+           callbacks->defineFunction("write", _SE(writeNodeVector)) &&
+           callbacks->defineFunction("copy", _SE(copyNodeVectorCoordinate)) &&
+           getFunction(callbacks, "write", writer) && getFunction(callbacks, "copy", copy) &&
+           accessors.bind.toObject()->call({Value::Undefined, view, keys, copy}, writer.toObject(), &bound) &&
+           createStrictSetterHandler(bound, handler) && instantiateStateSetter(handler, setter);
 }
 
 namespace {

@@ -78,6 +78,9 @@ bool createNodeCoordinateAccessors(const se::Value &values, uint32_t offset, uin
                                     se::Value &getter, se::Value &setter, bool (*raiseTypeError)(const char *));
 bool isNodePrefabCoordinateSetter(const se::Value &setter, uint32_t offset, uint32_t index,
                                   const double *storage);
+bool createNodeVectorAccessors(const se::Value &view, const se::Value &keys, se::Value &getter, se::Value &setter,
+                                bool (*visitCoordinates)(const se::Value &, const se::Value &),
+                                bool (*raiseTypeError)(const char *));
 bool createNodeProcessorView(const se::Value &target, const se::Value &newTarget, const se::Value &nodeSlot,
                              const se::Value &base, se::Value &result, bool (*raiseTypeError)(const char *));
 bool createNodeProcessorConstructor(const se::Value &base, se::Value &target, se::Value &prototype, se::Value &constructor,

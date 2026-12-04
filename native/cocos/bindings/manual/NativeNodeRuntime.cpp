@@ -66,8 +66,6 @@ using Arguments = std::vector<Value>;
 enum Method { FIELD,
               COORDINATE_GET,
               COORDINATE_SET,
-              VECTOR_GET,
-              VECTOR_SET,
               UI_TRANSFORM,
               ENABLED,
               SET_ENABLED,
@@ -1578,6 +1576,30 @@ bool initializeUITransform(Value receiver) {
     return !nativeUILayoutSignals || input("_installUITransformSignals", {receiver, anchor}, ignored);
 }
 bool typedArray(const char* name, Arguments arguments, Value& result);
+bool visitNodeVectorCoordinates(const se::Value& keys, const se::Value& mapper) {
+    Value selected;
+    if (!js(keys).As<v8::Array>()->Get(context(), 0).ToLocal(&selected)) return false;
+    return each(selected, [&](Value coordinate) {
+        const auto slot = v8::Array::New(isolate(), 1);
+        se::Value raw;
+        if (!slot->CreateDataProperty(context(), 0, coordinate).FromMaybe(false)) return false;
+        root(slot, raw);
+        return mapper.toObject()->call({raw}, nullptr);
+    });
+}
+
+bool installNodeVectorAccessor(Value owner, Value name, Value view, Value keys) {
+    se::Value viewSlot, keySlot, getter, setter;
+    const auto viewArray = v8::Array::New(isolate(), 1);
+    const auto keyArray = v8::Array::New(isolate(), 1);
+    if (!viewArray->CreateDataProperty(context(), 0, view).FromMaybe(false) ||
+        !keyArray->CreateDataProperty(context(), 0, keys).FromMaybe(false)) return false;
+    root(viewArray, viewSlot);
+    root(keyArray, keySlot);
+    return cc::bindings::createNodeVectorAccessors(viewSlot, keySlot, getter, setter, visitNodeVectorCoordinates, fail) &&
+           defineRuntimeAccessor(owner, name, js(getter), js(setter), true, true);
+}
+
 bool initializeWidget(Value receiver, Value info) {
     Value buffer, values;
     if (!get(info, "alignment", buffer) || !typedArray("Float64Array", {buffer}, values)) return false;
@@ -1592,7 +1614,7 @@ bool initializeWidget(Value receiver, Value info) {
             if (!keys->CreateDataProperty(context(), i, name).FromMaybe(false) || !accessor(view, name, COORDINATE_GET, COORDINATE_SET,
                                                                                             {values, v8::Integer::New(isolate(), part == 0 ? 0 : 3), v8::Integer::NewFromUnsigned(isolate(), i)})) return false;
         }
-        if (!accessor(receiver, key(part == 0 ? "_lastPos" : "_lastSize"), VECTOR_GET, VECTOR_SET, {view, keys})) return false;
+        if (!installNodeVectorAccessor(receiver, key(part == 0 ? "_lastPos" : "_lastSize"), view, keys)) return false;
     }
     return set(receiver, "_lockFlags", v8::Integer::New(isolate(), 0));
 }
@@ -1658,7 +1680,7 @@ bool coordinates(Value node, Value values) {
             }
         } else if (!call(method, names, {install}, ignored))
             return false;
-        return accessor(node, name, VECTOR_GET, VECTOR_SET, {view, names});
+        return installNodeVectorAccessor(node, name, view, names);
     });
 }
 bool typedArray(const char* name, Arguments arguments, Value& result) {
@@ -11315,20 +11337,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == COORDINATE_INSTALL) {
         Value view, values, offset;
         return capture(1, view) && capture(2, values) && capture(3, offset) && installNodeCoordinate(view, arg(0), values, offset, arg(1));
-    }
-    if (kind == VECTOR_GET || kind == VECTOR_SET) {
-        if (!capture(1, value)) return false;
-        if (kind == VECTOR_GET) {
-            result = value;
-            return true;
-        }
-        if (!truth(arg(0))) return true;
-        if (!capture(2, other)) return false;
-        return each(other, [&](Value coordinate) {
-            Value component;
-            v8::Local<v8::Name> property;
-            return native_pointer_property_key(coordinate, property) && get(arg(0), coordinate, component) && set(value, property, component);
-        });
     }
     if (kind == UI_TRANSFORM) return capture(1, value) && dynamic(value, "getComponent", {key("cc.UITransform")}, result);
     if (kind == REATTACH) return true;
