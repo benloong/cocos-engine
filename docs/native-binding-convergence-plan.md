@@ -469,6 +469,8 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 `Camera.pipelineSettings` 由 SWIG 生成公开访问器。脚本设置通过现有 se 的 WeakMap 随原包装存放，Native Camera 只记录是否显式配置。无配置时由 Native 状态直接选择路径。显式配置继续提供原对象，清除配置或旧包装回收后可回到默认路径。[相机配置验收](acceptance/native-r3-20261203/render-camera-settings.json)
 
+默认 2D 帧按 Native 相机、窗口及待完成的 resize、构建器注册条目、初始化状态和渲染事件订阅决定是否直接建图。此路径已经移除对 Director、Root、构建器和相机描述符的逐帧探测，并在读取脚本回调前尝试 Native 建图。显式 resize、相机定制、渲染事件和自定义构建器继续进入相应的兼容路径。当前 SDK 的非空默认帧门禁通过。R3 的旧组件恢复兼容分派仍须单列验收。[默认 Native 帧验收](acceptance/native-r3-20261203/render-official-frame.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

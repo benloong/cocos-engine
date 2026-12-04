@@ -1,0 +1,81 @@
+{
+  "product": "630662ab863ff6417ca069d156e7bf7f01026f7f",
+  "baseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "playerSHA256": "456715bf47828032f8b011722be9edbabaa46c40e4fc3d1fc6a8191c4a7b67cc",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-builtin-render.cjs ON",
+    "run-pipeline-build.cjs ON --prototype-getter",
+    "run-frame-baseline.cjs --native-builtin-frame-sample",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "run-ccobject-lifecycle-baseline.cjs native --extension=ccobject-lifecycle-public-types-fixture.js",
+    "run-ccobject-lifecycle-baseline.cjs native --extension=ccobject-builtin-restore-fixture.js"
+  ],
+  "nativeSelection": {
+    "usesDescriptorProbesInDefaultFrame": false,
+    "usesExistingSe": true,
+    "considersNativeWindowAndPendingResize": true,
+    "preservesExplicitCameraSettingsAndRenderEvents": true,
+    "defaultCameraIteratorInvocations": {
+      "current": 0,
+      "previous": 2
+    },
+    "explicitResizeCameraIteratorInvocations": 2,
+    "customRenderPixelsAndObservations": {
+      "file": "native/tests/2d-poc/build/r3-render-official-frame-render.json",
+      "sha256": "56a96a1d2cf942e5856aa261fe4cb6e96c541f1b540ad1d289b5a58c27e21294"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-camera-settings-render.json",
+      "sha256": "e29982c507adf644afa43380304e25ef5c4415ba21696dca36e1a53aa58708b7"
+    },
+    "renderObservations": 86,
+    "explicitPipelineObservations": 72,
+    "pipeline": {
+      "file": "native/tests/2d-poc/build/r3-render-official-frame-pipeline.json",
+      "sha256": "45366dbc9d6bbd23bfd37daff4172246629b3ee1a1d4459fe8dee444acc96247"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-render-official-frame-main/results.json",
+      "sha256": "3359bee11741957431e17b73b6a788ff8c63fcfb069ebcdaeea1b2727ab75d67"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-render-official-frame-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    },
+    "legacyRestore": {
+      "file": "native/tests/2d-poc/build/r3-render-official-frame-legacy-restore/results.json",
+      "sha256": "c5baf9d08cbf64a1924c3a701e3a101a24f13d25f63adb0e9d3b984c34c4296e"
+    }
+  },
+  "frames": {
+    "steadyFrames": 275,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "oneShotCameraEventDelivered": true,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-render-official-frame-full.json",
+      "sha256": "2dfb4be90ad1b39618ecf78eeafd8d56d1beaa7f3b38d1ab33680a27806d24cf"
+    }
+  },
+  "openGates": [
+    "Borrowed primitive component list reads, snapshots and mutations retain compatibility handling.",
+    "Legacy resize marker registration remains at this checkpoint."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
