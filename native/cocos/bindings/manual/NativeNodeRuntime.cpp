@@ -588,7 +588,7 @@ std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
-se::Value legacy, nodeCtorFunction, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
+se::Value legacy, nodeCtorFunction, nodeCtorTarget, viewNodeClass, classRegistry, serializationState, uiWarning, applyBuiltin, sceneNodeClass, legacySceneCtor;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
@@ -1708,17 +1708,12 @@ bool runtimeViews(Value receiver) {
     return owner.isObject() && initializeScriptNodeViews(owner.toObject());
 }
 
-void constructNodeShell(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    se::Value owner;
-    root(args.This(), owner);
-    auto* object = owner.toObject();
+void prepareScriptNodeShell(se::Object* object) {
     if (object->getPrivateData() && (object->_getClass() == __jsb_cc_Node_class || object->_getClass() == __jsb_cc_Scene_class)) {
         auto* node = static_cast<cc::Node*>(object->getPrivateData());
         node->ensureRuntimeChildSignals();
         cc::bindings::rememberNativeNodeOwner(node);
     }
-    cc::bindings::initializeScriptNodeFields(owner, legacy, initializeScriptNodeViews,
-                                             cc::bindings::resolveNativeNodeShellScene, fail);
 }
 
 bool loopLength(Value list, uint32_t index, bool& inside);
@@ -11268,7 +11263,10 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == SCENE_CTOR) {
         Value nodePrototype, ctor, apply;
         if (!get(js(sceneNodeClass), "prototype", nodePrototype)) return false;
-        if (!passive(nodePrototype, "_ctor", ctor) || !passive(ctor, "apply", apply) || !apply->StrictEquals(js(applyBuiltin))) return call(js(legacySceneCtor), receiver, arguments, result);
+        if (!passive(nodePrototype, "_ctor", ctor)) return call(js(legacySceneCtor), receiver, arguments, result);
+        // The Node shell proxy has no property or prototype traps.
+        const Value applyOwner = ctor->StrictEquals(js(nodeCtorFunction)) ? js(nodeCtorTarget) : ctor;
+        if (!passive(applyOwner, "apply", apply) || !apply->StrictEquals(js(applyBuiltin))) return call(js(legacySceneCtor), receiver, arguments, result);
         if (!call(ctor, receiver, arguments, ignored)) return false;
         return set(receiver, "_inited", v8::False(isolate())) && set(receiver, "_renderSceneInternal", v8::Null(isolate())) && set(receiver, "_globalRef", v8::Null(isolate())) && set(receiver, "_prefabSyncedInLiveReload", v8::False(isolate()));
     }
@@ -11408,6 +11406,7 @@ void initialize() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
         strictMethods.clear();
+        nodeCtorTarget.setUndefined();
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &viewNodeClass, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &sceneNodeClass, &legacySceneCtor, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
@@ -11676,11 +11675,10 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     for (size_t i = 0; i < runtimeGetters.size(); ++i) getters->CreateDataProperty(context(), key(fields[i]), js(runtimeGetters[i])).Check();
     runtime->CreateDataProperty(context(), key("getters"), getters).Check();
     runtime->CreateDataProperty(context(), key("processor"), js(processorConstructor)).Check();
-    v8::Local<v8::Function> nodeConstructor;
-    if (!v8::Function::New(context(), constructNodeShell, {}, 1).ToLocal(&nodeConstructor)) return false;
-    nodeConstructor->SetName(key(""));
-    if (!runtime->CreateDataProperty(context(), key("ctor"), nodeConstructor).FromMaybe(false)) return false;
-    root(nodeConstructor, nodeCtorFunction);
+    const cc::bindings::ScriptNodeShellOperations nodeOperations{
+        prepareScriptNodeShell, initializeScriptNodeViews, cc::bindings::resolveNativeNodeShellScene, fail};
+    if (!cc::bindings::createScriptNodeShellConstructor(legacy, nodeOperations, nodeCtorTarget, nodeCtorFunction) ||
+        !runtime->CreateDataProperty(context(), key("ctor"), js(nodeCtorFunction)).FromMaybe(false)) return false;
     constructor = runtime;
     return true;
 }

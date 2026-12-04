@@ -124,6 +124,8 @@ struct FlagAccessors {
     bool (*throwScriptValue)(const se::Value &){nullptr};
     FieldCleanupMetadata fields;
     se::Value nodeProcessorBase;
+    se::Value scriptNodeLegacy;
+    ScriptNodeShellOperations scriptNodeOperations{};
     bool (*raiseNodeProcessorTypeError)(const char *){nullptr};
     bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
@@ -1389,8 +1391,8 @@ bool constructDestructionShell(se::State &state) {
 }
 SE_BIND_FUNC(constructDestructionShell)
 
-bool emptyDestructionShell(se::State &) { return true; }
-SE_BIND_FUNC(emptyDestructionShell)
+bool emptyShellTarget(se::State &) { return true; }
+SE_BIND_FUNC(emptyShellTarget)
 
 bool destroyAllNodeChildren(se::State &state) {
     const auto &args = state.args();
@@ -1468,7 +1470,7 @@ bool installDestructionShells(const Value &prototype, const Value &descriptors, 
         Value descriptor, target;
         if (!selectComponentMember(prototype, descriptors, name, "value", descriptor)) return false;
         if (!descriptor.isObject()) return true;
-        if (!callbacks->defineFunction(name, _SE(emptyDestructionShell)) || !getFunction(callbacks, name, target) ||
+        if (!callbacks->defineFunction(name, _SE(emptyShellTarget)) || !getFunction(callbacks, name, target) ||
             !target.toObject()->defineOwnProperty("name", Value(""), false, false, true)) return false;
         if (!preDestroy) {
             const auto receiver = componentSetup ? DestructionReceiver::COMPONENT : DestructionReceiver::NODE;
@@ -2465,10 +2467,11 @@ bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOpe
            invokeNodeViewHook(receiver, "_rememberShellViews", nullptr, raiseTypeError);
 }
 
-bool initializeScriptNodeFields(const Value &owner, const Value &legacy,
-                                bool (*initializeViews)(se::Object *),
-                                bool (*resolveScene)(se::Object *, const Value &, Value &, bool &),
-                                bool (*raiseTypeError)(const char *)) {
+namespace {
+bool initializeScriptNodeFields(const Value &owner) {
+    const auto &operations = accessors.scriptNodeOperations;
+    const auto raiseTypeError = operations.raiseTypeError;
+    operations.prepareOwner(owner.toObject());
     const auto write = [&](const char *name, const Value &value) {
         return writeNodeRuntimeProperty(owner, name, value, raiseTypeError);
     };
@@ -2482,18 +2485,18 @@ bool initializeScriptNodeFields(const Value &owner, const Value &legacy,
     Value game, cloning;
     bool absent = false;
     bool isCloning = false;
-    if (!captureProperty(legacy, "game", game) || !FieldRules{}.nullish(game, absent) ||
+    if (!captureProperty(accessors.scriptNodeLegacy, "game", game) || !FieldRules{}.nullish(game, absent) ||
         (!absent && (!captureStrictProperty(game, "_isCloning", cloning, raiseTypeError) ||
                      !slotTruthy(cloning, isCloning)))) return false;
     if (isCloning) {
         se::HandleObject components(se::Object::createArrayObject(0));
         if (!components || !write("_components", Value(components))) return false;
     }
-    if (!initializeViews(owner.toObject())) return false;
+    if (!operations.initializeViews(owner.toObject())) return false;
 
     Value method, scene;
     bool nativeScene = false;
-    if (!readProperty(owner, "getScene", method) || !resolveScene(owner.toObject(), method, scene, nativeScene)) return false;
+    if (!readProperty(owner, "getScene", method) || !operations.resolveScene(owner.toObject(), method, scene, nativeScene)) return false;
     if (nativeScene) {
         if (!write("_scene", scene)) return false;
     } else {
@@ -2506,6 +2509,49 @@ bool initializeScriptNodeFields(const Value &owner, const Value &legacy,
     if (!write("_prefab", Value::Null) || !write("_originalSceneId", Value(""))) return false;
     se::HandleObject children(se::Object::createArrayObject(0));
     return children && write("_children", Value(children)) && write("_registeredNodeEventTypeMask", Value(0));
+}
+
+bool applyScriptNodeShell(se::State &state) {
+    const auto &args = state.args();
+    Value receiver;
+    if (args.size() == 3 && args[2].isObject() && readAccessorReceiver(args[2], receiver)) {
+        initializeScriptNodeFields(receiver);
+    }
+    return true; // Preserve a pending script exception.
+}
+SE_BIND_FUNC(applyScriptNodeShell)
+
+bool constructScriptNodeShell(se::State &state) {
+    const auto &args = state.args();
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    if (args.size() == 3 && empty &&
+        accessors.reflectConstruct.toObject()->call({args[0], Value(empty), args[2]}, nullptr, &state.rval()) &&
+        state.rval().isObject()) {
+        initializeScriptNodeFields(state.rval());
+    }
+    return true; // The allocated receiver is the implicit constructor result.
+}
+SE_BIND_FUNC(constructScriptNodeShell)
+} // namespace
+
+bool createScriptNodeShellConstructor(const Value &legacy, const ScriptNodeShellOperations &operations,
+                                      Value &target, Value &result) {
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value prototype, apply, construct, handler;
+    if (!callbacks || !callbacks->defineFunction("target", _SE(emptyShellTarget)) ||
+        !callbacks->defineFunction("apply", _SE(applyScriptNodeShell)) ||
+        !callbacks->defineFunction("construct", _SE(constructScriptNodeShell)) ||
+        !getFunction(callbacks, "target", target) || !getFunction(callbacks, "apply", apply) ||
+        !getFunction(callbacks, "construct", construct) || !readProperty(target, "prototype", prototype) ||
+        !target.toObject()->defineOwnProperty("name", Value(""), false, false, true) ||
+        !target.toObject()->defineOwnProperty("length", Value(1), false, false, true) ||
+        !createStrictSetterHandler(apply, handler) || !handler.toObject()->defineOwnProperty("construct", construct)) return false;
+    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
+    if (!proxy || !prototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
+    accessors.scriptNodeLegacy = legacy;
+    accessors.scriptNodeOperations = operations;
+    result.setObject(proxy, true);
+    return true;
 }
 
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {
@@ -2541,7 +2587,7 @@ bool createFieldCleanupExecutor(const Value &plan, bool enumerate, Value &result
         !handler.toObject()->defineOwnProperty("apply", applied)) return false;
     if (enumerate) return instantiateStateGetter(handler, "", result, 1);
     if (!callbacks->defineFunction("construct", _SE(constructFieldCleanupPlan)) ||
-        !callbacks->defineFunction("target", _SE(emptyDestructionShell)) ||
+        !callbacks->defineFunction("target", _SE(emptyShellTarget)) ||
         !getFunction(callbacks, "construct", construct) ||
         !getFunction(callbacks, "target", target) ||
         !target.toObject()->defineOwnProperty("name", Value("anonymous"), false, false, true) ||

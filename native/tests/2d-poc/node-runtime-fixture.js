@@ -52,6 +52,13 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const initialize = cc.Node.prototype._ctor;
             check(typeof initialize === 'function' && initialize.name === '' && initialize.length === 1 &&
                 initialize.prototype.constructor === initialize, 'script shell constructor reflection');
+            cases.scriptShellFunction = {
+                source: Function.prototype.toString.call(initialize),
+                properties: Reflect.ownKeys(initialize).map(key => {
+                    const { writable, enumerable, configurable } = descriptor(initialize, key);
+                    return [key, writable, enumerable, configurable];
+                }),
+            };
             const trace = [];
             const makeReceiver = () => ({
                 _initAndReturnSharedBuffer() { trace.push('buffer'); return new ArrayBuffer(36); },
@@ -75,7 +82,8 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const cloning = cc.game._isCloning;
             try {
                 cc.game._isCloning = true;
-                call('borrowedNodeCtor', () => Reflect.apply(initialize, borrowed, [sentinel]));
+                check(call('borrowedNodeCtor', () => Reflect.apply(initialize, borrowed, [sentinel])) === undefined,
+                    'ordinary shell call returns undefined');
             } finally { cc.game._isCloning = cloning; }
             check(target._scene === large && Array.isArray(target._components) && Array.isArray(target._children) &&
                 target._sharedUint32Arr.buffer === target._sharedFloat32Arr.buffer, 'borrowed Node state');
@@ -93,6 +101,15 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const constructed = call('nativeShellNewTarget', () => Reflect.construct(initialize, [], NodeShellNewTarget));
             check(Object.getPrototypeOf(constructed) === NodeShellNewTarget.prototype && constructed._scene === large,
                 'constructor uses actual newTarget');
+            let prototypeReads = 0;
+            const failingNewTarget = new Proxy(NodeShellNewTarget, {
+                get(object, key, receiver) {
+                    if (key === 'prototype') { ++prototypeReads; throw sentinel; }
+                    return Reflect.get(object, key, receiver);
+                },
+            });
+            check(attempt('nativeShellNewTargetError', () => Reflect.construct(initialize, [], failingNewTarget)).error === sentinel &&
+                prototypeReads === 1, 'constructor preserves the newTarget prototype error');
             trace.length = 0;
 
             const hookTarget = makeReceiver();
