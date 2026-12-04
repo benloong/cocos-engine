@@ -172,6 +172,16 @@ function installNodeRuntimeFixture(cc, mode, override) {
         const target = new Proxy(NewTarget, { get(value, name, receiver) { if (name === 'prototype') ++prototypeReads; return Reflect.get(value, name, receiver); } });
         const derived = call('newTarget', () => Reflect.construct(ctor, [node, { [Symbol.iterator]() { throw sentinel; } }], target));
         check(Object.getPrototypeOf(derived) === NewTarget.prototype && prototypeReads === 1 && derived.node === node, 'newTarget and ignored argument');
+        if (native) {
+            let reads = 0;
+            const nonObjectPrototype = new Proxy(function () {}, { get(value, property, receiver) {
+                if (property === 'prototype') { ++reads; return null; }
+                return Reflect.get(value, property, receiver);
+            } });
+            const ordinary = call('processorDefaultPrototype', () => Reflect.construct(ctor, [node], nonObjectPrototype));
+            check(Object.getPrototypeOf(ordinary) === Object.prototype && ordinary._node === node &&
+                ordinary.cachedCameraPriority === 0 && reads === 1, 'non-object newTarget prototype falls back to Object.prototype');
+        }
         const oldClaim = descriptor(ctor.prototype, 'claimedTouchIdList');
         try { define(ctor.prototype, 'claimedTouchIdList', { configurable: true, set() { throw sentinel; } }); check(attempt('fieldSetterError', () => new ctor(node)).error === sentinel, 'raw field setter error'); }
         finally { if (oldClaim) define(ctor.prototype, 'claimedTouchIdList', oldClaim); else delete ctor.prototype.claimedTouchIdList; }
@@ -180,6 +190,16 @@ function installNodeRuntimeFixture(cc, mode, override) {
         function UserParent(owner) { check(owner === node && arguments.length === 1, 'super arguments'); parentTrace.push(new.target); this._node = owner; }
         try { Object.setPrototypeOf(ctor, UserParent); const value = call('actualSuper', () => new ctor(node)); check(parentTrace[0] === ctor && value.node === node, 'actual super and newTarget'); }
         finally { Object.setPrototypeOf(ctor, parent); }
+        if (native) {
+            function RawParent(owner) {
+                check(new.target === ctor && arguments.length === 1 && owner === large, 'actual super receives wide argument');
+                this._node = node;
+            }
+            try {
+                Object.setPrototypeOf(ctor, RawParent);
+                check(call('processorRawSuper', () => new ctor(large)).node === node, 'result of actual super constructor');
+            } finally { Object.setPrototypeOf(ctor, parent); }
+        }
         cases.constructor = true;
         const vectorParent = Object.getPrototypeOf(cc.Vec3); let vectorParents = 0;
         function VectorParent() { ++vectorParents; check(new.target === cc.Vec3 && arguments.length === 0, 'math parent newTarget'); }

@@ -67,6 +67,11 @@ bool resetNodeShellFields(const se::Value &owner, const se::Value &runtimeViews,
                           const std::vector<se::Value> &runtimeGetters, const se::Value &hook, bool &invokedCustom);
 bool readOptionalNodeDestruct(const se::Value &owner, se::Value &method, bool &missing);
 bool readNodeProcessorCleanupFlags(const se::Value &processor, bool &hasState);
+bool allocateNodeView(const se::Value &constructor, se::Value &result);
+bool createNodeMathView(const se::Value &constructor, const se::Value &base, bool rotation, bool scale,
+                        se::Value &result, bool (*raiseTypeError)(const char *));
+bool createNodeProcessorView(const se::Value &target, const se::Value &newTarget, const se::Value &nodeSlot,
+                             const se::Value &base, se::Value &result, bool (*raiseTypeError)(const char *));
 struct ScriptNodeViewOperations {
     bool (*createProcessor)(se::Object *, se::Value &);
     bool (*createUIProps)(se::Value &);

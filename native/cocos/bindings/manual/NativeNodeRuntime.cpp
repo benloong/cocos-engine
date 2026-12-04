@@ -956,17 +956,10 @@ bool initializeID(Value receiver, Value category) {
     return set(receiver, "prefix", prefix);
 }
 bool math(bool rotation, bool scale, Value& result) {
-    const auto constructor = js(rotation ? quat : vec3);
-    Value parent;
-    if (!call(js(reflectPrototype), undefined(), {constructor}, parent)) return false;
-    if (parent->StrictEquals(js(valueType))) {
-        if (!allocate(constructor, result)) return false;
-    } else if (!construct(parent, {}, constructor, result))
-        return false;
-    const auto initial = v8::Integer::New(isolate(), scale ? 1 : 0);
-    for (const char* name : {"x", "y", "z"})
-        if (!set(result, name, initial)) return false;
-    return !rotation || set(result, "w", v8::Integer::New(isolate(), 1));
+    se::Value view;
+    if (!cc::bindings::createNodeMathView(rotation ? quat : vec3, valueType, rotation, scale, view, fail)) return false;
+    result = js(view);
+    return true;
 }
 void callback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Arguments arguments;
@@ -1675,15 +1668,12 @@ bool mathViews(Value owner) {
     return true;
 }
 bool constructProcessor(Value node, Value newTarget, Value target, Value& result) {
-    const auto parent = target.As<v8::Object>()->GetPrototype();
-    if (parent->StrictEquals(js(sharedProcessor))) {
-        if (!allocate(newTarget, result)) return false;
-        const char* const names[]{"claimedTouchIdList", "maskList", "cachedCameraPriority", "previousMouseIn", "bubblingTarget", "capturingTarget", "shouldHandleEventMouse", "shouldHandleEventTouch", "_dispatchingTouch", "_isEnabled", "_isMouseLeaveWindow", "_node"};
-        Arguments values{v8::Array::New(isolate()), v8::Null(isolate()), v8::Integer::New(isolate(), 0), v8::False(isolate()), v8::Null(isolate()), v8::Null(isolate()), v8::False(isolate()), v8::False(isolate()), v8::Null(isolate()), v8::False(isolate()), v8::False(isolate()), node};
-        for (size_t i = 0; i < values.size(); ++i)
-            if (!set(result, names[i], values[i])) return false;
-    } else if (!construct(parent, {node}, newTarget, result))
-        return false;
+    se::Value targetFunction, constructor, nodeSlot, processor;
+    root(target, targetFunction);
+    root(newTarget, constructor);
+    if (!captureComponentScriptValue(node, nodeSlot) ||
+        !cc::bindings::createNodeProcessorView(targetFunction, constructor, nodeSlot, sharedProcessor, processor, fail)) return false;
+    result = js(processor);
     Value director, ignored, ns, enabled;
     if (!globalDirector(director)) return false;
     if (!director->IsNullOrUndefined() && !optional(director, "_bindPointerMouseState", {result}, ignored)) return false;
@@ -1711,10 +1701,7 @@ bool createNodeProcessor(se::Object* owner, se::Value& result) {
 }
 
 bool createNodeUIProps(se::Value& result) {
-    Value ui;
-    if (!allocate(js(uiProperties), ui)) return false;
-    root(ui, result);
-    return true;
+    return cc::bindings::allocateNodeView(uiProperties, result);
 }
 
 bool installNodeUIAccessor(se::Object* object) {

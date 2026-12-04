@@ -2214,6 +2214,62 @@ bool invokeNodeViewHook(const Value &owner, const char *name, const char *argume
 }
 } // namespace
 
+bool allocateNodeView(const Value &constructor, Value &result) {
+    Value prototype;
+    return readProperty(constructor, "prototype", prototype) &&
+           accessors.create.toObject()->call({prototype.isObject() ? prototype : accessors.objectPrototype}, nullptr, &result);
+}
+
+bool createNodeMathView(const Value &constructor, const Value &base, bool rotation, bool scale,
+                        Value &result, bool (*raiseTypeError)(const char *)) {
+    Value parent;
+    if (!accessors.getPrototypeOf.toObject()->call({constructor}, nullptr, &parent)) return false;
+    if (parent.isObject() && parent.toObject()->strictEquals(base.toObject())) {
+        if (!allocateNodeView(constructor, result)) return false;
+    } else {
+        se::HandleObject args(se::Object::createArrayObject(0));
+        if (!args || !accessors.reflectConstruct.toObject()->call({parent, Value(args), constructor}, nullptr, &result)) return false;
+    }
+    const Value initial(scale ? 1 : 0);
+    for (const auto *name : {"x", "y", "z"}) {
+        if (!writeNodeRuntimeProperty(result, name, initial, raiseTypeError)) return false;
+    }
+    return !rotation || writeNodeRuntimeProperty(result, "w", Value(1), raiseTypeError);
+}
+
+bool createNodeProcessorView(const Value &target, const Value &newTarget, const Value &nodeSlot,
+                             const Value &base, Value &result, bool (*raiseTypeError)(const char *)) {
+    Value parent;
+    if (!accessors.getPrototypeOf.toObject()->call({target}, nullptr, &parent)) return false;
+    if (!parent.isObject() || !parent.toObject()->strictEquals(base.toObject())) {
+        return accessors.reflectConstruct.toObject()->call({parent, nodeSlot, newTarget}, nullptr, &result);
+    }
+    if (!allocateNodeView(newTarget, result)) return false;
+    se::HandleObject claimed(se::Object::createArrayObject(0));
+    if (!claimed) return false;
+    const struct {
+        const char *name;
+        Value value;
+    } defaults[]{
+        {"claimedTouchIdList", Value(claimed)},
+        {"maskList", Value::Null},
+        {"cachedCameraPriority", Value(0)},
+        {"previousMouseIn", Value(false)},
+        {"bubblingTarget", Value::Null},
+        {"capturingTarget", Value::Null},
+        {"shouldHandleEventMouse", Value(false)},
+        {"shouldHandleEventTouch", Value(false)},
+        {"_dispatchingTouch", Value::Null},
+        {"_isEnabled", Value(false)},
+        {"_isMouseLeaveWindow", Value(false)},
+    };
+    for (const auto &field : defaults) {
+        if (!writeNodeRuntimeProperty(result, field.name, field.value, raiseTypeError)) return false;
+    }
+    Value receiver;
+    return makeValueSlot(result, receiver) && writeStrictProperty(receiver, "_node", nodeSlot, raiseTypeError);
+}
+
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
                                       bool (*raiseTypeError)(const char *)) {
     const Value receiver(owner);

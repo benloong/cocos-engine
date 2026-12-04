@@ -659,6 +659,8 @@ C++ 创建的 Node 和 Scene 包装通过现有 se 安装惰性访问器和初�
 
 Node 壳的运行时视图初始化通过 se 写入事件处理器和 UI 默认字段，按原顺序选择视图挂钩和发布变换、共享缓冲区视图。构造时初始化和首次读取时初始化共用此路径。事件处理器与 UI 对象的分配、变换和缓冲区视图的构造仍由现有 V8 适配提供，底层共享缓冲区和布局保持原样。两版 SDK 各对照 84 个 Node 运行时区间，覆盖动态挂钩、宽 BigInt 原值、发布顺序及原始异常，区间内均未执行引擎 JS。每个 VM 的两个故意抛错用例各新增一条 se 调用失败日志。Node 查询、组件恢复和清理错误与基线一致，三种 Windows Release 配置各通过 47 条生命周期对照，se 实现通过禁用 C++ RTTI 和异常的定向编译。[Node 运行时视图初始化验收](acceptance/native-r3-20261203/node-runtime-view-initialization.json)
 
+Node 壳的 UI 属性对象、Vec3/Quat 视图和输入处理器实例改用 se 分配。保留原型选择与回退、实际父构造器、`newTarget`、默认字段顺序及脚本原值。两版 SDK 各对照 88 个 Node 运行时区间，区间内均未执行引擎 JS。事件处理器和变换视图的字段 setter 抛错时，脚本收到原始异常，各多一条 se 调用失败日志。清理、Pointer 输入和 Node 查询分别对照 84、96 和 90 个区间，三种 Windows Release 配置各对照 47 条生命周期记录。se 实现通过禁用 C++ RTTI 和异常的定向编译。输入处理器的构造 Proxy、指针绑定、坐标和共享缓冲区视图安装仍通过原有后端适配。[Node 视图对象分配验收](acceptance/native-r3-20261203/node-runtime-view-allocation.json)
+
 仍需迁移的生命周期后端调用包含异常交付和包装保活。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)
