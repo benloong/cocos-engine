@@ -1451,25 +1451,33 @@ bool notifyActivation(const se::Value &target, ActivationEvent event, bool value
 
 bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
     const auto found = mountedReceivers.find(component);
-    if (found == mountedReceivers.end()) return true;
     #if defined(CC_NATIVE_DIRECTOR)
     if (activationEventCodes && event <= ActivationEvent::DESTROY) {
         se::AutoHandleScope scope;
         using Mode = cc::bindings::ComponentActivationHookMode;
         Mode mode = Mode::REQUIRED;
         const char *name = activationEventName(event);
+        se::Value receiver;
+        if (found != mountedReceivers.end()) {
+            receiver = found->second;
+        } else if (event == ActivationEvent::DESTROY && se::NativePtrToObjectMap::isValid()) {
+            if (auto *wrapper = se::NativePtrToObjectMap::findFirst(component)) receiver.setObject(wrapper, true);
+        }
+        if (!receiver.isObject()) return true;
         if (event == ActivationEvent::DESTROY) {
             name = "internalOnDestroy";
-            mode = Mode::OPTIONAL;
+            mode = Mode::DESTROY;
         } else if (value && (event == ActivationEvent::PRELOAD || event == ActivationEvent::LOAD)) {
             mode = Mode::REPORT_FAILURE;
         }
         bool handled = false;
-        const bool ok = cc::bindings::dispatchComponentActivationHook(activationCallback, found->second, name, mode, handled);
+        const bool ok = cc::bindings::dispatchComponentActivationHook(activationCallback, receiver, name, mode, handled);
         if (handled) return ok;
     }
+    if (event == ActivationEvent::DESTROY &&
+        (!(component->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED) || !(component->getLifecycleHooks() & cc::Component::DESTROY))) return true;
     #endif
-    return notifyActivation(found->second, event, value);
+    return found == mountedReceivers.end() || notifyActivation(found->second, event, value);
 }
 
 bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook hook, bool batch) {

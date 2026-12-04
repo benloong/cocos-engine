@@ -3035,15 +3035,16 @@ bool dispatchComponentActivationHook(const Value &dispatcher, const Value &recei
 
 bool invokeComponentActivationHook(const Value &receiver, const char *name, ComponentActivationHookMode mode,
                                    bool (*raiseTypeError)(const char *)) {
-    if (mode == ComponentActivationHookMode::OPTIONAL) {
-        Value slot, method, absent;
-        if (!captureProperty(receiver, name, slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
-        if (method.isNull()) return true;
-        if (method.isUndefined()) {
-            if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
-            if (absent.toBoolean()) return true;
-        }
-        // The shipped optional callback checks the property, then reads the selected method again.
+    if (mode == ComponentActivationHookMode::DESTROY) {
+        Value slot, converted, flags;
+        bool present = false;
+        if (!captureProperty(receiver, name, slot) || !slotTruthy(slot, present)) return false;
+        if (!present) return true;
+        // The getter can mutate the load flag. Only then select the method to call.
+        if (!captureProperty(receiver, "_objFlags", slot) ||
+            !accessors.reflectApply.toObject()->call({accessors.int32, Value::Undefined, slot}, nullptr, &converted) ||
+            !readProperty(converted, "0", flags) || !flags.isNumber()) return false;
+        if (!(flags.toInt32() & static_cast<int32_t>(CCObject::Flags::IS_ON_LOAD_CALLED))) return true;
     }
     return invokeComponentHook(receiver, name, {}, raiseTypeError);
 }

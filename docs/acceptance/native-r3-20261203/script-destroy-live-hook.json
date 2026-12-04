@@ -1,0 +1,504 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "409e587c8c",
+  "webSource": "d0a2554f5",
+  "source": [
+    {
+      "file": "native/cocos/core/component/Component.cpp",
+      "sha256": "a7e479296cf7a5791f5b828944a8a1d3a0264996808b77605ee14b72723e61b7"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "246bfd54ed7d5d73f195b30aac7442ad24acbf86fe8ae97227af22b83a23b699"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "sha256": "35c5da46a954ed8955b9d5aa5cdc83b6e525bb34d92cad189e0c658de83bc9cb"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.h",
+      "sha256": "341a0e50fea5b62962f20a87678f8622bf59cf27067a7c7d9a18ca4fd75ffeb7"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-script-destroy-hook-fixture.js",
+      "sha256": "771a99a7f3b5e94fa10eba935cca2eba065f9cefc09b86fd17f619c65e57b524"
+    },
+    {
+      "file": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+      "sha256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43"
+    }
+  ],
+  "diagnosticRunner": {
+    "sha256": "e2cfa67fb06ef49cc4604d28c1e0691fef9f69b27b9719d3580ef289920e24d0",
+    "replacementForUnchangedTreeAssertion": "assert.deepEqual(report.productDiff.split(/\\r?\\n/), ['native/cocos/bindings/manual/NativeComponentFlags.cpp', 'native/cocos/bindings/manual/NativeComponentFlags.h', 'native/cocos/bindings/manual/jsb_scene_manual.cpp', 'native/cocos/core/component/Component.cpp']);"
+  },
+  "web": {
+    "report": {
+      "file": "r3-script-destroy-hook-evidence-web/results.json",
+      "sha256": "0f845b019228906630a55669ebb60b1b9f8cf11349a70ac1aecd98421539ecd0"
+    },
+    "browserLog": {
+      "file": "r3-script-destroy-hook-evidence-web/script-destroy-hook.browser.log",
+      "sha256": "c507b24fe447ce6a7284e284fc5baf3368d8651af4df83d5434468ef3686db5b"
+    },
+    "engine": {
+      "file": "r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+    }
+  },
+  "native": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "reference": {
+        "file": "r3-script-destroy-hook-evidence-reference-current/results.json",
+        "sha256": "cfb4a53c29e9e39d5cd30cff7a60f4118f24574a2cc337de0b7681991d64c9eb"
+      },
+      "candidate": {
+        "file": "r3-script-destroy-hook-evidence-candidate-current/results.json",
+        "sha256": "77b05a52b069cb556745b868576dda3bf1893b87cebddf21777e80a32a7a847d"
+      },
+      "logs": [
+        {
+          "file": "r3-script-destroy-hook-evidence-reference-current/script-destroy-hook.player.log",
+          "sha256": "44e6ed94947818c06ac227e8950e9dab414a0d08b848960985559437f67acbae"
+        },
+        {
+          "file": "r3-script-destroy-hook-evidence-candidate-current/script-destroy-hook.player.log",
+          "sha256": "71f9fe9f9e2c549ff0e11d1313b83aa600c9b6e4af75704cf2dacd2496c06613"
+        }
+      ],
+      "matchedBefore": [
+        "loaded",
+        "loaded-throw",
+        "null",
+        "undefined",
+        "changed-hook"
+      ],
+      "matchedAfter": [
+        "loaded",
+        "unloaded",
+        "undeclared",
+        "unloaded-throw",
+        "loaded-throw",
+        "false",
+        "zero",
+        "nan",
+        "empty",
+        "zero-bigint",
+        "null",
+        "undefined",
+        "changed-hook",
+        "shadowed-load-flag"
+      ],
+      "remaining": [
+        {
+          "case": "unmounted",
+          "web": {
+            "outcome": {
+              "result": "TypeError",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "outcome": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": []
+          },
+          "candidate": {
+            "outcome": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "case": "cleared-load-flag",
+          "web": {
+            "outcome": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "cleared-load-flag",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "outcome": {
+              "result": "Error: Unexpected destroy hook call",
+              "valid": true,
+              "mounted": true
+            },
+            "trace": [
+              [
+                "cleared-load-flag",
+                "lookup",
+                1
+              ],
+              [
+                "cleared-load-flag",
+                "lookup",
+                2
+              ],
+              [
+                "cleared-load-flag",
+                "invoke",
+                2,
+                true,
+                0
+              ]
+            ]
+          },
+          "candidate": {
+            "outcome": {
+              "result": "Error: Unexpected destroy hook call",
+              "valid": true,
+              "mounted": true
+            },
+            "trace": [
+              [
+                "cleared-load-flag",
+                "lookup",
+                1
+              ],
+              [
+                "cleared-load-flag",
+                "lookup",
+                2
+              ],
+              [
+                "cleared-load-flag",
+                "invoke",
+                2,
+                true,
+                0
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "reference": {
+        "file": "r3-script-destroy-hook-evidence-reference-previous/results.json",
+        "sha256": "cf33df927e92a87a33f62fe9a94df22532fe669ca135c943b23dae034f2eb670"
+      },
+      "candidate": {
+        "file": "r3-script-destroy-hook-evidence-candidate-previous/results.json",
+        "sha256": "9db5c659c258bb18edf7e8a8b85261d433ab0a25f7f8b7d5727cfc33352bec55"
+      },
+      "logs": [
+        {
+          "file": "r3-script-destroy-hook-evidence-reference-previous/script-destroy-hook.player.log",
+          "sha256": "aa60208e3549dc681cf976995f197b0b4f6fa79e76893f96d20487534e7b94f5"
+        },
+        {
+          "file": "r3-script-destroy-hook-evidence-candidate-previous/script-destroy-hook.player.log",
+          "sha256": "9fd845e1b767401c069d789f08d64e168a3f855137b1097d41c0a29ee6ea5cf5"
+        }
+      ],
+      "matchedBefore": [
+        "loaded",
+        "loaded-throw",
+        "null",
+        "undefined",
+        "changed-hook"
+      ],
+      "matchedAfter": [
+        "loaded",
+        "unloaded",
+        "undeclared",
+        "unloaded-throw",
+        "loaded-throw",
+        "false",
+        "zero",
+        "nan",
+        "empty",
+        "zero-bigint",
+        "null",
+        "undefined",
+        "changed-hook",
+        "shadowed-load-flag"
+      ],
+      "remaining": [
+        {
+          "case": "unmounted",
+          "web": {
+            "outcome": {
+              "result": "TypeError",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "outcome": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": []
+          },
+          "candidate": {
+            "outcome": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "case": "cleared-load-flag",
+          "web": {
+            "outcome": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "cleared-load-flag",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "outcome": {
+              "result": "Error: Unexpected destroy hook call",
+              "valid": true,
+              "mounted": true
+            },
+            "trace": [
+              [
+                "cleared-load-flag",
+                "lookup",
+                1
+              ],
+              [
+                "cleared-load-flag",
+                "lookup",
+                2
+              ],
+              [
+                "cleared-load-flag",
+                "invoke",
+                2,
+                true,
+                0
+              ]
+            ]
+          },
+          "candidate": {
+            "outcome": {
+              "result": "Error: Unexpected destroy hook call",
+              "valid": true,
+              "mounted": true
+            },
+            "trace": [
+              [
+                "cleared-load-flag",
+                "lookup",
+                1
+              ],
+              [
+                "cleared-load-flag",
+                "lookup",
+                2
+              ],
+              [
+                "cleared-load-flag",
+                "invoke",
+                2,
+                true,
+                0
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "release": [
+    {
+      "config": "component-lifecycle-player-release",
+      "entries": 47,
+      "compared": [
+        "entries",
+        "api",
+        "activation"
+      ],
+      "reference": {
+        "file": "r3-node-set-active-candidate-director.json",
+        "sha256": "573d009b7dd28d13218ebdfaec3f55364675d2bf1865489f1f5ece41da4bb303"
+      },
+      "candidate": {
+        "file": "r3-script-destroy-hook-candidate-director.json",
+        "sha256": "9e41e4d73dd025902791398b8b63a06266f363a89ea81939ebd0ec3a775cb636"
+      },
+      "log": {
+        "file": "frame-baseline-Ne8CQ1/player.log",
+        "sha256": "de7b0fa5d1641cd096d859ef46c6958c807468fb2b31b95bcc4f4c0f6cfc4d3e"
+      },
+      "buildLog": {
+        "file": "r3-script-destroy-hook-director-build.log",
+        "sha256": "f8b626768a77a91660cd8f43aa1e7a209e1ace4c7f6da5ac97fbda631a325902"
+      }
+    },
+    {
+      "config": "gpu-win-trace-lifecycle-release",
+      "entries": 47,
+      "compared": [
+        "entries",
+        "api"
+      ],
+      "reference": {
+        "file": "r3-node-set-active-candidate-component.json",
+        "sha256": "a3a8d0f9dd9b9c23d67cd43a626aebd3e4636a13b7567d835bff58bb4cdeb739"
+      },
+      "candidate": {
+        "file": "r3-script-destroy-hook-candidate-component.json",
+        "sha256": "d1990880fe3c43945bbcbcb8ad6decedd205d4ec386d6cdc1c08eb55e7603c1e"
+      },
+      "log": {
+        "file": "frame-baseline-dd9Sx8/player.log",
+        "sha256": "a0f965416a695aa92ec754c5e8fea4fa863f1867bd59cf335a564435f6257d9b"
+      },
+      "buildLog": {
+        "file": "r3-script-destroy-hook-component-build.log",
+        "sha256": "c6a9d80b11b99f47b995668b7358945602bd22c204444c9b5ea0b0eadb54e4a6"
+      }
+    },
+    {
+      "config": "frame-probe-release",
+      "entries": 47,
+      "compared": [
+        "entries",
+        "activation"
+      ],
+      "reference": {
+        "file": "r3-node-set-active-candidate-fallback.json",
+        "sha256": "bbbb0b69a4a91d654f4c0f9c996a714aeaa89596ed7ee851ccb932cc4ca70bdc"
+      },
+      "candidate": {
+        "file": "r3-script-destroy-hook-candidate-fallback.json",
+        "sha256": "dbde841a776387fb07173d27c702111d4deda5bfdb4f7326230697de60c540d3"
+      },
+      "log": {
+        "file": "frame-baseline-VItxFF/player.log",
+        "sha256": "66d656f7de877aa8045286efba3c93ea5c7a88794eb5985ec13d2d1fcd60284e"
+      },
+      "buildLog": {
+        "file": "r3-script-destroy-hook-fallback-build.log",
+        "sha256": "0695312c8f9cb11bbfd50fda9011ccb3711064682bd1da7f30f6caa810e13367"
+      }
+    }
+  ],
+  "transition": {
+    "reference": {
+      "file": "r3-destroy-getter-fixture-candidate-current-getter.json",
+      "sha256": "b3b982b422667f8b07bd256a0613dbf725c3232b4b3c3433efeb6f4924aea0b8"
+    },
+    "candidate": {
+      "file": "r3-script-destroy-hook-candidate-transition.json",
+      "sha256": "cadcb955d6e996cea99da414c6ab174b1d28a8876abd1081f1de95daf89f0a72"
+    },
+    "callbackIntervals": 40,
+    "log": {
+      "file": "node-active-8a42Q7/player.log",
+      "sha256": "21ca0cd9217cbce7eed1b36914864701dd3f39d58aa72b1c3b03d36f0e51d756"
+    }
+  },
+  "strictCompile": {
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "units": [
+      {
+        "unit": "Component",
+        "response": {
+          "file": "r3-script-destroy-hook-strict-Component.rsp",
+          "sha256": "d68e50cfab39bd8d2e6e10ce63efd4b72d45ec186d4a5bc4b8505759648ef0fb"
+        },
+        "object": {
+          "file": "r3-script-destroy-hook-strict-Component.obj",
+          "sha256": "08ee9565787b278540a943a40935a82a198e6f84f927d181e891159ce501ad82"
+        },
+        "log": {
+          "file": "r3-script-destroy-hook-strict-Component.log",
+          "sha256": "b02120f9f0f2132c73bb1ae5d9686caeee9b0e5b1c229045a811210e06f33607"
+        }
+      },
+      {
+        "unit": "NativeComponentFlags",
+        "response": {
+          "file": "r3-script-destroy-hook-strict-NativeComponentFlags.rsp",
+          "sha256": "95356fef900a15a13ad9f3305ac6350eaffac6fc26ade43dd58600db58c7a556"
+        },
+        "object": {
+          "file": "r3-script-destroy-hook-strict-NativeComponentFlags.obj",
+          "sha256": "c03d13be7a5efd742a88f190a575c20b16cda8ee2c86061eab12d0560670cc52"
+        },
+        "log": {
+          "file": "r3-script-destroy-hook-strict-NativeComponentFlags.log",
+          "sha256": "9df5d0970742da7b7aa9a382f73246d7227caba1f9f3c0d4da369dc809ba8e83"
+        }
+      },
+      {
+        "unit": "jsb_scene_manual",
+        "response": {
+          "file": "r3-script-destroy-hook-strict-jsb_scene_manual.rsp",
+          "sha256": "36d6b658fee0a75e75be423bffe3f86b9cb79a4efaedaba9330084c6f1e85369"
+        },
+        "object": {
+          "file": "r3-script-destroy-hook-strict-jsb_scene_manual.obj",
+          "sha256": "65705cc95972ea4b5fe8c4da3d47397590fd7ff316f577c887eca2be0862c634"
+        },
+        "log": {
+          "file": "r3-script-destroy-hook-strict-jsb_scene_manual.log",
+          "sha256": "854541804c0a2c2e8ddb4bfdc1c408b2f103673fb4640ffe254dae2591403fab"
+        }
+      }
+    ],
+    "existingWarnings": "jsb_scene_manual.cpp instantiates existing jsb_classtype.h typeid paths, MSVC C4541."
+  }
+}

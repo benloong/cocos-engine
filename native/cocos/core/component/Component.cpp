@@ -227,7 +227,12 @@ bool Component::cleanComponent(bool legacyHook) {
     if (auto *activator = NodeActivator::getRuntime()) {
         if (!activator->setEffectiveEnabled(this, false)) return false;
     }
-    if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY)) {
+    bool queryDestroyHook = !!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY);
+#if defined(CC_NATIVE_DIRECTOR)
+    // A script getter is observable even if the component has not loaded.
+    queryDestroyHook = queryDestroyHook || _kind == Kind::Script;
+#endif
+    if (queryDestroyHook) {
         if (!invokeActivation(DESTROY, false)) return false;
     }
     releaseResources();

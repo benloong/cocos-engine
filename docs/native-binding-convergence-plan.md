@@ -701,6 +701,8 @@ Sprite 的构造代理和薄壳初始化由 SWIG 生成回调入口，替换两�
 
 切换分派夹具的 `actual destroy getter` 断言已按 `d0a2554f5` 的 Web `NodeActivator.destroyComp` 修正。第一次读取检查钩子，第二次读取选择实际调用的函数。夹具为两次读取返回不同函数，并继续校验接收者和禁用、销毁顺序。两版 SDK 的普通及 getter 覆盖配置均通过首次和重建 VM，各对照 40 个区间。此节点只更新夹具和验收记录。[切换分派销毁验收](acceptance/native-r3-20261203/transition-destroy-getter.json)
 
+Director 配置的 ScriptComponent 销毁按顺序读取实际 `internalOnDestroy`、判断真值、读取加载标志，再读取并调用实际钩子。已加载、未加载和未挂载包装都能进入钩子查询，挂载时的钩子掩码不再阻止此查询。现有异常适配继续传递用户抛出的原值。冻结 Web 与两版 Windows Release SDK 对照 16 项，两版均从 5 项一致增至 14 项一致。仍有两项完整生命周期差异。独立组件在 Web 的移除步骤抛出 TypeError，Native 完成了销毁。直接写 `_objFlags` 时 Native 保留 C++ 持有的加载标志，Web 接受写入。两版 SDK 的标准销毁分派均已对照，本次保留缺少分派元数据时的兼容规则。三套 Windows Release 配置各对照 47 条生命周期记录，切换分派另对照 40 个区间。[脚本组件销毁钩子验收](acceptance/native-r3-20261203/script-destroy-live-hook.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

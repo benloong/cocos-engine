@@ -30,7 +30,7 @@ bool isComponentHierarchyGetter(const se::Value &getter);
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &));
 enum class ComponentActivationHookMode { REQUIRED,
                                          REPORT_FAILURE,
-                                         OPTIONAL };
+                                         DESTROY };
 using ComponentActivationHook = bool (*)(const se::Value &, const char *, ComponentActivationHookMode);
 void configureComponentActivationHooks(const se::Value &dispatcher, ComponentActivationHook invoke);
 bool dispatchComponentActivationHook(const se::Value &dispatcher, const se::Value &receiver, const char *name,
