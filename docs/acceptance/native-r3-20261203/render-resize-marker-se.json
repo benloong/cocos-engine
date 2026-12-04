@@ -1,0 +1,53 @@
+{
+  "product": "d386416a286ace7bbe0340c6a425a80b405c98d8",
+  "previousProduct": "630662ab86",
+  "baseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-pipeline-build.cjs ON",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "run-frame-baseline.cjs --native-builtin-frame-sample"
+  ],
+  "compatibility": {
+    "legacyMarkerResolvedThroughExistingSe": true,
+    "unknownMarkerDoesNotSelectResizeState": true,
+    "responseConstructible": true,
+    "observations": 72,
+    "candidate": {
+      "file": "native/tests/2d-poc/build/r3-render-resize-marker.json",
+      "sha256": "0c03d610c20e5ad56cf20ef9c578f4e47fc33164a8bc7914bf4a80a2078be470"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-render-resize-marker-reference.json",
+      "sha256": "32360d98a3f5ca02c1b6998b458d0e9fdd047340442f757708f4ba08568b7bd4"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-render-resize-marker-main/results.json",
+      "sha256": "5f09c953d96c1208924ee018f0735eec00b3ee4236472ca732251ebf7077bacd"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    }
+  },
+  "frames": {
+    "steadyFrames": 267,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-render-resize-marker-frame.json",
+      "sha256": "efa547d989d27d7367b458fdbbf6dc6bfa3d913d6dd4e1db740bb0107dd36256"
+    }
+  },
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
