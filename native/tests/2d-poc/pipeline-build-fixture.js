@@ -4,6 +4,7 @@ function installPipelineBuildObserver(override) {
     const wrapped = function (...args) {
         const metadata = args[1], result = Reflect.apply(original, this, args);
         if (!state.done && metadata?.renderFramework) state.framework = metadata.renderFramework;
+        if (!state.done && metadata?.windowResizeState) state.resizeState = metadata.windowResizeState.state;
         if (!state.done && metadata?.rootAssetView) state.nativeState = metadata.rootAssetView.pipelineSetup?.stateChanged;
         return result;
     };
@@ -23,6 +24,29 @@ function installPipelineBuildFixture(cc, mode, override) {
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const resizeState = state.resizeState;
+        if (resizeState) {
+            const descriptor = Object.getOwnPropertyDescriptor(resizeState, 'force'), { get, set } = descriptor;
+            check(descriptor.configurable && descriptor.enumerable && get.name === 'get' && get.length === 0 && set.name === 'set' && set.length === 1, 'stock resize accessor descriptor');
+            const originalForce = get();
+            try {
+                for (const value of [undefined, false, NaN, '', 0n, Symbol(), 1n << 100n, {}]) {
+                    check(set.call(null, value) === undefined && get.call(null) === Boolean(value), 'stock resize state truthiness');
+                }
+                const writes = [], override = new Proxy(resizeState, { set(target, key, value, receiver) {
+                    writes.push([target, key, value, receiver]); return Reflect.set(target, key, value, receiver);
+                } });
+                override.force = 0n;
+                check(!resizeState.force && writes.length === 1 && writes[0][0] === resizeState &&
+                    writes[0][1] === 'force' && writes[0][2] === 0n && writes[0][3] === override, 'resize state Proxy receiver');
+                Object.defineProperty(resizeState, 'force', { configurable: true, get, set(value) { writes.push([this, value]); } });
+                cc.rendering.forceResizeAllWindows();
+                check(writes.length === 2 && writes[1][0] === resizeState && writes[1][1] === true && !get(), 'framework honors overridden setter');
+            } finally {
+                Object.defineProperty(resizeState, 'force', descriptor);
+                set(originalForce);
+            }
+        }
         const actual = {}, restores = []; let actualReads = 0;
         if (override) for (const [owner, field] of [[director, '_root'], [director.root, 'customPipeline'], [director.root, 'cameraList'], [cc.macro, 'CUSTOM_PIPELINE_NAME']]) {
             const descriptor = Object.getOwnPropertyDescriptor(owner, field), value = owner[field];

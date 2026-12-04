@@ -424,8 +424,6 @@ enum Method { FIELD,
               NODE_ADD_CHILD,
               NODE_HIERARCHY_METHOD,
               NODE_ACTIVE_SET,
-              WINDOW_RESIZE_GET,
-              WINDOW_RESIZE_SET,
               WINDOW_RESIZE_MARK,
               FRAMEWORK_FORCE,
               FRAMEWORK_SET_EDITOR,
@@ -700,6 +698,10 @@ bool get(Value receiver, Value name, Value& result) {
         Value descriptor, getter, data;
         if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name.As<v8::String>()).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter)) {
+            if (renderResizeForceGetter.isObject() && getter->StrictEquals(js(renderResizeForceGetter))) {
+                result = v8::Boolean::New(isolate(), cc::render::isBuiltinFrameResizeForced());
+                return true;
+            }
             if (!tagged(getter, data)) return false;
             if (data->IsArray()) return run(data.As<v8::Object>(), receiver, {}, result);
         }
@@ -721,6 +723,10 @@ bool set(Value receiver, Value name, Value value) {
         if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject()) {
             if (own(descriptor.As<v8::Object>(), "set", setter)) {
+                if (renderResizeForceSetter.isObject() && setter->StrictEquals(js(renderResizeForceSetter))) {
+                    cc::render::setBuiltinFrameResizeForced(truth(value));
+                    return true;
+                }
                 if (!tagged(setter, data)) return false;
                 if (data->IsArray()) {
                     Value ignored;
@@ -1076,6 +1082,53 @@ bool accessor(Value owner, Value name, Method getter, Method setter, Arguments c
         descriptor->CreateDataProperty(context(), key("enumerable"), v8::Boolean::New(isolate(), enumerable)).Check();
     }
     return define(owner, name, descriptor);
+}
+
+bool readBuiltinResizeRequest(se::State &state) {
+    state.rval().setBoolean(cc::render::isBuiltinFrameResizeForced());
+    return true;
+}
+SE_BIND_FUNC(readBuiltinResizeRequest)
+
+bool writeBuiltinResizeRequest(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 1 || !args[0].isBoolean()) return false;
+    cc::render::setBuiltinFrameResizeForced(args[0].toBoolean());
+    return true;
+}
+SE_BIND_FUNC(writeBuiltinResizeRequest)
+
+bool installBuiltinResizeRequest(Value state) {
+    // Coerce the raw script value before crossing se so Symbol and wide
+    // BigInt keep their JavaScript truthiness.
+    static constexpr char SOURCE[] = R"js((function (read, write) {
+        const accessors = {
+            get() { return read(); },
+            set(value) { write(!!value); },
+        };
+        return { get: accessors.get, set: accessors.set, configurable: true, enumerable: true };
+    }))js";
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    se::Value factory, read, write, descriptor, getter, setter;
+    auto *engine = se::ScriptEngine::getInstance();
+    if (!callbacks || !callbacks->defineFunction("read", _SE(readBuiltinResizeRequest)) ||
+        !callbacks->defineFunction("write", _SE(writeBuiltinResizeRequest)) ||
+        !callbacks->getProperty("read", &read) || !callbacks->getProperty("write", &write) ||
+        !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &factory, "native:render-resize-accessors") ||
+        !factory.isObject() || !factory.toObject()->call({read, write}, nullptr, &descriptor) ||
+        !descriptor.isObject() || !descriptor.toObject()->getProperty("get", &getter) ||
+        !getter.isObject() || !descriptor.toObject()->getProperty("set", &setter) ||
+        !setter.isObject() || !define(state, key("force"), js(descriptor).As<v8::Object>())) {
+        return false;
+    }
+    Value installed;
+    if (!passiveProperty(state, key("force"), "get", installed) ||
+        !passiveProperty(state, key("force"), "set", installed)) {
+        return false;
+    }
+    renderResizeForceGetter.setObject(getter.toObject(), true);
+    renderResizeForceSetter.setObject(setter.toObject(), true);
+    return true;
 }
 bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
@@ -9567,12 +9620,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
-    if (kind == WINDOW_RESIZE_GET) {
-        result = v8::Boolean::New(isolate(), cc::render::isBuiltinFrameResizeForced());
-        return true;
-    }
-    if (kind == WINDOW_RESIZE_SET || kind == WINDOW_RESIZE_MARK) {
-        cc::render::setBuiltinFrameResizeForced(kind == WINDOW_RESIZE_MARK || truth(arg(0)));
+    if (kind == WINDOW_RESIZE_MARK) {
+        cc::render::setBuiltinFrameResizeForced(true);
         return true;
     }
     if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
@@ -12630,11 +12679,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value state, mark;
         if (!get(setup, "state", state) || !state->IsObject() || !get(state, "force", value) || !get(setup, "mark", mark)) return false;
         cc::render::setBuiltinFrameResizeForced(truth(value));
-        if (!accessor(state, key("force"), WINDOW_RESIZE_GET, WINDOW_RESIZE_SET, {}) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {state})) return false;
-        Value getter, setter;
-        if (!passiveProperty(state, key("force"), "get", getter) || !passiveProperty(state, key("force"), "set", setter)) return false;
-        root(getter, renderResizeForceGetter);
-        root(setter, renderResizeForceSetter);
+        if (!installBuiltinResizeRequest(state) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {state})) return false;
         nativeWindowResizeReady = true;
     }
     if (!get(metadata, "windowResizeFunction", value)) return false;
