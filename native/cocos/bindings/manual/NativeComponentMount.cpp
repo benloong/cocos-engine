@@ -1878,7 +1878,7 @@ bool filterRestoredList(const ComponentCalls &ops, const ComponentSnapshotAdapte
 } // namespace
 
 bool registerRestoredComponentList(const Value &node, const Value &listSlot, const ComponentSnapshotAdapters &adapters) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(adapters.operations.isObject() ? adapters.operations : addition.restoreOperations, adapters.raiseTypeError);
     if (!ops.initialize() || !storeComponentState(ops, node, 0, listSlot)) return false;
     const Value scope = adapters.scope;
     if (!scope.isObject()) return true;
@@ -1894,7 +1894,7 @@ bool registerRestoredComponentList(const Value &node, const Value &listSlot, con
 }
 
 bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(adapters.operations.isObject() ? adapters.operations : addition.restoreOperations, adapters.raiseTypeError);
     return ops.setup() && readRestoredList(ops, node, result);
 }
 

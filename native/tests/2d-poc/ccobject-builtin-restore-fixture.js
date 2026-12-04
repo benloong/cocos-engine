@@ -145,6 +145,32 @@ runCCObjectLifecycleCase = function (cc, name) {
         else delete node.name;
         delete node._mountComponent;
     }
+
+    const snapshotTrace = [];
+    const version = Symbol('cached snapshot version');
+    const fresh = Symbol('fresh snapshot');
+    const cached = { get version () { snapshotTrace.push('version'); return version; } };
+    const shellState = node._shellState;
+    node._shellState = function (index, value) {
+        if (index !== 1) return Reflect.apply(shellState, this, arguments);
+        if (arguments.length === 1) {
+            snapshotTrace.push('cache-read');
+            return cached;
+        }
+        snapshotTrace.push(value === fresh ? 'cache-write' : 'incorrect-write');
+    };
+    node._readComponents = function (value) {
+        snapshotTrace.push(value === version ? 'read' : 'incorrect-version');
+        return fresh;
+    };
+    try {
+        const snapshot = node._components;
+        check('snapshot cache preserves raw version and fresh values', snapshot === fresh &&
+            snapshotTrace.join() === 'cache-read,version,read,cache-write');
+    } finally {
+        delete node._shellState;
+        delete node._readComponents;
+    }
     node.destroy();
     return { case: name, status: 'observed', states };
 };

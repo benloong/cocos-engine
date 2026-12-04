@@ -2095,7 +2095,7 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
     return adapters;
 }
 bool restoreRead(Value node, Value& result) {
-    if (!node->IsObject() || !componentClassOperations.isObject()) return restoreReadLegacy(node, result);
+    if (!node->IsObject()) return restoreReadLegacy(node, result);
     se::Value owner;
     cc::bindings::ComponentListResult returned;
     root(node, owner);
@@ -2105,7 +2105,7 @@ bool restoreRead(Value node, Value& result) {
     return true;
 }
 bool restoreSet(Value node, Value components) {
-    if (node->IsObject() && componentClassOperations.isObject()) {
+    if (node->IsObject()) {
         se::Value owner, staged;
         root(node, owner);
         return packRestoreValue(components, staged) && cc::bindings::registerRestoredComponentList(owner, staged, componentSnapshotAdapters());
@@ -2144,7 +2144,7 @@ bool restoreSnapshot(Value node, Value& result) {
             return true;
         }
     }
-    if (!restoreCommit(node) || !restoreReadLegacy(node, result) || !get(js(serializationState), "node", active)) return false;
+    if (!restoreCommit(node) || !restoreRead(node, result) || !get(js(serializationState), "node", active)) return false;
     if (!node->StrictEquals(active)) {
         if (!get(js(legacy), "game", game)) return false;
         cloning = undefined();
