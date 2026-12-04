@@ -1,0 +1,134 @@
+{
+  "baseline": "d0a2554f5",
+  "previousProduct": "8bbf0324cf",
+  "product": "73767130b2e1057124b1a6f4b11ab5f87d2d3b13",
+  "build": "Windows x64 Release",
+  "playerSHA256": "81f7bbe4da638faa275fd50c9e2b902d76edce25550ac34d6f7f7481098eea27",
+  "previousPlayerSHA256": "b7b274e254209630e32eeab49a584662b601d3f067a1525f8c81903d70f1a4b1",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "maintenance": {
+    "origin": "cocos/2d/renderer/batcher-2d.ts:recordedRendererInfoPool",
+    "minimumCapacity": 128,
+    "previousExpectedVMEntries": 1,
+    "vmEntriesAtMinimum": 0,
+    "proxyAssignments": [
+      128
+    ],
+    "vmRuns": 2,
+    "unchangedEarlierBehavior": true,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-container-minimum2-maintenance.json",
+      "sha256": "49969a6554926df0ca69da0aad54fd9b2913fe98961fb95f139639d9b922d29e"
+    },
+    "previous": {
+      "file": "native/tests/2d-poc/build/r3-container-length-before-maintenance.json",
+      "sha256": "e171e13396edbfdc1c74fed029a48a94b38f753ddb081d3d9ac62cd270fd1cf3"
+    },
+    "previousFailureLog": {
+      "file": "native/tests/2d-poc/build/frame-maintenance-MTRL6e/player.log",
+      "sha256": "57c025c19c3bc2a5adcf522b5ce645c73d475c597a7e680ca91d950bd4381ab9"
+    },
+    "poolOriginLog": {
+      "file": "native/tests/2d-poc/build/frame-baseline-Rbjd9t/player.log",
+      "sha256": "ab810ea7a7e9e9bc1fa20b16a112fc97549d885e27f72434e2825379fff0eea5"
+    }
+  },
+  "frames": {
+    "sampleDurationMs": 6500,
+    "native": {
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-container-minimum2-frame.json",
+        "sha256": "3837215c29cca339e0583a65cd316b5b49ab9db404e07a2211fd75e1fb375a5a"
+      },
+      "steadyFrames": 184,
+      "postCalibrationFrames": 10,
+      "javascriptBodies": 0,
+      "promiseReactions": 0,
+      "nonZero": [],
+      "calibrationVMEntries": 553
+    },
+    "reference": {
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-container-minimum2-reference-frame.json",
+        "sha256": "35c32eb319d09e8d9a0ab54f49e46ac3b6d1435a74c49ad7941e05417cb33aa3"
+      },
+      "steadyFrames": 188,
+      "postCalibrationFrames": 10,
+      "javascriptBodies": 0,
+      "promiseReactions": 0,
+      "nonZero": [
+        {
+          "frame": 213,
+          "interval": "frame",
+          "entries": 1
+        }
+      ],
+      "calibrationVMEntries": 553
+    },
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-container-minimum2-main/results.json",
+      "sha256": "a01924cdc69495662df84e915dda5fa2ed15b6150d5ccba49bbdbaa100babc43"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-container-minimum2-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    },
+    "assembly": {
+      "file": "native/tests/2d-poc/build/r3-container-minimum2-assembly/results.json",
+      "sha256": "58cfc283b4c32719d2ae4017adb5e5da981e36ae472d2904cfcc10aacb05f8d4"
+    },
+    "wrappers": {
+      "file": "native/tests/2d-poc/build/r3-container-minimum2-wrappers/results.json",
+      "sha256": "e20cf9ce13dbe16ce6f20e8d740a1853909d746aef7d3a5a272a90ccd34312b4"
+    }
+  },
+  "openGates": [
+    "Published component restoration and original script exceptions",
+    "Legacy dispatch and se dependencies",
+    "R6 actual pool shrinking and scheduled maintenance coverage beyond the default built-in scene"
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
