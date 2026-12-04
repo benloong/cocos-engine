@@ -15,7 +15,10 @@ function installNodeRuntimeObserver(override, legacySnapshot) {
             state.omittedRestore = true;
         }
         const packet = Reflect.apply(install, this, args);
-        if (views?.restore && packet?.restore) state.mount = packet.restore.mount;
+        if (views?.restore && packet?.restore) {
+            state.mount = packet.restore.mount;
+            state.read = packet.restore.read;
+        }
         return packet;
     };
     Object.defineProperty(wrapped, 'length', { value: install.length });
@@ -106,6 +109,49 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 }
             }
             cases.borrowedMount = true;
+        }
+        const read = runtime.read;
+        if (read) {
+            const receivers = [Symbol('borrowed node'), (1n << 150n) + 7n];
+            for (const [index, receiver] of receivers.entries()) {
+                const prototype = Object.getPrototypeOf(Object(receiver));
+                const methods = ['_shellState', '_readComponents'].map(name => [name, descriptor(prototype, name)]);
+                const version = receivers[1 - index], cached = { version };
+                const trace = [];
+                let fresh = version;
+                try {
+                    define(prototype, '_shellState', { configurable: true, value(key, value) {
+                        'use strict';
+                        check(this === receiver && key === 1, 'raw snapshot state receiver');
+                        trace.push(arguments.length);
+                        if (arguments.length === 1) return cached;
+                        check(value === fresh, 'borrowed read caches the raw result');
+                    } });
+                    define(prototype, '_readComponents', { configurable: true, get() {
+                        'use strict';
+                        check(this === receiver, 'borrowed read getter receiver');
+                        return function (value) {
+                            'use strict';
+                            check(this === receiver && value === version && arguments.length === 1, 'borrowed read keeps the raw version');
+                            trace.push('read');
+                            return fresh;
+                        };
+                    } });
+                    check(read(receiver) === version && trace.splice(0).join() === '1,read,2', 'borrowed read refresh');
+                    fresh = undefined;
+                    check(read(receiver) === cached && trace.splice(0).join() === '1,read', 'borrowed read preserves cached identity');
+                    define(cached, 'version', { get() { throw sentinel; } });
+                    let error;
+                    try { read(receiver); } catch (value) { error = value; }
+                    check(error === sentinel && trace.join() === '1', 'borrowed read preserves original exception');
+                } finally {
+                    for (const [name, property] of methods) {
+                        if (property) define(prototype, name, property);
+                        else delete prototype[name];
+                    }
+                }
+            }
+            cases.borrowedRead = true;
         }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
         const warm = fresh(), ctor = warm._eventProcessor.constructor, shared = Object.getPrototypeOf(ctor);

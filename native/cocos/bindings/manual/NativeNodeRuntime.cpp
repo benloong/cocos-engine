@@ -1917,20 +1917,6 @@ void prepareScriptNodeShell(se::Object* object) {
 }
 
 bool loopLength(Value list, uint32_t index, bool& inside);
-bool restoreReadLegacy(Value node, Value& result) {
-    Value cached, version, fresh, ignored;
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 1)}, cached)) return false;
-    version = undefined();
-    if (!cached->IsNullOrUndefined() && !get(cached, "version", version)) return false;
-    if (!dynamic(node, "_readComponents", {version}, fresh)) return false;
-    if (!truth(fresh)) {
-        result = cached;
-        return true;
-    }
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 1), fresh}, ignored)) return false;
-    result = fresh;
-    return true;
-}
 const char* const directComponentTypes[]{"Sprite", "UITransform", "UIOpacity", "Label", "Graphics", "Mask", "RichText", "RenderRoot2D", "Camera", "Canvas", "UIRenderer", "Widget", "Button", "Toggle", "ToggleContainer"};
 bool directComponentType(const char* name, Value& result) {
     Value owner;
@@ -2036,11 +2022,15 @@ bool canRestoreComponentsThroughSe(Value node) {
     return node->IsObject() && componentRestore.isObject();
 }
 bool packRestoreValue(Value value, se::Value& slot);
+bool prepareRestoreNode(Value node, se::Value& owner, se::Value& nodeSlot) {
+    if (!node->IsObject()) return packRestoreValue(node, nodeSlot);
+    root(node, owner);
+    return true;
+}
+
 bool restoreMount(Value node, Value component) {
     se::Value owner, nodeSlot, componentSlot;
-    if (node->IsObject()) root(node, owner);
-    else if (!packRestoreValue(node, nodeSlot)) return false;
-    return packRestoreValue(component, componentSlot) &&
+    return prepareRestoreNode(node, owner, nodeSlot) && packRestoreValue(component, componentSlot) &&
            cc::bindings::mountRestoredComponent(owner, componentSlot, componentRestoreAdapters(), nodeSlot);
 }
 bool restoreInvalid(Value node) {
@@ -2157,27 +2147,18 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
     return adapters;
 }
 bool restoreRead(Value node, Value& result) {
-    if (!node->IsObject()) return restoreReadLegacy(node, result);
-    se::Value owner;
+    se::Value owner, nodeSlot;
     cc::bindings::ComponentListResult returned;
-    root(node, owner);
-    if (!cc::bindings::readRestoredComponentList(owner, componentSnapshotAdapters(), returned)) return false;
+    if (!prepareRestoreNode(node, owner, nodeSlot) ||
+        !cc::bindings::readRestoredComponentList(owner, componentSnapshotAdapters(), returned, nodeSlot)) return false;
     if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
     result = js(returned.value);
     return true;
 }
 bool restoreSet(Value node, Value components) {
-    if (node->IsObject()) {
-        se::Value owner, staged;
-        root(node, owner);
-        return packRestoreValue(components, staged) && cc::bindings::registerRestoredComponentList(owner, staged, componentSnapshotAdapters());
-    }
-    Value ignored, has, previous;
-    if (!dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), components}, ignored)) return false;
-    const auto scope = restoreScope();
-    if (!truth(scope)) return true;
-    if (!dynamic(scope, "has", {node}, has)) return false;
-    return truth(has) || (dynamic(node, "_readComponents", {}, previous) && dynamic(scope, "set", {node, previous}, ignored));
+    se::Value owner, nodeSlot, staged;
+    return prepareRestoreNode(node, owner, nodeSlot) && packRestoreValue(components, staged) &&
+           cc::bindings::registerRestoredComponentList(owner, staged, componentSnapshotAdapters(), nodeSlot);
 }
 bool restoreSnapshot(Value node, Value& result) {
     if (canRestoreComponentsThroughSe(node) && legacy.isObject() && serializationState.isObject()) {

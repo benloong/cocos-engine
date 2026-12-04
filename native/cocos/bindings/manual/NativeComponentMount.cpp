@@ -703,14 +703,21 @@ bool sameComponentMethod(const Value &method, const Value &original) {
     return method.isObject() && original.isObject() && method.toObject()->strictEquals(original.toObject());
 }
 
-bool readComponentState(const ComponentCalls &ops, const Value &node, int index, ComponentListResult &result) {
+bool readComponentMethod(const ComponentCalls &ops, const Value &owner, const Value &ownerSlot, const char *name, Value &method) {
+    if (owner.isObject()) return ops.read(owner, name, method);
+    Value methodSlot;
+    return ops.member(owner, ownerSlot, name, methodSlot) && methodSlot.toObject()->getArrayElement(0, &method);
+}
+
+bool readComponentState(const ComponentCalls &ops, const Value &node, int index, ComponentListResult &result,
+                        const Value &nodeSlot = Value::Undefined) {
     Value method;
-    if (!ops.read(node, "_shellState", method)) return false;
+    if (!readComponentMethod(ops, node, nodeSlot, "_shellState", method)) return false;
     // The registered native method already converts its result through se.
     // Keep script overrides in a slot so their raw values survive.
-    if (sameComponentMethod(method, nativeShellState)) return method.toObject()->call({Value(index)}, node.toObject(), &result.value);
+    if (node.isObject() && sameComponentMethod(method, nativeShellState)) return method.toObject()->call({Value(index)}, node.toObject(), &result.value);
     const Value &arguments = index == 0 ? addition.stagedState : addition.cachedState;
-    return ops.invokeWithSlots(method, node, Value::Undefined, arguments, "capture", result.slot) &&
+    return ops.invokeWithSlots(method, node, nodeSlot, arguments, "capture", result.slot) &&
            result.slot.toObject()->getArrayElement(0, &result.value);
 }
 
@@ -1777,25 +1784,31 @@ bool visitScriptIterable(const Value &operations, const Value &iterableSlot, Vis
 }
 
 namespace {
-bool captureComponentCall(const ComponentCalls &ops, const Value &owner, const char *name, const Value &arguments, Value &resultSlot) {
+bool captureComponentCall(const ComponentCalls &ops, const Value &owner, const char *name, const Value &arguments, Value &resultSlot,
+                          const Value &ownerSlot = Value::Undefined) {
     Value method;
-    return ops.read(owner, name, method) && ops.invokeWithSlots(method, owner, Value::Undefined, arguments, "capture", resultSlot);
+    return readComponentMethod(ops, owner, ownerSlot, name, method) &&
+           ops.invokeWithSlots(method, owner, ownerSlot, arguments, "capture", resultSlot);
 }
 
-bool storeComponentState(const ComponentCalls &ops, const Value &node, int key, const Value &slot) {
+bool storeComponentState(const ComponentCalls &ops, const Value &node, int key, const Value &slot,
+                         const Value &nodeSlot = Value::Undefined) {
     Value method, ignored;
     se::HandleObject arguments(se::Object::createArrayObject(2));
     return arguments && arguments->defineOwnProperty("0", Value(key)) && copyAdditionValue(slot, "0", Value(arguments), "1") &&
-           ops.read(node, "_shellState", method) && ops.invokeWithSlots(method, node, Value::Undefined, Value(arguments), nullptr, ignored);
+           readComponentMethod(ops, node, nodeSlot, "_shellState", method) &&
+           ops.invokeWithSlots(method, node, nodeSlot, Value(arguments), nullptr, ignored);
 }
 
-bool scopeContainsNode(const ComponentCalls &ops, const Value &scope, const Value &node, bool &contains) {
+bool scopeContainsNode(const ComponentCalls &ops, const Value &scope, const Value &node, bool &contains,
+                       const Value &nodeSlot = Value::Undefined) {
     contains = false;
     if (!scope.isObject()) return true;
     Value method, result;
-    se::HandleObject arguments(se::Object::createArrayObject(1));
-    if (!arguments || !arguments->defineOwnProperty("0", node) || !ops.read(scope, "has", method) ||
-        !ops.invokeWithSlots(method, scope, Value::Undefined, Value(arguments), "truth", result)) return false;
+    Value arguments = nodeSlot;
+    if (!arguments.isObject() && !makeArgumentArray({node}, arguments)) return false;
+    if (!ops.read(scope, "has", method) ||
+        !ops.invokeWithSlots(method, scope, Value::Undefined, arguments, "truth", result)) return false;
     contains = result.toBoolean();
     return true;
 }
@@ -1812,17 +1825,18 @@ bool isNullishSlot(const ComponentCalls &ops, const Value &value, const Value &s
     return true;
 }
 
-bool readRestoredList(const ComponentCalls &ops, const Value &node, ComponentListResult &result) {
+bool readRestoredList(const ComponentCalls &ops, const Value &node, ComponentListResult &result,
+                      const Value &nodeSlot = Value::Undefined) {
     ComponentListResult cached;
     Value version = addition.undefinedArgument, method;
     bool nullish = false, present = false;
-    if (!readComponentState(ops, node, 1, cached)) return false;
+    if (!readComponentState(ops, node, 1, cached, nodeSlot)) return false;
     if (!cached.slot.isObject()) nullish = cached.value.isNullOrUndefined();
     else if (!isNullishSlot(ops, cached.value, cached.slot, nullish)) return false;
     if (!nullish && ((!cached.value.isObject() && !ensureComponentSlot(cached)) || !ops.member(cached.value, cached.slot, "version", version))) return false;
-    if (!ops.read(node, "_readComponents", method)) return false;
+    if (!readComponentMethod(ops, node, nodeSlot, "_readComponents", method)) return false;
 
-    if (sameComponentMethod(method, generatedRead)) {
+    if (node.isObject() && sameComponentMethod(method, generatedRead)) {
         Value versionValue, fresh;
         if (!version.toObject()->getArrayElement(0, &versionValue) || !method.toObject()->call({versionValue}, node.toObject(), &fresh)) return false;
         if (fresh.isUndefined()) {
@@ -1834,9 +1848,9 @@ bool readRestoredList(const ComponentCalls &ops, const Value &node, ComponentLis
     }
 
     ComponentListResult fresh;
-    if (!ops.invokeWithSlots(method, node, Value::Undefined, version, "capture", fresh.slot) || !ops.unpack(fresh.slot, fresh.value, present)) return false;
+    if (!ops.invokeWithSlots(method, node, nodeSlot, version, "capture", fresh.slot) || !ops.unpack(fresh.slot, fresh.value, present)) return false;
     result = present ? fresh : cached;
-    return !present || storeComponentState(ops, node, 1, fresh.slot);
+    return !present || storeComponentState(ops, node, 1, fresh.slot, nodeSlot);
 }
 
 bool isCloningComponents(const ComponentCalls &ops, const Value &legacy, bool &cloning) {
@@ -1891,25 +1905,28 @@ bool filterRestoredList(const ComponentCalls &ops, const ComponentSnapshotAdapte
 }
 } // namespace
 
-bool registerRestoredComponentList(const Value &node, const Value &listSlot, const ComponentSnapshotAdapters &adapters) {
+bool registerRestoredComponentList(const Value &node, const Value &listSlot, const ComponentSnapshotAdapters &adapters,
+                                   const Value &nodeSlot) {
     ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
-    if (!ops.initialize() || !storeComponentState(ops, node, 0, listSlot)) return false;
+    if (!ops.initialize() || !storeComponentState(ops, node, 0, listSlot, nodeSlot)) return false;
     const Value scope = adapters.scope;
     if (!scope.isObject()) return true;
 
     bool registered = false;
-    if (!scopeContainsNode(ops, scope, node, registered)) return false;
+    if (!scopeContainsNode(ops, scope, node, registered, nodeSlot)) return false;
     if (registered) return true;
     Value previous, method, ignored;
     se::HandleObject arguments(se::Object::createArrayObject(2));
-    return arguments && captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, previous) &&
-           arguments->defineOwnProperty("0", node) && copyAdditionValue(previous, "0", Value(arguments), "1") &&
+    return arguments && captureComponentCall(ops, node, "_readComponents", addition.emptyArguments, previous, nodeSlot) &&
+           (nodeSlot.isObject() ? copyAdditionValue(nodeSlot, "0", Value(arguments), "0") : arguments->defineOwnProperty("0", node)) &&
+           copyAdditionValue(previous, "0", Value(arguments), "1") &&
            ops.read(scope, "set", method) && ops.invokeWithSlots(method, scope, Value::Undefined, Value(arguments), nullptr, ignored);
 }
 
-bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
+bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result,
+                               const Value &nodeSlot) {
     ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
-    return ops.setup() && readRestoredList(ops, node, result);
+    return ops.setup() && readRestoredList(ops, node, result, nodeSlot);
 }
 
 bool snapshotLegacyComponentList(const Value &node, const Value &original,

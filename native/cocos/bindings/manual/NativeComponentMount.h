@@ -96,13 +96,15 @@ struct ComponentSnapshotAdapters {
     bool (*raiseTypeError)(const char *message);
 };
 
-bool registerRestoredComponentList(const se::Value &node, const se::Value &listSlot, const ComponentSnapshotAdapters &adapters);
+bool registerRestoredComponentList(const se::Value &node, const se::Value &listSlot, const ComponentSnapshotAdapters &adapters,
+                                   const se::Value &nodeSlot = se::Value::Undefined);
 struct ComponentListResult {
     se::Value value;
     se::Value slot;
 };
 
-bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
+bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result,
+                               const se::Value &nodeSlot = se::Value::Undefined);
 bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
 bool snapshotLegacyComponentList(const se::Value &node, const se::Value &original,
                                  const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
