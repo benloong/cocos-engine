@@ -635,16 +635,30 @@ bool Node::attachComponent(Component *component) {
     if (component->getKind() == Component::Kind::Script && static_cast<ScriptComponent *>(component)->getScriptClassId().empty()) return false;
     auto *root = Component::cast<RenderRoot2D>(component);
     auto *implicitRoot = root ? getComponent<RenderRoot2D>() : nullptr;
-    _components.emplace_back(component);
+    IntrusivePtr<Component> lifetime(component);
+    _components.emplace_back(lifetime);
     component->_node = this;
 #if defined(CC_NATIVE_DIRECTOR)
     detail::notifyRefCountObserver(component);
 #endif
     ++_componentVersion;
     NodeEventProcessor::markInputOrderDirty();
-    if (implicitRoot && implicitRoot->isCanvasDependency() && !root->isCanvasDependency()) {
-        implicitRoot->destroyImmediate();
+    if (implicitRoot && implicitRoot->isCanvasDependency() && !root->isCanvasDependency() && !implicitRoot->destroyImmediate()) {
+        // The removal listener can mutate the list before failing. Undo
+        // this insertion before it publishes wrapper ownership or activates.
+        const auto inserted = std::find(_components.begin(), _components.end(), component);
+        if (inserted != _components.end()) {
+            component->_node = nullptr;
+            _components.erase(inserted);
+#if defined(CC_NATIVE_DIRECTOR)
+            detail::notifyRefCountObserver(component);
+#endif
+            ++_componentVersion;
+            NodeEventProcessor::markInputOrderDirty();
+        }
+        return false;
     }
+    if (component->_node != this) return false;
     // Loaded components keep their one-shot load state across a list replacement.
     if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED)) component->onAttach();
     if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) notifyUITransformChanged();
