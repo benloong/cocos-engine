@@ -1,0 +1,175 @@
+{
+  "baseline": "d0a2554f5",
+  "referenceProduct": "3fdfccf552",
+  "product": "a605269da61dc7e2bbf260b94931543cda6a97cf",
+  "build": "Windows x64 Release",
+  "attribution": {
+    "entry": "Root::frameMoveEnd -> NativePipeline::render -> buildRenderPipeline -> jsb.buildRenderPipeline (ROOT_BUILD_CALLBACK / DIRECTOR_BUILD_PIPELINE)",
+    "method": "At FrameTrace::beforeCall, capture frame 110 with CaptureStackBackTrace, log the executable module base, subtract it from each caller PC and add the linker map preferred base. Group by the closest builtinCameraCall or builtinRenderCall caller. The remaining stacks belong to the pipeline bridge. Deeper stacks can reach the 32-address capture limit before the root frame; these were attributed by their identifiable pipeline branch. Capture code was removed for the final build.",
+    "reference": {
+      "frame": 110,
+      "entries": 96,
+      "player": "58fc09d70ffc85865e6e7e6f192379228c632cf51d4096c0ba1d473daf93f824",
+      "run": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-stack-reference.json",
+        "sha256": "45cad0bcb232b897bc5ccee0dee4e8edbed96b9a30e7a216dae94550ce4902e1"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/frame-baseline-Lt7y4l/player.log",
+        "sha256": "711799b8f18a4da9ce3df159f1cd0be2db3b89f897a4795ad87c0540424f8a46"
+      },
+      "symbols": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-stack-reference-symbols.log",
+        "sha256": "97bf2d5ceee558076481a201c4106fac8ec7f87579097f0388b8bca380f620ae"
+      },
+      "linkMap": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-reference.map",
+        "sha256": "ec544cf1039a514072c14ede115747643f31fe2568f3aba86090bf562ec26e72"
+      }
+    },
+    "candidate": {
+      "frame": 110,
+      "entries": 82,
+      "player": "5da40ca8bff62ec6a096012ebb8fa50d1b1ae03ea2752d2e0583f9e12e87a80c",
+      "run": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-stack-candidate.json",
+        "sha256": "30963e751a41ed4a436f8dfd85462efc8a77490e6c1d26fb8e99bfb5553dd2c5"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/frame-baseline-er7ewc/player.log",
+        "sha256": "19eb37dc0fd5ac213663cc94b74bb30dd1a9f348f60907d1821742ae5d675c14"
+      },
+      "symbols": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-stack-candidate-symbols.log",
+        "sha256": "93cc6126a5f3db0261310d98ed1d2383f4c45edebebb105901a574d3e5d2090c"
+      },
+      "linkMap": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-candidate.map",
+        "sha256": "91caa11f247bdcb1deb00ec51eaa4678bd5f5d8d585595d59c1c87148fa0f75d"
+      }
+    },
+    "groups": {
+      "camera": {
+        "reference": 40,
+        "candidate": 36,
+        "representative": [
+          "BUILTIN_PIPELINE_SETUP -> BUILTIN_CAMERA_CONFIG / camera preparation -> builtinCameraCall -> set / call"
+        ]
+      },
+      "simpleGraph": {
+        "reference": 41,
+        "candidate": 31,
+        "representative": [
+          "BUILTIN_PIPELINE_SETUP -> BUILTIN_RENDER_SIMPLE -> builtinRenderCall -> set / call",
+          "builtinRenderCall -> js_cc_scene_Camera_viewport_get -> nativevalue_to_se -> se::Object::setProperty (5)",
+          "builtinRenderCall -> js_cc_render_BasicRenderPassBuilder_setViewport -> sevalue_to_native -> se::Object::getProperty (6)",
+          "builtinRenderCall -> js_cc_render_BasicRenderPassBuilder_addRenderTarget -> sevalue_to_native -> se::Object::getProperty (4)"
+        ]
+      },
+      "bridge": {
+        "reference": 15,
+        "candidate": 15,
+        "representative": [
+          "NativePipeline::render -> buildRenderPipeline -> se::Object::call (1)",
+          "DIRECTOR_BUILD_PIPELINE -> js_cc_Root_cameraList_get -> se::Object::setArrayElement (1)",
+          "DIRECTOR_BUILD_PIPELINE -> FRAMEWORK_RESIZE / BUILTIN_PIPELINE_SETUP -> each / dynamic dispatch"
+        ]
+      }
+    }
+  },
+  "nativeChange": {
+    "cameraMathEntriesRemoved": 4,
+    "graphMathEntriesRemoved": 10,
+    "keepsMethodLookupAndNonIntrinsicDispatch": true
+  },
+  "lifecycle": {
+    "cases": 39,
+    "aligned": 36,
+    "differences": [],
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-frame-api-final-main/results.json",
+      "sha256": "0525c56829f2d3482c8fe2f27ca81c53f33abcb2437be4da49e372e961c227aa"
+    }
+  },
+  "finalFrame": {
+    "consecutiveSteadyFrames": 87,
+    "postCalibrationFrames": 10,
+    "nativeComponents": [
+      "cc.Camera",
+      "cc.Graphics",
+      "cc.RenderRoot2D",
+      "cc.UITransform"
+    ],
+    "before": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "after": [
+      0,
+      255,
+      0,
+      255
+    ],
+    "background": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "scriptBodyExecutions": 0,
+    "promiseReactions": 0,
+    "vmApiEntriesPerFrame": {
+      "min": 82,
+      "max": 82
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-frame-api-final-frame.json",
+      "sha256": "cee40f2826ec42813f331a23e65c4204d5bafdba69447f155b1ec37396b59f7c"
+    },
+    "trace": {
+      "file": "native/tests/2d-poc/build/frame-baseline-3jmkPP/player.log",
+      "sha256": "f530944cdb8d5bc62201b988bb5193d759c1c2ac09ec6d3b5411f785fc649a9c"
+    }
+  },
+  "focused": {
+    "render": {
+      "observationsPerVm": 33,
+      "vmRuns": 2,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-final-render.json",
+        "sha256": "5f9f24eb23a0a68b4376778bb7bdda42da2a5af37a47e38961457f0b92a87ab2"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-render-ofLcxQ/player.log",
+        "sha256": "6bc458387a607b34a025821e9e94620856381c0b81a819c9c32e0fba142be2d8"
+      }
+    },
+    "camera": {
+      "observationsPerVm": 63,
+      "vmRuns": 2,
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-frame-api-final-camera.json",
+        "sha256": "2257ce2f6c29624139b55ce31e9e1b524e98c50d090c5e7e2cff3d94fccddf44"
+      },
+      "trace": {
+        "file": "native/tests/2d-poc/build/builtin-camera-EYwM2n/player.log",
+        "sha256": "cf19645fc20952f901285fd00e359e675a8aa08bb554a9a47fb1ab96d63842d5"
+      }
+    }
+  },
+  "sdk": {
+    "sha256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "releaseFingerprint": "unregistered"
+  }
+}

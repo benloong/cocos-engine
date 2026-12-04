@@ -393,6 +393,10 @@ R3 两条线均在 Windows Release 验证，按节点保存证据并提交。纯
 
 Material 与 Mask 修复后复跑同一份 39 项主表，36 项有公开入口并与冻结 Web 一致，其余 3 项两端均无可用入口。Material 在销毁提交后再次调用脚本 API 时交付同一 TypeError。Mask 仅解除模板关联，Graphics 随所属 Node 的生命周期释放。矩形、椭圆和自定义模板均通过成员关系专项，自定义模板在销毁前后分别验证了裁剪与恢复绘制。非空场景复测覆盖 95 个连续稳态帧及其帧间、正校准后 10 帧，脚本函数体执行和 Promise reaction 均为零，每帧仍有 96 次 VM API 入口。新 Native SDK 通过运行验收，发布指纹未登记。[两处差异修复后的主表与整帧复测](acceptance/native-r3-20261203/builtin-material-mask-regression.json)
 
+调用栈采样将 96 次入口全部归到 `Root::frameMoveEnd → NativePipeline::render → buildRenderPipeline → jsb.buildRenderPipeline`。相机配置和准备占 40 次，简单渲染图的 pass、队列和 viewport 等操作占 41 次，外围调度占 15 次。相机尺寸和简单渲染图的默认尺寸、viewport 数值计算改由 C++ 完成，保留 Math 覆盖、getter 顺序和对象数值转换。复测每帧 82 次，按同一口径分为 36、31、15 次。非空场景连续 87 帧及帧间和正校准后 10 帧均无脚本函数体或 Promise reaction，中心像素红转绿，39 项主表继续与冻结 Web 一致。
+
+剩余入口涉及相机配置对象写入、Native 对象的生成绑定转换、渲染图搭建以及相机迭代、resize 和公共渲染事件分派。默认内置建图和参数应由 Native 渲染管线持有，自定义构建器和已注册的脚本事件订阅继续从脚本边界进入。上述实测关闭了本批数值迁移的验证，旧建图分派和仅依赖 se 的退出门禁仍开放。[逐帧调用栈归因和复测数据](acceptance/native-r3-20261203/builtin-frame-api-attribution.json)
+
 全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
 当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。环境矩阵保留审计时的实测范围。
