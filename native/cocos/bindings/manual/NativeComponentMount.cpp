@@ -17,6 +17,10 @@
 namespace cc::bindings {
 namespace {
 using se::Value;
+constexpr const char *DIRECT_COMPONENT_TYPES[]{
+    "Sprite", "UITransform", "UIOpacity", "Label", "Graphics", "Mask", "RichText", "RenderRoot2D",
+    "Camera", "Canvas", "UIRenderer", "Widget", "Button", "Toggle", "ToggleContainer",
+};
 Value generatedMount;
 Value generatedUnmount;
 Value generatedRead;
@@ -371,10 +375,6 @@ bool raiseComponentTypeError(const char *message) {
 
 bool raiseComponentScriptValue(const Value &slot) {
     return raiseRestoreSlot(slot, 0);
-}
-
-const Value &legacyComponentClassOperations() {
-    return addition.restoreOperations;
 }
 
 bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup) {
@@ -1162,7 +1162,7 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup,
     }
     if (!type.isObject() || !type.toObject()->isFunction()) return nodeAdditionError(ops, setup, 3809);
     if (!validateScriptComponentBase(ops.adapters.classes, operations, type,
-                                     ops.adapters.nativeTypes, ops.adapters.nativeTypeCount)) return false;
+                                     DIRECT_COMPONENT_TYPES, std::size(DIRECT_COMPONENT_TYPES))) return false;
     Value base;
     if (!ops.read(setup, "component", base)) return false;
     using Match = ComponentClassMatch;
@@ -2133,6 +2133,39 @@ bool projectComponentConstructor(const Value &result, const Value &receiver, Val
            projectSlotValue(addition.get, returned.isObject() ? result : receiver, projection);
 }
 
+bool callComponentClassMethod(const Value &captures, const Value &invocation, uint32_t argumentIndex, Value &result) {
+    Value classes, operations, assertion, arguments, type;
+    uint32_t count = 0;
+    if (!captures.toObject()->getArrayElement(0, &classes) || !captures.toObject()->getArrayElement(1, &operations) ||
+        !captures.toObject()->getArrayElement(2, &assertion) || !invocation.toObject()->getArrayElement(argumentIndex, &arguments) ||
+        !arguments.isObject() || !arguments.toObject()->getArrayLength(&count) ||
+        (count > 0 && !arguments.toObject()->getArrayElement(0, &type))) return false;
+    if (assertion.toBoolean()) {
+        return validateScriptComponentBase(classes, operations, type, DIRECT_COMPONENT_TYPES, std::size(DIRECT_COMPONENT_TYPES));
+    }
+    const char *name = nullptr;
+    if (!resolveDirectComponent(operations, classes, type, name)) return false;
+    if (name) result.setString(name);
+    return true;
+}
+
+bool dispatchComponentClassMethod(se::State &state) {
+    const auto &args = state.args();
+    return args.size() == 4 && args[0].isObject() && args[3].isObject() &&
+           callComponentClassMethod(args[0], args[3], 2, state.rval());
+}
+SE_BIND_FUNC(dispatchComponentClassMethod)
+
+bool constructComponentClassMethod(se::State &state) {
+    const auto &args = state.args();
+    Value receiver, result;
+    return args.size() == 4 && args[0].isObject() && args[3].isObject() &&
+           constructComponentMethodReceiver(args[3], receiver) &&
+           callComponentClassMethod(args[0], args[3], 1, result) &&
+           receiver.toObject()->getArrayElement(0, &state.rval());
+}
+SE_BIND_FUNC(constructComponentClassMethod)
+
 bool constructWritableComponentView(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 4 || !args[3].isObject() || !writableAdapters) return false;
@@ -2201,6 +2234,27 @@ bool installConstructibleComponentMethod(const Value &owner, const Value &descri
     return addition.define.toObject()->call({owner, name, actual}, nullptr, &installed) && installed.toBoolean();
 }
 } // namespace
+
+bool installComponentClassDispatch(const Value &classes, const Value &operations, Value &result) {
+    se::HandleObject functions(se::Object::createPlainObject());
+    se::HandleObject packet(se::Object::createPlainObject());
+    Value callback, constructor;
+    if (!functions || !packet || !functions->defineFunction("apply", _SE(dispatchComponentClassMethod)) ||
+        !functions->defineFunction("construct", _SE(constructComponentClassMethod)) ||
+        !functions->getProperty("apply", &callback) || !functions->getProperty("construct", &constructor)) return false;
+    for (const char *name : {"direct", "assert"}) {
+        Value target, captures, handler, apply, construct;
+        if (!classes.toObject()->getProperty(name, &target) || !target.isObject() || !target.toObject()->isFunction() ||
+            !makeArgumentArray({classes, restoreOperations(operations), Value(std::string_view(name) == "assert")}, captures) ||
+            !makeComponentTrap(callback, captures, false, apply) || !makeComponentTrap(constructor, captures, false, construct) ||
+            !addition.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+            !handler.toObject()->defineOwnProperty("apply", apply) || !handler.toObject()->defineOwnProperty("construct", construct)) return false;
+        se::HandleObject proxy(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
+        if (!proxy || !packet->defineOwnProperty(name, Value(proxy))) return false;
+    }
+    result.setObject(packet, true);
+    return true;
+}
 
 bool installWritableComponentList(const Value &prototype, const Value &descriptors,
                                   const WritableComponentAdapters &adapters) {

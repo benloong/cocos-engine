@@ -30,6 +30,7 @@ function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup, leg
             state.omittedRestore = true;
         }
         const packet = Reflect.apply(install, this, args);
+        if (classes && packet) state.classDispatch = packet;
         if (views?.restore && packet?.restore) {
             state.mount = packet.restore.mount;
             state.read = packet.restore.read;
@@ -358,6 +359,14 @@ function installNodeRuntimeFixture(cc, mode, override) {
         }
         if (runtime.legacyAddClass) {
             check(runtime.omittedClassOperations, 'class operations were omitted');
+            const { direct, assert } = runtime.classDispatch;
+            check(direct.length === 1 && assert.length === 1 && direct.name === 'directUIComponentName' &&
+                assert.name === 'assertScriptComponentBase', 'component selector keeps the class wrapper shape');
+            check(call('legacy-direct-class', () => direct(cc.UIOpacity, large)) === 'UIOpacity', 'direct selector returns the built-in name');
+            check(call('legacy-assert-class', () => assert(cc.Sprite, large)) === undefined, 'Sprite is accepted by the native class guard');
+            const target = function Target() {};
+            const constructed = call('legacy-construct-class-selector', () => Reflect.construct(direct, [cc.UIOpacity], target));
+            check(Object.getPrototypeOf(constructed) === target.prototype, 'selector construction keeps the requested prototype');
             const host = fresh();
             const opacity = call('legacy-addition-by-name', () => host.addComponent('cc.UIOpacity'));
             check(opacity.constructor === cc.UIOpacity && opacity.node === host, 'old SDK resolves and mounts a named built-in');

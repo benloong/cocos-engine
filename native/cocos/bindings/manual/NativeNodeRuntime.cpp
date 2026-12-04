@@ -93,8 +93,6 @@ enum Method { FIELD,
               BIT_GET,
               BIT_SET,
               COMPONENT_PUBLIC_VIEW,
-              COMPONENT_CLASS_DIRECT,
-              COMPONENT_CLASS_ASSERT,
               NODE_INSTANTIATE,
               VALUE_TYPE_SET,
               CAMERA_VIEW_GET,
@@ -1888,24 +1886,6 @@ void prepareScriptNodeShell(se::Object* object) {
 }
 
 bool loopLength(Value list, uint32_t index, bool& inside);
-const char* const directComponentTypes[]{"Sprite", "UITransform", "UIOpacity", "Label", "Graphics", "Mask", "RichText", "RenderRoot2D", "Camera", "Canvas", "UIRenderer", "Widget", "Button", "Toggle", "ToggleContainer"};
-const se::Value& componentClassOperationsForLookup() {
-    return componentClassOperations.isObject() ? componentClassOperations : cc::bindings::legacyComponentClassOperations();
-}
-bool directComponentName(Value type, Value& result) {
-    se::Value declaration;
-    root(type, declaration);
-    const char* name = nullptr;
-    if (!cc::bindings::resolveDirectComponent(componentClassOperationsForLookup(), componentClasses, declaration, name)) return false;
-    result = name ? Value(key(name)) : undefined();
-    return true;
-}
-bool assertComponentBase(Value type) {
-    se::Value declaration;
-    root(type, declaration);
-    return cc::bindings::validateScriptComponentBase(componentClasses, componentClassOperationsForLookup(), declaration,
-                                                     directComponentTypes, std::size(directComponentTypes));
-}
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
@@ -8139,8 +8119,6 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     result = undefined();
-    if (kind == COMPONENT_CLASS_DIRECT) return directComponentName(arg(0), result);
-    if (kind == COMPONENT_CLASS_ASSERT) return assertComponentBase(arg(0));
     if (kind == VALUE_TYPE_SET) {
         Value mode;
         if (!capture(1, mode)) return false;
@@ -9012,7 +8990,6 @@ bool rendererShellCleanup(Method kind, Object data, Value receiver, const Argume
 bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
     static const cc::bindings::NodeAdditionAdapters adapters{
         componentClasses, componentClassOperations, classRegistry, legacy,
-        directComponentTypes, std::size(directComponentTypes),
         cc::bindings::raiseComponentScriptValue,
         [](const se::Value& node, const se::Value& nodeSlot, const se::Value& componentSlot) {
             return restoreCommitThroughSe(node, nullptr, nodeSlot) &&
@@ -11130,7 +11107,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
-    if (kind >= COMPONENT_CLASS_DIRECT && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
+    if (kind >= NODE_INSTANTIATE && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
@@ -11676,12 +11653,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value operations;
         if (!get(setup, "operations", operations)) return false;
         root(operations, componentClassOperations);
-        const auto packet = v8::Object::New(isolate());
-        for (const auto& entry : {std::pair<const char*, Method>{"direct", COMPONENT_CLASS_DIRECT}, {"assert", COMPONENT_CLASS_ASSERT}}) {
-            Value original, body, proxy;
-            if (!get(setup, entry.first, original) || !make(entry.second, "", 1, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !tagAssetMethod(original, entry.second, {}) || !packet->CreateDataProperty(context(), key(entry.first), proxy).FromMaybe(false)) return false;
-        }
-        response = packet;
+        se::Value packet;
+        if (!cc::bindings::installComponentClassDispatch(componentClasses, componentClassOperations, packet)) return false;
+        response = js(packet);
     }
     if (!get(metadata, "renderSceneView", setup)) return false;
     if (setup->IsObject()) {
