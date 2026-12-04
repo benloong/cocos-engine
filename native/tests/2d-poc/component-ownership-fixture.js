@@ -1,4 +1,4 @@
-function installComponentOwnershipFixture(cc) {
+function installComponentOwnershipFixture(cc, allocationGC) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
@@ -30,6 +30,11 @@ function installComponentOwnershipFixture(cc) {
             const { node, user, prefab } = graph(kind);
             const target = prefab || (kind === 'component' ? user : node);
             return { claim: nativeOwnershipClaim('retain', target), refs: [node, user, prefab].filter(Boolean).map(value => new WeakRef(value)) };
+        }
+        if (allocationGC) {
+            await probeAllocationGC();
+            finish();
+            return;
         }
         for (const kind of ['plain', 'node', 'component', 'prefab']) {
             const held = retained(kind); await collect();
@@ -95,13 +100,61 @@ function installComponentOwnershipFixture(cc) {
         nativeOwnershipClaim('release', moved.first); await collect();
         check(!moved.refs[0].deref() && moved.refs.slice(1).every(ref => ref.deref()), 'reparent transfers wrapper ownership between native roots');
         nativeOwnershipClaim('release', moved.second); await collect(); check(gone(moved.refs), 'reparented graph released'); results.push('native-reparent');
+
+        async function allocateUntilGC() {
+            const live = [];
+            // Avoid dereferencing the weak references while collecting.
+            for (let batch = 0; batch < 8; ++batch) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                // Keep the buffers live to trigger old-generation collection.
+                for (let slot = 0; slot < 64; ++slot) live.push(new Array(65536).fill(batch));
+            }
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        async function probeAllocationGC() {
+            const allocationClaims = ['node', 'component', 'prefab'].map(retained);
+            const controls = (() => {
+                const { node, user, prefab } = graph('prefab');
+                return [node, user, prefab].map(value => new WeakRef(value));
+            })();
+            let collections;
+            beginComponentPerf(false);
+            try {
+                await allocateUntilGC();
+                check(gone(controls), 'allocation-driven GC clears the unretained control graph');
+                checkAllocationClaims(allocationClaims);
+                for (const { claim } of allocationClaims) nativeOwnershipClaim('release', claim);
+                await allocateUntilGC();
+                check(allocationClaims.every(({ refs }) => gone(refs)), 'allocation-driven GC clears the released graphs');
+            } finally {
+                collections = Number(endComponentPerf().split(',')[4]);
+                console.log('COMPONENT_OWNERSHIP_GC ' + collections);
+            }
+            check(collections > 0, 'observed allocation-driven GC');
+            results.push('allocation-driven-gc');
+        }
+        function checkAllocationClaims(claims) {
+            for (const { refs } of claims) {
+                const node = refs[0].deref(), script = refs[1].deref();
+                check(node?.payload === token && script?.payload === token && script.peer === node,
+                    'allocation-driven GC preserves claims and wrapper identity');
+            }
+            const refs = claims[2].refs;
+            check(refs[2].deref()?.data === refs[0].deref(),
+                'allocation-driven GC preserves the native Prefab template wrapper');
+        }
+
         // Deliberately leave a native-only claim for the VM cleanup hook.
         retained('prefab'); results.push('native-claim-vm-cleanup');
-        director.resume();
-        const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
-        jsb.fileUtils.writeStringToFile(JSON.stringify({ restarted, results }), sampleFile);
-        console.log('COMPONENT_OWNERSHIP ' + JSON.stringify({ sampleFile }));
-        if (!restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
-        else cc.game.end();
+        finish();
+
+        function finish() {
+            director.resume();
+            const sampleFile = jsb.fileUtils.getWritablePath() + (restarted ? 'sample-2.json' : 'sample-1.json');
+            jsb.fileUtils.writeStringToFile(JSON.stringify({ restarted, results }), sampleFile);
+            console.log('COMPONENT_OWNERSHIP ' + JSON.stringify({ sampleFile }));
+            if (!restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(E.END_FRAME, () => __restartVM()); }
+            else cc.game.end();
+        }
     }
 }

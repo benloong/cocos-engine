@@ -685,7 +685,7 @@ Scene 的 `globals`、`_globals`、`renderScene` 和 `_renderScene` 访问器由
 
 仍需迁移的生命周期后端调用包含异常交付和包装保活。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
-Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)
+Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。新增的 Windows Release `--allocation-gc` 用例只作 JS 分配，用弱引用验证无外部引用的对照图可被回收，原生持有 Node、脚本组件或 Prefab 时包装身份和用户字段保留，释放原生引用后图可回收。两版 SDK 各通过首次 VM 与重建 VM。仅停用 Node、Component 包装保活回调的对照二进制在两版 SDK 均于实际 GC 后丢失包装身份。恢复源码和重建后，两版复测通过，原有 11 项主动 GC 用例也通过。替代实现必须在任意一次分配触发 GC 前更新包装根。依赖引用变更时，需要覆盖挂载、重挂载、Prefab 数据替换过程中尚未提交的原生引用，以及释放后的 VM 线程约束。[分配触发 GC 验收](acceptance/native-r3-20261203/component-ownership-allocation-gc.json) [包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)
 
 ## 生成绑定与公开 API
 

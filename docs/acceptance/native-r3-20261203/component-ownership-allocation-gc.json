@@ -1,0 +1,113 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "16569fd574",
+  "source": [
+    {
+      "file": "native/tests/2d-poc/component-ownership-fixture.js",
+      "sha256": "0edc19ede8538e01af49cdd0c58b4362962cb30bdd283d8c5441b1eee5deb768"
+    },
+    {
+      "file": "native/tests/2d-poc/run-component-ownership.cjs",
+      "sha256": "1d5b16a5953ef4583f2fe8a88b9f7af46fa6fc9f82b41c4af1ab95ecfc26b7c4"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentOwnership.cpp",
+      "sha256": "42db3906b61a95ae76e513db261c4e839d13509e007585d08b1bcfe68a771ab3"
+    }
+  ],
+  "profile": "--allocation-gc",
+  "restoredPlayer": {
+    "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "sha256": "73bf26bfaa63e12efb32d55833ab12b26d4e0b24267a217defb54e01858db523"
+  },
+  "negativeControl": {
+    "change": "Disable only the registration and removal of collectRoots in NativeComponentOwnership.cpp. Prefab plan callbacks remain active.",
+    "temporarySourceSHA256": "129241511db191eab4fc19eb1e283fd10feb918e3adf8c05bcd0aeb63bbca27c",
+    "player": {
+      "file": "r3-ownership-without-prologue/native-2d-m6-gpu.exe",
+      "sha256": "d0a35bacab9508a460269ea04c40aba5376dae7cc177f73b3bf11e575909c8e0"
+    },
+    "buildLog": {
+      "file": "r3-ownership-without-prologue-build.log",
+      "sha256": "ea82212a503da4c9f6e3e259733b0ca124f24c766d2caf3fb4e15c0b8bef39ed"
+    },
+    "restoredBuildLog": {
+      "file": "r3-ownership-restored-build.log",
+      "sha256": "03365e5bb423b57d289eeeee4e2912a3b9c3cff6eddc0e819fb79af17e40f0ef"
+    }
+  },
+  "rows": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "originalReport": {
+        "file": "r3-ownership-allocation-current.json",
+        "sha256": "7a86d566a7504b4900ae505d2eac5c611c8efd120eb05d1c2701cdb37310116d"
+      },
+      "restoredReport": {
+        "file": "r3-ownership-verified-current.json",
+        "sha256": "448b7c3e54393cc001db047b3c835e6fefd5a4261f1861064bec97ecaded34ee"
+      },
+      "restoredRaw": {
+        "file": "component-ownership-NS1n0g/player.log",
+        "sha256": "4c13b399b45b9b8f02b6868d19d88e4595fc5068cf350e1a61b156236d012757"
+      },
+      "restoredCollectionsPerVM": [
+        43,
+        42
+      ],
+      "negative": {
+        "exitCode": 1,
+        "completedCollectionsBeforeFailure": 21,
+        "raw": {
+          "file": "component-ownership-FRitZN/player.log",
+          "sha256": "2680bfd05e62d4defa248ae85b3e386a5c78b1c74ce89b359c33691ec5572990"
+        },
+        "runnerLog": {
+          "file": "r3-ownership-without-prologue-current-runner.log",
+          "sha256": "e971c94d7c8594c0626236af2df07e95c57ecfaa2ce455e8f63ef9eb367fe0c3"
+        }
+      }
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "originalReport": {
+        "file": "r3-ownership-allocation-previous.json",
+        "sha256": "f92cf96e84943be5376ec97c15a1ac4ccc6731bef3197e5c6e2d62c89200a5b9"
+      },
+      "restoredReport": {
+        "file": "r3-ownership-verified-previous.json",
+        "sha256": "c369ffc1589c1dadad2bfc0b51eae8da621d270ad71298a893611c355623ab02"
+      },
+      "restoredRaw": {
+        "file": "component-ownership-TNVIms/player.log",
+        "sha256": "04cb0433e9895354c93fe4c679c80724210e68592e89e08a6b542d06d5225ad5"
+      },
+      "restoredCollectionsPerVM": [
+        42,
+        42
+      ],
+      "negative": {
+        "exitCode": 1,
+        "completedCollectionsBeforeFailure": 22,
+        "raw": {
+          "file": "component-ownership-69ReFq/player.log",
+          "sha256": "87498d5a19411a4e5d3526391283e0f44cec0d10054d2219b34c07c5113b5e1b"
+        },
+        "runnerLog": {
+          "file": "r3-ownership-without-prologue-previous-runner.log",
+          "sha256": "2c13e65abe458ed92e3ee790e55c17d464f16dabf4e63b4965e6e0ceb887aefe"
+        }
+      }
+    }
+  ],
+  "explicitGC": {
+    "report": {
+      "file": "r3-ownership-verified-explicit.json",
+      "sha256": "22932bf431f47f8e2e5472b11fde19f9b72fa1d14eb826f8cd38ef870dc8aed1"
+    },
+    "casesPerVM": 11,
+    "sessions": 2
+  }
+}
