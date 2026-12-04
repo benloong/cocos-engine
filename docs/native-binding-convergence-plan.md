@@ -489,7 +489,9 @@ Node 的 `_components` 访问器由原有 se 安装，旧 SDK 缺少类操作元
 
 首批从 Asset 基类和 SpriteFrame、Texture2D 的共享引用开始。当前 JSB 通过 SWIG 生成的 `Asset.addRef` 增加 C++ 引用，`refCount` 读同一份 C++ 状态。`decRef` 沿用生成的减引用方法，再按现有参数规则提交资源管理器释放请求。原先的手写引用分派已移除。旧包及借用构造器保留 `_ref` 字段的初始化，当前 JSB 的实际资源实例统一读取 C++ 计数。专项覆盖两次加引用、显式禁止自动释放、零引用释放请求、持引用显式销毁及重复销毁，并验证两个内置 Sprite 的先后销毁不影响共享帧和纹理的有效性。[R4 Asset 引用与纹理基线](acceptance/native-r4-20261204/asset-references-and-texture-baseline.json)
 
-纹理专项用实际 GPU 资源验证 Texture2D、TextureCube 和 RenderTexture。Web 在首次 destroy 已清理 GPU 资源并登记销毁请求后调用描述符缓存清理一次。Native 目前在登记请求前调用一次，重复 destroy 又调用一次。三种资源的 destroy 返回值、请求后有效性及提交后的状态与 Web 一致。Native 的缓存键由 GPU 纹理及采样器组成，后续纹理批次需在 GPU 清理前取得缓存键，并在销毁请求成功后清除对应项。该批次还须验证 ImageAsset、纹理视图与共享原始资源的所有权。
+纹理专项用实际 GPU 资源验证 Texture2D、TextureCube 和 RenderTexture。Web 在首次 destroy 已清理 GPU 资源并登记销毁请求后调用描述符缓存清理一次。修复前 Native 会在首次和重复 destroy 时各调用一次脚本侧缓存清理。
+
+纹理批次已把缓存清理迁到 `TextureBase`。C++ 在释放纹理视图、纹理或离屏窗口前保存 Batcher2d 的原缓存键，首次请求成功后清除对应项。GPU 清理中的重入被拒绝，原销毁仍在队列中时再次进入生成绑定也不会清除另一份缓存。JSB 使用现有 CCObject 销毁协议和 SWIG 生成的 `_destroy`。Windows Release 的新播放器配旧 SDK 也进入同一路径，回退到旧播放器时保留原 JSB 清理行为。专项对照了公开销毁返回值与有效性，并在 Native 缓存中检查真实 GPU 键在清理回调期间存在、请求成功后消失。ImageAsset、纹理视图和共享原始资源的完整所有权继续由 R4 资源批次验收。[纹理缓存清理验收](acceptance/native-r4-20261204/texture-descriptor-cleanup.json)
 
 ### ScriptComponent 最终实现与混合验收
 

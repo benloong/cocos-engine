@@ -1,0 +1,148 @@
+{
+  "status": "passed",
+  "scope": "R4 texture descriptor cache cleanup, built-in Native",
+  "implementationCommit": "c8b8d31ba484587c957e5b06aa7d5cce5aceacaf",
+  "frozenWebSource": "d0a2554f5",
+  "comparison": {
+    "web": {
+      "sourceCommit": "c8b8d31ba484587c957e5b06aa7d5cce5aceacaf",
+      "engineSHA256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "fixtureSHA256": "e96078635618bfaafd7f150c17fc0810b8e5caa236490c699db77e74233bdd41"
+    },
+    "current": {
+      "sourceCommit": "c8b8d31ba484587c957e5b06aa7d5cce5aceacaf",
+      "engineSHA256": "9e4cc9269938e6d5479df7d931fbf27efed1a360bed1141e308c80818cc81734",
+      "playerSHA256": "ec8eb9f9144a0e9dd0aa3c0fede0243df4cfd29a426660d39720efc91a9c4f3b",
+      "fixtureSHA256": "e96078635618bfaafd7f150c17fc0810b8e5caa236490c699db77e74233bdd41"
+    },
+    "previousSdk": {
+      "sourceCommit": "c8b8d31ba484587c957e5b06aa7d5cce5aceacaf",
+      "engineSHA256": "a3e991419d67ddc22323376cac63d3d310f4cba4be22efbe0814abb3aa4679d0",
+      "playerSHA256": "ec8eb9f9144a0e9dd0aa3c0fede0243df4cfd29a426660d39720efc91a9c4f3b",
+      "fixtureSHA256": "e96078635618bfaafd7f150c17fc0810b8e5caa236490c699db77e74233bdd41"
+    },
+    "rollbackPlayer": {
+      "sourceCommit": "c8b8d31ba484587c957e5b06aa7d5cce5aceacaf",
+      "engineSHA256": "9e4cc9269938e6d5479df7d931fbf27efed1a360bed1141e308c80818cc81734",
+      "playerSHA256": "75e575d00c8f8939c08de2382aa1b5110d9dd49d29b4d559c4aea9ca8c967ad9",
+      "fixtureSHA256": "e96078635618bfaafd7f150c17fc0810b8e5caa236490c699db77e74233bdd41"
+    },
+    "webPublicTraceMatchesFrozen": true,
+    "publicLifecycleMatchesWeb": true,
+    "webReleaseCalls": 3,
+    "preChangeNativeJsReleaseCalls": 6,
+    "currentNativeJsReleaseCalls": 0,
+    "previousSdkNativeJsReleaseCalls": 0,
+    "rollbackPlayerJsReleaseCalls": 6
+  },
+  "nativeCache": {
+    "probe": "A real GPU texture and sampler key is seeded in Batcher2d before destruction.",
+    "cases": {
+      "Texture2D": {
+        "accepted": true,
+        "cleanupSignals": 2,
+        "cachedDuringCleanup": true,
+        "gpuCleared": true,
+        "reentryRejected": true,
+        "evicted": true,
+        "duplicateBridge": {
+          "accepted": false,
+          "cleanupSignals": 2,
+          "cachedDuringCleanup": true,
+          "gpuCleared": true,
+          "reentryRejected": true,
+          "evicted": false
+        }
+      },
+      "TextureCube": {
+        "accepted": true,
+        "cleanupSignals": 2,
+        "cachedDuringCleanup": true,
+        "gpuCleared": true,
+        "reentryRejected": true,
+        "evicted": true,
+        "duplicateBridge": {
+          "accepted": false,
+          "cleanupSignals": 2,
+          "cachedDuringCleanup": true,
+          "gpuCleared": true,
+          "reentryRejected": true,
+          "evicted": false
+        }
+      },
+      "RenderTexture": {
+        "accepted": true,
+        "cleanupSignals": 1,
+        "cachedDuringCleanup": true,
+        "gpuCleared": true,
+        "reentryRejected": true,
+        "evicted": true,
+        "duplicateBridge": {
+          "accepted": false,
+          "cleanupSignals": 1,
+          "cachedDuringCleanup": true,
+          "gpuCleared": true,
+          "reentryRejected": true,
+          "evicted": false
+        }
+      }
+    }
+  },
+  "mainRegression": {
+    "sourceCommit": "c8b8d31ba484587c957e5b06aa7d5cce5aceacaf",
+    "engineSHA256": "9e4cc9269938e6d5479df7d931fbf27efed1a360bed1141e308c80818cc81734",
+    "playerSHA256": "ec8eb9f9144a0e9dd0aa3c0fede0243df4cfd29a426660d39720efc91a9c4f3b",
+    "fixtureSHA256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+    "cases": 39,
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "assetReferenceCases": 2,
+    "assetObservationsPerVm": 224,
+    "renderObservationsPerVm": 43,
+    "vmSessions": 2
+  },
+  "swig": {
+    "jsb_assets_auto.cpp": "b35fe661081712dc66dfd8de888877ae9493748a52442c82053e8e6f0994a3bb",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+  },
+  "frame": {
+    "steadyFrames": 275,
+    "steadyFramesAfterCalibration": 10,
+    "steadyFrameAndGapVMEntries": 0,
+    "steadyFrameAndGapPromiseReactions": 0,
+    "steadyFrameAndGapExecutedFunctions": 0,
+    "positiveCalibrationVMEntries": 552,
+    "pixels": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    }
+  }
+}
