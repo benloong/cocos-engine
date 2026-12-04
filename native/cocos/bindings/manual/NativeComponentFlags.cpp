@@ -1151,6 +1151,26 @@ bool createComponentCleanupIntrinsics(Value &result) {
     return true;
 }
 
+bool accessScriptComponentOwner(const Value &receiver, bool remove) {
+    Value ownerSlot, owner;
+    if (!captureProperty(receiver, "node", ownerSlot) || !ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
+    const char *member = remove ? "_removeComponent" : "activeInHierarchy";
+    bool undefined = false;
+    if (owner.isUndefined()) {
+        Value absent;
+        if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, ownerSlot}, nullptr, &absent)) return false;
+        undefined = absent.toBoolean();
+    }
+    if (owner.isNull() || undefined) {
+        const auto message = ccstd::string("Cannot read properties of ") + (undefined ? "undefined" : "null") + " (reading '" + member + "')";
+        return raiseAccessorTypeError(message.c_str());
+    }
+    Value ignored;
+    if (!remove) return capturePropertyFromSlot(ownerSlot, member, ignored);
+    Value arguments;
+    return makeValueSlot(receiver, arguments) && captureNamedInvocation(ownerSlot, member, arguments, ignored, raiseAccessorTypeError);
+}
+
 namespace {
 bool readLegacyConstructorProperty(se::State &state) {
     const auto &args = state.args();

@@ -703,6 +703,8 @@ Sprite 的构造代理和薄壳初始化由 SWIG 生成回调入口，替换两�
 
 Director 配置的 ScriptComponent 销毁按顺序读取实际 `internalOnDestroy`、判断真值、读取加载标志，再读取并调用实际钩子。已加载、未加载和未挂载包装都能进入钩子查询，挂载时的钩子掩码不再阻止此查询。现有异常适配继续传递用户抛出的原值。冻结 Web 与两版 Windows Release SDK 对照 16 项，两版均从 5 项一致增至 14 项一致。仍有两项完整生命周期差异。独立组件在 Web 的移除步骤抛出 TypeError，Native 完成了销毁。直接写 `_objFlags` 时 Native 保留 C++ 持有的加载标志，Web 接受写入。两版 SDK 的标准销毁分派均已对照，本次保留缺少分派元数据时的兼容规则。三套 Windows Release 配置各对照 47 条生命周期记录，切换分派另对照 40 个区间。[脚本组件销毁钩子验收](acceptance/native-r3-20261203/script-destroy-live-hook.json)
 
+Director 配置下，未挂载的 ScriptComponent 沿用 C++ 销毁队列，并在请求入队之后及提交的移除阶段检查脚本可见的 `node`。空接收者抛出相应的 TypeError，节点 getter 抛出的原始值传给调用者。失败对象保留待销毁状态，补足脚本移除方法后再次提交会调用该方法并完成销毁。冻结 Web 和两版 SDK 对照 20 项，两版均从 14 项一致增至 19 项一致。唯一剩余的夹具差异是直接写 `_objFlags` 清除加载位，现有实现与生命周期设计 §6.1 的 setter 保护规则都保留该位，这条规则与 Web 实测冲突。三套 Windows Release 配置各对照 47 条生命周期记录，切换分派的 40 个区间亦一致。额外的组件状态和混合销毁夹具在基线及候选分别复现相同的 `cleanup order` 与 `mixed FIFO and Node visibility` 断言，继续作为未通过项。[独立脚本组件销毁验收](acceptance/native-r3-20261203/script-destroy-without-owner.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

@@ -1828,6 +1828,13 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
         case cc::deferred::Cleanup::TIMERS: return notifyDestruction(receiver, "timers");
         case cc::deferred::Cleanup::PRE_DESTROY: return notifyDestruction(receiver, "preDestroy");
         case cc::deferred::Cleanup::REMOVED: return notifyDestruction(receiver, "removed", owner ? findLiveNodeWrapper(owner) : nullptr);
+        case cc::deferred::Cleanup::CHECK_OWNER_ON_REQUEST:
+        case cc::deferred::Cleanup::REMOVE_WITHOUT_OWNER:
+    #if defined(CC_NATIVE_DIRECTOR)
+            return cc::bindings::accessScriptComponentOwner(receiver, stage == cc::deferred::Cleanup::REMOVE_WITHOUT_OWNER);
+    #else
+            return true;
+    #endif
         case cc::deferred::Cleanup::DESTRUCT:
             if (!notifyDestruction(receiver, "destruct", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
             // A script override that skipped super is still in the Node list.

@@ -1,0 +1,654 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "4e695c396c",
+  "webSource": "d0a2554f5",
+  "source": [
+    {
+      "file": "native/cocos/core/data/DeferredDestroy.h",
+      "sha256": "a2e12d783bf99d77c3573fdb9ff14623b6db1a0eb786e768d814024640b0eeca"
+    },
+    {
+      "file": "native/cocos/core/component/Component.cpp",
+      "sha256": "905deb3582b9df67aa91f3a8a19d30f5c2a818fd78496b20f997306040f57ed3"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "sha256": "bbcc741ea83c93b6ff962d7aa3e00fe92c11799133ffdc7a4248fb2dfe06fad3"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.h",
+      "sha256": "376d3f235b5ae4d084e4bcbb8a495ed4d6f895c19ba9433cf3b9237389515c10"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "40629ef413f0d9dd3f319c2ab95ebd18b9cea277ece24415b24eb37a0ddd1f5a"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-script-destroy-hook-fixture.js",
+      "sha256": "5cb5116e993eee969c50551f36c29d53d76710f948e439d70798bcc1beb86199"
+    },
+    {
+      "file": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+      "sha256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43"
+    }
+  ],
+  "diagnosticRunner": {
+    "sha256": "dbd913b2ecf6852c39f36e85d9e77f830faa3cd48bb7eecebddffb7fa6d5ffa1",
+    "replacementForUnchangedTreeAssertion": "assert.deepEqual(report.productDiff.split(/\\r?\\n/), ['native/cocos/bindings/manual/NativeComponentFlags.cpp', 'native/cocos/bindings/manual/NativeComponentFlags.h', 'native/cocos/bindings/manual/jsb_scene_manual.cpp', 'native/cocos/core/component/Component.cpp', 'native/cocos/core/data/DeferredDestroy.h']);"
+  },
+  "web": {
+    "report": {
+      "file": "r3-standalone-destroy-final-web/results.json",
+      "sha256": "72200ccdf702375ce7127ff3c02ccae587f0d6407a03736dda56b01c502c407d"
+    },
+    "engine": {
+      "file": "r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+    },
+    "browserLog": {
+      "file": "r3-standalone-destroy-final-web/script-destroy-hook.browser.log",
+      "sha256": "420698bd41e1e73d2d0b790a766b5ddaac7d05d46d9885e1e92fe9cafba69653"
+    }
+  },
+  "cases": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "reference": {
+        "file": "r3-standalone-destroy-final-reference-current/results.json",
+        "sha256": "0cb45bf105b68e90a1c555b200b6fce2b4100e503440613bc541b04c5e90200c"
+      },
+      "candidate": {
+        "file": "r3-standalone-destroy-final-candidate-current/results.json",
+        "sha256": "d618a118b1702d711c8541dc503ab3015cc094cb5fc6fc39f1a5cfa87d5cd398"
+      },
+      "comparedCases": 20,
+      "matchedBefore": 14,
+      "matchedAfter": 19,
+      "remaining": [
+        "cleared-load-flag"
+      ],
+      "changed": [
+        {
+          "case": "unmounted",
+          "web": {
+            "state": {
+              "result": "TypeError",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "state": {
+              "result": "TypeError",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "case": "unmounted-owner-error",
+          "web": {
+            "state": {
+              "result": "token",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted-owner-error",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted-owner-error",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "state": {
+              "result": "token",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted-owner-error",
+                "lookup",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "case": "unmounted-request",
+          "web": {
+            "state": {
+              "result": "Cannot read properties of null (reading 'activeInHierarchy')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          },
+          "candidate": {
+            "state": {
+              "result": "Cannot read properties of null (reading 'activeInHierarchy')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          }
+        },
+        {
+          "case": "unmounted-deferred",
+          "web": {
+            "state": {
+              "result": "Cannot read properties of null (reading '_removeComponent')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": []
+          },
+          "candidate": {
+            "state": {
+              "result": "Cannot read properties of null (reading '_removeComponent')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          }
+        },
+        {
+          "case": "unmounted-retry",
+          "web": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": [
+              [
+                "unmounted-retry",
+                "remove",
+                true,
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": []
+          },
+          "candidate": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": [
+              [
+                "unmounted-retry",
+                "remove",
+                true,
+                1
+              ]
+            ]
+          }
+        }
+      ],
+      "logs": [
+        {
+          "file": "r3-standalone-destroy-final-reference-current/script-destroy-hook.player.log",
+          "sha256": "4a777c385c3d6e4938d5056cf331e865922c02e995f9097f246c9185a409ad2b"
+        },
+        {
+          "file": "r3-standalone-destroy-final-candidate-current/script-destroy-hook.player.log",
+          "sha256": "b54c99db88a50042cf58640c5a2f3cd4bc2306760b8a31d2c4808ea7fe95d635"
+        }
+      ]
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "reference": {
+        "file": "r3-standalone-destroy-final-reference-previous/results.json",
+        "sha256": "1cf7498d1f3ca87b68054bf1e45c89699ef0a86a8b7138670c955522da44d008"
+      },
+      "candidate": {
+        "file": "r3-standalone-destroy-final-candidate-previous/results.json",
+        "sha256": "7cdf096f672228a8fe323069129fa0b246af8b55e6f96949ae692084573cee6e"
+      },
+      "comparedCases": 20,
+      "matchedBefore": 14,
+      "matchedAfter": 19,
+      "remaining": [
+        "cleared-load-flag"
+      ],
+      "changed": [
+        {
+          "case": "unmounted",
+          "web": {
+            "state": {
+              "result": "TypeError",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "state": {
+              "result": "TypeError",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted",
+                "lookup",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "case": "unmounted-owner-error",
+          "web": {
+            "state": {
+              "result": "token",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted-owner-error",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted-owner-error",
+                "lookup",
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "state": {
+              "result": "token",
+              "valid": true,
+              "mounted": false
+            },
+            "trace": [
+              [
+                "unmounted-owner-error",
+                "lookup",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "case": "unmounted-request",
+          "web": {
+            "state": {
+              "result": "Cannot read properties of null (reading 'activeInHierarchy')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          },
+          "candidate": {
+            "state": {
+              "result": "Cannot read properties of null (reading 'activeInHierarchy')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          }
+        },
+        {
+          "case": "unmounted-deferred",
+          "web": {
+            "state": {
+              "result": "Cannot read properties of null (reading '_removeComponent')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": []
+          },
+          "candidate": {
+            "state": {
+              "result": "Cannot read properties of null (reading '_removeComponent')",
+              "valid": true,
+              "pending": true
+            },
+            "trace": []
+          }
+        },
+        {
+          "case": "unmounted-retry",
+          "web": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": [
+              [
+                "unmounted-retry",
+                "remove",
+                true,
+                1
+              ]
+            ]
+          },
+          "reference": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": []
+          },
+          "candidate": {
+            "state": {
+              "result": "returned",
+              "valid": false,
+              "pending": false
+            },
+            "trace": [
+              [
+                "unmounted-retry",
+                "remove",
+                true,
+                1
+              ]
+            ]
+          }
+        }
+      ],
+      "logs": [
+        {
+          "file": "r3-standalone-destroy-final-reference-previous/script-destroy-hook.player.log",
+          "sha256": "6e24d427529532f6db1989fa7f55aab15d9e883cde235726bc53fcd394676aa5"
+        },
+        {
+          "file": "r3-standalone-destroy-final-candidate-previous/script-destroy-hook.player.log",
+          "sha256": "2a11139b684645c5f76578146099262892f0d8f45c6672ed157fee56fb45349e"
+        }
+      ]
+    }
+  ],
+  "release": [
+    {
+      "config": "component-lifecycle-player-release",
+      "compared": [
+        "api",
+        "entries",
+        "activation"
+      ],
+      "entries": 47,
+      "reference": {
+        "file": "r3-script-destroy-hook-candidate-director.json",
+        "sha256": "9e41e4d73dd025902791398b8b63a06266f363a89ea81939ebd0ec3a775cb636"
+      },
+      "candidate": {
+        "file": "r3-standalone-destroy-final-director.json",
+        "sha256": "c18102b091609aa38d5aaac9b999115917487882ed46db5c5bcde02eb2a8619f"
+      },
+      "log": {
+        "file": "frame-baseline-Y7PzeY/player.log",
+        "sha256": "b6f050dbeb212c0fd529149f378cdfb17b48188db73a9ec7bda22557e78a0608"
+      },
+      "buildLog": {
+        "file": "r3-standalone-destroy-final-director-build.log",
+        "sha256": "0ee0c7c4ae7cb1db19d8b2235706025061c2ac69fb2f2e8878af732a15db37c6"
+      }
+    },
+    {
+      "config": "gpu-win-trace-lifecycle-release",
+      "compared": [
+        "api",
+        "entries"
+      ],
+      "entries": 47,
+      "reference": {
+        "file": "r3-script-destroy-hook-candidate-component.json",
+        "sha256": "d1990880fe3c43945bbcbcb8ad6decedd205d4ec386d6cdc1c08eb55e7603c1e"
+      },
+      "candidate": {
+        "file": "r3-standalone-destroy-final-component.json",
+        "sha256": "ea6d9106719a4a0cb27ff507c75434d36504fcea05a83e2d4ec7a3f41e1f6a87"
+      },
+      "log": {
+        "file": "frame-baseline-9qvmgJ/player.log",
+        "sha256": "17b0074dba2d24cff0f97c05358bbb171505d0e5a051969ce977931a40a805ca"
+      },
+      "buildLog": {
+        "file": "r3-standalone-destroy-final-component-build.log",
+        "sha256": "b495847ab362e2ce6e7e6205e77d4a06101655592928ef0fbeb1490dd36810d8"
+      }
+    },
+    {
+      "config": "frame-probe-release",
+      "compared": [
+        "entries",
+        "activation"
+      ],
+      "entries": 47,
+      "reference": {
+        "file": "r3-script-destroy-hook-candidate-fallback.json",
+        "sha256": "dbde841a776387fb07173d27c702111d4deda5bfdb4f7326230697de60c540d3"
+      },
+      "candidate": {
+        "file": "r3-standalone-destroy-final-fallback.json",
+        "sha256": "467c7b4d892fb99b38ba373d7d51c1f8db8fca20e93e7b114da17d40576531bb"
+      },
+      "log": {
+        "file": "frame-baseline-1lWIJC/player.log",
+        "sha256": "ae1e6a2dbf14f04fad8353c087313d393a628477d82f1f7780cecd21f1ba2057"
+      },
+      "buildLog": {
+        "file": "r3-standalone-destroy-final-fallback-build.log",
+        "sha256": "71c35d26ea6b33beb0c5a377a8c5db129a7a12e299a90bdfa93e28aac03e6b4f"
+      }
+    }
+  ],
+  "existingFixtureFailures": [
+    {
+      "fixture": "component-state",
+      "failure": "COMPONENT_STATE_FAILED Error: cleanup order",
+      "reference": {
+        "file": "component-state-VfTBfj/player.log",
+        "sha256": "78ff9c37cf29d8d6827b6bcd6bc4f6d5bf74a7b741ed8a4e6d5dd657fcd67d0a"
+      },
+      "candidate": {
+        "file": "component-state-iGHaXu/player.log",
+        "sha256": "d278d56019bcc8e5caba32f0b7d4e88719b1f9e6ffc9cb7b143d9215dc39ec4e"
+      }
+    },
+    {
+      "fixture": "component-destruction",
+      "failure": "COMPONENT_DESTRUCTION_FAILED Error: mixed FIFO and Node visibility: first,asset,child,last,later",
+      "reference": {
+        "file": "frame-baseline-vojR4s/player.log",
+        "sha256": "bdca7f75109dd20dc1efdbaf4ae7e64329c44b4b11dae6c777d57cd85e06a081"
+      },
+      "candidate": {
+        "file": "frame-baseline-3UfLw8/player.log",
+        "sha256": "710a14e8b5b389332481712d6928216744eab127e06e54e7d4b825cbd03f4fc5"
+      }
+    }
+  ],
+  "transition": {
+    "reference": {
+      "file": "r3-script-destroy-hook-candidate-transition.json",
+      "sha256": "cadcb955d6e996cea99da414c6ab174b1d28a8876abd1081f1de95daf89f0a72"
+    },
+    "candidate": {
+      "file": "r3-standalone-destroy-final-transition.json",
+      "sha256": "cf7159c18a9b593cc751bf6628b0d885b63b9c2de00193ed60f5a07bea8d636c"
+    },
+    "callbackIntervals": 40,
+    "log": {
+      "file": "node-active-ejCi9b/player.log",
+      "sha256": "420c23fc772378c625127b3f658b2181193f2e65462c8316e378a68e6bc14cab"
+    }
+  },
+  "strictCompile": {
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "units": [
+      {
+        "unit": "NativeComponentFlags",
+        "response": {
+          "file": "r3-standalone-destroy-strict-NativeComponentFlags.rsp",
+          "sha256": "88ffb3d8d8cb44bb34e65e98f6a62f570e068d573b0d8bbf63ad8bf4175d0e04"
+        },
+        "object": {
+          "file": "r3-standalone-destroy-strict-NativeComponentFlags.obj",
+          "sha256": "0f8fa95543087d18e52f902067ed1910f709de970e2a059395fc9b46663ad455"
+        },
+        "log": {
+          "file": "r3-standalone-destroy-strict-NativeComponentFlags.log",
+          "sha256": "9df5d0970742da7b7aa9a382f73246d7227caba1f9f3c0d4da369dc809ba8e83"
+        }
+      },
+      {
+        "unit": "Component",
+        "response": {
+          "file": "r3-standalone-destroy-strict-Component.rsp",
+          "sha256": "f47688d4cd6f9bf095d9546a5c57870b719a9cc362956b34ab3edfed26355f7b"
+        },
+        "object": {
+          "file": "r3-standalone-destroy-strict-Component.obj",
+          "sha256": "d051cc115fc39653ceabb606f77bc5ed13a8a243b1a81fe01a0125e1a0e7078d"
+        },
+        "log": {
+          "file": "r3-standalone-destroy-strict-Component.log",
+          "sha256": "b02120f9f0f2132c73bb1ae5d9686caeee9b0e5b1c229045a811210e06f33607"
+        }
+      },
+      {
+        "unit": "jsb_scene_manual",
+        "response": {
+          "file": "r3-standalone-destroy-strict-jsb_scene_manual.rsp",
+          "sha256": "16fd210bbf0e9978efdf73292f5b958f623237074034ca2b70bd5788e80c2a3d"
+        },
+        "object": {
+          "file": "r3-standalone-destroy-strict-jsb_scene_manual.obj",
+          "sha256": "489d4c7114a7207eac624a569150e2fd9d0830a6973558adaf11810bde6eb6e0"
+        },
+        "log": {
+          "file": "r3-standalone-destroy-strict-jsb_scene_manual.log",
+          "sha256": "c8a33efefa5d97ec14e81874fca2ff6b5c636b41cee1fb0ceb695fa634a1f584"
+        }
+      }
+    ],
+    "existingWarnings": "jsb_scene_manual.cpp instantiates existing jsb_classtype.h typeid paths, MSVC C4541."
+  }
+}

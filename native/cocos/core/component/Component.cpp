@@ -163,6 +163,10 @@ bool Component::destroy() {
     if (!isManagedComponent()) return false;
 #endif
     if (!isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
+#if defined(CC_NATIVE_DIRECTOR)
+    if (const auto *runtime = deferred::runtime(); !_node && _enabled && _kind == Kind::Script && runtime && runtime->component &&
+        !runtime->component(this, deferred::Cleanup::CHECK_OWNER_ON_REQUEST, nullptr)) return false;
+#endif
     if (auto *activator = NodeActivator::getRuntime()) {
         if (auto *scheduler = activator->getFrameScheduler()) {
             if (!scheduler->interruptScriptRun()) return false;
@@ -239,6 +243,10 @@ bool Component::cleanComponent(bool legacyHook) {
     if (legacyHook && runtime && runtime->component && !runtime->component(this, deferred::Cleanup::PRE_DESTROY, _node)) return false;
     auto *owner = _node;
     if (owner && !owner->removeComponent(this)) return false;
+#if defined(CC_NATIVE_DIRECTOR)
+    if (!owner && _kind == Kind::Script && runtime && runtime->component &&
+        !runtime->component(this, deferred::Cleanup::REMOVE_WITHOUT_OWNER, nullptr)) return false;
+#endif
     if (runtime && runtime->component && (legacyHook || owner)) {
         return runtime->component(this, legacyHook ? deferred::Cleanup::RELEASE : deferred::Cleanup::REMOVED, owner);
     }

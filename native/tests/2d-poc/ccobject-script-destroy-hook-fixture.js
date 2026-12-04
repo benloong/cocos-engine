@@ -37,6 +37,25 @@ runCCObjectLifecycleCase = function (cc, name) {
     run('loaded', WithDestroy, true, callable('loaded', true));
     run('unloaded', WithDestroy, false, callable('unloaded', false));
     run('unmounted', WithDestroy, null, callable('unmounted', false));
+    run('unmounted-owner-error', WithDestroy, null, (_reads, component) => {
+        Object.defineProperty(component, 'node', { configurable: true, get() { throw token; } });
+        return false;
+    });
+    const orphan = new WithDestroy();
+    const remove = (label, component) => ({ _removeComponent(value) {
+        trace.push([label, 'remove', value === component, arguments.length]);
+    } });
+    const observe = (label, action) => {
+        let result = 'returned';
+        try { action(); }
+        catch (error) { result = error instanceof TypeError ? error.message : String(error); }
+        states[label] = { result, valid: cc.isValid(orphan), pending: cc.isValid(orphan) && !cc.isValid(orphan, true) };
+    };
+    const CCObject = cc.Object || globalThis.cc.Object;
+    observe('unmounted-request', () => orphan.destroy());
+    observe('unmounted-deferred', () => CCObject._deferredDestroy());
+    Object.defineProperty(orphan, 'node', { configurable: true, value: remove('unmounted-retry', orphan) });
+    observe('unmounted-retry', () => CCObject._deferredDestroy());
     run('undeclared', WithoutDestroy, true, callable('undeclared', true));
     run('unloaded-throw', WithDestroy, false, () => { throw token; });
     run('loaded-throw', WithDestroy, true, () => { throw token; });

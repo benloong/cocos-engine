@@ -16,7 +16,9 @@ enum class Cleanup { TIMERS,
                      PRE_DESTROY,
                      RELEASE,
                      REMOVED,
-                     DESTRUCT };
+                     DESTRUCT,
+                     CHECK_OWNER_ON_REQUEST,
+                     REMOVE_WITHOUT_OWNER };
 struct Callbacks {
     // true includes an intentional no-op. false stops the lifecycle caller;
     // it must neither commit completion nor enter another script callback.
