@@ -1,0 +1,507 @@
+{
+  "date": "2026-12-04",
+  "scope": "R3 built-in Native, Windows Release",
+  "commits": {
+    "restoreErrors": "580f6032ba",
+    "legacyCleanup": "b495da7642",
+    "componentSnapshot": "4d567a116c",
+    "spriteCleanup": "a1f34dddaa",
+    "standardMount": "89b6189245",
+    "legacyInstanceCheck": "007959c271",
+    "rawFactoryNotification": "29590d51f4",
+    "borrowedNodeAddition": "7389b0a740",
+    "legacyClassOperations": "5cba4d0786",
+    "classSelectorDispatch": "3bec39d15e",
+    "spriteDiagnostics": "3287c3ebb6",
+    "frameRegistry": "d07a6d58ff"
+  },
+  "lifecycle": {
+    "sourceCommit": "007959c27106e3e1e1405c86d74b607c29542398",
+    "player": "af3a1e22c45e965486071f9e59570fcf163cbcb306fbaf057c8505b237dd9db6",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "webSourceCommit": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29",
+    "cases": 39,
+    "observed": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "matchesFrozenWeb": true
+  },
+  "componentSnapshot": {
+    "player": "1ba5e9ac64f4c56ab4e9d964705c1d6f25a89c1e149d36e327936d90f197d4d2",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "fixture": "d4dd28af9e8eefcb773fad9ca6a9c64d74521552768fe6dad117447d7533e352",
+    "runner": "c18f20355066278dad1c4eff521fc6ad0ddd7d9f4bde00f22cc4faa92045ff98",
+    "vmSessions": 2,
+    "observations": 63,
+    "coverageRecords": 126,
+    "referencePlayer": "dc328c5fe4a990e9c660c000bd6f684a2dc17cd09bd48fafddfbdb01d4dc0f55",
+    "coverageChanges": []
+  },
+  "componentSnapshotWithoutMetadata": {
+    "player": "1ba5e9ac64f4c56ab4e9d964705c1d6f25a89c1e149d36e327936d90f197d4d2",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "fixture": "d4dd28af9e8eefcb773fad9ca6a9c64d74521552768fe6dad117447d7533e352",
+    "runner": "c18f20355066278dad1c4eff521fc6ad0ddd7d9f4bde00f22cc4faa92045ff98",
+    "vmSessions": 2,
+    "observations": 67,
+    "coverageRecords": 134
+  },
+  "legacyBuiltinCleanup": {
+    "player": "dc328c5fe4a990e9c660c000bd6f684a2dc17cd09bd48fafddfbdb01d4dc0f55",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "fixture": "afd35b339fac43e9fe8554fd0a8ce19ac3fa5d2fdfe70e4e5de42472863e4175",
+    "runner": "c18f20355066278dad1c4eff521fc6ad0ddd7d9f4bde00f22cc4faa92045ff98",
+    "vmSessions": 2,
+    "observations": 67,
+    "coverageRecords": 134,
+    "referencePlayer": "87936021669048a1e3b8264389bdf27ed4af6203e09b01eaf90eed784f375f52",
+    "coverageChanges": [
+      "legacy-builtin-noncallable-cleanup"
+    ]
+  },
+  "spriteCleanup": {
+    "player": "de16f7c33ed0c50e2c3d7a73b3421e2013d0a6ff2c11a3a39bd0afb002a0e91f",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "fixture": "df86be5fcc175fdb1b96822c155a5543397b3ff20b58c70efbfbe5b130ef1caf",
+    "runner": "f95b4713ea9c354adb8b80165af3f35c3af052c2561d1b50a6d7b4fb657ce5fb",
+    "vmSessions": 2,
+    "observations": 101,
+    "coverageRecords": 202,
+    "referencePlayer": "dc328c5fe4a990e9c660c000bd6f684a2dc17cd09bd48fafddfbdb01d4dc0f55",
+    "coverageChanges": [
+      "Sprite-priority-super-readonly",
+      "sprite-cleanup-parent-failure",
+      "sprite-cleanup-final-failure",
+      "sprite-cleanup-material-failure"
+    ]
+  },
+  "frame": {
+    "player": "de16f7c33ed0c50e2c3d7a73b3421e2013d0a6ff2c11a3a39bd0afb002a0e91f",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "steadyFrames": 271,
+    "steadyFramesAfterPositiveCalibration": 10,
+    "steadyFrameAndGapVMEntries": 0,
+    "steadyFrameAndGapPromiseReactions": 0,
+    "steadyFrameAndGapExecutedFunctions": 0,
+    "calibrationVMEntries": 552,
+    "cameraEndEvents": [
+      true
+    ],
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "components": 4
+  },
+  "checks": {
+    "assembly": [
+      {
+        "case": "builtin-assembly-bindings",
+        "status": "observed",
+        "states": {
+          "detached graph is inactive": true,
+          "construct without an owner": true,
+          "reject unbound value": true,
+          "mount three built-ins": true,
+          "read native membership in order": true,
+          "mount does not enable components": true,
+          "reject duplicate mount": true,
+          "reject mount on a second owner": true,
+          "reject unmount on a different owner": true,
+          "failed operations preserve both lists": true,
+          "unmount clears membership and owner": true,
+          "reject repeated unmount": true,
+          "caller retains detached component across GC": true,
+          "remount transfers ownership": true,
+          "remount preserves public identity and fields": true,
+          "reject pending destruction": true,
+          "reject mount on a pending owner": true,
+          "mount canvas with an explicit render root and camera": true,
+          "canvas keeps the camera reference before activation": true,
+          "reverse unmount restores the unpublished list": true,
+          "detached canvas still references its detached camera": true,
+          "root replacement preserves the original removal error": true,
+          "failed root replacement withdraws its native membership": true,
+          "detached replacement can be retried": true
+        }
+      }
+    ],
+    "wrappers": [
+      {
+        "case": "builtin-se-wrappers",
+        "status": "observed",
+        "states": {
+          "mount": true,
+          "reuse live wrapper": true,
+          "old wrapper collectable while Native component is still mounted": true,
+          "read recreates the proper wrapper and retains Native fields": true,
+          "public queries reuse the replacement wrapper": true,
+          "unmount clears Native membership": true
+        }
+      }
+    ],
+    "iterator": [
+      {
+        "case": "builtin-restore-iterator",
+        "status": "observed",
+        "states": {
+          "mount error wins over iterator return error": true,
+          "iterator close may run a nested restore": true,
+          "mount failure restores published membership": true,
+          "next error does not close the iterator": true,
+          "next failure preserves published membership": true,
+          "scope rolls back an earlier successful node commit": true,
+          "scope restores cloning state before propagating undefined": true,
+          "scope returns the original script value": true,
+          "scope remains constructible and preserves object results": true,
+          "missing and primitive callbacks report the same error": true
+        }
+      }
+    ]
+  },
+  "generation": {
+    "jsb_scene_auto.h": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8",
+    "jsb_scene_auto.cpp": "82b9f3e450b1cbe9fb7a45951422aa59f050aa1eaad69da18be3bacd9da6e92d",
+    "jsb_2d_auto.h": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1",
+    "jsb_2d_auto.cpp": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5",
+    "jsb_assets_auto.cpp": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06",
+    "jsb_render_auto.h": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3",
+    "jsb_render_auto.cpp": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+  },
+  "addition": {
+    "compatibilityQuery": {
+      "player": "af3a1e22c45e965486071f9e59570fcf163cbcb306fbaf057c8505b237dd9db6",
+      "referencePlayer": "5486ef62cdfd0e313e7a632690fed1ca618f1e34b1f376dac3063d3f5c81378b",
+      "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "fixture": "e0e0bb1126f43afb11f09c20fcbd7840f8a6c05090e8a2114895c7e7d11020af",
+      "runner": "b2dbedc68859f002b0484bf5711992ed55df5e8ce66c5759242ec32d1b31a659",
+      "vmSessions": 2,
+      "observations": 66,
+      "coverageRecords": 132,
+      "coverageChanges": [
+        "legacy-addition-reject",
+        "legacy-addition-throw",
+        "legacy-addition-mount"
+      ]
+    },
+    "rawFactoryNotification": {
+      "player": "2650b1da6620cf64f672d33e9047aee70d0f7dbe34f4937e03450a42c3d27f0a",
+      "referencePlayer": "af3a1e22c45e965486071f9e59570fcf163cbcb306fbaf057c8505b237dd9db6",
+      "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "fixture": "b6977f0df3d40e07ab510a1994710be12185ddb5b00fcf807535ad63691fba37",
+      "runner": "b2dbedc68859f002b0484bf5711992ed55df5e8ce66c5759242ec32d1b31a659",
+      "vmSessions": 2,
+      "observations": 67,
+      "coverageRecords": 134,
+      "coverageChanges": []
+    },
+    "frame": {
+      "player": "2650b1da6620cf64f672d33e9047aee70d0f7dbe34f4937e03450a42c3d27f0a",
+      "steadyFrames": 258,
+      "steadyFramesAfterPositiveCalibration": 10,
+      "steadyFrameAndGapVMEntries": 0,
+      "steadyFrameAndGapPromiseReactions": 0,
+      "steadyFrameAndGapExecutedFunctions": 0,
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      }
+    },
+    "borrowedNode": {
+      "player": "0dd69f75462de8f9f7ee0cafcffa26de0135a81cd9ab8e40804455d6c291dd86",
+      "referencePlayer": "2650b1da6620cf64f672d33e9047aee70d0f7dbe34f4937e03450a42c3d27f0a",
+      "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "fixture": "7e4e77fd6dc64453aac005c84dc6bcfb838b1e67912b9fdc865741c7113a6ec8",
+      "runner": "b2dbedc68859f002b0484bf5711992ed55df5e8ce66c5759242ec32d1b31a659",
+      "vmSessions": 2,
+      "observations": 71,
+      "coverageRecords": 142,
+      "coverageChanges": [
+        "legacy-addition-borrowed",
+        "legacy-addition-borrowed-error"
+      ]
+    },
+    "withoutClassMetadata": {
+      "player": "561bd3eeec70bf633822eb4d63b0b2c747d028edecc1f3aa396600e709ff0568",
+      "referencePlayer": "0dd69f75462de8f9f7ee0cafcffa26de0135a81cd9ab8e40804455d6c291dd86",
+      "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "fixture": "80e8f7d7b9222ae9ae5703cc60d69eec2f5a6f2329dab22a97d1e6b0034931cd",
+      "runner": "dc31beb995397516779be4efe246c08963ca6481c0275a221a7e3e6277dd7f6a",
+      "vmSessions": 2,
+      "observations": 75,
+      "coverageRecords": 150,
+      "coverageChanges": [
+        "legacy-addition-reject",
+        "legacy-addition-throw",
+        "legacy-addition-mount",
+        "legacy-addition-raw-notification",
+        "legacy-addition-borrowed",
+        "legacy-addition-borrowed-error",
+        "legacy-addition-by-name",
+        "legacy-addition-nullish",
+        "legacy-addition-missing-name"
+      ]
+    },
+    "classSelectorDispatch": {
+      "player": "f406248e4b4c95769fa53e75ef25251eb490c36e116c03b0467f216d123c3e47",
+      "referencePlayer": "561bd3eeec70bf633822eb4d63b0b2c747d028edecc1f3aa396600e709ff0568",
+      "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+      "fixture": "04bf1f3152a56f0cfbc705161a313a4c182c64f67a685ac4b74f2e4074da955b",
+      "runner": "dc31beb995397516779be4efe246c08963ca6481c0275a221a7e3e6277dd7f6a",
+      "vmSessions": 2,
+      "observations": 78,
+      "coverageRecords": 156,
+      "coverageChanges": []
+    }
+  },
+  "spriteDiagnostics": {
+    "player": "17dced75dced135bd90ffe976333a7bb904b5e05435737488e4ad2dc0c8c2d45",
+    "referencePlayer": "f406248e4b4c95769fa53e75ef25251eb490c36e116c03b0467f216d123c3e47",
+    "engineJS": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "fixture": "65fc045fb862af1785e7913f4c27c8d691ef75a2870d894d9c6fc5e864942839",
+    "runner": "dc31beb995397516779be4efe246c08963ca6481c0275a221a7e3e6277dd7f6a",
+    "vmSessions": 2,
+    "observations": 80,
+    "coverageRecords": 160,
+    "coverageChanges": [
+      "sprite-missing-math"
+    ],
+    "warning": "Warning 16377, please go to https://github.com/cocos/cocos-engine/blob/4.0.0/EngineErrorMap.md#16377 to see details."
+  },
+  "closeout": {
+    "status": "passed",
+    "sourceCommit": "d07a6d58ffe36881bf8187bb9161948d44866bcc",
+    "playerSHA256": "f3c2f042574d5907626ed7095d4dfd6d88a4716d023ef9794f72ad82f09e6b72",
+    "engineSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "scope": "Built-in Native only. User ScriptComponent and mixed acceptance follow the R4–R7 native units.",
+    "generation": {
+      "jsb_scene_auto.h": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8",
+      "jsb_scene_auto.cpp": "82b9f3e450b1cbe9fb7a45951422aa59f050aa1eaad69da18be3bacd9da6e92d",
+      "jsb_2d_auto.h": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1",
+      "jsb_2d_auto.cpp": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e",
+      "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5",
+      "jsb_assets_auto.cpp": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06",
+      "jsb_render_auto.h": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3",
+      "jsb_render_auto.cpp": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+    },
+    "lifecycle": {
+      "cases": 39,
+      "observedAndEqual": 36,
+      "unavailableBoth": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ],
+      "frozenWebCommit": "91d4450df89f1a349ccaf34ab49dfc8109f8ca29"
+    },
+    "publicTypes": {
+      "equal": 8,
+      "different": 0
+    },
+    "checks": {
+      "assembly": [
+        {
+          "case": "builtin-assembly-bindings",
+          "status": "observed",
+          "states": {
+            "detached graph is inactive": true,
+            "construct without an owner": true,
+            "reject unbound value": true,
+            "mount three built-ins": true,
+            "read native membership in order": true,
+            "mount does not enable components": true,
+            "reject duplicate mount": true,
+            "reject mount on a second owner": true,
+            "reject unmount on a different owner": true,
+            "failed operations preserve both lists": true,
+            "unmount clears membership and owner": true,
+            "reject repeated unmount": true,
+            "caller retains detached component across GC": true,
+            "remount transfers ownership": true,
+            "remount preserves public identity and fields": true,
+            "reject pending destruction": true,
+            "reject mount on a pending owner": true,
+            "mount canvas with an explicit render root and camera": true,
+            "canvas keeps the camera reference before activation": true,
+            "reverse unmount restores the unpublished list": true,
+            "detached canvas still references its detached camera": true,
+            "root replacement preserves the original removal error": true,
+            "failed root replacement withdraws its native membership": true,
+            "detached replacement can be retried": true
+          }
+        }
+      ],
+      "wrappers": [
+        {
+          "case": "builtin-se-wrappers",
+          "status": "observed",
+          "states": {
+            "mount": true,
+            "reuse live wrapper": true,
+            "old wrapper collectable while Native component is still mounted": true,
+            "read recreates the proper wrapper and retains Native fields": true,
+            "public queries reuse the replacement wrapper": true,
+            "unmount clears Native membership": true
+          }
+        }
+      ],
+      "iterator": [
+        {
+          "case": "builtin-restore-iterator",
+          "status": "observed",
+          "states": {
+            "mount error wins over iterator return error": true,
+            "iterator close may run a nested restore": true,
+            "mount failure restores published membership": true,
+            "next error does not close the iterator": true,
+            "next failure preserves published membership": true,
+            "scope rolls back an earlier successful node commit": true,
+            "scope restores cloning state before propagating undefined": true,
+            "scope returns the original script value": true,
+            "scope remains constructible and preserves object results": true,
+            "missing and primitive callbacks report the same error": true
+          }
+        }
+      ]
+    },
+    "rendererRestoration": {
+      "vmSessions": 2,
+      "coverageRecords": 202
+    },
+    "officialRender": {
+      "vmSessions": 2,
+      "coverageRecords": 86,
+      "matchesPreviousPlayer": true,
+      "fixture": "ca8891da863bc19fd79ef24d358e670182049d0f34219921ae540e81b7e80f2a",
+      "runner": "5dfacbd7c7ca795f0428288c7d9726e3486e382de503330949cf11619a69d219",
+      "rendering": {
+        "pixels": 256,
+        "after": 256,
+        "black": 0,
+        "white": 256,
+        "draws": true,
+        "effectReady": true,
+        "materialName": "pipeline/post-process/tone-mapping",
+        "customFixtureBuilder": true,
+        "actualDefaultBuiltinSimple": true,
+        "cameraEvents": [
+          "begin",
+          "end"
+        ],
+        "customCameraConfig": 1,
+        "partialViewportMatchesCustom": true,
+        "frameMethods": [
+          "get:beginSetup",
+          "beginSetup",
+          "get:isRenderWindowResized",
+          "isRenderWindowResized",
+          "get:setRenderWindowResizeHandled",
+          "setRenderWindowResizeHandled",
+          "get:endSetup",
+          "endSetup"
+        ],
+        "cameraIterations": 0,
+        "registryLookups": 0,
+        "fullBuiltinSetupAccepted": false
+      }
+    },
+    "frame": {
+      "fixture": "0c73eb038c135732e588747bd0f1c3230101d3c2a9d18b89a011b615ec64a9dc",
+      "steadyFrames": 274,
+      "afterCalibration": 10,
+      "steadyFrameAndGapVMEntries": 0,
+      "steadyFrameAndGapPromiseReactions": 0,
+      "steadyFrameAndGapExecutedFunctions": 0,
+      "positiveCalibrationVMEntries": 552,
+      "cameraEndEvents": [
+        true
+      ],
+      "rendering": {
+        "before": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "after": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "background": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "active": true,
+        "types": [
+          "cc.Camera",
+          "cc.Graphics",
+          "cc.RenderRoot2D",
+          "cc.UITransform"
+        ],
+        "nativeTypes": true
+      }
+    },
+    "sourceReview": {
+      "defaultBuilderRegistration": "The default frame reads Native registration state. The Map lookup runs at bootstrap and official setCustomPipeline calls.",
+      "probeCoverage": "The earlier VM probe did not count se::Object::getMapElement. Source inspection confirms the default frame no longer calls it.",
+      "compatibility": "Official registry, custom render builders, explicit camera settings and render event callbacks remain available.",
+      "language": "Targeted /GR- /EHs-c- compilation passed for NativeComponentMount and NativeNodeRuntime. Existing registration templates still emit RTTI warnings under /GR-."
+    }
+  }
+}

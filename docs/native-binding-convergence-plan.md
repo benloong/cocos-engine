@@ -385,7 +385,7 @@ R0 审计时 Node 使用 `Component *` 数组。R2 的 `c886b62c7a` 将挂载槽
 | R0 审计、合同与基线 | 审计输入、环境清单及基线差分已交付 | manual/核心/生成绑定调用图；公开 API/状态表；IntrusivePtr 迁移、RTTI/Exception 清单及智能指针所有权分类；后端工具链矩阵；候选补丁及失败基线 | 每单元有 Native 宿主、脚本任务、公开绑定及删除项；所有权有交接方案，语言候选按基准归属，仅为新增违规制定替代方案；记录工具链现状和脚本抽象缺口。 |
 | R1 生命周期调用结果合同与原有 se 融合（已完成，2026-12-02） | R0 输入已具备 | 沿用原始 se 现有功能和对象融合，不新增 se API、不改原有共享缓冲区；查询/调用/取消/清理、显式注册、失败后续及 CCObject Web 基线/差异已交付，见[收口记录](native-r1-script-contract.md) | 结果可传播，失败时不继续调用脚本或回放；RefCounted 不由 shared_ptr 管理；无新增 C++ RTTI/Exception；原有共享缓冲区实现保持原样，包装身份保留原有融合；可用真实后端执行合同测试，缺口可追踪。 本阶段逐项通过，见[证据](acceptance/native-r1-20261202/r1-closeout.json)；R2/R3/R7/R8门禁保持开放。 |
 | R2 Object/Node/Component 核心闭环（已完成，2026-12-03） | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 本阶段新增 C++ 代码未引入 RTTI/Exception，原配置 Native 玩家构建及运行通过（保留原有 se 融合与 SDK/库依赖）；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或核心算法对 V8 的依赖。[阶段验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。 |
-| R3 纯内置 Native（优先验收） | R1、R2 | Node 与选定 Native 内置组件的 SWIG、原型与对象身份；为 R5 提供可独立验证的创建、挂载、撤销与临时引用交接合同 | CMake 可再生绑定，纯内置运行时调用链仅依赖原有 se，相关旧分派退出；39 项按冻结 Web 基线记录；Windows Release 非空纯内置稳态帧和帧间验证零引擎 JS、零 VM API 入口。 |
+| R3 纯内置 Native（已完成，2026-12-04） | R1、R2 | Node 与选定 Native 内置组件的 SWIG、原型与对象身份；为 R5 提供已验证的创建、挂载、撤销与临时引用交接合同 | CMake 再生的八份绑定与构建产物逐字节一致。当前及旧 SDK 的组件挂载、恢复和类选择沿用原有 se，相关旧分派已退出。39 项主表有 36 项与冻结 Web 基线一致，3 项两端均无测试入口。Windows Release 非空纯内置场景的 274 个稳态帧和校准后 10 帧，帧内及帧间的引擎 JS 和 VM API 入口均为零。[退出验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json) |
 | R4 2D 与 Asset 扩展 | 对应 R3 纯内置 Native 单元通过 | 按资源依赖逐批覆盖既定组件和相关 Asset；接通 Camera/RenderRoot2D 后完成 Canvas 组合；逐 Asset 子类对齐 Web 的 destroy、引用/共享资源与清理顺序 | 每批 Native 对象、真实生成绑定、资源共享、像素、GC/VM 重建通过；保留适用的既有无 VM 场景，运行相同合同与行为用例并删除对应手写业务分支。 |
 | R5 Prefab 与 Scene 状态收口 | R2、对应 R3 纯内置 Native 单元；R4 供实际图验证 | JSB 编排加载、实例化、嵌套/覆盖、目标映射和根重定向，复用已有 Native 创建、复制和缓存能力；Native 持有组装后的对象图并提交、激活 Scene 与 SceneGlobals | 组装与切换分别验收；对照共享、循环引用、失败回滚、重入、常驻节点及销毁/重建。序列化往返单列，运行时状态由 Native 持有。 |
 | R6 Director、输入、渲染与维护 | R4、R5 的对应原生单元 | 接通已有核心，移出余下 V8 业务分派；完成系统、事件、池、内置管线与帧末流程；Director 消费场景提交请求、只交付到期的用户任务，对齐唯一销毁提交点和 reset/purge | 实际输入、窗口、UI/绘制变化、启停及销毁帧行为正确，渲染有像素证据。 |
@@ -477,6 +477,14 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 完整组件快照、替换事务及恢复作用域回滚现已共用原有 se，借用原始值接收者也沿用该路径。C++ 拓扑事务仍决定前缀保留、后缀挂载、失败撤回和旧列表恢复。旧 SDK 缺少类操作元数据时，可写组件视图复用同一实现。恢复入口由 se 安装，保留原函数的原型构造关系、实际 `newTarget` 和原始返回值。删除对应的直接后端业务分派。[恢复事务、入口与可写视图验收](acceptance/native-r3-20261203/component-restore-entry-se.json)
 
+Node 的 `_components` 访问器由原有 se 安装，旧 SDK 缺少类操作元数据时也复用同一读写路径。缺少清理元数据时，内置组件销毁沿用 se 的调用结果传递嵌套异常，失败后保持 Node 成员关系并允许重试。Sprite 清理复用恢复异常槽，父级清理失败后仍尝试解绑填充中心，解绑失败按原顺序优先交付。上述异常保护用于显式脚本兼容调用。Windows Release 的渲染恢复专项在两次 VM 生命周期中共验证 202 个区间，行为与迁移前一致。四个 SWIG 模块独立再生的八份产物与构建产物一致。[组件快照与清理验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json)
+
+公开挂载从构造结果到事务提交和通知均使用 se。旧 SDK 缺少类操作或构造校验元数据时，复用同一套准入、`instanceof` 和挂载分派。借用 Symbol 和宽 BigInt 接收者时，原值在依赖检查、挂载和事件通知之间按原顺序传递。直接工厂返回宽 BigInt 的专项验证保留了挂载参数和事件参数。两次 VM 生命周期的行为与迁移前一致，执行跟踪的差异限于显式挂载进入 se 的异常槽与语言运算助手。删除 `legacyNodeAddition` 及它的后端诊断和通知分派。[公开挂载校验验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json)
+
+组件类准入和直接类型选择改用原有 se 代理，保留函数名、参数数量和显式 `newTarget` 的原型。两次 VM 生命周期中的 156 个区间与旧入口一致。Sprite 缺少 Atlas 时的 Release 警告保留原始文本和接收者，缺少 Math 时保留 `ReferenceError`；两次 VM 生命周期的 160 个区间行为一致。用户组件钩子继续在最终实现节点验收。[类选择器与 Sprite 诊断验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json)
+
+最后一次源码复核确认，早期的 VM 入口探针未覆盖 `se::Object::getMapElement`。默认帧原来还会经该接口读取 `Builtin` 注册项。现在由 `setCustomPipeline` 注册时读取并同步 Native 状态，帧内按该状态直接建图。正式 API 可以替换同名构建器、恢复默认构建器并触发 resize。显式 `getCustomPipeline()` 继续读取注册表。默认 Native 帧按正式 API 接收注册变更，直接修改脚本 Map 不触发 Native 帧状态更新。自定义构建器、相机设置和正式渲染事件仍使用各自的脚本入口。[R3 纯内置退出验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。
@@ -502,7 +510,7 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 ### R3 调用链中的直接 V8 依赖
 
-Node 查询的直接 V8 分派已复核至 `a5110b1b07`，包括当前 SDK、旧 SDK 和关闭组件 API 时的回退。Sprite 挂载与注册的继承准入核对到 `a55ade576d`。壳初始化继续沿用 `f447f206ff` 的逐调用点审计。
+下表保存各迁移节点的调用链审计。最新的纯内置状态与退出条件见上文的组件快照与清理验收及公开挂载的兼容分派。Node 查询的直接 V8 分派已复核至 `a5110b1b07`，包括当前 SDK、旧 SDK 和关闭组件 API 时的回退。Sprite 挂载与注册的继承准入核对到 `a55ade576d`。壳初始化继续沿用 `f447f206ff` 的逐调用点审计。
 
 | 路径 | 当前源码和直接依赖 | 替换位置与验收 |
 | --- | --- | --- |
@@ -685,7 +693,7 @@ Node 查询曾试行两个生成绑定。逐项读为 se::Value 的版本（`52b
 
 `71f8baf04d` 将当前 SDK 的 [`start`、`update`、`lateUpdate` 实际调用](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1604)接入 se。[批量游标](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1622)在 C++ 中跟踪已进入的回调，沿用组件删除、启停和重入时的调度顺序。JSB 在安装阶段交付分派函数身份，旧 SDK 与自定义分派沿用兼容入口。Windows Release 的首次 VM 和重建后各验证三条帧路径，当前 SDK 均未执行引擎 JS 分派。三种 Windows Release 配置通过生成绑定、Node 查询和公开面检查。两个启用配置各 72 个生命周期用例中，69 项与基线一致，3 项 Asset 缺少入口。旧组合夹具的帧检查通过，随后的 Prefab 清单排序断言在新旧玩家均失败。回调接收者、参数、同组顺序、报告原值后继续及批量取消通过。相同 SDK 上 134 个挂载区间及 146 个恢复区间行为和覆盖均一致。P7 同场景的带计数诊断保持回调数一致，纯脚本稳态中位帧时由 1.096 ms 增至 2.576 ms，每帧 V8 入口由约 6 次增至约 1028 次。混合场景稳态中位帧时由 0.650 ms 增至 1.758 ms。每个版本一个进程，计时仅用于诊断，发布版性能待独立复测。[原始帧异常上报](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1171)仍经过 V8 适配。[帧回调验收](acceptance/native-r3-20261203/script-component-live-frame-dispatch.json)
 
-R3 保持实施中。Sprite 销毁的异常保存与重抛仍由 NativeNodeRuntime 提供后端适配。公共 Color 值类型沿用既有实现。Node 可写视图的 V8 兼容入口供缺少类操作元数据的 SDK 使用。恢复及材质迭代已沿用 se 关闭迭代器并保留访问项抛出的原值。`addComponent` 借用到原始值、缺少元数据或缺少标准构造校验输入时仍走旧适配。Node/Component 的额外包装保活已删除。当前 SDK 的恢复作用域经 se 交付异常，兼容回滚仍保留后端入口。[单 Node 替换事务](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2047)仍由 NativeNodeRuntime 捕获和重抛回滚中的异常，[原始值抛出](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L2006)仍使用 V8。Component 兼容构造入口的原始值封装及激活调用的脚本异常边界仍经过 NativeNodeRuntime。缺少新元数据的 SDK 使用原入口。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
+上述历史节点的纯内置剩余项已在后续批次复核。Sprite 销毁、Node 可写视图、恢复事务及 `addComponent` 兼容分派的现状见 R3 纯内置退出验收。公共 Color 值类型沿用既有实现。用户组件兼容构造、激活异常和帧 hook 的后端入口仍在最终实现节点验收。原生数组查询覆盖封闭 Sprite 的首项查找，开放脚本类型及多项查询继续按脚本可见数组遍历。
 
 `a80baa1bb1` 在 [C++ 中缓存当前批次的脚本接收者](../native/cocos/bindings/manual/jsb_scene_manual.cpp#L1625)。回调重入清理缓存时，正在执行的批次仍持有其接收者，旧分派保留 JS 数组。两版 SDK 的首次 VM 与重建后帧检查均与上一节点一致，当前 SDK 的六个帧回调区间未执行引擎 JS。三种 Windows Release 配置的生成绑定、查询和公开面通过对照，启用配置各 69 项生命周期与上一节点一致，各有 3 项 Asset 缺少测试入口。134 个挂载区间、146 个恢复区间和 3 项激活深度检查与上一节点一致。
 
