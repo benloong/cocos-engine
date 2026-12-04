@@ -1685,20 +1685,9 @@ bool installNodeTransformViews(se::Object* object) {
     return mathViews(owner) && math(false, false, euler) && set(owner, "_euler", euler);
 }
 
-bool publishNodeSharedViews(se::Object* object) {
-    const auto owner = object->_getJSObject();
-    Value value, buffer;
-    if (!dynamic(owner, "_initAndReturnSharedBuffer", {}, buffer)) return false;
-    const char* const types[]{"Uint32Array", "Int32Array", "Uint8Array", "Float32Array"};
-    const int offsets[]{0, 12, 16, 20}, lengths[]{3, 1, 4, 4};
-    for (int i = 0; i < 4; ++i)
-        if (!typedArray(types[i], {buffer, v8::Integer::New(isolate(), offsets[i]), v8::Integer::New(isolate(), lengths[i])}, value) || !set(owner, fields[i + 6], value)) return false;
-    return true;
-}
-
 bool initializeScriptNodeViews(se::Object* owner) {
     const cc::bindings::ScriptNodeViewOperations operations{
-        createNodeProcessor, createNodeUIProps, installNodeUIAccessor, installNodeTransformViews, publishNodeSharedViews};
+        createNodeProcessor, createNodeUIProps, installNodeUIAccessor, installNodeTransformViews};
     return cc::bindings::initializeScriptNodeRuntimeViews(owner, operations, fail);
 }
 

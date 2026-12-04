@@ -92,6 +92,39 @@ function installNodeRuntimeFixture(cc, mode, override) {
             'borrowed Node write order');
             cases.borrowedCtorWrites = trace.splice(0);
 
+            const customBuffer = makeReceiver(), viewCalls = [];
+            customBuffer._initAndReturnSharedBuffer = function () {
+                check(this === customBuffer && arguments.length === 0, 'shared buffer hook receiver');
+                return large;
+            };
+            const names = ['Uint32Array', 'Int32Array', 'Uint8Array', 'Float32Array'];
+            const descriptors = names.map(name => descriptor(globalThis, name));
+            const firstView = {};
+            try {
+                names.forEach((name, index) => {
+                    function View(buffer, offset, length) {
+                        check(new.target === View && buffer === large && arguments.length === 3, 'shared view arguments');
+                        viewCalls.push([name, offset, length]);
+                        if (index === 1) {
+                            check(customBuffer._sharedUint32Arr === firstView, 'first view published before next constructor');
+                            throw sentinel;
+                        }
+                        return firstView;
+                    }
+                    define(globalThis, name, {
+                        configurable: true,
+                        get() { viewCalls.push(name); return View; },
+                    });
+                });
+                check(attempt('sharedViewConstructorError', () => Reflect.apply(initialize, customBuffer, [])).error === sentinel,
+                    'shared view constructor exception retained');
+            } finally {
+                names.forEach((name, index) => define(globalThis, name, descriptors[index]));
+            }
+            check(!Object.hasOwn(customBuffer, '_sharedInt32Arr') && !Object.hasOwn(customBuffer, '_scene'),
+                'shared view failure stops later publication');
+            cases.sharedViewCalls = viewCalls;
+
             const failing = makeReceiver();
             define(failing, 'getScene', { configurable: true, get() { throw sentinel; } });
             check(attempt('nodeCtorSceneError', () => Reflect.apply(initialize, failing, [])).error === sentinel &&

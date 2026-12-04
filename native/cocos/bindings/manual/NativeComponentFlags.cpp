@@ -2216,6 +2216,37 @@ bool invokeNodeViewHook(const Value &owner, const char *name, const char *argume
     if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
     return accessors.reflectApply.toObject()->call({method, owner, Value(args)}, nullptr);
 }
+
+bool publishNodeSharedViews(const Value &owner, bool (*raiseTypeError)(const char *)) {
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    Value receiver, arguments;
+    if (!empty || !makeValueSlot(owner, receiver) ||
+        !captureNamedInvocation(receiver, "_initAndReturnSharedBuffer", Value(empty), arguments, raiseTypeError)) return false;
+
+    const struct {
+        const char *constructor;
+        const char *field;
+        uint32_t offset;
+        uint32_t length;
+    } views[]{
+        {"Uint32Array", "_sharedUint32Arr", 0, 3},
+        {"Int32Array", "_sharedInt32Arr", 12, 1},
+        {"Uint8Array", "_sharedUint8Arr", 16, 4},
+        {"Float32Array", "_sharedFloat32Arr", 20, 4},
+    };
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    for (const auto &view : views) {
+        // Keep the hook result in the VM while appending the view arguments.
+        Value invocation, value;
+        if (!arguments.toObject()->defineOwnProperty("1", Value(view.offset)) ||
+            !arguments.toObject()->defineOwnProperty("2", Value(view.length)) ||
+            !captureProperty(global, view.constructor, invocation) ||
+            !invocation.toObject()->defineOwnProperty("1", arguments) ||
+            !accessors.reflectApply.toObject()->call({accessors.reflectConstruct, Value::Undefined, invocation}, nullptr, &value) ||
+            !writeNodeRuntimeProperty(owner, view.field, value, raiseTypeError)) return false;
+    }
+    return true;
+}
 } // namespace
 
 bool allocateNodeView(const Value &constructor, Value &result) {
@@ -2463,7 +2494,7 @@ bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOpe
            captureStrictProperty(node, "_createUIComponent", create, raiseTypeError) &&
            slotTruthy(create, hasFactory) &&
            (!hasFactory || operations.installUIAccessor(owner)) &&
-           operations.installTransforms(owner) && operations.publishSharedViews(owner) &&
+           operations.installTransforms(owner) && publishNodeSharedViews(receiver, raiseTypeError) &&
            invokeNodeViewHook(receiver, "_rememberShellViews", nullptr, raiseTypeError);
 }
 

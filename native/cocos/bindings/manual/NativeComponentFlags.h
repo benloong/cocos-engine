@@ -79,7 +79,6 @@ struct ScriptNodeViewOperations {
     bool (*createUIProps)(se::Value &);
     bool (*installUIAccessor)(se::Object *);
     bool (*installTransforms)(se::Object *);
-    bool (*publishSharedViews)(se::Object *);
 };
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
                                       bool (*raiseTypeError)(const char *));
