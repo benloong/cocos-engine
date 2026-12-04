@@ -729,6 +729,8 @@ Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的�
 
 两版 SDK 各在两个 VM 通过 14 组帧行为检查。精确覆盖中，当前 SDK 的 10 个区间均无引擎 JS，上一版在 10 个区间都进入旧薄壳，涉及 start、update、lateUpdate、报错查询和重试。上一版发送的 `componentState` 缺少 `frameDispatch` 和 `frameBatchDispatch`，仅通过通用安装入口提供两个可被替换的函数。当前 SDK 以操作包中的显式身份与已安装函数比较，匹配后才使用 C++ 路径。将上一版的注册函数直接认定为默认实现会改变自定义分派语义，函数源码和 SDK 指纹也不能作为识别条件。上一版 SDK 因此仍走旧分派，换用带显式身份的薄壳即可进入当前路径。[两版帧分派与覆盖对照](acceptance/native-r3-20261203/legacy-frame-dispatch-audit.json)
 
+以 `d0a2554f5` 的冻结 Web 记录走查完整生命周期。两版 Windows Release SDK 的 72 项主表各有 65 项一致、4 项差异、3 项双方入口不可用，分别复现两项激活失败后的 `taskDepth` 差异和 Material、Mask 的既有差异。当前 SDK 的 8 项公开入口均与 Web 一致。两版各在两个 VM 通过 11 项包装保活；该路径仍经过 [NativeComponentOwnership 的 GC 开始通知](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L177)，用于在 GC 判断可达性前区分图内引用与外部 C++ 引用，并补做终结器中延迟的根调整。行为通过与脚本后端依赖仍分别验收。[生命周期与包装保活复核](acceptance/native-r3-20261203/r3-lifecycle-and-wrapper-audit.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

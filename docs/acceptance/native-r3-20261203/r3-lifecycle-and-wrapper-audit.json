@@ -1,0 +1,231 @@
+{
+  "baseline": "d0a2554f5",
+  "source": "4ddcdae14d",
+  "builtProduct": "f92e4f30b2",
+  "web": {
+    "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+    "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+  },
+  "windows": [
+    {
+      "version": "current",
+      "lifecycle": {
+        "report": {
+          "file": "native/tests/2d-poc/build/r3-closure-audit-current/results.json",
+          "sha256": "a2149b5aeb58884f6ab692336265ae08032cb7f9578cbdaf84dbfe34b160d271"
+        },
+        "player": "245dd2a6c2265cd2a8b95ede913d2e7aebba83cfa4d9eebc60508a6ef395c607",
+        "engine": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+        "counts": {
+          "equal": 65,
+          "different": 4,
+          "unavailable-both": 3
+        },
+        "differences": [
+          {
+            "case": "activation-enable-batch-error",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.states.afterFailure.taskDepth",
+                "web": 1,
+                "native": 0
+              },
+              {
+                "field": "$.states.afterRecovery.taskDepth",
+                "web": 1,
+                "native": 0
+              }
+            ]
+          },
+          {
+            "case": "activation-enable-error-recovery",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.states.afterFailure.taskDepth",
+                "web": 1,
+                "native": 0
+              },
+              {
+                "field": "$.states.afterRecovery.taskDepth",
+                "web": 1,
+                "native": 0
+              }
+            ]
+          },
+          {
+            "case": "asset-TextureBase",
+            "status": "unavailable-both"
+          },
+          {
+            "case": "asset-SimpleTexture",
+            "status": "unavailable-both"
+          },
+          {
+            "case": "asset-Material",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.trace.5.1",
+                "web": "throw",
+                "native": "return"
+              },
+              {
+                "field": "$.trace.5.2",
+                "web": "Cannot set properties of null (setting 'length')",
+                "native": false
+              }
+            ]
+          },
+          {
+            "case": "asset-MaterialInstance",
+            "status": "unavailable-both"
+          },
+          {
+            "case": "builtin-Mask",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.states.remainingTypes.1",
+                "web": "cc.Graphics",
+                "native": "<missing>"
+              }
+            ]
+          }
+        ]
+      },
+      "ownership": {
+        "report": {
+          "file": "native/tests/2d-poc/build/r3-closure-audit-ownership-current.json",
+          "sha256": "99692331d7668f92ff09b4a2ebcfd62ab81b4b840790181951ab6ff0a523eb5b"
+        },
+        "vmRuns": 2,
+        "cases": 11
+      }
+    },
+    {
+      "version": "previous",
+      "lifecycle": {
+        "report": {
+          "file": "native/tests/2d-poc/build/r3-closure-audit-previous/results.json",
+          "sha256": "c824a333f067f058dfd9688ad5f4f158c95e882e858182be4b4b2f854fce4147"
+        },
+        "player": "245dd2a6c2265cd2a8b95ede913d2e7aebba83cfa4d9eebc60508a6ef395c607",
+        "engine": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+        "counts": {
+          "equal": 65,
+          "different": 4,
+          "unavailable-both": 3
+        },
+        "differences": [
+          {
+            "case": "activation-enable-batch-error",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.states.afterFailure.taskDepth",
+                "web": 1,
+                "native": 0
+              },
+              {
+                "field": "$.states.afterRecovery.taskDepth",
+                "web": 1,
+                "native": 0
+              }
+            ]
+          },
+          {
+            "case": "activation-enable-error-recovery",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.states.afterFailure.taskDepth",
+                "web": 1,
+                "native": 0
+              },
+              {
+                "field": "$.states.afterRecovery.taskDepth",
+                "web": 1,
+                "native": 0
+              }
+            ]
+          },
+          {
+            "case": "asset-TextureBase",
+            "status": "unavailable-both"
+          },
+          {
+            "case": "asset-SimpleTexture",
+            "status": "unavailable-both"
+          },
+          {
+            "case": "asset-Material",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.trace.5.1",
+                "web": "throw",
+                "native": "return"
+              },
+              {
+                "field": "$.trace.5.2",
+                "web": "Cannot set properties of null (setting 'length')",
+                "native": false
+              }
+            ]
+          },
+          {
+            "case": "asset-MaterialInstance",
+            "status": "unavailable-both"
+          },
+          {
+            "case": "builtin-Mask",
+            "status": "different",
+            "differences": [
+              {
+                "field": "$.states.remainingTypes.1",
+                "web": "cc.Graphics",
+                "native": "<missing>"
+              }
+            ]
+          }
+        ]
+      },
+      "ownership": {
+        "report": {
+          "file": "native/tests/2d-poc/build/r3-closure-audit-ownership-previous.json",
+          "sha256": "12ad2804f1773696b27061545694b83a8722b292dca4d852722572c9f9024a75"
+        },
+        "vmRuns": 2,
+        "cases": 11
+      }
+    }
+  ],
+  "publicTypes": {
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/public-types-web/results.json",
+      "sha256": "14b7e7617b7aa65bae0768b265b5b573b74e840a26c13ca32b00aff162faffac"
+    },
+    "windows": {
+      "file": "native/tests/2d-poc/build/r3-closure-audit-public-current/results.json",
+      "sha256": "d5ca385bd2e5e4342d4fd7778d2a3c14a96474387b6d55442965b054fc8ce374"
+    },
+    "counts": {
+      "equal": 8,
+      "different": 0,
+      "unavailable-both": 0
+    },
+    "differences": []
+  },
+  "remainingDirectDependencies": [
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "use": "Capture and rethrow original script exceptions at activation, frame and component-list transaction boundaries"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentOwnership.cpp",
+      "use": "Before-GC notification to reconcile wrapper roots against external native claims and changes originating in finalizers"
+    }
+  ]
+}
