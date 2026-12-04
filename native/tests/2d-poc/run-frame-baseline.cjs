@@ -99,7 +99,8 @@ async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
-    const coverage = process.env.CC_NATIVE_FRAME_COVERAGE === '1';
+    const nativeComponentTimers = scenario[0] === '--component-timers';
+    const coverage = nativeComponentTimers || process.env.CC_NATIVE_FRAME_COVERAGE === '1';
     const nativeSample = ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
     const nodeEvents = ['--node-events', '--node-events-reference'].includes(scenario[0]);
     const componentTimers = ['--component-timers', '--component-timers-reference'].includes(scenario[0]);
@@ -159,7 +160,7 @@ async function main() {
     try {
         const proc = spawn(path.join(run, path.basename(player)), [], {
             cwd: run, windowsHide: true, stdio: ['ignore', fd, fd],
-            env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '1' },
+            env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '1', CC_NATIVE_FRAME_COVERAGE: coverage ? '1' : '0' },
         });
         const timeout = setTimeout(() => proc.kill(), 120000);
         try {
@@ -233,6 +234,49 @@ async function main() {
         const result = JSON.parse(new RegExp(marker + ' (\\{.*\\})').exec(log)?.[1] || 'null');
         assert.ok(result, 'missing node scenario result');
         assert.equal(result.native, ['--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0]));
+        if (nativeComponentTimers) {
+            const expected = ['disable', 'enable', 'changedKey', 'userHooks', 'replacementDisable',
+                'replacementEnable', 'assignedHook', 'getterHook'];
+            const timerCoverage = [];
+            let operation;
+            let started = false;
+            for (const line of log.split(/\r?\n/)) {
+                const marker = /COMPONENT_TIMER_SCOPE (\S+)/.exec(line);
+                if (marker) {
+                    assert.equal(operation, undefined, 'previous timer scope is incomplete');
+                    operation = marker[1];
+                    continue;
+                }
+                if (!operation || !line.startsWith('FRAME_COVERAGE ')) continue;
+                const event = JSON.parse(line.slice('FRAME_COVERAGE '.length));
+                if (event.kind === 'callback-before') {
+                    assert.equal(started, false, 'timer scope has nested checkpoints');
+                    started = true;
+                }
+                if (event.kind !== 'callback-after') continue;
+                assert.ok(started, 'timer scope is missing its initial checkpoint');
+                assert.ok(event.scripts.length, 'timer scope is missing its fixture functions');
+                for (const script of event.scripts) {
+                    assert.equal(script.url, 'main.js', operation + ' executed engine JS');
+                }
+                const executed = event.scripts.flatMap(script => script.functions)
+                    .filter(fn => fn.ranges[0].count).map(fn => fn.functionName);
+                assert.ok(executed.includes('measure'), operation + ' did not measure timer activity');
+                if (operation === 'userHooks') {
+                    assert.ok(executed.includes('onEnable') && executed.includes('onDisable'), 'missing user lifecycle hook coverage');
+                }
+                if (operation === 'getterHook') {
+                    assert.ok(executed.includes('get update'), 'missing user getter coverage');
+                }
+                timerCoverage.push({ operation, scripts: event.scripts });
+                started = false;
+                operation = undefined;
+            }
+            assert.equal(operation, undefined, 'last timer scope is incomplete');
+            assert.deepEqual(timerCoverage.map(scope => scope.operation), expected);
+            assert.deepEqual(Object.keys(result.counters), expected);
+            result.timerCoverage = timerCoverage;
+        }
         fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
         console.log(componentTimers ? 'Verified native component timers' : scheduler ? 'Verified native scheduler' : systems ? 'Verified native systems' : nodeTransforms ? 'Verified native node transforms' : 'Verified native node events', output);

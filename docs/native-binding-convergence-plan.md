@@ -725,6 +725,8 @@ Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的�
 
 `_installDestruction`、`_createUIComponent` 和兼容的 `_createSpriteComponent` 改由 SWIG 注册，原有 `se` 适配继续处理参数、构造包装和保活。两套启用配置的 SDK 启动前探针都确认三个入口的函数形态一致，无效安装保留原回调，延迟销毁抛出原始值并按队列顺序重试。两版 SDK 各对照两个 VM 的 626 个对象操作回调区间，记录一致。三套 Windows Release 配置各对照 47 条生命周期记录，两套启用配置独立重跑 SWIG 的结果与 CMake 生成物逐字节一致，改动单元通过禁用 RTTI 和异常的定向编译。[组件销毁与兼容工厂入口验收](acceptance/native-r3-20261203/generated-component-destruction-bindings.json)
 
+定时器专项分别记录 VM API 入口次数和实际执行的脚本函数。当前 SDK 的启停等八项操作均无引擎 JS 函数体执行，`disable` 仍有 20 个 API 入口计数。启停用户钩子和 `update` getter 均在预期测量区间执行，故意调用引擎脚本的负向用例被拒绝。上一版 SDK 在 `getterHook` 区间仍执行薄壳的帧查询 `dispatch`，该兼容路径未通过零引擎 JS 门禁。关闭配置的行为专项通过。[组件定时器执行覆盖](acceptance/native-r3-20261203/component-timer-engine-execution.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

@@ -15,8 +15,17 @@ function installNativeComponentTimers(cc, expectedNative) {
         const host = new Node('Component timers'); director.getScene().addChild(host);
         const trace = [], counters = {};
         const sample = (name, action) => {
-            beginComponentPerf(true); action();
-            return counters[name] = endComponentPerf().split(',').map(Number)[5];
+            const measure = () => {
+                beginComponentPerf(true);
+                action();
+                counters[name] = Number(endComponentPerf().split(',')[5]);
+            };
+            if (native) {
+                console.log('COMPONENT_TIMER_SCOPE ' + name);
+                check(runNativePointerCallback({ measure }, 'measure', [], null), 'timer coverage scope ' + name);
+            } else {
+                measure();
+            }
         };
         class Quiet extends Component {}
         _decorator.ccclass('NativeComponentTimersQuiet')(Quiet);
@@ -159,18 +168,8 @@ function installNativeComponentTimers(cc, expectedNative) {
 
         quiet.destroy(); director.tick(0.1);
         check(!clock.isScheduled(waiting, { id: 'restored-component-timer-key-2' }), 'destroy left timer scheduled');
-        if (native) {
-            for (const name of ['disable', 'enable', 'changedKey', 'replacementDisable', 'replacementEnable', 'assignedHook']) {
-                check(counters[name] === 0, name + ' entered engine JS ' + counters[name]);
-            }
-            // The native invocation helper contributes one API entry per user
-            // hook; native public query/ensure/controller functions called by
-            // the hooks also contribute API entries, without executing TS.
-            // Pure native lifecycle operations above still require zero.
-            check([2, 4, 10].includes(counters.userHooks), 'extra lifecycle bridge entries ' + JSON.stringify(counters));
-        }
         console.log('NATIVE_COMPONENT_TIMERS ' + JSON.stringify({ native, counters, trace, assignedCalls, getterCalls: getterOrder, metadataGetters,
             restoredKey: true, replacement: true, reentrantSwitch, reentrantLookup: native, internalAccessor: native, proxyAccessor: native, destroyed: true, callbackTiming: true,
-            counterScope: 'V8 BeforeCall API entries; raw property getter execution is checked by getterCalls' }));
+            counterScope: 'V8 BeforeCall API entries' }));
     }
 }

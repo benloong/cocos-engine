@@ -1,0 +1,158 @@
+{
+  "baseline": "f92e4f30b2",
+  "source": [
+    {
+      "file": "native/tests/2d-poc/native-component-timers-fixture.js",
+      "sha256": "954f75b874f7efe5ffdbce92ee342557bfa1ffe991d1f1e979aee892d574275d"
+    },
+    {
+      "file": "native/tests/2d-poc/run-frame-baseline.cjs",
+      "sha256": "5ec482f81bddc77675b7abae0661dff101c1e9448d03d024c9252ab87988893a"
+    }
+  ],
+  "currentSDK": {
+    "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+    "counters": {
+      "disable": 20,
+      "enable": 26,
+      "changedKey": 46,
+      "userHooks": 60,
+      "replacementDisable": 20,
+      "replacementEnable": 26,
+      "assignedHook": 46,
+      "getterHook": 46
+    },
+    "coveredOperations": [
+      "disable",
+      "enable",
+      "changedKey",
+      "userHooks",
+      "replacementDisable",
+      "replacementEnable",
+      "assignedHook",
+      "getterHook"
+    ],
+    "engineScriptExecutions": 0,
+    "result": {
+      "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-current.json",
+      "sha256": "283fdbcbbb20be6e370e8c0dc7d6c121225ce7160044ce066b086bb083d1268e"
+    },
+    "logs": {
+      "runner": {
+        "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-current.log",
+        "sha256": "06f790f79a485f9d0b77ae878807ae98f2c98cf2b3c9e6003a1ca670bb836dab"
+      },
+      "player": {
+        "file": "native/tests/2d-poc/build/frame-baseline-fRuPAm/player.log",
+        "sha256": "394bb25712d633c7da8bcf9775b1e5a8862a1bbd3243d0aff4571547cb3c1550"
+      }
+    }
+  },
+  "previousSDK": {
+    "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+    "engineScriptExecutions": 1,
+    "scope": "getterHook",
+    "scripts": [
+      {
+        "scriptId": "12",
+        "url": "src/cocos-js/cc.js",
+        "functions": [
+          {
+            "functionName": "dispatch",
+            "ranges": [
+              {
+                "startOffset": 1011573,
+                "endOffset": 1012464,
+                "count": 1
+              },
+              {
+                "startOffset": 1011758,
+                "endOffset": 1011775,
+                "count": 0
+              },
+              {
+                "startOffset": 1011849,
+                "endOffset": 1011852,
+                "count": 0
+              },
+              {
+                "startOffset": 1011907,
+                "endOffset": 1011929,
+                "count": 0
+              },
+              {
+                "startOffset": 1011956,
+                "endOffset": 1012054,
+                "count": 0
+              },
+              {
+                "startOffset": 1012075,
+                "endOffset": 1012177,
+                "count": 0
+              },
+              {
+                "startOffset": 1012198,
+                "endOffset": 1012308,
+                "count": 0
+              },
+              {
+                "startOffset": 1012347,
+                "endOffset": 1012463,
+                "count": 0
+              }
+            ],
+            "isBlockCoverage": true
+          }
+        ]
+      }
+    ],
+    "logs": {
+      "runner": {
+        "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-previous.log",
+        "sha256": "ab9a83f3ae2d909da287a93a91482c89f8f279f80c726d993958f8442cbbfad7"
+      },
+      "player": {
+        "file": "native/tests/2d-poc/build/frame-baseline-TxIrl2/player.log",
+        "sha256": "1de56a561f3093660639edf12b8497c5d1585736ba7d9ce9b5e2ef7a39664e30"
+      }
+    }
+  },
+  "fallback": {
+    "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+    "result": {
+      "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-off.json",
+      "sha256": "09284f8342649e5219c68b68481643f8195b7c7ef17727a557b2e81dc8a97b81"
+    },
+    "logs": {
+      "runner": {
+        "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-off.log",
+        "sha256": "8befb65db83283a787d1ee827fd9e9295ba613ff508d3c5ace8fb54708a40f76"
+      },
+      "player": {
+        "file": "native/tests/2d-poc/build/frame-baseline-7ucaWE/player.log",
+        "sha256": "be8925180109af78fede777cc65bd65af06bd9a96f7b0bebb327f72faa611979"
+      }
+    }
+  },
+  "negativeControl": {
+    "scope": "disable",
+    "injected": "cc._decorator.ccclass('IntentionalTimerCoverageViolation')",
+    "logs": {
+      "runner": {
+        "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-negative.log",
+        "sha256": "b6840d4b63c5936d4c5a29f3e8c51044f16fb2afbe347f3a23ca2b5573af4c05"
+      },
+      "player": {
+        "file": "native/tests/2d-poc/build/frame-baseline-M6uvE1/player.log",
+        "sha256": "4e811630ff9921c2690c152f99d0d9af3d4f116d15e9134285e99e473b7bfaa7"
+      }
+    }
+  },
+  "lifecycle": {
+    "entries": 47,
+    "result": {
+      "file": "native\\tests\\2d-poc\\build\\r3-timer-engine-execution-lifecycle.json",
+      "sha256": "d9cb4ff9fb96ede5d1b6993779d4f5e02b0a50d9e15bf052d4bf707a49eca188"
+    }
+  }
+}
