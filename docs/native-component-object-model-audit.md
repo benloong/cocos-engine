@@ -10,6 +10,8 @@
 
 R0 的[manual 调用图、脚本抽象缺口与工具链矩阵](native-r0-script-boundary-audit.md)已补齐任务范围内设计输入。当前 CMake 对非 V8 Director 的显式拒绝、通用 Value 的原值表达限制、具体后端的调用/异常/Proxy stub 和核心反向依赖 binding 均有源码证据；真实非 V8 工具链与运行验收尚未具备，不按宏或目录签收。
 
+**现行目标模型。** Native 专用 JSB 复用 TS 加载与反序列化，编排未激活的 Scene 和 Prefab 实例图。Node 与 Component 的构造、强引用、拓扑提交、激活和逐帧行为归 C++。JSB 负责准备阶段失败后的清理与原始异常传播。以下源码记录仍描述各检查点的实际实现。 [Node／Component 对象模型](native-component-lifecycle-design.md#91-序列化prefab-实例化与场景提交)
+
 ## 当前源码证据
 
 | 对象或入口 | 当前状态 | 尚未满足的最终要求 |
