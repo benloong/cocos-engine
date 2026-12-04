@@ -1,0 +1,226 @@
+{
+  "baseline": "d0a2554f5",
+  "product": "9f7545c49729551dcbac2a40194c88d337d6603f",
+  "command": [
+    "native",
+    "native/tests/2d-poc/build/r3-builtin-main",
+    "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "native/tests/2d-poc/build/r3-live-frame-release-data",
+    "--no-script-components"
+  ],
+  "web": {
+    "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+    "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+  },
+  "windows": {
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-builtin-main/results.json",
+      "sha256": "84e01ca1a44a42b33117aa23653107895f3aa720fd48ee66869cc4ec468eb2cb"
+    },
+    "player": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\native-2d-m6-gpu.exe",
+      "sha256": "96de93b58d9b060b2b2efabc46e6a8a42a2b28206ecf2274424a131b5d02d6f2"
+    },
+    "sdk": {
+      "path": "C:\\Users\\wangbenlong\\Works\\cocos-engine-worktrees\\v4\\native\\tests\\2d-poc\\build\\r3-live-frame-release-data\\src\\cocos-js\\cc.js",
+      "sha256": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5"
+    }
+  },
+  "fixture": {
+    "file": "native/tests/2d-poc/ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd"
+  },
+  "runner": {
+    "file": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+    "sha256": "3175d00cf9c75ae84924c66daf5483c1d62d2819739b7837b267b759421fca46"
+  },
+  "counts": {
+    "equal": 34,
+    "different": 2,
+    "unavailable-both": 3
+  },
+  "cases": [
+    {
+      "case": "object-initial-request",
+      "status": "equal"
+    },
+    {
+      "case": "object-immediate-fields",
+      "status": "equal"
+    },
+    {
+      "case": "object-pre-error-retry",
+      "status": "equal"
+    },
+    {
+      "case": "object-destruct-error-retry",
+      "status": "equal"
+    },
+    {
+      "case": "object-fixed-batch",
+      "status": "equal"
+    },
+    {
+      "case": "object-nested-flush",
+      "status": "equal"
+    },
+    {
+      "case": "object-immediate-queued",
+      "status": "equal"
+    },
+    {
+      "case": "asset-shared-reference",
+      "status": "equal"
+    },
+    {
+      "case": "asset-Asset",
+      "status": "equal"
+    },
+    {
+      "case": "asset-BufferAsset",
+      "status": "equal"
+    },
+    {
+      "case": "asset-TextAsset",
+      "status": "equal"
+    },
+    {
+      "case": "asset-JsonAsset",
+      "status": "equal"
+    },
+    {
+      "case": "asset-ImageAsset",
+      "status": "equal"
+    },
+    {
+      "case": "asset-TextureBase",
+      "status": "unavailable-both",
+      "reason": "Not exported by the selected feature build"
+    },
+    {
+      "case": "asset-SimpleTexture",
+      "status": "unavailable-both",
+      "reason": "Not exported by the selected feature build"
+    },
+    {
+      "case": "asset-Texture2D",
+      "status": "equal"
+    },
+    {
+      "case": "asset-TextureCube",
+      "status": "equal"
+    },
+    {
+      "case": "asset-RenderTexture",
+      "status": "equal"
+    },
+    {
+      "case": "asset-SpriteFrame",
+      "status": "equal"
+    },
+    {
+      "case": "asset-SpriteAtlas",
+      "status": "equal"
+    },
+    {
+      "case": "asset-Font",
+      "status": "equal"
+    },
+    {
+      "case": "asset-TTFFont",
+      "status": "equal"
+    },
+    {
+      "case": "asset-BitmapFont",
+      "status": "equal"
+    },
+    {
+      "case": "asset-LabelAtlas",
+      "status": "equal"
+    },
+    {
+      "case": "asset-Material",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.trace.5.1",
+          "web": "throw",
+          "native": "return"
+        },
+        {
+          "field": "$.trace.5.2",
+          "web": "Cannot set properties of null (setting 'length')",
+          "native": false
+        }
+      ]
+    },
+    {
+      "case": "asset-MaterialInstance",
+      "status": "unavailable-both",
+      "reason": "Not exported by the selected feature build"
+    },
+    {
+      "case": "asset-EffectAsset",
+      "status": "equal"
+    },
+    {
+      "case": "asset-Prefab",
+      "status": "equal"
+    },
+    {
+      "case": "asset-SceneAsset",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-UITransform",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-UIOpacity",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-Sprite",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-Label",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-Graphics",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-Mask",
+      "status": "different",
+      "differences": [
+        {
+          "field": "$.states.remainingTypes.1",
+          "web": "cc.Graphics",
+          "native": "<missing>"
+        }
+      ]
+    },
+    {
+      "case": "builtin-RichText",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-Camera",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-RenderRoot2D",
+      "status": "equal"
+    },
+    {
+      "case": "builtin-Canvas",
+      "status": "equal"
+    }
+  ],
+  "open": {
+    "asset-Material": "R4 asset destroy parity",
+    "builtin-Mask": "R4 mask-owned Graphics lifetime parity"
+  }
+}

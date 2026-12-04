@@ -16,13 +16,18 @@ const cases = vm.runInNewContext(source + '\nccObjectLifecycleCaseNames()');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const [command, directoryArg, ...args] = process.argv.slice(2);
-assert.ok(['build-web', 'web', 'native'].includes(command), 'Usage: build-web|web|native <fresh-output-directory> [player data] [--case=name] [--debug]');
+assert.ok(['build-web', 'web', 'native'].includes(command), 'Usage: build-web|web|native <fresh-output-directory> [player data] [--case=name|--no-script-components] [--debug]');
 const directory = path.resolve(directoryArg || '');
 assert.ok(directory.startsWith(path.join(__dirname, 'build') + path.sep), 'Use the PoC build directory');
 fs.mkdirSync(directory, { recursive: true });
 const selected = args.find(value => value.startsWith('--case='))?.slice(7);
 assert.ok(!selected || cases.includes(selected), 'Unknown case');
-const requested = selected ? [selected] : cases;
+const noScriptComponents = args.includes('--no-script-components');
+assert.ok(!noScriptComponents || (!selected && !extension && command !== 'build-web'), 'Use the main lifecycle fixture for --no-script-components');
+const requested = noScriptComponents
+    ? cases.filter(name => /^(object|asset|builtin)-/.test(name))
+    : selected ? [selected] : cases;
+if (noScriptComponents) assert.equal(requested.length, 39);
 const report = { sourceCommit: git('rev-parse', 'HEAD'), productTree: git('rev-parse', 'HEAD:native/cocos'),
     productDiff: git('diff', 'HEAD', '--name-only', '--', 'cocos', 'native/cocos', 'pal', 'exports', 'cc.config.json'),
     command: process.argv.slice(2), fixture: { path: path.relative(root, fixture), sha256: crypto.createHash('sha256').update(source).digest('hex'),
