@@ -70,6 +70,10 @@ bool readNodeProcessorCleanupFlags(const se::Value &processor, bool &hasState);
 bool allocateNodeView(const se::Value &constructor, se::Value &result);
 bool createNodeMathView(const se::Value &constructor, const se::Value &base, bool rotation, bool scale,
                         se::Value &result, bool (*raiseTypeError)(const char *));
+bool initializeNodeTransformViews(const se::Value &owner, const se::Value &vec3, const se::Value &quat,
+                                  const se::Value &base, bool includeEuler,
+                                  bool (*installCoordinates)(const se::Value &, const se::Value &),
+                                  bool (*raiseTypeError)(const char *));
 bool createNodeProcessorView(const se::Value &target, const se::Value &newTarget, const se::Value &nodeSlot,
                              const se::Value &base, se::Value &result, bool (*raiseTypeError)(const char *));
 bool createNodeProcessorConstructor(const se::Value &base, se::Value &target, se::Value &prototype, se::Value &constructor,

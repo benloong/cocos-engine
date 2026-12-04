@@ -671,6 +671,8 @@ Node 壳的 UI 属性对象、Vec3/Quat 视图和输入处理器实例改用 se 
 
 Node 的四个共享缓冲区视图由现有 se 依次查找构造器、构造并写入，底层内存、视图布局及偏移沿用原实现。脚本提供的缓冲区挂钩返回值直接从 VM 交给构造器，保留构造器替换、原始实参和异常后的部分写入。两版 SDK 各逐项对照 110 个 Node 运行时区间，区间内均未执行引擎 JS。测试替换构造器并抛错时，每个 VM 多一条 se 调用失败日志。Node 清理、组件恢复和查询分别对照 84、146 和 90 个区间。三种 Windows Release 配置各对照 47 条生命周期记录，se 实现通过禁用 C++ RTTI 和异常的定向编译。变换坐标视图继续使用当前 V8 适配。[共享缓冲区视图验收](acceptance/native-r3-20261203/node-shared-views-publication.json)
 
+Node 局部变换视图在构造和惰性恢复时共用 se 流程。依次发布位置、旋转和缩放，读取两次 `_getLocalTransformBuffer` 并调用第二次取得的方法，保留动态选择 `Float64Array`、构造传参和发布 Euler 的顺序。两版 SDK 各对照 112 个运行时区间，区间内均未执行引擎 JS，se 失败日志数一致。Prefab 变换字段对照 30 个区间，直接写入的字段和保留脚本写入的用例一致。Node 清理、组件恢复和查询分别逐项对照 84、146 和 90 个区间。三种 Windows Release 配置各对照 47 条生命周期记录，se 实现通过禁用 C++ RTTI 和异常的定向编译。坐标访问器的安装和读写仍经过 `COORDINATE_*` 及 `VECTOR_*` 后端分派，Prefab 原生写入通过原有 setter 标记识别对应视图和内存。[Node 变换视图验收](acceptance/native-r3-20261203/node-transform-view-initialization.json)
+
 仍需迁移的生命周期后端调用包含异常交付和包装保活。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

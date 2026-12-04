@@ -1,0 +1,312 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "fc66b1b3a9",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.cpp",
+      "sha256": "f1fb9df26497ec1f98a903e9dbf6db2d76963abb65ce04154d6800fc4af68265"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentFlags.h",
+      "sha256": "57d51e34ac92c540cac2e56a68e103527bb1809de596fdce07e64447d9c46b48"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "c951df70d13021d072353dc66ca1bdf51077715349843519688a6a888a42934a"
+    },
+    {
+      "file": "native/tests/2d-poc/node-runtime-fixture.js",
+      "sha256": "3840cbe714cfddcbf424991b09fe094d54e39322f21d109fc4c50d171d6bcc92"
+    }
+  ],
+  "referencePlayer": {
+    "file": "r3-node-transform-view-reference/native-2d-m6-gpu.exe",
+    "sha256": "b3baf6b071990f7c696d29f260115ca54cbe7dcd932c306aaa538100125d59e6"
+  },
+  "candidatePlayer": {
+    "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "sha256": "2d5bda14128f2fe4792b4db230ee6bd9b45e7db89baa0b8bde19c77fadce93bf"
+  },
+  "suites": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-node-runtime.cjs",
+      "options": "ON --prototype-getter",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-node-transform-view-reference-current.json",
+        "sha256": "cb5f703639645abf58db1461cabbdc6f498adb6def4541a03dbfd7823842058e"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-candidate-current.json",
+        "sha256": "e05534562dff3175dd0bca3cb77c9a08b81ea860f4e08f009927840e40fbaa9e"
+      },
+      "referenceRaw": {
+        "file": "node-runtime-zd63Af/player.log",
+        "sha256": "94fa6d3dfe6070a2c9d648020f2c9ab90c51e0156b013ab7a413fe2bca998d9c"
+      },
+      "candidateRaw": {
+        "file": "node-runtime-x6xX1d/player.log",
+        "sha256": "ca2468f7ad2885abd54d4578e51f5cf15f39e13e52a814e8b26aae0d6887f776"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 112,
+      "engineScriptScopes": [],
+      "seFailureLogCount": {
+        "reference": 20,
+        "candidate": 20
+      }
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "runner": "native/tests/2d-poc/run-node-runtime.cjs",
+      "options": "ON --prototype-getter",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-node-transform-view-reference-previous.json",
+        "sha256": "f3525314486e9c4c10c0bbd637cf4489777798f5f1596a3d82eacd1056854915"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-candidate-previous.json",
+        "sha256": "046929907170ece73131ed022d732012558cbe968693f698ff4cf36123aaeaa0"
+      },
+      "referenceRaw": {
+        "file": "node-runtime-ciyAuk/player.log",
+        "sha256": "372d308f58728b634fa1634eaa31bebed80689434a9e031c2f6184af3485612f"
+      },
+      "candidateRaw": {
+        "file": "node-runtime-u7g7AN/player.log",
+        "sha256": "fa12844a921b12ed34744a5ff8a092dc35391cefe8d195fe8936d0ab62affee3"
+      },
+      "engineJS": "38a3cef1ffd06db18ecb53717c04636e10898b5f759135f4721670e175d29d72",
+      "sessions": 2,
+      "scopes": 112,
+      "engineScriptScopes": [],
+      "seFailureLogCount": {
+        "reference": 20,
+        "candidate": 20
+      }
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-prefab-transform-members.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-node-transform-view-reference-prefab.json",
+        "sha256": "f1de5cb054837d442b82eae5114caebf2d291e5767e449abcc9fc9c792bd5f3b"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-candidate-prefab.json",
+        "sha256": "d238c6fd6cb74f2cd1ffb9a18561fe67a4ebada6b9f2727ac208bf414c1a3324"
+      },
+      "referenceRaw": {
+        "file": "prefab-transform-members-MupJcL/player.log",
+        "sha256": "3d3fa1f974c629376c03d38f9173389378de20d57579ced190e246fa1fd5bd98"
+      },
+      "candidateRaw": {
+        "file": "prefab-transform-members-e5fcYn/player.log",
+        "sha256": "b21a3304feb84c6fd919f65524f6b228acbfa395451b79c7f5274367606f7eb1"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 30,
+      "engineScriptScopes": [],
+      "seFailureLogCount": {
+        "reference": 0,
+        "candidate": 0
+      }
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-node-shell-errors.cjs",
+      "options": "ON --retry-cleanup",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-node-transform-view-reference-shell.json",
+        "sha256": "0044ecd8a2890d5b3a750890e97f8eec794864f79b238f04a6c23f605d8c2435"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-candidate-shell.json",
+        "sha256": "eed646f2a8cd63250f8efc06bec60e43831491a2b5c5c0077e14c30c2fb18a51"
+      },
+      "referenceRaw": {
+        "file": "node-shell-errors-9ohSHT/player.log",
+        "sha256": "ca1075e7f6ebacd5efceb5fd0c63682bb5d8e993b068d220c335988d9c9af0bf"
+      },
+      "candidateRaw": {
+        "file": "node-shell-errors-xAF6OA/player.log",
+        "sha256": "3812be44f76d91a6197e3d5298aaa714b06b9114668ce0fde298cde2be42d466"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 84,
+      "engineScriptScopes": [
+        "node-fields-custom",
+        "node-cleanup-method-selection",
+        "node-cleanup-symbol-method",
+        "node-sibling-method-selection",
+        "node-fields-custom",
+        "node-cleanup-method-selection",
+        "node-cleanup-symbol-method",
+        "node-sibling-method-selection"
+      ],
+      "seFailureLogCount": {
+        "reference": 42,
+        "candidate": 42
+      }
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-node-component-restore.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-node-transform-view-reference-restore.json",
+        "sha256": "d3a03fba95b7a2348351e3538b026752ddffed15e4e6e8f63f0fc3ec746454d0"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-candidate-restore.json",
+        "sha256": "18b4680faf8d9c4178d59b218bd0ae80dccebde96ac991492e4ff14af68dbd6e"
+      },
+      "referenceRaw": {
+        "file": "node-component-restore-5xuWZM/player.log",
+        "sha256": "d2a6f79f714de328bfb6a30296851b35ea956277f498b973fd5e6b96c0367013"
+      },
+      "candidateRaw": {
+        "file": "node-component-restore-rzPeeo/player.log",
+        "sha256": "8599f673322dde133e06cbc6c043a212f06d0847d1e5473e35f21194d2387e79"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 146,
+      "engineScriptScopes": [
+        "native-base-guard",
+        "native-base-name-error",
+        "native-base-guard",
+        "native-base-name-error"
+      ],
+      "seFailureLogCount": {
+        "reference": 42,
+        "candidate": 42
+      }
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "runner": "native/tests/2d-poc/run-node-views.cjs",
+      "options": "ON",
+      "traceEnv": "CC_NATIVE_FRAME_COVERAGE=1",
+      "reference": {
+        "file": "r3-node-transform-view-reference-views.json",
+        "sha256": "cbf3b7dd657f4a2d94cfd4b8350a3737b42ea7b561bc1f9c2632ad1d6abfa566"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-candidate-views.json",
+        "sha256": "c4b4a0af6dc82c036dd73675e5dfcb2ca1be5b0e6e3f951db4622785a934b2e8"
+      },
+      "referenceRaw": {
+        "file": "node-views-BhfsG7/player.log",
+        "sha256": "e65c6e3310d8bcf3fa354ab053c36e962dda494bc6c8bdcf6f1b982f6343d5ae"
+      },
+      "candidateRaw": {
+        "file": "node-views-rZyyEO/player.log",
+        "sha256": "3acccd60f64eece9d13092419de2016a35436ee3084b12eec6d1954a7b4d688b"
+      },
+      "engineJS": "0662ec7b38b0deaa83c57b1158edf664052ac39946c39887224a5a13f56688e5",
+      "sessions": 2,
+      "scopes": 90,
+      "engineScriptScopes": [
+        "sceneApplyOverride",
+        "sceneApplyOverride"
+      ],
+      "seFailureLogCount": {
+        "reference": 8,
+        "candidate": 8
+      }
+    }
+  ],
+  "lifecycle": [
+    {
+      "config": "component-lifecycle-player-release",
+      "sdk": "r3-live-frame-release-data",
+      "option": "--component-scheduler",
+      "reference": {
+        "file": "r3-node-shared-views-director.json",
+        "sha256": "8e79a874766569c7ba021b842ec4779a6c208966cd4700825435ac2781ec7163"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-director.json",
+        "sha256": "14df54bbaad758e8e83a048da01e60e490d2ef144a9f1820457368e4c6b847f0"
+      },
+      "entries": 47,
+      "buildLog": {
+        "file": "r3-node-transform-view-director-build.log",
+        "sha256": "d97496b24b7b6d40db544aeb5f372b887bf7439ee56bf6424d4f8b94439e0da4"
+      },
+      "player": {
+        "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "sha256": "2d5bda14128f2fe4792b4db230ee6bd9b45e7db89baa0b8bde19c77fadce93bf"
+      }
+    },
+    {
+      "config": "gpu-win-trace-lifecycle-release",
+      "sdk": "r3-live-frame-release-data",
+      "option": "--component-api",
+      "reference": {
+        "file": "r3-node-shared-views-component.json",
+        "sha256": "9a6ad46e584911befaf5b41c4edcfaa6c1a179e199b070f2e214dfc2a7344979"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-component.json",
+        "sha256": "387b63e76e884807f8805c29a7509f8e34234fd3539d55148b1ba45e47a495b2"
+      },
+      "entries": 47,
+      "buildLog": {
+        "file": "r3-node-transform-view-component-build.log",
+        "sha256": "e019fa0e529387e957f2f5e3d3fd0c37e339c13c54a4769eb44eb63ae3a53eed"
+      },
+      "player": {
+        "file": "gpu-win-trace-lifecycle-release/native-2d-m6-gpu.exe",
+        "sha256": "8122f582e8d223d2bfa42e7781cd8af896972460ba6c541b96b9dda3f86995c3"
+      }
+    },
+    {
+      "config": "frame-probe-release",
+      "sdk": "r3-live-frame-release-data",
+      "option": "--component-scheduler-reference",
+      "reference": {
+        "file": "r3-node-shared-views-fallback.json",
+        "sha256": "c79728d518c4a439e816a453ff70dfff66622c435e3fd04d69acd4a8b980426e"
+      },
+      "candidate": {
+        "file": "r3-node-transform-view-fallback.json",
+        "sha256": "a59de429d821cec858886c65b1155ddeaccf3c2dd4a0b72b7526554503273712"
+      },
+      "entries": 47,
+      "buildLog": {
+        "file": "r3-node-transform-view-fallback-build.log",
+        "sha256": "583aa2da8c0c06c6c27cd5aa73763f181c709e9c137bf510157433f11e6a9e13"
+      },
+      "player": {
+        "file": "frame-probe-release/native-2d-m6-gpu.exe",
+        "sha256": "084d8a6eed3b0ce5196f976e723f72c47b53ab166b459e6c30a169d97d2935d8"
+      }
+    }
+  ],
+  "strictCompile": {
+    "flags": [
+      "/DCC_NATIVE_DIRECTOR=1",
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "log": {
+      "file": "r3-node-transform-view-strict.log",
+      "sha256": "2a7a258870e9bd3bbdd50367a7791e9e50794d9d848e82a7718958c2047d4a73"
+    },
+    "object": {
+      "file": "r3-node-transform-view-strict.obj",
+      "sha256": "be21c79b159397bfe3421c403a0c8e0a4d97587c56cfd7975b291acb1214217e"
+    }
+  }
+}

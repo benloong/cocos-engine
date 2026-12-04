@@ -125,6 +125,40 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 'shared view failure stops later publication');
             cases.sharedViewCalls = viewCalls;
 
+            const transformReceiver = makeReceiver(), transformCalls = [];
+            const savedFloat64 = descriptor(globalThis, 'Float64Array');
+            const coordinates = new Float64Array(10);
+            coordinates[0] = 12;
+            let bufferReads = 0;
+            define(transformReceiver, '_getLocalTransformBuffer', {
+                get() {
+                    transformCalls.push('buffer:get');
+                    if (++bufferReads === 1) return () => { throw Error('first buffer hook called'); };
+                    return function () {
+                        check(this === transformReceiver && arguments.length === 0, 'transform buffer hook receiver');
+                        transformCalls.push('buffer:call');
+                        return large;
+                    };
+                },
+            });
+            try {
+                function TransformView(buffer) {
+                    check(new.target === TransformView && arguments.length === 1 && buffer === large, 'transform view constructor');
+                    transformCalls.push('view:construct');
+                    return coordinates;
+                }
+                define(globalThis, 'Float64Array', {
+                    configurable: true,
+                    get() { transformCalls.push('view:get'); return TransformView; },
+                });
+                call('transformViewConstructor', () => Reflect.apply(initialize, transformReceiver, []));
+            } finally { define(globalThis, 'Float64Array', savedFloat64); }
+            check(transformCalls.join() === 'buffer:get,buffer:get,buffer:call,view:get,view:construct' &&
+                transformReceiver._lpos.x === 12 && transformReceiver._euler.x === 0, 'transform view construction order');
+            transformReceiver._lrot.w = 0.5;
+            check(coordinates[6] === 0.5, 'custom transform view storage');
+            cases.transformViewCalls = transformCalls;
+
             const failing = makeReceiver();
             define(failing, 'getScene', { configurable: true, get() { throw sentinel; } });
             check(attempt('nodeCtorSceneError', () => Reflect.apply(initialize, failing, [])).error === sentinel &&

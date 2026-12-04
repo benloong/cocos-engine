@@ -1653,13 +1653,8 @@ bool typedArray(const char* name, Arguments arguments, Value& result) {
     // selected at the same position and receive the original argument list.
     return construct(constructor, std::move(arguments), constructor, result);
 }
-bool mathViews(Value owner) {
-    Value value, method, buffer, values;
-    if (!math(false, false, value) || !set(owner, "_lpos", value) || !math(true, false, value) || !set(owner, "_lrot", value) || !math(false, true, value) || !set(owner, "_lscale", value) || !get(owner, "_getLocalTransformBuffer", method)) return false;
-    if (method->IsFunction()) {
-        if (!dynamic(owner, "_getLocalTransformBuffer", {}, buffer) || !typedArray("Float64Array", {buffer}, values) || !coordinates(owner, values)) return false;
-    }
-    return true;
+bool installNodeCoordinates(const se::Value& owner, const se::Value& values) {
+    return coordinates(js(owner), js(values));
 }
 bool createNodeProcessor(se::Object* owner, se::Value& result) {
     se::HandleObject nodeSlot(se::Object::createArrayObject(1));
@@ -1680,9 +1675,7 @@ bool installNodeUIAccessor(se::Object* object) {
 }
 
 bool installNodeTransformViews(se::Object* object) {
-    const auto owner = object->_getJSObject();
-    Value euler;
-    return mathViews(owner) && math(false, false, euler) && set(owner, "_euler", euler);
+    return cc::bindings::initializeNodeTransformViews(se::Value(object), vec3, quat, valueType, true, installNodeCoordinates, fail);
 }
 
 bool initializeScriptNodeViews(se::Object* owner) {
@@ -11283,7 +11276,10 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             }
         }
         if (releasedMath) {
-            if (!each(names, [&](Value field) { v8::String::Utf8Value text(isolate(), field); return dataField(receiver, *text, v8::Null(isolate())); }) || !mathViews(receiver)) return false;
+            se::Value owner;
+            if (!each(names, [&](Value field) { v8::String::Utf8Value text(isolate(), field); return dataField(receiver, *text, v8::Null(isolate())); })) return false;
+            root(receiver, owner);
+            if (!cc::bindings::initializeNodeTransformViews(owner, vec3, quat, valueType, false, installNodeCoordinates, fail)) return false;
         } else {
             const auto all = v8::Array::New(isolate(), 10);
             for (int i = 0; i < 10; ++i) all->CreateDataProperty(context(), i, key(fields[i])).Check();

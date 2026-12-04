@@ -2217,6 +2217,14 @@ bool invokeNodeViewHook(const Value &owner, const char *name, const char *argume
     return accessors.reflectApply.toObject()->call({method, owner, Value(args)}, nullptr);
 }
 
+bool constructGlobalNodeView(const char *name, const Value &arguments, Value &result) {
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value invocation;
+    return captureProperty(global, name, invocation) &&
+           invocation.toObject()->defineOwnProperty("1", arguments) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectConstruct, Value::Undefined, invocation}, nullptr, &result);
+}
+
 bool publishNodeSharedViews(const Value &owner, bool (*raiseTypeError)(const char *)) {
     se::HandleObject empty(se::Object::createArrayObject(0));
     Value receiver, arguments;
@@ -2234,15 +2242,12 @@ bool publishNodeSharedViews(const Value &owner, bool (*raiseTypeError)(const cha
         {"Uint8Array", "_sharedUint8Arr", 16, 4},
         {"Float32Array", "_sharedFloat32Arr", 20, 4},
     };
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     for (const auto &view : views) {
         // Keep the hook result in the VM while appending the view arguments.
-        Value invocation, value;
+        Value value;
         if (!arguments.toObject()->defineOwnProperty("1", Value(view.offset)) ||
             !arguments.toObject()->defineOwnProperty("2", Value(view.length)) ||
-            !captureProperty(global, view.constructor, invocation) ||
-            !invocation.toObject()->defineOwnProperty("1", arguments) ||
-            !accessors.reflectApply.toObject()->call({accessors.reflectConstruct, Value::Undefined, invocation}, nullptr, &value) ||
+            !constructGlobalNodeView(view.constructor, arguments, value) ||
             !writeNodeRuntimeProperty(owner, view.field, value, raiseTypeError)) return false;
     }
     return true;
@@ -2270,6 +2275,32 @@ bool createNodeMathView(const Value &constructor, const Value &base, bool rotati
         if (!writeNodeRuntimeProperty(result, name, initial, raiseTypeError)) return false;
     }
     return !rotation || writeNodeRuntimeProperty(result, "w", Value(1), raiseTypeError);
+}
+
+bool initializeNodeTransformViews(const Value &owner, const Value &vec3, const Value &quat, const Value &base,
+                                  bool includeEuler, bool (*installCoordinates)(const Value &, const Value &),
+                                  bool (*raiseTypeError)(const char *)) {
+    Value view, method;
+    if (!createNodeMathView(vec3, base, false, false, view, raiseTypeError) ||
+        !writeNodeRuntimeProperty(owner, "_lpos", view, raiseTypeError) ||
+        !createNodeMathView(quat, base, true, false, view, raiseTypeError) ||
+        !writeNodeRuntimeProperty(owner, "_lrot", view, raiseTypeError) ||
+        !createNodeMathView(vec3, base, false, true, view, raiseTypeError) ||
+        !writeNodeRuntimeProperty(owner, "_lscale", view, raiseTypeError) ||
+        !readProperty(owner, "_getLocalTransformBuffer", method)) return false;
+
+    if (method.isObject() && method.toObject()->isFunction()) {
+        se::HandleObject empty(se::Object::createArrayObject(0));
+        Value receiver, buffer;
+        // The first read checks callability. Invoke the method from the second read.
+        if (!empty || !makeValueSlot(owner, receiver) ||
+            !captureNamedInvocation(receiver, "_getLocalTransformBuffer", Value(empty), buffer, raiseTypeError) ||
+            !constructGlobalNodeView("Float64Array", buffer, view) ||
+            !installCoordinates(owner, view)) return false;
+    }
+
+    return !includeEuler || (createNodeMathView(vec3, base, false, false, view, raiseTypeError) &&
+                             writeNodeRuntimeProperty(owner, "_euler", view, raiseTypeError));
 }
 
 namespace {
