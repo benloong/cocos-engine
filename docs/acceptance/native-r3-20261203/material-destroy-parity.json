@@ -1,0 +1,92 @@
+{
+  "baseline": "d0a2554f5",
+  "before": {
+    "file": "native/tests/2d-poc/build/r3-builtin-main/results.json",
+    "sha256": "84e01ca1a44a42b33117aa23653107895f3aa720fd48ee66869cc4ec468eb2cb"
+  },
+  "web": {
+    "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+    "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+  },
+  "windows": {
+    "file": "native/tests/2d-poc/build/r3-material-destroy-final-check/results.json",
+    "sha256": "d925f6f03ee28bdf88b4b4adbfddd533c55c298f240181cf080d6a7b6dca252e"
+  },
+  "source": [
+    {
+      "file": "native/cocos/core/assets/Material.cpp",
+      "sha256": "283aeb77351b56a13f79b030841e8a704fa6255050bb36206943386910286763"
+    },
+    {
+      "file": "cocos/asset/assets/material.jsb.ts",
+      "sha256": "5cb6fa6dcfab9f43a710b681a6822cd419dbed56eedfd00f97621616d5d57ab1"
+    }
+  ],
+  "sdk": {
+    "file": "native/tests/2d-poc/build/r3-material-destroy-sdk-final/cc.js",
+    "sha256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852"
+  },
+  "sdkReleaseFingerprint": {
+    "status": "unregistered",
+    "length": 2635317,
+    "hash": "0x60897a7cb3bc934",
+    "log": {
+      "file": "native/tests/2d-poc/build/r3-material-mask-sdk-final.log",
+      "sha256": "63d2692dc06682316f00ad74189f34faccd7cdc08b7c718efcb64e5393e7827d"
+    }
+  },
+  "result": {
+    "case": "asset-Material",
+    "status": "observed",
+    "trace": [
+      [
+        "addRef",
+        "return",
+        1
+      ],
+      [
+        "decRef-no-auto",
+        "return",
+        0
+      ],
+      [
+        "destroy-first",
+        "return",
+        true
+      ],
+      [
+        "destroy-repeat",
+        "return",
+        false
+      ],
+      [
+        "flush",
+        "return",
+        "undefined"
+      ],
+      [
+        "destroy-after",
+        "throw",
+        "Cannot set properties of null (setting 'length')"
+      ]
+    ],
+    "states": {
+      "initial": {
+        "valid": true,
+        "strictValid": true,
+        "flags": 0
+      },
+      "refInitial": 0,
+      "pending": {
+        "valid": true,
+        "strictValid": false,
+        "flags": 4
+      },
+      "committed": {
+        "valid": false,
+        "strictValid": false,
+        "flags": 5
+      }
+    }
+  }
+}

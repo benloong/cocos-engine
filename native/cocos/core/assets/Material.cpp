@@ -80,6 +80,7 @@ void Material::reset(const IMaterialInfo &info) { // to be consistent with other
 }
 
 bool Material::destroy() {
+    if (!isValid()) return false;
     doDestroy();
     return Super::destroy();
 }

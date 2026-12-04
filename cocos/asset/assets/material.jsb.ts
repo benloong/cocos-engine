@@ -260,6 +260,12 @@ export const Material: typeof JsbMaterial = jsb.Material;
 cclegacy.Material = Material;
 
 const materialProto: any = Material.prototype;
+const materialIsValid = Object.getOwnPropertyDescriptor(jsb.CCObject.prototype, 'isValid')!.get!;
+
+materialProto.destroy = function destroy (this: Material): boolean {
+    if (!materialIsValid.call(this)) throw new TypeError("Cannot set properties of null (setting 'length')");
+    return jsb.Asset.prototype.destroy.call(this);
+};
 
 materialProto._ctor = function () {
     jsb.Asset.prototype._ctor.apply(this, arguments);
