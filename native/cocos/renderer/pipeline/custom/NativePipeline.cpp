@@ -1374,7 +1374,22 @@ void buildLayoutGraphNodeBuffer(
 
 se::Value buildRPVal;
 NativePipeline *activeGraphBuilder = nullptr;
-BuiltinFrameBuilder builtinFrameBuilder = nullptr;
+BuiltinFrameEligibility builtinFrameEligibility = nullptr;
+bool builtinFrameResizeForced = false;
+
+bool tryBuildBuiltin2DFrame(se::Object *callback, NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
+
+bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
+    if (builtinFrameResizeForced) return false;
+    for (const auto *camera : cameras) {
+        if (!camera) return false;
+        const auto *window = camera->getWindow();
+        const auto usage = camera->getCameraUsage();
+        if (!window || window->isRenderWindowResized() || usage == scene::CameraUsage::SCENE_VIEW ||
+            usage == scene::CameraUsage::PREVIEW) return false;
+    }
+    return true;
+}
 
 void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
     if (buildRPVal.isUndefined()) {
@@ -1387,7 +1402,7 @@ void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Ca
             buildRPVal.setUndefined();
         });
     }
-    if (builtinFrameBuilder && buildRPVal.isObject() && builtinFrameBuilder(buildRPVal.toObject(), pipeline, cameras)) {
+    if (builtinFrameEligibility && buildRPVal.isObject() && tryBuildBuiltin2DFrame(buildRPVal.toObject(), pipeline, cameras)) {
         return;
     }
     se::ValueArray args;
@@ -1611,8 +1626,16 @@ void NativePipeline::render(const ccstd::vector<scene::Camera *> &cameras) {
     executeRenderGraph(renderGraph);
 }
 
-void setBuiltinFrameBuilder(BuiltinFrameBuilder builder) {
-    builtinFrameBuilder = builder;
+void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility) {
+    builtinFrameEligibility = eligibility;
+}
+
+bool isBuiltinFrameResizeForced() {
+    return builtinFrameResizeForced;
+}
+
+void setBuiltinFrameResizeForced(bool forced) {
+    builtinFrameResizeForced = forced;
 }
 
 NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) {
@@ -1693,35 +1716,40 @@ bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
 
 namespace {
 
-bool buildBuiltin2DList(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras, bool newGraph) {
+bool prepareBuiltin2DList(const NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras, ccstd::vector<Builtin2DCamera> &passes) {
     // Validate every entry before modifying the graph so an unsupported
     // camera can send the entire list through the compatibility builder.
-    ccstd::vector<Builtin2DCamera> passes(cameras.size());
+    passes.resize(cameras.size());
     for (size_t index = 0; index < cameras.size(); ++index) {
-        if (!prepareBuiltin2D(pipeline, *cameras[index], passes[index])) {
+        if (!cameras[index] || !prepareBuiltin2D(pipeline, *cameras[index], passes[index])) {
             return false;
         }
     }
-    if (newGraph) {
-        pipeline.beginSetup();
-    }
+    return true;
+}
+
+bool tryBuildBuiltin2DFrame(se::Object *callback, NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
+    ccstd::vector<Builtin2DCamera> passes;
+    if (!canBuildBuiltin2DFrame(cameras) || !prepareBuiltin2DList(pipeline, cameras, passes) ||
+        !builtinFrameEligibility(callback, pipeline, cameras)) return false;
+
+    pipeline.beginSetup();
     for (const auto &pass : passes) {
         addBuiltin2DPass(pipeline, pass);
     }
-    if (newGraph) {
-        pipeline.endSetup();
-    }
+    pipeline.endSetup();
     return true;
 }
 
 } // namespace
 
 bool NativePipeline::buildBuiltin2D(const ccstd::vector<scene::Camera *> &cameras) {
-    return buildBuiltin2DList(*this, cameras, false);
-}
-
-bool buildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
-    return buildBuiltin2DList(pipeline, cameras, true);
+    ccstd::vector<Builtin2DCamera> passes;
+    if (!prepareBuiltin2DList(*this, cameras, passes)) return false;
+    for (const auto &pass : passes) {
+        addBuiltin2DPass(*this, pass);
+    }
+    return true;
 }
 
 const MacroRecord &NativePipeline::getMacros() const {

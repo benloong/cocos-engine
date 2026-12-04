@@ -14,8 +14,9 @@ class Camera;
 namespace render {
 class NativePipeline;
 
-using BuiltinFrameBuilder = bool (*)(se::Object *, NativePipeline &, const ccstd::vector<scene::Camera *> &);
-void setBuiltinFrameBuilder(BuiltinFrameBuilder builder);
-bool buildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
+using BuiltinFrameEligibility = bool (*)(se::Object *, NativePipeline &, const ccstd::vector<scene::Camera *> &);
+void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility);
+bool isBuiltinFrameResizeForced();
+void setBuiltinFrameResizeForced(bool forced);
 } // namespace render
 } // namespace cc

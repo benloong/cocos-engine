@@ -652,7 +652,6 @@ struct NativeGeometryView {
 std::vector<NativeGeometryView> nativeGeometryViews;
 bool builtinPipelineObserverCleanup{false};
 bool nativeWindowResizeReady{false};
-bool nativeWindowResizeForced{false};
 bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
@@ -5226,7 +5225,7 @@ bool readRenderArrayElement(v8::Local<v8::Array> list, uint32_t index, Value& va
 }
 
 bool idleRenderResizeState(Value force, Value windows) {
-    if (nativeWindowResizeForced || !usesStockRenderIterator(windows) ||
+    if (cc::render::isBuiltinFrameResizeForced() || !usesStockRenderIterator(windows) ||
         windows.As<v8::Array>()->Length() != 0 ||
         !hasRenderMethod(force, key("force"), "get", renderResizeForceGetter) ||
         !hasRenderMethod(force, key("force"), "set", renderResizeForceSetter)) {
@@ -5249,12 +5248,11 @@ Value renderWrapperOrPrototype(void* native, se::Class* type, se::Object* protot
     return ctor.has_value() && !ctor.value() ? Value(prototype->_getJSObject()) : undefined();
 }
 
-bool hasUnchangedRenderWindow(Value camera, const cc::scene::Camera* nativeCamera) {
+bool hasStockRenderWindowMethods(Value camera, const cc::scene::Camera* nativeCamera) {
     auto* window = nativeCamera ? nativeCamera->getWindow() : nullptr;
     return window && hasRenderMethod(camera, key("window"), "get", renderCameraWindowGetter) &&
            hasRenderMethod(renderWrapperOrPrototype(window, __jsb_cc_scene_RenderWindow_class, __jsb_cc_scene_RenderWindow_proto),
-                           key("isRenderWindowResized"), "value", renderWindowResized) &&
-           !window->isRenderWindowResized();
+                           key("isRenderWindowResized"), "value", renderWindowResized);
 }
 
 bool noPendingRenderResize(Value cameras, Value force, Value windows) {
@@ -5267,26 +5265,21 @@ bool noPendingRenderResize(Value cameras, Value force, Value windows) {
         }
         auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
         auto* nativeCamera = wrapper ? static_cast<cc::scene::Camera*>(wrapper->getPrivateData()) : nullptr;
-        if (!hasUnchangedRenderWindow(camera, nativeCamera)) {
+        if (!hasStockRenderWindowMethods(camera, nativeCamera) || nativeCamera->getWindow()->isRenderWindowResized()) {
             return false;
         }
     }
     return true;
 }
 
-bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scene::Camera*& selected,
-                            cc::scene::Camera* nativeCamera = nullptr) {
-    selected = nullptr;
+bool usesDefaultBuiltin2DCameraSettings(Value camera) {
+    Value settings;
+    return passiveProperty(camera, key("pipelineSettings"), "value", settings, true) && !truth(settings);
+}
+
+bool readBuiltin2DBuilderEligibility(Value builder, Value events, bool& eligible) {
+    eligible = false;
     if (!builtin2DBuilder.isObject() || !builder->StrictEquals(js(builtin2DBuilder))) {
-        return true;
-    }
-    if (!nativeCamera) {
-        auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
-        if (!wrapper) return true;
-        nativeCamera = static_cast<cc::scene::Camera*>(wrapper->getPrivateData());
-    }
-    if (!nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
-        nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW) {
         return true;
     }
 
@@ -5294,8 +5287,7 @@ bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scen
     // custom pass preparation and externally visible camera events use the
     // original builder, including its per-camera configuration object.
     Value settings, math, value, emitter, emit;
-    if (!passiveProperty(camera, key("pipelineSettings"), "value", settings, true) || truth(settings) ||
-        !passiveProperty(builder, key("_pipelineEvent"), "value", emitter) ||
+    if (!passiveProperty(builder, key("_pipelineEvent"), "value", emitter) ||
         !uses_private_native_callback_storage(emitter) ||
         !passiveProperty(emitter, key("emit"), "value", emit) || !emit->StrictEquals(native_callback_emit_method())) {
         return true;
@@ -5352,7 +5344,21 @@ bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scen
             return true;
         }
     }
-    selected = nativeCamera;
+    eligible = true;
+    return true;
+}
+
+bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scene::Camera*& selected) {
+    selected = nullptr;
+    auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
+    auto* nativeCamera = wrapper ? static_cast<cc::scene::Camera*>(wrapper->getPrivateData()) : nullptr;
+    if (!nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
+        nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW || !usesDefaultBuiltin2DCameraSettings(camera)) {
+        return true;
+    }
+    bool eligible;
+    if (!readBuiltin2DBuilderEligibility(builder, events, eligible)) return false;
+    if (eligible) selected = nativeCamera;
     return true;
 }
 
@@ -5405,9 +5411,9 @@ bool readRenderBinding(Value owner, const char* name, Value& value) {
     return !data.IsEmpty() && data->Get(context(), 1).ToLocal(&value);
 }
 
-bool tryBuildBuiltin2DFrame(se::Object* callback, cc::render::NativePipeline& native,
-                            const ccstd::vector<cc::scene::Camera*>& cameras) {
-    if (!builtin2DBuilder.isObject() || !directorRootView.isObject() || nativeWindowResizeForced ||
+bool checkBuiltin2DFrameBindings(se::Object* callback, cc::render::NativePipeline& native,
+                                const ccstd::vector<cc::scene::Camera*>& cameras) {
+    if (!builtin2DBuilder.isObject() || !directorRootView.isObject() ||
         !renderArrayPrototype.isObject() ||
         !hasRenderMethod(js(renderArrayPrototype), v8::Symbol::GetIterator(isolate()), "value", renderArrayValues) ||
         !renderArrayIteratorPrototype.isObject() ||
@@ -5477,13 +5483,14 @@ bool tryBuildBuiltin2DFrame(se::Object* callback, cc::render::NativePipeline& na
     }
     for (auto* camera : cameras) {
         const auto view = renderWrapperOrPrototype(camera, __jsb_cc_scene_Camera_class, __jsb_cc_scene_Camera_proto);
-        cc::scene::Camera* selected;
-        if (!view->IsObject() || !hasUnchangedRenderWindow(view, camera) ||
-            !getBuiltin2DGraphCamera(builder, view, events, selected, camera) || selected != camera) {
+        if (!view->IsObject() || !hasStockRenderWindowMethods(view, camera) || !usesDefaultBuiltin2DCameraSettings(view)) {
             return false;
         }
     }
-    return cc::render::buildBuiltin2DFrame(native, cameras);
+    // Builder methods, settings and event subscriptions are shared by the
+    // frame. This path has not invoked any script between camera checks.
+    bool eligible;
+    return cameras.empty() || (readBuiltin2DBuilderEligibility(builder, events, eligible) && eligible);
 }
 
 bool setupBuiltinPipeline(Value runtime, Value pipeline, Value configs) {
@@ -9561,11 +9568,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     if (kind == WINDOW_RESIZE_GET) {
-        result = v8::Boolean::New(isolate(), nativeWindowResizeForced);
+        result = v8::Boolean::New(isolate(), cc::render::isBuiltinFrameResizeForced());
         return true;
     }
     if (kind == WINDOW_RESIZE_SET || kind == WINDOW_RESIZE_MARK) {
-        nativeWindowResizeForced = kind == WINDOW_RESIZE_MARK || truth(arg(0));
+        cc::render::setBuiltinFrameResizeForced(kind == WINDOW_RESIZE_MARK || truth(arg(0)));
         return true;
     }
     if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
@@ -11703,7 +11710,7 @@ void initialize() {
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         nativeWindowResizeReady = false;
-        nativeWindowResizeForced = false;
+        cc::render::setBuiltinFrameResizeForced(false);
         renderResizeForceGetter.setUndefined();
         renderResizeForceSetter.setUndefined();
         nativeUILayoutSignals = false;
@@ -11758,7 +11765,7 @@ bool remember_native_render_frame_methods(se::Object*) {
         {__jsb_cc_scene_RenderWindow_proto, "setRenderWindowResizeHandled", &renderWindowResizeHandled},
     };
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        cc::render::setBuiltinFrameBuilder(nullptr);
+        cc::render::setBuiltinFrameEligibility(nullptr);
         for (auto* value : {&renderBeginSetup, &renderEndSetup, &renderWindowResized, &renderWindowResizeHandled,
                             &renderCameraWindowGetter, &renderArrayValues, &renderArrayIteratorPrototype, &renderArrayIteratorNext,
                             &renderArrayPrototype, &renderMapGet, &renderRootPipelineGetter, &renderRootCamerasGetter}) {
@@ -11802,7 +11809,7 @@ bool remember_native_render_frame_methods(se::Object*) {
     root(array->GetPrototype(), renderArrayPrototype);
     root(prototype, renderArrayIteratorPrototype);
     root(next, renderArrayIteratorNext);
-    cc::render::setBuiltinFrameBuilder(tryBuildBuiltin2DFrame);
+    cc::render::setBuiltinFrameEligibility(checkBuiltin2DFrameBindings);
     return true;
 }
 
@@ -12622,7 +12629,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         initialize();
         Value state, mark;
         if (!get(setup, "state", state) || !state->IsObject() || !get(state, "force", value) || !get(setup, "mark", mark)) return false;
-        nativeWindowResizeForced = truth(value);
+        cc::render::setBuiltinFrameResizeForced(truth(value));
         if (!accessor(state, key("force"), WINDOW_RESIZE_GET, WINDOW_RESIZE_SET, {}) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {state})) return false;
         Value getter, setter;
         if (!passiveProperty(state, key("force"), "get", getter) || !passiveProperty(state, key("force"), "set", setter)) return false;

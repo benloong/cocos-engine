@@ -189,6 +189,46 @@ function installBuiltinRenderFixture(cc, mode, variant) {
                 renderCamera.pipelineSettings = oldSettings;
             }
 
+            const secondNode = new cc.Node('Second render camera');
+            const secondTarget = new cc.RenderTexture();
+            secondTarget.reset({ width: 64, height: 64 });
+            secondNode.parent = scene;
+            secondNode.setPosition(0, 0, 1000);
+            const secondCamera = secondNode.addComponent(cc.Camera);
+            secondCamera.projection = cc.Camera.ProjectionType.ORTHO;
+            secondCamera.orthoHeight = 32;
+            secondCamera.near = 0.1;
+            secondCamera.far = 2000;
+            secondCamera.priority = camera.priority + 1;
+            secondCamera.visibility = camera.visibility;
+            secondCamera.clearFlags = 7;
+            secondCamera.clearColor = new cc.Color(0, 0, 255, 255);
+            secondCamera.targetTexture = secondTarget;
+            const secondRenderCamera = secondCamera.camera;
+            const secondSettings = secondRenderCamera.pipelineSettings;
+            let secondPrepared = 0;
+            try {
+                await nextFrame();
+                const secondBefore = secondTarget.readPixels();
+                check(secondBefore.some((byte, index) => index % 4 === 0 && byte > 100), 'second camera draws into its own target');
+                secondRenderCamera.pipelineSettings = {
+                    ...builder._cameraConfigs.settings,
+                    _passes: [{
+                        getConfigOrder: () => 0,
+                        configCamera (selected) { if (selected === secondRenderCamera) ++secondPrepared; },
+                    }],
+                };
+                call('actual-secondary-camera-settings', () => director.tick(0.016));
+                const secondAfter = secondTarget.readPixels();
+                check(secondPrepared === 1 && read() === pixels && secondAfter.every((byte, index) => byte === secondBefore[index]),
+                    'secondary camera settings select compatibility rendering without changing either target');
+            } finally {
+                secondRenderCamera.pipelineSettings = secondSettings;
+                secondNode.destroy();
+                await nextFrame();
+                secondTarget.destroy();
+            }
+
             const fullViewportPixels = target.readPixels();
             camera.rect = new cc.Rect(0.25, 0.125, 0.5, 0.75);
             call('actual-default-partial-viewport', () => director.tick(0.016));
