@@ -1611,26 +1611,39 @@ NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) 
     return activeGraphBuilder == pipeline ? activeGraphBuilder : nullptr;
 }
 
-bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
+namespace {
+
+struct Builtin2DCamera {
+    const scene::Camera *camera = nullptr;
+    scene::RenderWindow *window = nullptr;
+    uint32_t width = 0;
+    uint32_t height = 0;
+    gfx::Viewport viewport;
+};
+
+bool prepareBuiltin2D(const NativePipeline &pipeline, const scene::Camera &camera, Builtin2DCamera &pass) {
     auto *window = camera.getWindow();
     if (!camera.getScene() || !window ||
         (camera.getVisibility() & static_cast<uint32_t>(Layers::LayerList::DEFAULT)) != 0) {
         return false;
     }
+    if (!pipeline.containsResource(window->getColorName()) || !pipeline.containsResource(window->getDepthStencilName())) {
+        return false;
+    }
+
+    pass.camera = &camera;
+    pass.window = window;
+    pass.width = std::max(window->getWidth(), 1U);
+    pass.height = std::max(window->getHeight(), 1U);
+    return makeBuiltin2DViewport(camera, pass.width, pass.height, pass.viewport);
+}
+
+void addBuiltin2DPass(NativePipeline &pipeline, const Builtin2DCamera &entry) {
+    const auto &camera = *entry.camera;
+    auto *window = entry.window;
     const auto &color = window->getColorName();
     const auto &depthStencil = window->getDepthStencilName();
-    if (!containsResource(color) || !containsResource(depthStencil)) {
-        return false;
-    }
-
-    const auto width = std::max(window->getWidth(), 1U);
-    const auto height = std::max(window->getHeight(), 1U);
-    gfx::Viewport viewport;
-    if (!makeBuiltin2DViewport(camera, width, height, viewport)) {
-        return false;
-    }
-
-    std::unique_ptr<RenderPassBuilder> pass(addRenderPass(width, height, "default"));
+    std::unique_ptr<RenderPassBuilder> pass(pipeline.addRenderPass(entry.width, entry.height, "default"));
     const auto flags = camera.getClearFlag();
     const auto clearColorMask = static_cast<uint32_t>(gfx::ClearFlagBit::COLOR) | scene::Camera::SKYBOX_FLAG;
     if ((static_cast<uint32_t>(flags) & clearColorMask) != 0) {
@@ -1645,18 +1658,43 @@ bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
     } else {
         pass->addDepthStencil(depthStencil, gfx::LoadOp::LOAD, gfx::StoreOp::DISCARD);
     }
-    pass->setViewport(viewport);
+    pass->setViewport(entry.viewport);
 
     std::unique_ptr<RenderQueueBuilder> opaque(pass->addQueue(QueueHint::OPAQUE));
     std::unique_ptr<SceneBuilder> opaqueScene(opaque->addScene(&camera, SceneFlags::OPAQUE));
     auto blendFlags = SceneFlags::BLEND | SceneFlags::UI;
-    if (getProfiler() && (camera.getCameraUsage() == scene::CameraUsage::GAME_VIEW ||
-                         (camera.getCameraUsage() == scene::CameraUsage::GAME && window->getSwapchain()))) {
+    if (pipeline.getProfiler() && (camera.getCameraUsage() == scene::CameraUsage::GAME_VIEW ||
+                                   (camera.getCameraUsage() == scene::CameraUsage::GAME && window->getSwapchain()))) {
         blendFlags |= SceneFlags::PROFILER;
         pass->setShowStatistics(true);
     }
     std::unique_ptr<RenderQueueBuilder> blend(pass->addQueue(QueueHint::BLEND));
     std::unique_ptr<SceneBuilder> blendScene(blend->addScene(&camera, blendFlags));
+}
+
+} // namespace
+
+bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
+    Builtin2DCamera pass;
+    if (!prepareBuiltin2D(*this, camera, pass)) {
+        return false;
+    }
+    addBuiltin2DPass(*this, pass);
+    return true;
+}
+
+bool NativePipeline::buildBuiltin2D(const ccstd::vector<scene::Camera *> &cameras) {
+    // Validate every entry before modifying the graph so an unsupported
+    // camera can send the entire list through the compatibility builder.
+    ccstd::vector<Builtin2DCamera> passes(cameras.size());
+    for (size_t index = 0; index < cameras.size(); ++index) {
+        if (!prepareBuiltin2D(*this, *cameras[index], passes[index])) {
+            return false;
+        }
+    }
+    for (const auto &pass : passes) {
+        addBuiltin2DPass(*this, pass);
+    }
     return true;
 }
 

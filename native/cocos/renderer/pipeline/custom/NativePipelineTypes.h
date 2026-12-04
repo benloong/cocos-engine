@@ -1618,6 +1618,7 @@ public:
     PipelineCapabilities getCapabilities() const override;
     static NativePipeline *getActiveGraphBuilder(const Pipeline *pipeline);
     bool buildBuiltin2D(const scene::Camera &camera);
+    bool buildBuiltin2D(const ccstd::vector<scene::Camera *> &cameras);
     void beginSetup() override;
     void endSetup() override;
     bool getEnableCpuLightCulling() const override;

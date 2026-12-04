@@ -233,7 +233,28 @@ function installBuiltinRenderFixture(cc, mode, variant) {
                     else delete owner[name];
                 }
             }
-            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, frameMethods, fullBuiltinSetupAccepted: false };
+            cc.macro.CUSTOM_PIPELINE_NAME = previousName;
+            const root = director.root;
+            const listDescriptor = Object.getOwnPropertyDescriptor(root, 'cameraList');
+            let cameraIterations = 0;
+            try {
+                const cameras = root.cameraList;
+                const values = Array.prototype[Symbol.iterator];
+                Object.defineProperty(cameras, Symbol.iterator, {
+                    value() {
+                        check(this === cameras, 'camera iterator receiver');
+                        ++cameraIterations;
+                        return Reflect.apply(values, this, []);
+                    },
+                });
+                Object.defineProperty(root, 'cameraList', { configurable: true, get() { return cameras; } });
+                call('actual-render-camera-iterator-override', () => director.tick(0.016));
+                check(cameraIterations === 2, 'resize and graph setup both observe the custom camera iterator');
+            } finally {
+                if (listDescriptor) Object.defineProperty(root, 'cameraList', listDescriptor);
+                else delete root.cameraList;
+            }
+            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, frameMethods, cameraIterations, fullBuiltinSetupAccepted: false };
         } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
         const result = { mode, variant, cases, observations, rendering, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = null;
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-render-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
