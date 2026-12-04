@@ -1,0 +1,350 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "9f47642cae",
+  "source": [
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentQuery.cpp",
+      "sha256": "ea1f2c1c6510d8b25fc6a7d67c86b910c5f586ab1f916a60a8ccfa5561e79ec8"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentQuery.h",
+      "sha256": "bd10a032675d5730c4457a9e6e175c5b5466a52419d08c2f1155032ce2f5a0d7"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "sha256": "ca8398e9cd9a326ebec87514488aaf4556cc9e5af180c93101ea3a15331533af"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-legacy-component-query-fixture.js",
+      "sha256": "4283b162e78969de580fc46790fb22ced93e9060cedc0e19a0e8f5178a1bae8c"
+    },
+    {
+      "file": "native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs",
+      "sha256": "7a37148eeaa5d6ab1800b0ab4023f242356989398288f52e95675802f1ca5e43"
+    }
+  ],
+  "query": [
+    {
+      "profile": "normal",
+      "reference": {
+        "file": "r3-legacy-subtree-final-reference-normal/results.json",
+        "sha256": "14da6df1c70d636142c5e6abb9d27de708d0f5ffdc814c0bbe210d11eff8e2b3"
+      },
+      "candidate": {
+        "file": "r3-legacy-subtree-final-candidate-normal/results.json",
+        "sha256": "6bb3c78b4d2ff729ab3a2b550c3101cdf8be901bf4e4f8369c0810f186e863d8"
+      },
+      "compared": [
+        "states",
+        "trace"
+      ],
+      "forwardsSymbol": false,
+      "states": {
+        "_findChildComponent": true,
+        "_findChildComponentError": "original",
+        "_findChildComponentNonCallable": "Function.prototype.apply was called on undefined, which is a undefined and not a function",
+        "_findChildComponents": true,
+        "_findChildComponentsError": "original",
+        "_findChildComponentsNonCallable": "Function.prototype.apply was called on undefined, which is a undefined and not a function"
+      },
+      "trace": [
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          false,
+          true
+        ],
+        "_children",
+        "descendant length",
+        "deep getter",
+        "_children",
+        [
+          "deep",
+          true,
+          true,
+          false,
+          true
+        ],
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          false,
+          true
+        ],
+        "_children",
+        "descendant length",
+        "deep getter",
+        "root length",
+        "root index",
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          false,
+          true
+        ],
+        "_children",
+        "descendant length",
+        "deep getter",
+        "_children",
+        [
+          "deep",
+          true,
+          true,
+          false,
+          true
+        ],
+        "root length",
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          false,
+          true
+        ],
+        "_children",
+        "descendant length",
+        "deep getter",
+        "root length",
+        "root index"
+      ],
+      "logs": [
+        {
+          "file": "r3-legacy-subtree-final-reference-normal/legacy-component-subtree.player.log",
+          "sha256": "858b574dde2fb0daf199429a5645cb2755231f49c14d1971aa4fc065ecdbc0e5"
+        },
+        {
+          "file": "r3-legacy-subtree-final-candidate-normal/legacy-component-subtree.player.log",
+          "sha256": "bff8e7c5edd6a4bb7c74c72e072480b3e916339a7e9611b7596b4279f668485b"
+        }
+      ]
+    },
+    {
+      "profile": "forced",
+      "reference": {
+        "file": "r3-legacy-subtree-final-reference-forced/results.json",
+        "sha256": "41d5e513e74d84a6ec059fccfd7b822e044d14ebec44078f7c757ffb7c61e09f"
+      },
+      "candidate": {
+        "file": "r3-legacy-subtree-final-candidate-forced/results.json",
+        "sha256": "befef01bed73382d79ffd1d94f0aa1868c0fffce36309248e8f76e87cd60b612"
+      },
+      "compared": [
+        "states",
+        "trace"
+      ],
+      "forwardsSymbol": true,
+      "states": {
+        "_findChildComponent": true,
+        "_findChildComponentError": "original",
+        "_findChildComponentNonCallable": "Node runtime method is not callable",
+        "_findChildComponents": true,
+        "_findChildComponentsError": "original",
+        "_findChildComponentsNonCallable": "Node runtime method is not callable"
+      },
+      "trace": [
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          true,
+          true
+        ],
+        "children",
+        "descendant length",
+        "deep getter",
+        [
+          "deep",
+          true,
+          true,
+          true,
+          true
+        ],
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          true,
+          true
+        ],
+        "children",
+        "descendant length",
+        "deep getter",
+        "root length",
+        "root index",
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          true,
+          true
+        ],
+        "children",
+        "descendant length",
+        "deep getter",
+        [
+          "deep",
+          true,
+          true,
+          true,
+          true
+        ],
+        "root length",
+        "root length",
+        "root index",
+        "own getter",
+        [
+          "own",
+          true,
+          true,
+          true,
+          true
+        ],
+        "children",
+        "descendant length",
+        "deep getter",
+        "root length",
+        "root index"
+      ],
+      "logs": [
+        {
+          "file": "r3-legacy-subtree-final-reference-forced/legacy-component-subtree.player.log",
+          "sha256": "76a025efe8f5a512c196d8c57d84d896ddad8c59ed9b703df75a043e9bfb7aa2"
+        },
+        {
+          "file": "r3-legacy-subtree-final-candidate-forced/legacy-component-subtree.player.log",
+          "sha256": "a8762e43d6e459485eddf6b9e3dca34cbf2933ba0c5304fe1f2f07628557b424"
+        }
+      ]
+    }
+  ],
+  "release": [
+    {
+      "configuration": "director",
+      "reference": {
+        "file": "r3-legacy-search-frame-director.json",
+        "sha256": "c653e7a3b0a58d3e13ece78c2046f0d6676875abd58858b6e1909783986cfa3f"
+      },
+      "candidate": {
+        "file": "r3-legacy-subtree-final-frame-director.json",
+        "sha256": "209dd157127af2297b5a7081600ace32de46a863c91d8ac8cd6680ad14cf34dc"
+      },
+      "compared": [
+        "entries",
+        "api",
+        "activation"
+      ],
+      "entries": 47,
+      "log": {
+        "file": "frame-baseline-U6KNlO/player.log",
+        "sha256": "5be9c23569fad5424424495e1465b7329c966b179df765d79cdf3f8e2818ed00"
+      },
+      "buildLog": {
+        "file": "r3-legacy-subtree-final-director-build.log",
+        "sha256": "6c3a35c76334e96ac1fb3fe58ba50f3a0737272fa68457176904526553f4f849"
+      }
+    },
+    {
+      "configuration": "component",
+      "reference": {
+        "file": "r3-legacy-search-frame-component.json",
+        "sha256": "c6c0f160691899983b0fab43d0e665c72d0b28e6f6878b188b1f5c893142a666"
+      },
+      "candidate": {
+        "file": "r3-legacy-subtree-final-frame-component.json",
+        "sha256": "b8b5c1db42e6eb5cd31203fcc7e55d3803cf2a23d07f1d9016c000f5c3fc59dc"
+      },
+      "compared": [
+        "entries",
+        "api"
+      ],
+      "entries": 47,
+      "log": {
+        "file": "frame-baseline-lrj7Qv/player.log",
+        "sha256": "8ff744de0c8bd52217af814e5ccec5e833bfcaff215b6bbc28c01454f6d17451"
+      },
+      "buildLog": {
+        "file": "r3-legacy-subtree-final-component-build.log",
+        "sha256": "d2d11643495667b345f0efa598964b5c781ea4e2b392a1cb42cfbcda751ce0f2"
+      }
+    },
+    {
+      "configuration": "fallback",
+      "reference": {
+        "file": "r3-legacy-search-frame-fallback.json",
+        "sha256": "1ab1231d82cc5a2924a5c8c43cf912eb732c0b2c81d2dc6d57b5bc41c26e02d0"
+      },
+      "candidate": {
+        "file": "r3-legacy-subtree-final-frame-fallback.json",
+        "sha256": "81f4f605e7e0a1ee815571de385812724214140d39648672e053e5ff6120810f"
+      },
+      "compared": [
+        "entries",
+        "activation"
+      ],
+      "entries": 47,
+      "log": {
+        "file": "frame-baseline-1rIA19/player.log",
+        "sha256": "9c8f3f7a8836d318880b5a2c5657f8107373a01fac0c5834d09194d6bdacdc08"
+      },
+      "buildLog": {
+        "file": "r3-legacy-subtree-final-fallback-build.log",
+        "sha256": "ede880b5b67ec579b52a94959882293ef10d4b3fd159598b697514ffe29a42f7"
+      }
+    }
+  ],
+  "forcedEntry": {
+    "file": "r3-legacy-search-forced-data/main.js",
+    "sha256": "302c38a15a92fb977189f1ecafe39e6364c39166cf8f8cfd8cdb9ddad748ae20"
+  },
+  "diagnostics": {
+    "runner": {
+      "file": "native/tests/2d-poc/r3-legacy-subtree-diagnostic.cjs",
+      "sha256": "dd444459fef5c793125d9200cb7539263e7647d957b9f5841dcbaa919a9d8496"
+    },
+    "unchangedTreeAssertionReplacement": "assert.deepEqual(report.productDiff.split(/\\r?\\n/), ['native/cocos/bindings/manual/NativeComponentQuery.cpp', 'native/cocos/bindings/manual/NativeComponentQuery.h', 'native/cocos/bindings/manual/NativeNodeRuntime.cpp']);"
+  },
+  "strictCompile": {
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "object": {
+      "file": "r3-legacy-subtree-final-strict.obj",
+      "sha256": "3933abae4607659b4e7b283bebdfdeaed744bf1690482e3d957fd289475ee11d"
+    },
+    "log": {
+      "file": "r3-legacy-subtree-final-strict.log",
+      "sha256": "0ca10ee3c3f83bd9fa8f15711f601f2566778adb551f196ebb5ec5d5bcaaecd7"
+    },
+    "response": {
+      "file": "r3-legacy-subtree-final-strict.rsp",
+      "sha256": "915b865e5f6853e0ca9bfe99e1cc28fdb091287ea8324a892c3679139ff924c6"
+    }
+  },
+  "existingDifference": "The ordinary generated internal static child helper drops the borrowed Symbol type before entering overridden static functions. The forced legacy path forwards it. Both behaviors matched their own references."
+}

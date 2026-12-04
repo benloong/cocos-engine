@@ -161,6 +161,13 @@ bool initializeLegacyComponentQueries() {
             element: (list, index) => [list[0][index]], push: args => args[2].push,
             append: (method, args, slot) => { apply(method, args[2], slot); },
             numeric, relational, exact, instance, flags: slot => slot[0]._objFlags | 0,
+            children: slot => [slot[0].children], hasChildren: slot => slot[0].length > 0,
+            invoke: (owner, name, slot, args, many) => {
+                const method = owner[name];
+                if (typeof method !== 'function') throw new BuiltinTypeError('Node runtime method is not callable');
+                return [apply(method, owner, many ? [slot[0], args[1], args[2]] : [slot[0], args[1]])];
+            },
+            truth: slot => !!slot[0],
             typeObject: args => { const type = args[1]; return typeof type === 'function' || (typeof type === 'object' && type !== null); },
             invalidType: numeric => { throw new BuiltinTypeError(numeric ? 'Component constructor must be callable' : 'Invalid component constructor'); },
             invalidPush: () => { throw new BuiltinTypeError('Component output push must be callable'); },
@@ -206,6 +213,37 @@ bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDest
         if (!query.call("push", {arguments}, &push)) return false;
         if (numericLength && (!push.isObject() || !push.toObject()->isFunction())) return query.call("invalidPush", {});
         if (!query.call("append", {push, arguments, slot})) return false;
+    }
+}
+
+bool findLegacyChildComponents(const se::Value &owner, const se::Value &arguments,
+                               bool many, se::Value &result) {
+    ScriptValueSlots query(legacyQueryOperations.toObject());
+    const se::Value find(many ? "_findComponents" : "_findComponent");
+    const se::Value findChildren(many ? "_findChildComponents" : "_findChildComponent");
+    const se::Value multiple(many);
+    const auto visit = [&](const se::Value &name, const se::Value &slot, bool &found) {
+        se::Value returned, truth;
+        if (!query.call("invoke", {owner, name, slot, arguments, multiple}, &returned)) return false;
+        if (many) return true;
+        if (!query.call("truth", {returned}, &truth)) return false;
+        found = truth.toBoolean();
+        if (found) result = returned;
+        return true;
+    };
+    if (!many) result.setNull();
+    for (double index = 0;; ++index) {
+        const se::Value key(index);
+        se::Value inside, child, children, nonempty;
+        if (!query.call("relational", {arguments, key}, &inside)) return false;
+        if (!inside.toBoolean()) return true;
+        bool found = false;
+        if (!query.call("element", {arguments, key}, &child) || !visit(find, child, found)) return false;
+        if (found) return true;
+        if (!query.call("children", {child}, &children) || !query.call("hasChildren", {children}, &nonempty)) return false;
+        if (!nonempty.toBoolean()) continue;
+        if (!visit(findChildren, children, found)) return false;
+        if (found) return true;
     }
 }
 

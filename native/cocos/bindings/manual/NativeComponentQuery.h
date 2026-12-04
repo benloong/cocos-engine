@@ -14,6 +14,8 @@ bool installFirstComponentQueries(se::Object *metadata, const char *section, boo
 bool initializeLegacyComponentQueries();
 bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDestroyed,
                           bool numericLength, se::Value &result);
+bool findLegacyChildComponents(const se::Value &owner, const se::Value &arguments,
+                               bool many, se::Value &result);
 bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
                                  const char *const *names, size_t count);
 

@@ -2281,15 +2281,16 @@ bool classAttrs(Value ctor, Value& result) {
            cc::bindings::getFieldClassAttrs(ctorSlot, attrsSlot) && restoreSlotValue(attrsSlot, result);
 }
 
-bool findComponents(Value node, Value type, Value output, bool many, Value& result) {
+bool findLegacyComponents(Value input, Value type, Value output, bool many, bool descendants, Value& result) {
     const auto args = v8::Array::New(isolate(), 3);
-    if (!args->CreateDataProperty(context(), 0, node).FromMaybe(false) ||
+    if (!args->CreateDataProperty(context(), 0, input).FromMaybe(false) ||
         !args->CreateDataProperty(context(), 1, type).FromMaybe(false) ||
         !args->CreateDataProperty(context(), 2, output).FromMaybe(false)) return false;
     se::Value arguments, slot;
     root(args, arguments);
     v8::TryCatch catcher(isolate());
-    const bool ok = cc::bindings::findLegacyComponents(arguments, many, false, false, slot);
+    const bool ok = descendants ? cc::bindings::findLegacyChildComponents(viewNodeClass, arguments, many, slot)
+                                : cc::bindings::findLegacyComponents(arguments, many, false, false, slot);
     if (catcher.HasCaught()) {
         catcher.ReThrow();
         return false;
@@ -2297,30 +2298,6 @@ bool findComponents(Value node, Value type, Value output, bool many, Value& resu
     if (!ok) return false;
     result = many ? undefined() : Value(v8::Null(isolate()));
     return many || slot.isNull() || restoreSlotValue(slot, result);
-}
-bool findChildComponents(Value children, Value type, Value output, bool many, Value& result) {
-    result = many ? undefined() : Value(v8::Null(isolate()));
-    for (uint32_t index = 0;; ++index) {
-        bool inside;
-        Value node, component, descendants, length, ignored;
-        if (!loopLength(children, index, inside)) return false;
-        if (!inside) return true;
-        if (!get(children, v8::Integer::NewFromUnsigned(isolate(), index), node) || !dynamic(js(viewNodeClass), many ? "_findComponents" : "_findComponent", many ? Arguments{node, type, output} : Arguments{node, type}, component)) return false;
-        if (!many && truth(component)) {
-            result = component;
-            return true;
-        }
-        if (!get(node, "children", descendants) || !get(descendants, "length", length)) return false;
-        int order;
-        bool unordered;
-        if (!compare_native_pointer_values(length, v8::Integer::New(isolate(), 0), order, unordered)) return false;
-        if (unordered || order <= 0) continue;
-        if (!dynamic(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", many ? Arguments{descendants, type, output} : Arguments{descendants, type}, component)) return false;
-        if (!many && truth(component)) {
-            result = component;
-            return true;
-        }
-    }
 }
 bool passive(Value receiver, const char* name, Value& value) {
     for (Value current = receiver; current->IsObject() && !current->IsProxy(); current = current.As<v8::Object>()->GetPrototype()) {
@@ -11247,8 +11224,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return findComponents(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, result);
-    if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return findChildComponents(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, result);
+    if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return findLegacyComponents(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, false, result);
+    if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return findLegacyComponents(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, true, result);
     if (kind == UI_TRANSFORM_GET) {
         if (!get(receiver, "_uiTransformComp", value)) return false;
         if (!truth(value)) {

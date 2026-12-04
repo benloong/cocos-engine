@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['legacy-component-query'];
+ccObjectLifecycleCaseNames = () => ['legacy-component-query', 'legacy-component-subtree'];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const Node = cc.Node;
@@ -11,6 +11,50 @@ runCCObjectLifecycleCase = function (cc, name) {
         try { action(); return 'returned'; }
         catch (error) { return error === failure ? 'original' : String(error.message || error); }
     };
+    if (name === 'legacy-component-subtree') {
+        const child = {};
+        const descendants = { get length() { trace.push('descendant length'); return 1n; } };
+        for (const key of ['children', '_children']) Object.defineProperty(child, key, { get() { trace.push(key); return descendants; } });
+        const roots = { get length() { trace.push('root length'); return 1n; }, get 0() { trace.push('root index'); return child; } };
+        for (const many of [false, true]) {
+            const ownName = many ? '_findComponents' : '_findComponent';
+            const deepName = many ? '_findChildComponents' : '_findChildComponent';
+            const own = Object.getOwnPropertyDescriptor(Node, ownName);
+            const deep = Object.getOwnPropertyDescriptor(Node, deepName);
+            const output = [];
+            let fail = false;
+            try {
+                Object.defineProperty(Node, ownName, { configurable: true, get() {
+                    trace.push('own getter');
+                    return function (input, type, target) {
+                        trace.push(['own', this === Node, input === child, type === marker, many ? target === output : arguments.length === 2]);
+                        if (many) target.push(wide);
+                        return 0n;
+                    };
+                } });
+                Object.defineProperty(Node, deepName, { configurable: true, get() {
+                    trace.push('deep getter');
+                    if (fail) throw failure;
+                    return function (input, type, target) {
+                        trace.push(['deep', this === Node, input === descendants, type === marker, many ? target === output : arguments.length === 2]);
+                        if (many) target.push(marker);
+                        return wide;
+                    };
+                } });
+                const args = many ? [roots, marker, output] : [roots, marker];
+                const result = Reflect.apply(deep.value, Node, args);
+                states[deepName] = many ? result === undefined && output[0] === wide && output[1] === marker : result === wide;
+                fail = true;
+                states[deepName + 'Error'] = attempt(() => Reflect.apply(deep.value, Node, args));
+                Object.defineProperty(Node, ownName, { configurable: true, value: undefined });
+                states[deepName + 'NonCallable'] = attempt(() => Reflect.apply(deep.value, Node, args));
+            } finally {
+                Object.defineProperty(Node, ownName, own);
+                Object.defineProperty(Node, deepName, deep);
+            }
+        }
+        return { case: name, status: 'observed', states, trace };
+    }
     const type = { [Symbol.hasInstance](value) {
         trace.push(value === wide ? 'wide' : value === marker ? 'symbol' : 'instance');
         return value === marker || value === wide;

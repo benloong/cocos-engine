@@ -707,6 +707,8 @@ Director 配置下，未挂载的 ScriptComponent 沿用 C++ 销毁队列，并�
 
 旧 SDK 的 `_findComponent` 与 `_findComponents` 兼容路径共用 C++ 遍历，原来的两份直接 V8 遍历已移除。通过 `se` 在 VM 内完成关系比较、`instanceof` 和原始值传递。回退配置保留已销毁标志过滤和数值长度转换，Director 兼容配置保留关系比较。Windows Release 三套配置及强制禁用生成查询的 Director 诊断，各与基线对照 9 项查询结果和 10 条访问轨迹。三套配置各通过 47 条生命周期对照，生成查询路由及回退配置的 RenderRoot2D 依赖挂载验证通过。旧回调注册、进出 VM 的原始值适配及子树兼容分派仍直接使用 V8，本节点未测兼容路径的性能。[旧组件查询遍历验收](acceptance/native-r3-20261203/legacy-component-search-se.json)
 
+Director 的旧 `_findChildComponent` 和 `_findChildComponents` 复用 `se` 查询边界，子树遍历和分派从 V8 运行时移出。兼容路径继续动态查找静态方法，按原顺序读取 `children` 和长度，并把借用的 Symbol、宽 BigInt、输出数组及异常原样传递。普通和强制兼容配置分别对照 37 与 35 条访问记录，每组各六项结果一致。诊断显示现有生成的内部静态子树入口会丢失借用的 Symbol 类型参数，基线与候选均复现，兼容入口保留该参数。三套 Windows Release 配置各通过 47 条生命周期对照。旧静态回调注册、公开查询兼容分派及原始值进出边界仍需迁移。[旧子树查询验收](acceptance/native-r3-20261203/legacy-component-subtree-se.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。
