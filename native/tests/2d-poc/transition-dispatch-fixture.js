@@ -93,9 +93,13 @@ function installTransitionDispatchFixture(cc, mode, override) {
             replace(state.legacy, '_throw', error => { check(error === sentinel, 'batch raw error'); ++reports; }, () => call('componentBatchReport', () => { batchNode.active = true; }));
             check(reports === 1, 'batch report once'); equal(trace.splice(0), ['preload', 'enable'], 'batch continues after load report');
             let destroyReads = 0;
-            Object.defineProperty(batchComponent, 'internalOnDestroy', { configurable: true, get() { ++destroyReads; return function () { check(this === batchComponent, 'destroy override receiver'); trace.push('override-destroy'); }; } });
+            Object.defineProperty(batchComponent, 'internalOnDestroy', { configurable: true, get() {
+                // Web tests the hook, then reads the method again for the call.
+                if (++destroyReads === 1) return () => { throw Error('destroy hook used the first lookup'); };
+                return function () { check(this === batchComponent, 'destroy override receiver'); trace.push('override-destroy'); };
+            } });
             call('componentDestroyOverride', () => { batchNode.destroy(); batchNode._destroyImmediate(); });
-            check(destroyReads === 1, 'actual destroy getter'); equal(trace.splice(0), ['disable', 'override-destroy'], 'destroy override order'); weak.push(new WeakRef(batchNode), new WeakRef(batchComponent));
+            check(destroyReads === 2, 'actual destroy getter is read twice'); equal(trace.splice(0), ['disable', 'override-destroy'], 'destroy override order'); weak.push(new WeakRef(batchNode), new WeakRef(batchComponent));
         }
         (() => { const held = new cc.Node('Listener collection'); director.on(event, function () { return this; }, held); director.removeAll(held); held.destroy(); director.tick(0); weak.push(new WeakRef(held)); })();
         check(!state.probed, 'no eager native getter'); if (override && cases.native) check(state.reads > 0, 'actual native getter');

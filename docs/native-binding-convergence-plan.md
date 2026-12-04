@@ -699,6 +699,8 @@ Sprite 的构造代理和薄壳初始化由 SWIG 生成回调入口，替换两�
 
 `Node.setActive` 移除旧运行时的方法身份拦截和手写回调，保留原有 SWIG 方法及 `Node.active` 对已绑定 Node 的 C++ 直调。两版 SDK 各对照 136 个区间，包含每个 VM 直接在 Node 和 Scene 上调用生成方法。三种 Windows Release 配置各对照 47 条生命周期记录，生成源码哈希与前一节点相同。额外的切换分派夹具在基线和候选的两版 SDK 都停在 `actual destroy getter` 断言，该销毁差异仍待核对。[setActive 生成方法验收](acceptance/native-r3-20261203/node-set-active-generated-only.json)
 
+切换分派夹具的 `actual destroy getter` 断言已按 `d0a2554f5` 的 Web `NodeActivator.destroyComp` 修正。第一次读取检查钩子，第二次读取选择实际调用的函数。夹具为两次读取返回不同函数，并继续校验接收者和禁用、销毁顺序。两版 SDK 的普通及 getter 覆盖配置均通过首次和重建 VM，各对照 40 个区间。此节点只更新夹具和验收记录。[切换分派销毁验收](acceptance/native-r3-20261203/transition-destroy-getter.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

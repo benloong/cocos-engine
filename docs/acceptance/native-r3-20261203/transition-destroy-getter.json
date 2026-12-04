@@ -1,0 +1,166 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "b6440e3542",
+  "candidate": "9895c4613e",
+  "source": {
+    "commit": "d0a2554f5",
+    "file": "cocos/scene-graph/node-activator.ts",
+    "sha256": "7078e8e278b5aec690ddcf30f5f2dbf7d5c4b7e2d13ce309ccb083a5e48055b0",
+    "method": "NodeActivator.destroyComp",
+    "expectedLookups": 2
+  },
+  "fixture": {
+    "file": "native/tests/2d-poc/transition-dispatch-fixture.js",
+    "sha256": "85a973a59f31950bd7fc76bae5407357e328bc5229b05e50bd2d044b32f9ae4d"
+  },
+  "runner": {
+    "file": "native/tests/2d-poc/run-node-active.cjs",
+    "sha256": "a9fa5adb97eac44b9080260cd1fcbdeca7d33ebc56c097c6f75419e9c02c0d09"
+  },
+  "referencePlayer": {
+    "file": "r3-node-set-active-reference/native-2d-m6-gpu.exe",
+    "sha256": "bd57aef5afa69c68aff93fd64d907639ffc655aaccc14cd641f7047b015e7ee5"
+  },
+  "candidatePlayer": {
+    "file": "component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "sha256": "ccb97b2c8cca4a30d211f64a92aed267d2e07c4026f938c9f82e99bf1b5e1cee"
+  },
+  "verified": [
+    {
+      "sdk": "r3-live-frame-release-data",
+      "profile": "plain",
+      "reference": {
+        "file": "r3-destroy-getter-fixture-reference-current-plain.json",
+        "sha256": "0c3d7d72bb8e11a2aeeb9f7d210db9e00bd0624fe92066099ede519e49c447f5"
+      },
+      "candidate": {
+        "file": "r3-destroy-getter-fixture-candidate-current-plain.json",
+        "sha256": "3ed4855a6d7da2d37d58d367168c0563e0bcdb0bf955a207543e07a6a9078e98"
+      },
+      "compared": [
+        "samples",
+        "records",
+        "engineJS",
+        "observedEngineJS",
+        "runner",
+        "fixtureExecution",
+        "getterOverride"
+      ],
+      "sessions": 2,
+      "callbackIntervals": 40,
+      "destroyOverrideIntervals": 2,
+      "logs": [
+        {
+          "file": "node-active-XPX8Qh/player.log",
+          "sha256": "b3bbb35d0b4a9e09562a27e25c75e5e689e03881683508b737c3fe9569429d83"
+        },
+        {
+          "file": "node-active-pPcU7b/player.log",
+          "sha256": "57e7fa02090d945266bd951fb0961e411d916469a089c243948ca77ec0e2db9d"
+        }
+      ]
+    },
+    {
+      "sdk": "r3-live-frame-release-data",
+      "profile": "getter",
+      "reference": {
+        "file": "r3-destroy-getter-fixture-reference-current-getter.json",
+        "sha256": "6737aaac907b9dd7883e89b04c632bcf9255755c753a98a9db36d2982716a220"
+      },
+      "candidate": {
+        "file": "r3-destroy-getter-fixture-candidate-current-getter.json",
+        "sha256": "b3b982b422667f8b07bd256a0613dbf725c3232b4b3c3433efeb6f4924aea0b8"
+      },
+      "compared": [
+        "samples",
+        "records",
+        "engineJS",
+        "observedEngineJS",
+        "runner",
+        "fixtureExecution",
+        "getterOverride"
+      ],
+      "sessions": 2,
+      "callbackIntervals": 40,
+      "destroyOverrideIntervals": 2,
+      "logs": [
+        {
+          "file": "node-active-n47ad6/player.log",
+          "sha256": "0d6fe33731442619a7312cda75c422721f427f3648ce0f444f485407b4cceae2"
+        },
+        {
+          "file": "node-active-CDG8UN/player.log",
+          "sha256": "f9abda2893bc2f672870f9d714ea94e3e1a66df3146663cbbd5c8c7dfbe4b46e"
+        }
+      ]
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "profile": "plain",
+      "reference": {
+        "file": "r3-destroy-getter-fixture-reference-previous-plain.json",
+        "sha256": "9b7415aa079b51a11b9e8a090966d70053045361dca023b6947b439ef748b798"
+      },
+      "candidate": {
+        "file": "r3-destroy-getter-fixture-candidate-previous-plain.json",
+        "sha256": "1456cf6e7eb7c84c84075639495ba093451f4629365d13a8761231f43853a622"
+      },
+      "compared": [
+        "samples",
+        "records",
+        "engineJS",
+        "observedEngineJS",
+        "runner",
+        "fixtureExecution",
+        "getterOverride"
+      ],
+      "sessions": 2,
+      "callbackIntervals": 40,
+      "destroyOverrideIntervals": 2,
+      "logs": [
+        {
+          "file": "node-active-auK6B1/player.log",
+          "sha256": "a64e1f17b6bf6611c4ca10745a2bfc8c6f49166083c319522fde62bed126522c"
+        },
+        {
+          "file": "node-active-7ThKAO/player.log",
+          "sha256": "cb23ee0261dd6f6cacfb42c864bfbaaa5bfc7009a7773fdf521ac797cdfa3007"
+        }
+      ]
+    },
+    {
+      "sdk": "r3-sprite-shell-final-data",
+      "profile": "getter",
+      "reference": {
+        "file": "r3-destroy-getter-fixture-reference-previous-getter.json",
+        "sha256": "37d953ca9da47d0b77221c87fe13450624085d578a15d7260ecc827e491b2b89"
+      },
+      "candidate": {
+        "file": "r3-destroy-getter-fixture-candidate-previous-getter.json",
+        "sha256": "3cf99eac3094bd288012922570f6caedd75cbfd5d9d8c2f665ac9f2c97e0ccf0"
+      },
+      "compared": [
+        "samples",
+        "records",
+        "engineJS",
+        "observedEngineJS",
+        "runner",
+        "fixtureExecution",
+        "getterOverride"
+      ],
+      "sessions": 2,
+      "callbackIntervals": 40,
+      "destroyOverrideIntervals": 2,
+      "logs": [
+        {
+          "file": "node-active-T8FKeF/player.log",
+          "sha256": "6fea711edf7b4fb78e5b812013510256f866ce04914996a54759a12205156335"
+        },
+        {
+          "file": "node-active-6fyW7Z/player.log",
+          "sha256": "b1488faf11a74c3d77ef58eea2b99c398339ebf65ccfe819a5ed96277f7f11c4"
+        }
+      ]
+    }
+  ]
+}
