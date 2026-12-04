@@ -82,13 +82,12 @@ void RenderTexture::reset(const IRenderTextureCreateInfo &info) {
     initialize(info);
 }
 
-bool RenderTexture::destroy() {
+void RenderTexture::destroyTextureResources() {
     if (_window != nullptr) {
-        Root::getInstance()->destroyWindow(_window);
+        if (auto *root = Root::getInstance()) root->destroyWindow(_window);
         _window = nullptr;
         notifyRenderDataChanged();
     }
-    return Super::destroy();
 }
 
 void RenderTexture::resize(uint32_t width, uint32_t height) {

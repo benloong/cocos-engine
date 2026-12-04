@@ -47,6 +47,45 @@
 #include <cstdint>
 #include <string>
 
+namespace cc {
+struct TextureDescriptorCacheProbe {
+    static bool run(TextureBase &texture, se::Object *destroy, se::Value &result) {
+        auto *root = Root::getInstance();
+        auto *batcher = root ? root->getBatcher2D() : nullptr;
+        auto *gpuTexture = texture.getGFXTexture();
+        if (!batcher || !gpuTexture) return false;
+        const auto key = Batcher2d::descriptorSetCacheKey(gpuTexture, texture.getGFXSampler());
+        // Seed the real cache key without allocating a descriptor set for a dummy draw.
+        const bool inserted = batcher->_descriptorSetCache.emplace(key, nullptr).second;
+        uint32_t cleanupCount = 0;
+        bool stillCached = true;
+        bool gpuCleared = true;
+        bool reentryRejected = true;
+        auto listener = texture.on<TextureBase::RenderDataChanged>([&](TextureBase *) {
+            ++cleanupCount;
+            stillCached &= batcher->_descriptorSetCache.count(key) == 1;
+            gpuCleared &= texture.getGFXTexture() == nullptr;
+            if (cleanupCount == 1) reentryRejected = !texture.destroy();
+        });
+        se::Value requested;
+        const bool called = destroy->call({}, nullptr, &requested);
+        texture.off(listener);
+        const bool evicted = batcher->_descriptorSetCache.count(key) == 0;
+        if (inserted && !evicted) batcher->_descriptorSetCache.erase(key);
+        se::HandleObject observations(se::Object::createArrayObject(6));
+        if (!called || !requested.isBoolean() || !observations ||
+            !observations->setArrayElement(0, requested) ||
+            !observations->setArrayElement(1, se::Value(cleanupCount)) ||
+            !observations->setArrayElement(2, se::Value(stillCached)) ||
+            !observations->setArrayElement(3, se::Value(gpuCleared)) ||
+            !observations->setArrayElement(4, se::Value(reentryRejected)) ||
+            !observations->setArrayElement(5, se::Value(evicted))) return false;
+        result.setObject(observations);
+        return true;
+    }
+};
+} // namespace cc
+
 namespace component_perf {
 static int64_t reclaimedBytes;
 static size_t beforeGC;
@@ -1024,7 +1063,17 @@ static bool addNativeUITransform(se::State& s) {
 }
 SE_BIND_FUNC(addNativeUITransform)
 
+static bool probeTextureDescriptorCache(se::State &s) {
+    const auto &args = s.args();
+    cc::TextureBase *texture = nullptr;
+    return args.size() == 2 && sevalue_to_native(args[0], &texture, nullptr) && texture &&
+           args[1].isObject() && args[1].toObject()->isFunction() &&
+           cc::TextureDescriptorCacheProbe::run(*texture, args[1].toObject(), s.rval());
+}
+SE_BIND_FUNC(probeTextureDescriptorCache)
+
 static bool registerProbe(se::Object* global) {
+    if (!global->defineFunction("probeTextureDescriptorCache", _SE(probeTextureDescriptorCache))) return false;
     if (!global->defineFunction("addNativeUITransform", _SE(addNativeUITransform))) return false;
     if (!global->defineFunction("readNativeActivationDepth", _SE(readNativeActivationDepth))) return false;
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;

@@ -23,8 +23,10 @@
 ****************************************************************************/
 
 #include "core/assets/TextureBase.h"
+#include "2d/renderer/Batcher2d.h"
 #include "base/StringUtil.h"
 #include "cocos/core/platform/Debug.h"
+#include "core/Root.h"
 #include "core/utils/IDGenerator.h"
 
 #include "renderer/gfx-base/GFXDevice.h"
@@ -106,10 +108,29 @@ void TextureBase::setAnisotropy(uint32_t anisotropy) {
 }
 
 bool TextureBase::destroy() {
-    const bool destroyed = Super::destroy();
-    //cjh TODO:    if (destroyed && legacyCC.director.root?.batcher2D) {
-    //        legacyCC.director.root.batcher2D._releaseDescriptorSetCache(this._textureHash);
-    //    }
+    if (_destroyingTexture) return false;
+    _destroyingTexture = true;
+
+    const auto *root = Root::getInstance();
+    auto *batcher = root ? root->getBatcher2D() : nullptr;
+    ccstd::optional<ccstd::hash_t> cacheKey;
+    if (!_textureDestroyRequested && batcher) {
+        if (auto *texture = getGFXTexture()) {
+            cacheKey = Batcher2d::descriptorSetCacheKey(texture, getGFXSampler());
+        }
+    }
+
+    destroyTextureResources();
+    // A script-owned queue can delegate to CCObject::destroy more than once.
+    const bool destroyed = Super::destroy() && !_textureDestroyRequested;
+    _textureDestroyRequested |= destroyed;
+    _destroyingTexture = false;
+
+    // Resource cleanup can notify listeners and can discard the texture view.
+    root = Root::getInstance();
+    if (destroyed && cacheKey && root && root->getBatcher2D() == batcher) {
+        batcher->releaseDescriptorSetCache(*cacheKey);
+    }
     return destroyed;
 }
 

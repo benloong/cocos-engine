@@ -9,6 +9,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     const previous = Object.getOwnPropertyDescriptor(batcher, name);
     const release = batcher[name];
     const trace = [];
+    const states = {};
     const sample = texture => [cc.isValid(texture), cc.isValid(texture, true), !!texture.getGFXTexture()];
     let current;
     try {
@@ -22,8 +23,23 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             const initial = sample(current);
             if (!initial[2]) throw Error(Type.name + ' did not allocate a GPU texture');
             trace.push(['initial', Type.name, ...initial]);
-            trace.push(['destroy', Type.name, current.destroy(), ...sample(current)]);
+            let requested;
+            if (typeof globalThis.probeTextureDescriptorCache === 'function') {
+                const [accepted, cleanupSignals, cachedDuringCleanup, gpuCleared, reentryRejected, evicted] =
+                    globalThis.probeTextureDescriptorCache(current, () => current.destroy());
+                states[Type.name] = { accepted, cleanupSignals, cachedDuringCleanup, gpuCleared, reentryRejected, evicted };
+                requested = accepted;
+            } else requested = current.destroy();
+            trace.push(['destroy', Type.name, requested, ...sample(current)]);
             trace.push(['repeat', Type.name, current.destroy(), ...sample(current)]);
+            if (states[Type.name]) {
+                // A second bridge call can see a freshly allocated GPU resource
+                // while the original script-owned destruction is still queued.
+                current.reset({ width: 4, height: 4, mipmapLevel: 1 });
+                const [accepted, cleanupSignals, cachedDuringCleanup, gpuCleared, reentryRejected, evicted] =
+                    globalThis.probeTextureDescriptorCache(current, () => current._destroy());
+                states[Type.name].duplicateBridge = { accepted, cleanupSignals, cachedDuringCleanup, gpuCleared, reentryRejected, evicted };
+            }
             CCObject._deferredDestroy();
             trace.push(['committed', Type.name, ...sample(current)]);
         }
@@ -31,5 +47,5 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         if (previous) Object.defineProperty(batcher, name, previous);
         else delete batcher[name];
     }
-    return { case: caseName, status: 'observed', trace, states: {} };
+    return { case: caseName, status: 'observed', trace, states };
 };

@@ -216,6 +216,7 @@ public:
     void deserialize(const ccstd::any &serializedData, const ccstd::any &handle) override;
 
 protected:
+    virtual void destroyTextureResources() {}
     static gfx::Device *getGFXDevice();
     static gfx::Format getGFXPixelFormat(PixelFormat format);
 
@@ -263,6 +264,8 @@ protected:
     ccstd::hash_t _textureHash{0U};
 
 private:
+    bool _destroyingTexture{false};
+    bool _textureDestroyRequested{false};
     CC_DISALLOW_COPY_MOVE_ASSIGN(TextureBase);
 };
 

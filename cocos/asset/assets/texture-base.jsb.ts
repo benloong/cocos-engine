@@ -124,14 +124,16 @@ textureBaseProto.getSamplerInfo = function () {
 };
 
 const oldDestroy = textureBaseProto.destroy;
-textureBaseProto.destroy = function () {
-    if (cclegacy.director.root?.batcher2D) {
-        // legacyCC.director.root.batcher2D._releaseDescriptorSetCache(this.getHash());
-        (cclegacy.director.root.batcher2D as Batcher2D)._releaseDescriptorSetCache(this.getGFXTexture(), this.getGFXSampler());
-    }
-    // dispatch into C++ virtual function CCObject::destroy
-    return oldDestroy.call(this);
-};
+const nativeTextureDestroy = Object.prototype.hasOwnProperty.call(textureBaseProto, '_destroy');
+if (!nativeTextureDestroy) {
+    textureBaseProto.destroy = function () {
+        // Older players release their cache through the JSB batcher.
+        if (cclegacy.director.root?.batcher2D) {
+            (cclegacy.director.root.batcher2D as Batcher2D)._releaseDescriptorSetCache(this.getGFXTexture(), this.getGFXSampler());
+        }
+        return oldDestroy.call(this);
+    };
+}
 
 textureBaseProto._onGFXSamplerUpdated = function (gfxSampler, samplerInfo) {
     this._gfxSampler = gfxSampler;
@@ -146,6 +148,6 @@ patch_cc_TextureBase({TextureBase, TextureFilter, WrapMode, PixelFormat});
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
         name: 'TextureBase', prototype: textureBaseProto, descriptors: Object.getOwnPropertyDescriptors(textureBaseProto), methods: { getGFXSampler: oldGetGFXSampler, getHash: oldGetHash, getSamplerInfo: oldGetSamplerInfo },
-        transfer: { destroyed: oldDestroy, legacy: cclegacy },
+        transfer: nativeTextureDestroy ? undefined : { destroyed: oldDestroy, legacy: cclegacy },
     } });
 }

@@ -68,7 +68,6 @@ public:
     void initialize(const IRenderTextureCreateInfo &info);
     void reset(const IRenderTextureCreateInfo &info); // to be consistent with other assets
 
-    bool destroy() override;
 
     /**
      * @en Resize the render texture
@@ -116,6 +115,7 @@ public:
     ccstd::vector<uint8_t> readPixels(uint32_t x, uint32_t y, uint32_t width, uint32_t height) const;
 
 private:
+    void destroyTextureResources() override;
     scene::RenderWindow *_window{nullptr};
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(RenderTexture);

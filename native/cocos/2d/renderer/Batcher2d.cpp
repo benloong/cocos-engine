@@ -736,16 +736,19 @@ void Batcher2d::resetRenderStates() {
     _currDrawInfo = nullptr;
 }
 
-gfx::DescriptorSet* Batcher2d::getDescriptorSet(gfx::Texture* texture, gfx::Sampler* sampler, const gfx::DescriptorSetLayout* dsLayout) {
+ccstd::hash_t Batcher2d::descriptorSetCacheKey(gfx::Texture *texture, gfx::Sampler *sampler) {
     ccstd::hash_t hash = 2;
-    size_t textureHash;
     if (texture != nullptr) {
-        textureHash = boost::hash_value(texture);
-        ccstd::hash_combine(hash, textureHash);
+        ccstd::hash_combine(hash, boost::hash_value(texture));
     }
     if (sampler != nullptr) {
         ccstd::hash_combine(hash, sampler->getHash());
     }
+    return hash;
+}
+
+gfx::DescriptorSet* Batcher2d::getDescriptorSet(gfx::Texture* texture, gfx::Sampler* sampler, const gfx::DescriptorSetLayout* dsLayout) {
+    const auto hash = descriptorSetCacheKey(texture, sampler);
     auto iter = _descriptorSetCache.find(hash);
     if (iter != _descriptorSetCache.end()) {
         if (texture != nullptr && sampler != nullptr) {
@@ -769,19 +772,14 @@ gfx::DescriptorSet* Batcher2d::getDescriptorSet(gfx::Texture* texture, gfx::Samp
 }
 
 void Batcher2d::releaseDescriptorSetCache(gfx::Texture* texture, gfx::Sampler* sampler) {
-    ccstd::hash_t hash = 2;
-    size_t textureHash;
-    if (texture != nullptr) {
-        textureHash = boost::hash_value(texture);
-        ccstd::hash_combine(hash, textureHash);
-    }
-    if (sampler != nullptr) {
-        ccstd::hash_combine(hash, sampler->getHash());
-    }
-    auto iter = _descriptorSetCache.find(hash);
+    releaseDescriptorSetCache(descriptorSetCacheKey(texture, sampler));
+}
+
+void Batcher2d::releaseDescriptorSetCache(ccstd::hash_t key) {
+    auto iter = _descriptorSetCache.find(key);
     if (iter != _descriptorSetCache.end()) {
         delete iter->second;
-        _descriptorSetCache.erase(hash);
+        _descriptorSetCache.erase(iter);
     }
 }
 

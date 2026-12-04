@@ -38,6 +38,7 @@
 
 namespace cc {
 class Root;
+class TextureBase;
 namespace scene { class Camera; }
 using UIMeshBufferArray = ccstd::vector<UIMeshBuffer*>;
 using UIMeshBufferMap = ccstd::unordered_map<uint16_t, UIMeshBufferArray>;
@@ -90,6 +91,12 @@ public:
     void resetRenderStates();
 
 private:
+    friend class TextureBase;
+    friend struct TextureDescriptorCacheProbe;
+
+    static ccstd::hash_t descriptorSetCacheKey(gfx::Texture *texture, gfx::Sampler *sampler);
+    void releaseDescriptorSetCache(ccstd::hash_t key);
+
     struct RootNodeEntry;
     void pruneAndSortRootNodes();
     bool hasRootNode(Node* node) const;

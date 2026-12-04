@@ -253,6 +253,12 @@
     void addRef();
 }
 %include "core/assets/Asset.h"
+%exception cc::TextureBase::_destroy {
+    result = arg1->destroy();
+}
+%extend cc::TextureBase {
+    bool _destroy();
+}
 %include "core/assets/TextureBase.h"
 %include "core/assets/SimpleTexture.h"
 %include "core/assets/Texture2D.h"

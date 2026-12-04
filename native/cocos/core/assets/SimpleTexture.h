@@ -64,7 +64,6 @@ public:
         return _gfxTextureView.get();
     }
 
-    bool destroy() override;
 
     /**
      * @en Update the level 0 mipmap image.
@@ -127,6 +126,7 @@ public:
     virtual bool isUsingOfflineMipmaps();
 
 protected:
+    void destroyTextureResources() override;
     SimpleTexture();
     void textureReady();
 

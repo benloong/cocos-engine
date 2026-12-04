@@ -265,7 +265,6 @@ enum Method { FIELD,
               TEXTURE_IMAGE_SET,
               TEXTURE_MIPMAPS_GET,
               TEXTURE_MIPMAPS_SET,
-              TEXTURE_DESTROY,
               ASSET_DEPENDENCIES_GET,
               ASSET_CACHE_HAS,
               ASSET_CACHE_LOOKUP,
@@ -1693,6 +1692,23 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
     root(setup, metadata);
     return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, adapters) &&
            cc::bindings::installSpriteCenterMethods(owner, snapshot);
+}
+
+bool removeLegacyTextureDestroy(const se::Value &prototype, const se::Value &descriptors) {
+    se::Value object, describe, expected, current, before, now, configurable;
+    const se::Value name("destroy");
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    if (!global->getProperty("Object", &object) || !object.isObject() ||
+        !object.toObject()->getProperty("getOwnPropertyDescriptor", &describe) || !describe.isObject() ||
+        !descriptors.toObject()->getProperty("destroy", &expected) ||
+        !describe.toObject()->call({prototype, name}, nullptr, &current)) return false;
+    if (!expected.isObject() || !current.isObject()) return true;
+    if (!expected.toObject()->getProperty("value", &before) ||
+        !current.toObject()->getProperty("value", &now) ||
+        !current.toObject()->getProperty("configurable", &configurable)) return false;
+    if (!configurable.isBoolean() || !configurable.toBoolean() || !before.isObject() || !now.isObject() ||
+        !before.toObject()->strictEquals(now.toObject())) return true;
+    return prototype.toObject()->deleteProperty("destroy");
 }
 bool initializeUITransform(Value receiver) {
     Value size, anchor, ignored;
@@ -10432,16 +10448,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (truth(arg(0))) values->CreateDataProperty(context(), 0, arg(0)).Check();
         return set(receiver, "mipmaps", values);
     }
-    if (kind == TEXTURE_DESTROY) {
-        Value setup, legacy, director, root, batcher, texture, sampler, invoker;
-        if (!capture(1, setup) || !get(setup, "legacy", legacy) || !get(legacy, "director", director) || !get(director, "root", root)) return false;
-        value = undefined();
-        if (!root->IsNullOrUndefined() && !get(root, "batcher2D", value)) return false;
-        if (truth(value)) {
-            if (!get(legacy, "director", director) || !get(director, "root", root) || !get(root, "batcher2D", batcher) || !get(batcher, "_releaseDescriptorSetCache", method) || !dynamic(receiver, "getGFXTexture", {}, texture) || !dynamic(receiver, "getGFXSampler", {}, sampler) || !call(method, batcher, {texture, sampler}, ignored)) return false;
-        }
-        return get(setup, "destroyed", method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
-    }
     if (kind == ASSET_NOOP) return true;
     if (kind == MATERIAL_REBUILD) {
         Value owner, index;
@@ -12723,7 +12729,10 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 for (const auto& entry : entries)
                     if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, entry.setter, {services}, false, true)) return false;
             } else if (name->StrictEquals(key("TextureBase"))) {
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "destroy", TEXTURE_DESTROY, 0, false, NO_SETTER, {services}, false, true)) return false;
+                se::Value owner, snapshot;
+                root(prototype, owner);
+                root(descriptors, snapshot);
+                if (!removeLegacyTextureDestroy(owner, snapshot)) return false;
             } else if (name->StrictEquals(key("SimpleTexture"))) {
                 Value dependencyPrototype, dependencyDescriptors, cachePrototype, cacheDescriptors;
                 if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uploadData", TEXTURE_UPLOAD, 1, false, NO_SETTER, {services}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onAfterAssignImage", TEXTURE_AFTER_IMAGE, 1, false, NO_SETTER, {services}, false, true) || !get(services, "dependencyPrototype", dependencyPrototype) || !dependencyPrototype->IsObject() || !get(services, "dependencyDescriptors", dependencyDescriptors) || !dependencyDescriptors->IsObject() || !get(services, "cachePrototype", cachePrototype) || !cachePrototype->IsObject() || !get(services, "cacheDescriptors", cacheDescriptors) || !cacheDescriptors->IsObject() || !installMember(dependencyPrototype.As<v8::Object>(), dependencyDescriptors.As<v8::Object>(), "getDeps", ASSET_DEPENDENCIES_GET, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "has", ASSET_CACHE_HAS, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "get", ASSET_CACHE_LOOKUP, 1, false, NO_SETTER, {}, true, true)) return false;

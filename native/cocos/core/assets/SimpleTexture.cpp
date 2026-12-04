@@ -53,10 +53,9 @@ bool canGenerateMipmap(uint32_t w, uint32_t h) {
 SimpleTexture::SimpleTexture() = default;
 SimpleTexture::~SimpleTexture() = default;
 
-bool SimpleTexture::destroy() {
+void SimpleTexture::destroyTextureResources() {
     tryDestroyTextureView();
     tryDestroyTexture();
-    return Super::destroy();
 }
 
 void SimpleTexture::updateImage() {
