@@ -278,6 +278,15 @@ function installNodeRuntimeFixture(cc, mode, override) {
             cases.legacyBuiltinCleanup = true;
         }
         if (commit) {
+            const snapshot = descriptor(cc.Node.prototype, '_components');
+            check(snapshot.get.length === 0 && snapshot.set.length === 1 && snapshot.configurable, 'component snapshot accessor shape');
+            const receiver = { _shellState(key, value) {
+                check(this === receiver && key === 0 && arguments.length === 2 && value === large,
+                    'borrowed component snapshot setter keeps its receiver and raw value');
+                ++this.writes;
+            }, writes: 0 };
+            snapshot.set.call(receiver, large);
+            check(receiver.writes === 1, 'borrowed component snapshot registers once');
             const host = fresh();
             host.active = false;
             const layout = host.addComponent(cc.UITransform), opacity = new cc.UIOpacity();

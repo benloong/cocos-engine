@@ -2233,6 +2233,72 @@ bool installRestoredComponentMethods(const Value &restore, const ComponentSnapsh
 }
 
 namespace {
+bool readComponentSnapshotReceiver(const Value &invocation, Value &node, Value &nodeSlot) {
+    return makeArgumentArray({Value::Undefined}, nodeSlot) &&
+           copyAdditionValue(invocation, "1", nodeSlot, "0") &&
+           nodeSlot.toObject()->getArrayElement(0, &node);
+}
+
+bool getComponentSnapshotView(se::State &state) {
+    const auto &args = state.args();
+    Value node, nodeSlot, original, writable;
+    ComponentListResult result;
+    if (!restoreSnapshotAdapters || args.size() != 4 || !args[0].isObject() || !args[3].isObject() ||
+        !readComponentSnapshotReceiver(args[3], node, nodeSlot) ||
+        !args[0].toObject()->getArrayElement(0, &original) ||
+        !args[0].toObject()->getArrayElement(1, &writable)) return false;
+    const auto &adapters = *restoreSnapshotAdapters;
+    const bool ok = writable.toBoolean()
+                        ? snapshotRestoredComponentList(node, adapters, result, nodeSlot)
+                        : snapshotLegacyComponentList(node, original, adapters, result, nodeSlot);
+    return ok && ensureComponentSlot(result) && projectSlotValue(addition.get, result.slot, state.rval());
+}
+SE_BIND_FUNC(getComponentSnapshotView)
+
+bool setComponentSnapshotView(se::State &state) {
+    const auto &args = state.args();
+    Value node, nodeSlot, arguments, components;
+    return restoreSnapshotAdapters && args.size() == 4 && args[3].isObject() &&
+           readComponentSnapshotReceiver(args[3], node, nodeSlot) &&
+           args[3].toObject()->getArrayElement(2, &arguments) && arguments.isObject() &&
+           copyFirstArgument(arguments, components) &&
+           registerRestoredComponentList(node, components, *restoreSnapshotAdapters, nodeSlot);
+}
+SE_BIND_FUNC(setComponentSnapshotView)
+} // namespace
+
+bool installComponentSnapshotView(const Value &prototype, const Value &descriptors,
+                                  const ComponentSnapshotAdapters &adapters, bool writable) {
+    const Value name("_components");
+    Value expected, actual, oldGet, current, configurable, getter, captured;
+    if (!descriptors.toObject()->getProperty("_components", &expected) || !expected.isObject() ||
+        !addition.describe.toObject()->call({prototype, name}, nullptr, &actual)) return false;
+    if (!actual.isObject()) return true;
+    if (!expected.toObject()->getProperty("get", &oldGet) || !actual.toObject()->getProperty("get", &current) ||
+        !actual.toObject()->getProperty("configurable", &configurable)) return false;
+    if (!sameComponentMethod(oldGet, current) || !configurable.toBoolean()) return true;
+
+    restoreSnapshotAdapters = &adapters;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value nativeGetter, installed;
+    if (!callbacks || !callbacks->defineFunction("get", _SE(getComponentSnapshotView)) ||
+        !callbacks->getProperty("get", &nativeGetter) || !makeArgumentArray({oldGet, Value(writable)}, captured) ||
+        !createComponentCallback(nativeGetter, captured, "get", getter, 0, true) ||
+        !actual.toObject()->defineOwnProperty("get", getter)) return false;
+    if (writable) {
+        Value oldSet, currentSet, nativeSetter, setter;
+        if (!expected.toObject()->getProperty("set", &oldSet) || !actual.toObject()->getProperty("set", &currentSet)) return false;
+        if (sameComponentMethod(oldSet, currentSet) || (oldSet.isUndefined() && currentSet.isUndefined())) {
+            if (!callbacks->defineFunction("set", _SE(setComponentSnapshotView)) ||
+                !callbacks->getProperty("set", &nativeSetter) ||
+                !createComponentCallback(nativeSetter, Value::Undefined, "set", setter) ||
+                !actual.toObject()->defineOwnProperty("set", setter)) return false;
+        }
+    }
+    return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
+}
+
+namespace {
 bool getWritableComponentList(const Value &nodeSlot, const WritableComponentAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     Value node;

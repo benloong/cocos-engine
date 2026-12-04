@@ -92,9 +92,7 @@ enum Method { FIELD,
               BUFFER_SET,
               BIT_GET,
               BIT_SET,
-              COMPONENT_SNAPSHOT,
               COMPONENT_PUBLIC_VIEW,
-              COMPONENT_RESTORE_SET,
               COMPONENT_CLASS_DIRECT,
               COMPONENT_CLASS_ASSERT,
               NODE_INSTANTIATE,
@@ -2064,20 +2062,6 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
     };
     return adapters;
 }
-bool restoreSet(Value node, Value components) {
-    se::Value owner, nodeSlot, staged;
-    return prepareRestoreNode(node, owner, nodeSlot) && packRestoreValue(components, staged) &&
-           cc::bindings::registerRestoredComponentList(owner, staged, componentSnapshotAdapters(), nodeSlot);
-}
-bool restoreSnapshot(Value node, Value& result) {
-    se::Value owner, nodeSlot;
-    cc::bindings::ComponentListResult returned;
-    if (!prepareRestoreNode(node, owner, nodeSlot) ||
-        !cc::bindings::snapshotRestoredComponentList(owner, componentSnapshotAdapters(), returned, nodeSlot)) return false;
-    if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
-    result = js(returned.value);
-    return true;
-}
 bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) {
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
         componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
@@ -2085,17 +2069,6 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
         cc::bindings::raiseComponentTypeError,
     };
     return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
-}
-bool componentSnapshot(Value receiver, Value original, Value& result) {
-    if (componentRestore.isObject()) return restoreSnapshot(receiver, result);
-    se::Value owner, nodeSlot, getter;
-    cc::bindings::ComponentListResult returned;
-    root(original, getter);
-    if (!prepareRestoreNode(receiver, owner, nodeSlot) ||
-        !cc::bindings::snapshotLegacyComponentList(owner, getter, componentSnapshotAdapters(), returned, nodeSlot)) return false;
-    if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
-    result = js(returned.value);
-    return true;
 }
 bool loopLength(Value list, uint32_t index, bool& inside) {
     Value length;
@@ -8300,7 +8273,6 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
         result = receiver;
         return true;
     }
-    if (kind == COMPONENT_RESTORE_SET) return restoreSet(receiver, arg(0));
     if (kind == NODE_INSTANTIATE) {
         Value clone = arg(0), prefab, editor, api;
         if (!truth(clone)) {
@@ -11384,7 +11356,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             })) return false;
         return set(receiver, "_native", v8::Null(isolate()));
     }
-    if (kind == COMPONENT_SNAPSHOT) return capture(1, value) && componentSnapshot(receiver, value, result);
     if (kind == UI_TRANSFORM_GET) {
         if (!get(receiver, "_uiTransformComp", value)) return false;
         if (!truth(value)) {
@@ -11483,7 +11454,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         const auto argument = arguments.empty() ? undefined() : arguments[0];
         return nodeRequiredComponent(setup, argument);
     }
-    if (kind >= COMPONENT_RESTORE_SET && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
+    if (kind >= COMPONENT_CLASS_DIRECT && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
@@ -11493,7 +11464,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == VEC3_INTERPOLATION) return vec3InterpolationCall(data, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
-    if (kind == COMPONENT_SNAPSHOT && componentRestore.isObject()) return restoreSnapshot(receiver, result);
     if (kind == COMPONENT_PUBLIC_VIEW) return componentPublicView(data, receiver, result);
     return runBody(data, receiver, arguments, result);
 }
@@ -13552,8 +13522,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
             response = packet;
         }
-        Value componentDescriptor, componentGetter;
-        if (!get(snapshot, "_components", componentDescriptor) || !componentDescriptor->IsObject() || !own(componentDescriptor.As<v8::Object>(), "get", componentGetter) || !installMember(proto, snapshot, "_components", COMPONENT_SNAPSHOT, 0, true, componentRestore.isObject() ? COMPONENT_RESTORE_SET : NO_SETTER, {componentGetter})) return false;
+        se::Value componentView, componentDescriptors;
+        root(proto, componentView);
+        root(snapshot, componentDescriptors);
+        if (!cc::bindings::installComponentSnapshotView(componentView, componentDescriptors, componentSnapshotAdapters(),
+                                                         componentRestore.isObject())) return false;
         const struct {
             const char* name;
             const char* field;
