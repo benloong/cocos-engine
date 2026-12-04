@@ -1,4 +1,4 @@
-function installComponentOwnershipFixture(cc, allocationGC) {
+function installComponentOwnershipFixture(cc, profile) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
@@ -31,7 +31,26 @@ function installComponentOwnershipFixture(cc, allocationGC) {
             const target = prefab || (kind === 'component' ? user : node);
             return { claim: nativeOwnershipClaim('retain', target), refs: [node, user, prefab].filter(Boolean).map(value => new WeakRef(value)) };
         }
-        if (allocationGC) {
+        if (profile === '--reference-root') {
+            for (const [Type, name] of [[User, 'script'], [cc.Sprite, 'native']]) {
+                const node = new cc.Node('reference root');
+                const mounted = node.addComponent(Type);
+                const standalone = new Type();
+                await new Promise(resolve => setTimeout(resolve, 0));
+                const mountedClaim = nativeOwnershipClaim('retain', mounted);
+                const standaloneClaim = nativeOwnershipClaim('retain', standalone);
+                const mountedRoot = nativeOwnershipClaim('observeRoot', mountedClaim);
+                const standaloneRoot = nativeOwnershipClaim('observeRoot', standaloneClaim);
+                nativeOwnershipClaim('release', mountedClaim);
+                nativeOwnershipClaim('release', standaloneClaim);
+                check(mountedRoot === 5 && standaloneRoot === 5,
+                    name + ': mounted and standalone root changes with native reference (' + mountedRoot + ', ' + standaloneRoot + ')');
+                results.push(name + ':synchronous-root');
+            }
+            finish();
+            return;
+        }
+        if (profile === '--allocation-gc') {
             await probeAllocationGC();
             finish();
             return;

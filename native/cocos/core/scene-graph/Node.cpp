@@ -33,6 +33,7 @@
 #include "2d/framework/UIRenderer.h"
 #include "2d/framework/UITransform.h"
 #include "base/StringUtil.h"
+#include "base/RefCountedObserver.h"
 #include "core/component/Component.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
@@ -636,6 +637,9 @@ bool Node::attachComponent(Component *component) {
     auto *implicitRoot = root ? getComponent<RenderRoot2D>() : nullptr;
     _components.emplace_back(component);
     component->_node = this;
+#if defined(CC_NATIVE_DIRECTOR)
+    detail::notifyRefCountObserver(component);
+#endif
     ++_componentVersion;
     NodeEventProcessor::markInputOrderDirty();
     if (implicitRoot && implicitRoot->isCanvasDependency() && !root->isCanvasDependency()) {
@@ -697,6 +701,9 @@ bool Node::removeComponent(Component *component) {
     _components.erase(it);
     if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED) || component->getTypeId() == Canvas::TYPE_ID) component->onDetach();
     component->_node = nullptr;
+#if defined(CC_NATIVE_DIRECTOR)
+    detail::notifyRefCountObserver(component);
+#endif
     ++_componentVersion;
     NodeEventProcessor::markInputOrderDirty();
     if (componentUnmounted) componentUnmounted(component);
@@ -727,6 +734,9 @@ void Node::clearOwnedComponents() {
     for (Component *component : components) {
         if (runtime && runtime->getFrameScheduler()) runtime->getFrameScheduler()->remove(component);
         component->_node = nullptr;
+#if defined(CC_NATIVE_DIRECTOR)
+        detail::notifyRefCountObserver(component);
+#endif
         if (!!(component->_objFlags & Flags::IS_ON_LOAD_CALLED)) component->onDetach();
         if (componentUnmounted) componentUnmounted(component);
     }

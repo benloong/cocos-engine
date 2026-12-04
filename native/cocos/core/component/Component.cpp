@@ -25,6 +25,7 @@
 #include "core/component/Component.h"
 
 #include <cstdlib>
+#include "base/RefCountedObserver.h"
 #include "core/Director.h"
 #include "core/Scheduler.h"
 #include "core/component/ComponentScheduler.h"
@@ -203,6 +204,9 @@ bool Component::onPreDestroy() {
             // while the default field destructor can clear the script's node.
             auto *owner = _node;
             _node = nullptr;
+#if defined(CC_NATIVE_DIRECTOR)
+            detail::notifyRefCountObserver(this);
+#endif
             return runtime->component(this, deferred::Cleanup::DESTRUCT, owner);
         }
     }

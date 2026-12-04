@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg);
-assert.ok(profile === undefined || profile === '--allocation-gc');
+assert.ok(profile === undefined || profile === '--allocation-gc' || profile === '--reference-root');
 const allocationGC = profile === '--allocation-gc';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/component-ownership-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
@@ -12,7 +12,7 @@ const fixture = path.join(__dirname, 'component-ownership-fixture.js'), entry = 
 assert.equal(main.split(hook).length, 2);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
-    'installComponentOwnershipFixture(cc, ' + allocationGC + ');', hook].join('\n')));
+    'installComponentOwnershipFixture(cc, ' + JSON.stringify(profile ?? null) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Component ownership log:', logFile);
 const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, windowsHide: true, timeout: 120000,
@@ -29,6 +29,8 @@ if (allocationGC) {
     report.gcCounts = [...log.matchAll(/COMPONENT_OWNERSHIP_GC (\d+)/g)].map(match => Number(match[1]));
     assert.equal(report.gcCounts.length, 2);
     assert.ok(report.gcCounts.every(count => count > 0));
+} else if (profile === '--reference-root') {
+    assert.deepEqual(samples[0].results, ['script:synchronous-root', 'native:synchronous-root']);
 } else assert.equal(samples[0].results.length, 11);
 fs.writeFileSync(path.resolve(outputArg), JSON.stringify(report, null, 2) + '\n');
 console.log('COMPONENT_OWNERSHIP_VERIFIED');

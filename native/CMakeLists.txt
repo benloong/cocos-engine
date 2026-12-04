@@ -3544,7 +3544,10 @@ if(CC_NATIVE_DIRECTOR AND (NOT USE_SE_V8 OR USE_SE_JSVM OR USE_SE_NAPI OR USE_SE
     message(FATAL_ERROR "The staged CC_NATIVE_DIRECTOR player currently requires V8")
 endif()
 if(CC_NATIVE_DIRECTOR)
-    set_property(SOURCE ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
+    set_property(SOURCE ${CWD}/cocos/base/RefCounted.cpp
+                        ${CWD}/cocos/core/component/Component.cpp
+                        ${CWD}/cocos/core/scene-graph/Node.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
                         ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp

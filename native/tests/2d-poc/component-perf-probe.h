@@ -938,7 +938,8 @@ static bool nativeOwnershipClaim(se::State& s) {
     const auto action = args[0].toString();
     if (action == "retain") {
         if (!args[1].isObject()) return false;
-        auto* object = static_cast<cc::CCObject*>(args[1].toObject()->getPrivateData());
+        auto* wrapper = args[1].toObject();
+        auto* object = static_cast<cc::CCObject*>(wrapper->getPrivateData());
         if (!object) return false;
         object->addRef();
         s.rval().setUint32(static_cast<uint32_t>(ownershipClaims.size()));
@@ -948,6 +949,18 @@ static bool nativeOwnershipClaim(se::State& s) {
     if (!args[1].isNumber()) return false;
     const auto index = args[1].toUint32();
     if (index >= ownershipClaims.size() || !ownershipClaims[index]) return false;
+    if (action == "observeRoot") {
+        auto* object = ownershipClaims[index];
+        auto* wrapper = se::NativePtrToObjectMap::findFirst(object);
+        if (!wrapper || object->getRefCount() < 2) return false;
+        const auto initial = wrapper->isRooted();
+        object->release();
+        const auto released = wrapper->isRooted();
+        object->addRef();
+        const auto retained = wrapper->isRooted();
+        s.rval().setUint32((initial ? 1U : 0U) | (released ? 2U : 0U) | (retained ? 4U : 0U));
+        return true;
+    }
     if (action == "clearData") {
         auto* prefab = dynamic_cast<cc::Prefab*>(ownershipClaims[index]);
         if (!prefab) return false;

@@ -687,7 +687,11 @@ Scene 的 `globals`、`_globals`、`renderScene` 和 `_renderScene` 访问器由
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。新增的 Windows Release `--allocation-gc` 用例只作 JS 分配，用弱引用验证无外部引用的对照图可被回收，原生持有 Node、脚本组件或 Prefab 时包装身份和用户字段保留，释放原生引用后图可回收。两版 SDK 各通过首次 VM 与重建 VM。仅停用 Node、Component 包装保活回调的对照二进制在两版 SDK 均于实际 GC 后丢失包装身份。恢复源码和重建后，两版复测通过，原有 11 项主动 GC 用例也通过。替代实现必须在任意一次分配触发 GC 前更新包装根。依赖引用变更时，需要覆盖挂载、重挂载、Prefab 数据替换过程中尚未提交的原生引用，以及释放后的 VM 线程约束。[分配触发 GC 验收](acceptance/native-r3-20261203/component-ownership-allocation-gc.json) [包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)
 
+Component 包装根开始由 VM 线程的原生引用变化通知更新。绑定记录 Component 与包装的映射，正常的引用增减和挂载关系变更通过现有 se 立即调整根。GC 期间的终结器引起变化时继续在下一次 GC 边界复核，Node 与 Prefab 的原有检查继续使用 GC 开始通知。两版 SDK 各两个 VM 验证脚本和原生 Component 在挂载及独立状态下，单个 C++ 回调内释放与重新取得引用即切换包装根。两版也通过分配触发 GC 的回归，原有 11 项主动 GC 用例逐项一致，三种 Windows Release 配置各对照 47 条生命周期记录。新增引用观察代码通过禁用 C++ RTTI 和异常的定向编译，所有权翻译单元仅保留与基线一致的既有 RTTI 警告。当前尚未测量通知的性能开销。[Component 引用变化验收](acceptance/native-r3-20261203/component-reference-ownership.json)
+
 ## 生成绑定与公开 API
+
+公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。
 - 不全量取消 Node 的 `%ignore`。JS 构造器形式的 addComponent/getComponent 通过共享类型解析器或 typemap 接核心；数组转换保持包装身份和约定的只读视图，视图缓存不成为业务权威。

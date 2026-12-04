@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeComponentOwnership.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <unordered_map>
+    #include "base/RefCountedObserver.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/jsb_conversions.h"
@@ -12,11 +13,14 @@
 namespace cc::bindings {
 namespace {
 struct Owner {
+    CCObject *object;
+    Component *component;
     se::Object *wrapper;
     se::Class *type;
     se::Value root;
+    bool needsRefresh{false};
 };
-std::unordered_map<CCObject *, Owner> owners;
+std::unordered_map<RefCounted *, Owner> owners;
 std::unordered_map<Component *, Node *> componentOwners;
 v8::Isolate *installed{nullptr};
 
@@ -64,18 +68,41 @@ ComponentLinks links;
 se::Object *find(CCObject *object) { return se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(object) : nullptr; }
 // The binding finalizer removes its mapping. Only dereference the wrapper
 // obtained from that live mapping, including when addresses have been reused.
-bool isMapped(CCObject *object, const Owner &owner) {
+bool isMapped(const Owner &owner) {
     bool mapped = false;
-    se::NativePtrToObjectMap::forEach(static_cast<void *>(object), [&](se::Object *live) {
-        if (live == owner.wrapper && live->_getClass() == owner.type && live->getPrivateData() == object) mapped = true;
+    se::NativePtrToObjectMap::forEach(static_cast<void *>(owner.object), [&](se::Object *live) {
+        if (live == owner.wrapper && live->_getClass() == owner.type && live->getPrivateData() == owner.object) mapped = true;
     });
     return mapped;
 }
-void remember(CCObject *object, se::Object *wrapper) {
+void remember(CCObject *object, se::Object *wrapper, Component *component = nullptr) {
     if (!object || !wrapper) return;
     auto found = owners.find(object);
-    if (found != owners.end() && isMapped(object, found->second)) return;
-    owners.insert_or_assign(object, Owner{wrapper, wrapper->_getClass(), {}});
+    if (found != owners.end() && isMapped(found->second)) return;
+    owners.insert_or_assign(object, Owner{object, component, wrapper, wrapper->_getClass(), {}});
+}
+
+void updateRoot(Owner &owner, unsigned internal) {
+    const bool rooted = owner.object->getRefCount() > internal;
+    if (rooted && !owner.root.isObject()) owner.root.setObject(owner.wrapper, true);
+    if (!rooted && owner.root.isObject()) owner.root.setUndefined();
+}
+
+void updateComponentRoot(Owner &owner) {
+    owner.needsRefresh = false;
+    updateRoot(owner, owner.component->getNode() ? 2 : 1);
+}
+
+void onRefCountChanged(RefCounted *object) {
+    const auto found = owners.find(object);
+    if (found == owners.end() || !found->second.component) return;
+    auto &owner = found->second;
+    auto *engine = se::ScriptEngine::getInstance();
+    if (engine->isInCleanup() || engine->isGarbageCollecting()) {
+        owner.needsRefresh = true;
+        return;
+    }
+    if (se::NativePtrToObjectMap::isValid() && isMapped(owner)) updateComponentRoot(owner);
 }
 // Only native claims outside the Node/Prefab graph root wrappers independently.
 void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
@@ -83,27 +110,29 @@ void collectRoots(v8::Isolate *isolate, v8::GCType, v8::GCCallbackFlags) {
     std::unordered_map<Node *, unsigned> templates;
     if (!se::NativePtrToObjectMap::isValid()) return;
     for (auto it = owners.begin(); it != owners.end();) {
-        if (!isMapped(it->first, it->second)) {
+        if (!isMapped(it->second)) {
             it = owners.erase(it);
             continue;
         }
-        if (auto *prefab = CCObject::cast<Prefab>(it->first)) {
+        if (auto *prefab = CCObject::cast<Prefab>(it->second.object)) {
             if (prefab->getData()) ++templates[prefab->getData()];
         }
         ++it;
     }
-    for (auto &[native, owner] : owners) {
+    for (auto &entry : owners) {
+        auto &owner = entry.second;
+        if (owner.component) {
+            // Changes in a VM finalizer are reconciled at the next GC boundary.
+            if (owner.needsRefresh) updateComponentRoot(owner);
+            continue;
+        }
         unsigned internal = 1; // The binding wrapper's native claim.
-        if (auto *node = CCObject::cast<Node>(native)) {
+        if (auto *node = CCObject::cast<Node>(owner.object)) {
             if (node->getParent()) ++internal;
             const auto found = templates.find(node);
             if (found != templates.end()) internal += found->second;
-        } else if (auto *component = CCObject::cast<Component>(native)) {
-            if (component->getNode()) ++internal;
         }
-        const bool rooted = native->getRefCount() > internal;
-        if (rooted && !owner.root.isObject()) owner.root.setObject(owner.wrapper, true);
-        if (!rooted && owner.root.isObject()) owner.root.setUndefined();
+        updateRoot(owner, internal);
     }
 }
 } // namespace
@@ -121,7 +150,8 @@ void rememberNativeNodeOwner(Node *node) {
 }
 bool rememberNativeComponentOwner(Component *component, se::Object *receiver) {
     if (!component || !receiver) return false;
-    remember(component, receiver);
+    remember(component, receiver, component);
+    onRefCountChanged(component);
     auto *node = component->getNode();
     if (!node) return true;
     rememberNativeNodeOwner(node);
@@ -151,9 +181,11 @@ bool initializeNativeComponentOwnership() {
         return false;
     }
     installed = v8::Isolate::GetCurrent();
+    detail::setRefCountObserver(onRefCountChanged);
     installed->AddGCPrologueCallback(collectRoots);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         installed->RemoveGCPrologueCallback(collectRoots);
+        detail::setRefCountObserver(nullptr);
         owners.clear();
         componentOwners.clear();
         links = {};

@@ -25,6 +25,7 @@
 ****************************************************************************/
 
 #include "base/RefCounted.h"
+#include "base/RefCountedObserver.h"
 
 #if CC_REF_LEAK_DETECTION
     #include <algorithm> // std::find
@@ -33,6 +34,22 @@
 #endif
 
 namespace cc {
+
+#if defined(CC_NATIVE_DIRECTOR)
+namespace detail {
+namespace {
+thread_local RefCountObserver refCountObserver{nullptr};
+} // namespace
+
+void setRefCountObserver(RefCountObserver observer) {
+    refCountObserver = observer;
+}
+
+void notifyRefCountObserver(RefCounted *object) {
+    if (refCountObserver) refCountObserver(object);
+}
+} // namespace detail
+#endif
 
 #if CC_REF_LEAK_DETECTION
 static void trackRef(RefCounted *ref);
@@ -53,11 +70,17 @@ RefCounted::~RefCounted() { // NOLINT(modernize-use-equals-default)
 
 void RefCounted::addRef() {
     ++_referenceCount;
+#if defined(CC_NATIVE_DIRECTOR)
+    detail::notifyRefCountObserver(this);
+#endif
 }
 
 void RefCounted::release() {
     CC_ASSERT_GT(_referenceCount, 0);
     --_referenceCount;
+#if defined(CC_NATIVE_DIRECTOR)
+    detail::notifyRefCountObserver(this);
+#endif
 
     if (_referenceCount == 0) {
         delete this;
