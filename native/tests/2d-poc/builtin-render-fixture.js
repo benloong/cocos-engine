@@ -198,7 +198,42 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             const customViewportPixels = target.readPixels();
             check(nativeViewportPixels.some((byte, i) => byte !== fullViewportPixels[i]), 'partial viewport changes the image');
             check(nativeViewportPixels.every((byte, i) => byte === customViewportPixels[i]), 'partial viewport matches the custom builder');
-            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, fullBuiltinSetupAccepted: false };
+
+            const activePipeline = director.root.customPipeline;
+            const renderWindow = renderCamera.window;
+            const frameMethods = [];
+            const overrides = [
+                [activePipeline, 'beginSetup'],
+                [renderWindow, 'isRenderWindowResized'],
+                [renderWindow, 'setRenderWindowResizeHandled'],
+                [activePipeline, 'endSetup'],
+            ];
+            const descriptors = overrides.map(([owner, name]) => Object.getOwnPropertyDescriptor(owner, name));
+            try {
+                for (const [owner, name] of overrides) {
+                    const method = owner[name];
+                    Object.defineProperty(owner, name, {
+                        configurable: true,
+                        get() {
+                            frameMethods.push('get:' + name);
+                            return function (...args) {
+                                check(this === owner, 'render frame method receiver');
+                                frameMethods.push(name);
+                                return Reflect.apply(method, this, args);
+                            };
+                        },
+                    });
+                }
+                cc.rendering.forceResizeAllWindows();
+                call('actual-render-frame-method-overrides', () => director.tick(0.016));
+                equal(frameMethods, overrides.flatMap(([, name]) => ['get:' + name, name]), 'render frame method lookup and order');
+            } finally {
+                for (const [index, [owner, name]] of overrides.entries()) {
+                    if (descriptors[index]) Object.defineProperty(owner, name, descriptors[index]);
+                    else delete owner[name];
+                }
+            }
+            rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, frameMethods, fullBuiltinSetupAccepted: false };
         } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
         const result = { mode, variant, cases, observations, rendering, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = null;
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-render-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;

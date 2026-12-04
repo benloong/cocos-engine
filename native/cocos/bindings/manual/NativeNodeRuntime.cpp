@@ -59,6 +59,7 @@
     #include "scene/DirectionalLight.h"
     #include "scene/ReflectionProbe.h"
     #include "scene/ReflectionProbeManager.h"
+    #include "scene/RenderWindow.h"
     #include "scene/SpotLight.h"
 
 namespace {
@@ -620,6 +621,10 @@ constexpr Builtin2DMethod BUILTIN_2D_METHODS[]{
 std::array<se::Value, std::size(BUILTIN_2D_METHODS)> builtin2DMethods;
 se::Value builtin2DBuilder;
 se::Value builtin2DSettings;
+se::Value renderBeginSetup;
+se::Value renderEndSetup;
+se::Value renderWindowResized;
+se::Value renderWindowResizeHandled;
 struct BuiltinScriptRange {
     int id;
     int beginLine;
@@ -5219,22 +5224,71 @@ bool rememberBuiltin2DBuilder(Value builder) {
     return true;
 }
 
+se::Object* renderFrameReceiver(Value value, se::Class* type) {
+    auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
+    return wrapper && wrapper->_getClass() == type ? wrapper : nullptr;
+}
+
+cc::render::NativePipeline* activeGraphBuilder(Value pipeline) {
+    auto* wrapper = renderFrameReceiver(pipeline, __jsb_cc_render_Pipeline_class);
+    return wrapper ? cc::render::NativePipeline::getActiveGraphBuilder(
+                         static_cast<cc::render::Pipeline*>(wrapper->getPrivateData()))
+                   : nullptr;
+}
+
+bool renderSetup(Value pipeline, bool begin) {
+    Value method, ignored;
+    if (!get(pipeline, begin ? "beginSetup" : "endSetup", method)) {
+        return false;
+    }
+    const auto& original = begin ? renderBeginSetup : renderEndSetup;
+    if (original.isObject() && method->StrictEquals(js(original))) {
+        if (auto* native = activeGraphBuilder(pipeline)) {
+            if (begin) {
+                native->beginSetup();
+            } else {
+                native->endSetup();
+            }
+            return true;
+        }
+    }
+    return call(method, pipeline, {}, ignored);
+}
+
+bool renderWindowResize(Value window, bool check, Value& result) {
+    Value method;
+    if (!get(window, check ? "isRenderWindowResized" : "setRenderWindowResizeHandled", method)) {
+        return false;
+    }
+    const auto& original = check ? renderWindowResized : renderWindowResizeHandled;
+    if (original.isObject() && method->StrictEquals(js(original))) {
+        if (auto* wrapper = renderFrameReceiver(window, __jsb_cc_scene_RenderWindow_class)) {
+            if (auto* native = static_cast<cc::scene::RenderWindow*>(wrapper->getPrivateData())) {
+                if (check) {
+                    result = v8::Boolean::New(isolate(), native->isRenderWindowResized());
+                } else {
+                    native->setRenderWindowResizeHandled();
+                    result = undefined();
+                }
+                return true;
+            }
+        }
+    }
+    return call(method, window, {}, result);
+}
+
 bool tryBuiltin2DGraph(Value builder, Value pipeline, Value camera, Value events, bool& handled) {
     handled = false;
-    if (!builtin2DBuilder.isObject() || !builder->StrictEquals(js(builtin2DBuilder)) ||
-        !pipeline->IsObject() || pipeline->IsProxy() || !camera->IsObject() || camera->IsProxy()) {
+    if (!builtin2DBuilder.isObject() || !builder->StrictEquals(js(builtin2DBuilder))) {
         return true;
     }
-    auto* pipelineWrapper = se::internal::getPrivate(isolate(), pipeline);
-    auto* cameraWrapper = se::internal::getPrivate(isolate(), camera);
-    if (!pipelineWrapper || pipelineWrapper->_getClass() != __jsb_cc_render_Pipeline_class ||
-        !cameraWrapper || cameraWrapper->_getClass() != __jsb_cc_scene_Camera_class) {
+    auto* native = activeGraphBuilder(pipeline);
+    auto* cameraWrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
+    if (!native || !cameraWrapper) {
         return true;
     }
-    auto* native = cc::render::NativePipeline::getActiveGraphBuilder(
-        static_cast<cc::render::Pipeline*>(pipelineWrapper->getPrivateData()));
     auto* nativeCamera = static_cast<cc::scene::Camera*>(cameraWrapper->getPrivateData());
-    if (!native || !nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
+    if (!nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
         nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW) {
         return true;
     }
@@ -9694,9 +9748,9 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value setup, root, pipeline, cameras, legacy, rendering, builder, macro;
         if (!get(receiver, "_root", root)) return false;
         if (!truth(root)) return true;
-        if (!get(receiver, "_root", root) || !get(root, "customPipeline", pipeline) || !get(receiver, "_root", root) || !get(root, "cameraList", cameras) || !dynamic(pipeline, "beginSetup", {}, ignored)) return false;
+        if (!get(receiver, "_root", root) || !get(root, "customPipeline", pipeline) || !get(receiver, "_root", root) || !get(root, "cameraList", cameras) || !renderSetup(pipeline, true)) return false;
         if (!capture(1, setup) || !get(setup, "legacy", legacy) || !get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) || !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", value) || !call(method, rendering, {value}, builder)) return false;
-        return get(legacy, "rendering", rendering) && dynamic(rendering, "dispatchResizeEvents", {cameras, builder, pipeline}, ignored) && dynamic(builder, "setup", {cameras, pipeline}, ignored) && dynamic(pipeline, "endSetup", {}, ignored);
+        return get(legacy, "rendering", rendering) && dynamic(rendering, "dispatchResizeEvents", {cameras, builder, pipeline}, ignored) && dynamic(builder, "setup", {cameras, pipeline}, ignored) && renderSetup(pipeline, false);
     }
     if (kind == ROOT_PIPELINE_CHANGED) {
         Value runtime, setup, legacy, rendering, builder;
@@ -9779,7 +9833,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!capture(2, state) || !get(state, "force", force) || !get(state, "windows", windows)) return false;
         if (!each(arg(0), [&](Value camera) {
                 Value window, resized, width, height, math, maximum, floor, dimension;
-                if (!get(camera, "window", window) || !dynamic(window, "isRenderWindowResized", {}, resized)) return false;
+                if (!get(camera, "window", window) || !renderWindowResize(window, true, resized)) return false;
                 if (!truth(resized)) {
                     if (!get(force, "force", value)) return false;
                     if (!truth(value)) return true;
@@ -9791,7 +9845,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
                 if (!size("width", width) || !size("height", height) || !get(arg(1), "windowResize", method) || !get(camera, "window", window) || !call(method, arg(1), {arg(2), window, camera, width, height}, ignored) || !get(windows, "push", method) || !get(camera, "window", window)) return false;
                 return call(method, windows, {window}, ignored);
             })) return false;
-        return each(windows, [&](Value window) { return dynamic(window, "setRenderWindowResizeHandled", {}, ignored); }) && set(windows, "length", v8::Integer::New(isolate(), 0)) && set(force, "force", v8::False(isolate()));
+        return each(windows, [&](Value window) { return renderWindowResize(window, false, ignored); }) && set(windows, "length", v8::Integer::New(isolate(), 0)) && set(force, "force", v8::False(isolate()));
     }
     if (kind == FRAMEWORK_FLOAT_SUPPORT) {
         Value setup, left, right, available;
@@ -11554,6 +11608,34 @@ void initialize() {
     });
 }
 } // namespace
+
+bool remember_native_render_frame_methods(se::Object*) {
+    struct Entry {
+        se::Object* prototype;
+        const char* name;
+        se::Value* method;
+    };
+    const Entry methods[]{
+        {__jsb_cc_render_BasicPipeline_proto, "beginSetup", &renderBeginSetup},
+        {__jsb_cc_render_BasicPipeline_proto, "endSetup", &renderEndSetup},
+        {__jsb_cc_scene_RenderWindow_proto, "isRenderWindowResized", &renderWindowResized},
+        {__jsb_cc_scene_RenderWindow_proto, "setRenderWindowResizeHandled", &renderWindowResizeHandled},
+    };
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        for (auto* value : {&renderBeginSetup, &renderEndSetup, &renderWindowResized, &renderWindowResizeHandled}) {
+            value->setUndefined();
+        }
+    });
+    for (const auto& entry : methods) {
+        se::Value method;
+        if (!entry.prototype || !entry.prototype->getProperty(entry.name, &method) ||
+            !method.isObject() || !method.toObject()->isFunction()) {
+            return false;
+        }
+        entry.method->setObject(method.toObject(), true);
+    }
+    return true;
+}
 
 bool remember_native_pipeline_math(se::Object* global) {
     se::Value math;
