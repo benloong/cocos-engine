@@ -273,6 +273,37 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 if (prior) define(type, Symbol.hasInstance, prior);
                 else delete type[Symbol.hasInstance];
             }
+            const directType = cc.UIOpacity, factory = '_createUIComponent', nativeNode = jsb.Node;
+            const priorFactory = descriptor(nativeNode, factory), priorMatcher = descriptor(directType, Symbol.hasInstance);
+            const add = cc.Node.prototype.addComponent;
+            const trace = [];
+            const receiver = {
+                _shellState() {},
+                _mountComponent(value, hooks) {
+                    check(this === receiver && value === large && hooks === 0, 'raw factory value reaches mount');
+                    trace.push('mount');
+                    return true;
+                },
+                emit(event, value) {
+                    check(this === receiver && event === 'component-added' && value === large, 'raw factory value reaches notification');
+                    trace.push('emit');
+                    throw sentinel;
+                },
+            };
+            try {
+                define(nativeNode, factory, { ...priorFactory, value(name) {
+                    check(name === 'UIOpacity', 'raw factory type');
+                    return large;
+                } });
+                define(directType, Symbol.hasInstance, { configurable: true, value(value) { return value === large; } });
+                const rawFailure = attempt('legacy-addition-raw-notification', () => add.call(receiver, directType));
+                check(rawFailure.threw && rawFailure.error === sentinel && trace.join() === 'mount,emit',
+                    'raw factory result preserves notification order and error');
+            } finally {
+                define(nativeNode, factory, priorFactory);
+                if (priorMatcher) define(directType, Symbol.hasInstance, priorMatcher);
+                else delete directType[Symbol.hasInstance];
+            }
             cases.legacyAdditionQuery = true;
         }
         if (runtime.legacyCleanup) {

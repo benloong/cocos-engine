@@ -9304,16 +9304,6 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             return restoreCommitThroughSe(node) &&
                    cc::bindings::mountRestoredComponent(node, componentSlot, componentRestoreAdapters());
         },
-        [](const se::Value& metadata, const se::Value& node, const char* direct, bool editor,
-           const se::Value& instance, se::Value& output) {
-            Value result;
-            if (!restoreSlotValue(instance, result) ||
-                !restoreCommitThroughSe(node) ||
-                !cc::bindings::mountRestoredComponent(node, instance, componentRestoreAdapters()) ||
-                !finishNodeAddition(js(metadata), js(node), v8::Boolean::New(isolate(), editor), direct ? Value(key(direct)) : undefined(), result)) return false;
-            root(result, output);
-            return true;
-        },
         fail,
     };
     se::Value owner, snapshot, metadata;

@@ -1053,7 +1053,8 @@ bool addRequiredComponents(const ComponentAddition &ops, const Value &node, cons
            ops.invokeWithSlots(method, value, required, Value(arguments), nullptr, ignored);
 }
 
-bool registerEditorComponent(const ComponentAddition &ops, const Value &setup, const Value &node, const Value &component) {
+bool registerEditorComponent(const ComponentAddition &ops, const Value &setup, const Value &node, const Value &component,
+                             const Value &componentSlot) {
     Value apiSlot, api, nodeTypeSlot, componentTypeSlot, ignored;
     bool available = false;
     if (!ops.readSlot(setup, Value("editorAPI"), setup, apiSlot) || !apiSlot.toObject()->getArrayElement(0, &api) ||
@@ -1064,35 +1065,47 @@ bool registerEditorComponent(const ComponentAddition &ops, const Value &setup, c
 
     Value id, registered, arguments;
     if (!ops.readSlot(node, Value("_id"), node, id) || !callSlotMember(ops, nodeTypeSlot, "getNode", id, "truth", registered)) return false;
-    return !registered.toBoolean() || (ops.readSlot(component, Value("_id"), component, id) &&
-           makeArgumentArray({Value::Undefined, component}, arguments) && copyAdditionValue(id, "0", arguments, "0") &&
+    return !registered.toBoolean() || (ops.member(component, componentSlot, "_id", id) &&
+           makeArgumentArray({Value::Undefined, Value::Undefined}, arguments) &&
+           copyAdditionValue(componentSlot, "0", arguments, "1") && copyAdditionValue(id, "0", arguments, "0") &&
            callSlotMember(ops, componentTypeSlot, "add", arguments, nullptr, ignored));
 }
 
-bool notifyAddedComponent(const ComponentAddition &ops, const Value &setup, const Value &node, const Value &component, const char *direct, bool editor) {
+bool notifyAddedComponent(const ComponentAddition &ops, const Value &setup, const Value &node, const Value &component,
+                          const Value &componentSlot, const char *direct, bool editor) {
     if (direct && std::string_view(direct) == "Canvas") {
-        Value native;
-        if (!ops.read(component, "_native", native) || !ops.invokeNamed(native, "ensureRenderRoot")) return false;
+        Value native, ignored;
+        if (!ops.member(component, componentSlot, "_native", native) ||
+            !callSlotMember(ops, native, "ensureRenderRoot", addition.emptyArguments, nullptr, ignored)) return false;
     }
-    if (editor && !registerEditorComponent(ops, setup, node, component)) return false;
+    if (editor && !registerEditorComponent(ops, setup, node, component, componentSlot)) return false;
     bool active = false, reset = false;
-    if (!ops.invokeNamed(node, "emit", {Value("component-added"), component}) ||
-        !ops.propertyTruthy(node, "_activeInHierarchy", active)) return false;
+    if (component.isObject()) {
+        if (!ops.invokeNamed(node, "emit", {Value("component-added"), component})) return false;
+    } else {
+        Value method, arguments, ignored;
+        if (!ops.read(node, "emit", method) ||
+            !makeArgumentArray({Value("component-added"), Value::Undefined}, arguments) ||
+            !copyAdditionValue(componentSlot, "0", arguments, "1") ||
+            !ops.invokeWithSlots(method, node, Value::Undefined, arguments, nullptr, ignored)) return false;
+    }
+    if (!ops.propertyTruthy(node, "_activeInHierarchy", active)) return false;
     if (active) {
-        Value director, activator;
+        Value director, activator, method, ignored;
         if (!ops.read(ops.adapters.legacy, "director", director) || !ops.read(director, "_nodeActivator", activator) ||
-            !ops.invokeNamed(activator, "activateComp", {component})) return false;
+            !ops.read(activator, "activateComp", method) ||
+            !ops.invokeWithSlots(method, activator, Value::Undefined, componentSlot, nullptr, ignored)) return false;
     }
     if (!ops.propertyTruthy(setup, "editorNotInPreview", reset)) return false;
     if (!reset) return true;
     Value method, slot, absent;
-    if (!ops.member(component, Value::Undefined, "resetInEditor", slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
+    if (!ops.member(component, componentSlot, "resetInEditor", slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
     if (method.isNull()) return true;
     if (method.isUndefined()) {
         if (!ops.apply.toObject()->call({isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
         if (absent.toBoolean()) return true;
     }
-    return ops.invoke(component, method, {});
+    return ops.invokeWithSlots(method, component, componentSlot, addition.emptyArguments, nullptr, absent);
 }
 
 bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Value &node,
@@ -1152,11 +1165,8 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup, const Va
         return makeArgumentArray({Value("Component constructor returned a different type")}, message) &&
                constructDiagnostic(ops, "TypeError", message, exception) && ops.adapters.throwDiagnostic(exception);
     }
-    if (!instance.isObject()) {
-        return ops.adapters.finishLegacy(setup, node, direct, editor, instanceSlot, result);
-    }
     if (!ops.adapters.commitMount(node, instanceSlot) ||
-        !notifyAddedComponent(ops, setup, node, instance, direct, editor)) return false;
+        !notifyAddedComponent(ops, setup, node, instance, instanceSlot, direct, editor)) return false;
     result = instance;
     return true;
 }
