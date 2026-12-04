@@ -1,0 +1,115 @@
+{
+  "product": "4429b2bf6b618ddb8dadd2b984a2b1cf9a504801",
+  "resizeImplementation": "ffc6b2f244",
+  "previousNativePlayer": "2132e65590",
+  "webBaseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "playerSHA256": "1d8cd4d8c28f9e500c506348b60431e772c039e6d4c05acac997dc55b06a0a67",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-pipeline-build.cjs ON (CC_NATIVE_FRAME_COVERAGE=1)",
+    "run-node-runtime.cjs ON and ON --legacy-snapshot (CC_NATIVE_FRAME_COVERAGE=1)",
+    "run-builtin-render.cjs ON (CC_NATIVE_FRAME_COVERAGE=1)",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "run-ccobject-lifecycle-baseline.cjs native --extension=ccobject-builtin-restore-fixture.js",
+    "run-frame-baseline.cjs --native-builtin-frame-sample",
+    "MSVC targeted compile of NativeComponentMount.cpp and NativeNodeRuntime.cpp (/GR- /EHs-c-)"
+  ],
+  "resize": {
+    "vmRuns": 2,
+    "observations": 72,
+    "candidate": {
+      "file": "native/tests/2d-poc/build/r3-se-resize-mark-combined.json",
+      "sha256": "18e4279a9517e9adb628a7695417c3a61811160ede54d4391dc2777b406d0492"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-se-resize-mark-reference.json",
+      "sha256": "79f94b6188a9c3569a308eb89687419db5c414a2f7644f12acfd01e1ba880265"
+    },
+    "callbackConstructible": true,
+    "originalNameAndArity": true
+  },
+  "mount": {
+    "vmRuns": 2,
+    "observations": 126,
+    "candidate": {
+      "file": "native/tests/2d-poc/build/r3-se-borrowed-mount.json",
+      "sha256": "6f45661051e3bce986c6d6d15bbaad32b12692eb058e897d76c992e437eb9496"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-se-borrowed-mount-reference.json",
+      "sha256": "d7abacd5b8800edbb45b45b5dae469f9c88a255c97b0a676320d6bc5aeddf135"
+    },
+    "primitiveReceivers": [
+      "Symbol",
+      "wide BigInt"
+    ],
+    "rawThrownValueUnchanged": true,
+    "legacySnapshot": {
+      "file": "native/tests/2d-poc/build/r3-se-borrowed-mount-legacy.json",
+      "sha256": "9e39099669aeda791805f00d1978db360ade1757bb44baf073f71e6fcc7275ed"
+    }
+  },
+  "builtinRender": {
+    "observations": 84,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-mark-mount-builtin-render.json",
+      "sha256": "6147c6ba04229db981fd518fa9986bdabbabcadcb8576b315f18b7a6165c133e"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-final.json",
+      "sha256": "82fd8734ce41f933a957ad73c721d21695886c964eba88614620600fbee5975b"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-mark-mount-main/results.json",
+      "sha256": "fe76bb608f25f00839810181e61b4f3e6ce6710135921f8e89c6e61363a9fed8"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "seRestore": {
+      "file": "native/tests/2d-poc/build/r3-mark-mount-restore/results.json",
+      "sha256": "d201fff5d12b6bac370cceb1229a44fff0b345765704af181507270c8f5290ab"
+    }
+  },
+  "frames": {
+    "steadyFrames": 204,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-mark-mount-frame.json",
+      "sha256": "a8e0e45ab80f4f147d1b8c91d7da6d127879f1ad337e3b6d76fb828de605bddc"
+    }
+  },
+  "targetedCompile": {
+    "rtti": false,
+    "exceptions": false,
+    "logs": [
+      {
+        "file": "native/tests/2d-poc/build/r3-mark-mount-Mount-strict.log",
+        "sha256": "a58db0af85ca6bcdbf009bce4313f3562c551478a8db1aa9e9c180f9fb5c7ac2"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-mark-mount-Runtime-strict.log",
+        "sha256": "301adeadfe14b858477a18da75beddd78db9f24dc3e93d046e0cee632e5b243f"
+      }
+    ]
+  },
+  "openGates": [
+    "Raw borrowed component snapshot and state mutation still use the compatibility boundary.",
+    "The original resize registration still tags the legacy marker.",
+    "Default render eligibility still reads mutable script descriptors using the existing backend."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
