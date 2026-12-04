@@ -1925,7 +1925,6 @@ bool rejectComponentMount(Value node) {
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
-        throwComponentScriptValue,
         fail,
     };
     return adapters;

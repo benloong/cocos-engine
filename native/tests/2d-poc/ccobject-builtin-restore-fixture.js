@@ -102,6 +102,49 @@ runCCObjectLifecycleCase = function (cc, name) {
         delete node._mountComponent;
     }
     check('undefined is preserved as the original thrown value', caughtUndefined && matches(layout));
+
+    const originalErrorType = globalThis.Error;
+    const diagnosis = {};
+    const diagnosticCalls = [];
+    const errorType = new Proxy(originalErrorType, {
+        construct (_target, args, newTarget) {
+            diagnosticCalls.push([args[0], args.length, newTarget === errorType]);
+            return diagnosis;
+        },
+    });
+    const nameDescriptor = Object.getOwnPropertyDescriptor(node, 'name');
+    function failureFor (components) {
+        try {
+            stage(components);
+        } catch (caught) {
+            return caught;
+        }
+    }
+    Object.defineProperty(node, 'name', { configurable: true, get () {
+        diagnosticCalls.push('name');
+        return { [Symbol.toPrimitive] (hint) { diagnosticCalls.push(hint); return 'published\0name'; } };
+    } });
+    node._mountComponent = function (component, hooks) {
+        return component !== rejected && originalMount.call(this, component, hooks);
+    };
+    try {
+        globalThis.Error = errorType;
+        const invalid = failureFor([layout, layout]);
+        const mountFailure = failureFor([rejected]);
+        check('diagnostics throw the exact object returned by Error', invalid === diagnosis && mountFailure === diagnosis &&
+            matches(layout) && layout.node === node && !rejected.node);
+        check('diagnostics preserve name evaluation and constructor order', JSON.stringify(diagnosticCalls) === JSON.stringify([
+            'name', 'default', ['Invalid restored components on published\0name', 1, true],
+            'name', 'default', ['Cannot mount component on published\0name', 1, true],
+        ]));
+        Object.defineProperty(node, 'name', { configurable: true, get () { throw originalError; } });
+        check('name getter failure wins over diagnostic construction', failureFor([layout, layout]) === originalError && matches(layout));
+    } finally {
+        globalThis.Error = originalErrorType;
+        if (nameDescriptor) Object.defineProperty(node, 'name', nameDescriptor);
+        else delete node.name;
+        delete node._mountComponent;
+    }
     node.destroy();
     return { case: name, status: 'observed', states };
 };

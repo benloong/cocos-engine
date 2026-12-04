@@ -56,7 +56,6 @@ struct ComponentRestoreAdapters {
     const se::Value &getHook;
     const se::Value &call;
     const se::Value &state;
-    bool (*throwScriptValue)(const se::Value &exceptionSlot);
     bool (*raiseTypeError)(const char *message);
 };
 

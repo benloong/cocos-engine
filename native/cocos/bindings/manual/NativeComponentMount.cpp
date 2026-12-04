@@ -29,7 +29,7 @@ Value isUndefined;
 Value guardedIteratorVisit;
 Value iteratorVisitStep;
 Value captureReplacementStep;
-Value throwReplacementFailure;
+Value throwRestoreSlot;
 
 struct IteratorVisit {
     void *data;
@@ -67,8 +67,8 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
         function (step) {
             try { return [step(false)]; } catch (error) { return [false, error]; }
         },
-        function (failure) {
-            throw failure[1];
+        function (slot, index) {
+            throw slot[index];
         }
     ]))js";
     se::HandleObject callbacks(se::Object::createPlainObject());
@@ -84,7 +84,7 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
     guardedIteratorVisit.setObject(iterator.toObject(), true);
     iteratorVisitStep.setObject(step.toObject(), true);
     captureReplacementStep.setObject(capture.toObject(), true);
-    throwReplacementFailure.setObject(rethrow.toObject(), true);
+    throwRestoreSlot.setObject(rethrow.toObject(), true);
     return true;
 }
 
@@ -100,6 +100,11 @@ bool captureRestoreFailure(void *data, bool (*execute)(void *), Value &failure) 
     }
     if (size == 2) failure.setObject(packet.toObject(), true);
     return result.toBoolean();
+}
+
+bool raiseRestoreSlot(const Value &slot, uint32_t index) {
+    throwRestoreSlot.toObject()->call({slot, Value(index)}, nullptr);
+    return false;
 }
 
 struct AdditionIntrinsics {
@@ -316,7 +321,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         guardedIteratorVisit.setUndefined();
         iteratorVisitStep.setUndefined();
         captureReplacementStep.setUndefined();
-        throwReplacementFailure.setUndefined();
+        throwRestoreSlot.setUndefined();
         addition = {};
         resetComponentFrameGetters();
         additionAdapters = nullptr;
@@ -1284,15 +1289,14 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
            createComponentCallback(callback, Value(captures), "", validator);
 }
 
-bool raiseRestoreDiagnostic(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &node,
-                            const char *prefix) {
+bool raiseRestoreDiagnostic(const ComponentCalls &ops, const Value &node, const char *prefix) {
     const Value beginning(prefix);
     Value nameSlot, name, primitive, receiver, message, exception;
     return ops.member(node, Value::Undefined, "name", nameSlot) && nameSlot.toObject()->getArrayElement(0, &name) &&
            getComponentPrimitive(ops, name, nameSlot, "default", primitive) && makeArgumentArray({beginning}, receiver) &&
            ops.invokeWithSlots(addition.concat, beginning, receiver, primitive, "capture", message) &&
            constructDiagnostic(ops, "Error", message, exception) &&
-           adapters.throwScriptValue(exception);
+           raiseRestoreSlot(exception, 0);
 }
 
 bool readRestoredComponentHooks(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component,
@@ -1340,7 +1344,7 @@ bool mountRestoredComponent(const Value &node, const Value &componentSlot, const
     }
     bool attached = false;
     if (!mountRestoredComponentValue(ops, adapters, node, component, componentSlot, hooks, attached)) return false;
-    if (!attached) return raiseRestoreDiagnostic(ops, adapters, node, "Cannot mount component on ");
+    if (!attached) return raiseRestoreDiagnostic(ops, node, "Cannot mount component on ");
 
     Value owners;
     return ops.member(adapters.state, Value::Undefined, "restoredNodes", owners) &&
@@ -1471,7 +1475,7 @@ struct ComponentReplacement {
         if (!pending) return true;
         if (!valid) {
             return ops.invokeNamed(node, "_shellState", {Value(0), Value::Undefined}) &&
-                   raiseRestoreDiagnostic(ops, adapters.mount, node, "Invalid restored components on ");
+                   raiseRestoreDiagnostic(ops, node, "Invalid restored components on ");
         }
         return staged.slot.toObject()->getArrayElement(0, &staged.value) && previous.slot.toObject()->getArrayElement(0, &previous.value);
     }
@@ -1584,7 +1588,7 @@ bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdap
         [](void *data, bool restored) {
             const auto &state = *static_cast<const ComponentReplacement *>(data);
             if (restored && state.failure.isObject()) {
-                throwReplacementFailure.toObject()->call({state.failure}, nullptr);
+                raiseRestoreSlot(state.failure, 1);
             }
         }};
     return NodeCloneTopology::replaceComponents(projection);
@@ -1726,7 +1730,7 @@ bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeA
     }
     adapters.scope = outer;
     if (!ops.member(adapters.legacy, Value::Undefined, "game", gameSlot) || !restoreCloning(ops, gameSlot, wasCloning)) return false;
-    if (failure.isObject()) throwReplacementFailure.toObject()->call({failure}, nullptr);
+    if (failure.isObject()) return raiseRestoreSlot(failure, 1);
     return ok;
 }
 
