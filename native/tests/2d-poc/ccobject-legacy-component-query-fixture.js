@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['legacy-component-query', 'legacy-component-subtree'];
+ccObjectLifecycleCaseNames = () => ['legacy-component-query', 'legacy-component-subtree', 'legacy-component-public'];
 
 runCCObjectLifecycleCase = function (cc, name) {
     const Node = cc.Node;
@@ -11,6 +11,53 @@ runCCObjectLifecycleCase = function (cc, name) {
         try { action(); return 'returned'; }
         catch (error) { return error === failure ? 'original' : String(error.message || error); }
     };
+    if (name === 'legacy-component-public') {
+        class Selector extends cc.Component {}
+        cc._decorator.ccclass('R3LegacyQuerySelector')(Selector);
+        const receiver = {};
+        for (const key of ['children', '_children']) Object.defineProperty(receiver, key, { get() { trace.push(key); return wide; } });
+        for (const [method, own, deep] of [
+            ['getComponent', '_findComponent', null], ['getComponentInChildren', null, '_findChildComponent'],
+            ['getComponents', '_findComponents', null], ['getComponentsInChildren', '_findComponents', '_findChildComponents'],
+        ]) {
+            const query = Node.prototype[method];
+            const many = method.startsWith('getComponents');
+            const descriptors = new Map();
+            let resultArray;
+            let fail = false;
+            for (const [key, child] of [[own, false], [deep, true]]) {
+                if (!key) continue;
+                descriptors.set(key, Object.getOwnPropertyDescriptor(Node, key));
+                Object.defineProperty(Node, key, { configurable: true, get() {
+                    trace.push(key);
+                    if (fail) throw failure;
+                    return function (input, type, output) {
+                        const observed = child ? input === wide : input === receiver || input === marker;
+                        trace.push([this === Node, observed, type === Selector ? 'class' : type === marker ? 'symbol' : 'other', arguments.length]);
+                        if (many) {
+                            if (!child || !own) resultArray = output;
+                            output.push(child ? wide : marker);
+                        }
+                        return child ? wide : marker;
+                    };
+                } });
+            }
+            try {
+                const borrowed = own && !deep ? marker : receiver;
+                const value = Reflect.apply(query, borrowed, ['R3LegacyQuerySelector', 'extra']);
+                states[method] = many ? value === resultArray && value[0] === marker && (!deep || value[1] === wide) : value === (deep ? wide : marker);
+                const raw = Reflect.apply(query, borrowed, [marker]);
+                states[method + 'Symbol'] = many ? raw === resultArray : raw === (deep ? wide : marker);
+                const misses = ['', 'R3LegacyQuerySelector\0suffix', 0n, undefined].map(type => Reflect.apply(query, borrowed, [type]));
+                states[method + 'Misses'] = misses.every(miss => many ? Array.isArray(miss) && miss.length === 0 : miss === null);
+                fail = true;
+                states[method + 'Error'] = attempt(() => Reflect.apply(query, borrowed, [marker]));
+            } finally {
+                for (const [key, descriptor] of descriptors) Object.defineProperty(Node, key, descriptor);
+            }
+        }
+        return { case: name, status: 'observed', states, trace };
+    }
     if (name === 'legacy-component-subtree') {
         const child = {};
         const descendants = { get length() { trace.push('descendant length'); return 1n; } };

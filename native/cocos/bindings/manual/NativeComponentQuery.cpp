@@ -156,17 +156,21 @@ bool initializeLegacyComponentQueries() {
         const relational = (list, index) => index < list[0].length;
         const exact = (slot, args) => slot[0].constructor === args[1];
         const instance = (slot, args) => slot[0] instanceof args[1];
+        const invoke = (method, owner, input, args, many) => {
+            if (typeof method !== 'function') throw new BuiltinTypeError('Node runtime method is not callable');
+            return [apply(method, owner, many ? [input, args[1], args[2]] : [input, args[1]])];
+        };
         return {
             list: args => [args[0]._components], sealed: args => !!args[1]._sealed,
             element: (list, index) => [list[0][index]], push: args => args[2].push,
             append: (method, args, slot) => { apply(method, args[2], slot); },
             numeric, relational, exact, instance, flags: slot => slot[0]._objFlags | 0,
             children: slot => [slot[0].children], hasChildren: slot => slot[0].length > 0,
-            invoke: (owner, name, slot, args, many) => {
-                const method = owner[name];
-                if (typeof method !== 'function') throw new BuiltinTypeError('Node runtime method is not callable');
-                return [apply(method, owner, many ? [slot[0], args[1], args[2]] : [slot[0], args[1]])];
-            },
+            invoke: (owner, name, slot, args, many) => invoke(owner[name], owner, slot[0], args, many),
+            resolveType: (args, registry, output) => [args[0], typeof args[1] === 'string' && args[1] ? registry[args[1]] : args[1], output],
+            hasType: args => !!args[1],
+            invokePublic: (owner, name, args, many, descendants) => invoke(owner[name], owner,
+                descendants ? args[0][many ? 'children' : '_children'] : args[0], args, many),
             truth: slot => !!slot[0],
             typeObject: args => { const type = args[1]; return typeof type === 'function' || (typeof type === 'object' && type !== null); },
             invalidType: numeric => { throw new BuiltinTypeError(numeric ? 'Component constructor must be callable' : 'Invalid component constructor'); },
@@ -245,6 +249,31 @@ bool findLegacyChildComponents(const se::Value &owner, const se::Value &argument
         if (!visit(findChildren, children, found)) return false;
         if (found) return true;
     }
+}
+
+bool queryLegacyNodeComponents(const se::Value &owner, const se::Value &registry,
+                               const se::Value &arguments, bool many, bool descendants, se::Value &result) {
+    ScriptValueSlots query(legacyQueryOperations.toObject());
+    if (many) {
+        se::HandleObject output(se::Object::createArrayObject(0));
+        if (!output) return false;
+        result.setObject(output, true);
+    } else {
+        result.setNull();
+    }
+    se::Value parameters, present;
+    if (!query.call("resolveType", {arguments, registry, result}, &parameters) ||
+        !query.call("hasType", {parameters}, &present)) return false;
+    if (!present.toBoolean()) return true;
+
+    se::Value returned;
+    const se::Value multiple(many);
+    if ((!descendants || many) &&
+        !query.call("invokePublic", {owner, se::Value(many ? "_findComponents" : "_findComponent"), parameters, multiple, se::Value(false)}, &returned)) return false;
+    if (descendants &&
+        !query.call("invokePublic", {owner, se::Value(many ? "_findChildComponents" : "_findChildComponent"), parameters, multiple, se::Value(true)}, &returned)) return false;
+    if (!many) result = returned;
+    return true;
 }
 
 #if defined(CC_NATIVE_COMPONENT_API)

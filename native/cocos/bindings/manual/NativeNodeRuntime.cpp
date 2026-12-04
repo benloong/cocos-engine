@@ -2281,7 +2281,7 @@ bool classAttrs(Value ctor, Value& result) {
            cc::bindings::getFieldClassAttrs(ctorSlot, attrsSlot) && restoreSlotValue(attrsSlot, result);
 }
 
-bool findLegacyComponents(Value input, Value type, Value output, bool many, bool descendants, Value& result) {
+bool runLegacyComponentQuery(Value input, Value type, Value output, bool many, bool descendants, bool publicQuery, Value& result) {
     const auto args = v8::Array::New(isolate(), 3);
     if (!args->CreateDataProperty(context(), 0, input).FromMaybe(false) ||
         !args->CreateDataProperty(context(), 1, type).FromMaybe(false) ||
@@ -2289,13 +2289,23 @@ bool findLegacyComponents(Value input, Value type, Value output, bool many, bool
     se::Value arguments, slot;
     root(args, arguments);
     v8::TryCatch catcher(isolate());
-    const bool ok = descendants ? cc::bindings::findLegacyChildComponents(viewNodeClass, arguments, many, slot)
-                                : cc::bindings::findLegacyComponents(arguments, many, false, false, slot);
+    bool ok;
+    if (publicQuery) {
+        ok = cc::bindings::queryLegacyNodeComponents(viewNodeClass, classRegistry, arguments, many, descendants, slot);
+    } else if (descendants) {
+        ok = cc::bindings::findLegacyChildComponents(viewNodeClass, arguments, many, slot);
+    } else {
+        ok = cc::bindings::findLegacyComponents(arguments, many, false, false, slot);
+    }
     if (catcher.HasCaught()) {
         catcher.ReThrow();
         return false;
     }
     if (!ok) return false;
+    if (many && publicQuery) {
+        result = js(slot);
+        return true;
+    }
     result = many ? undefined() : Value(v8::Null(isolate()));
     return many || slot.isNull() || restoreSlotValue(slot, result);
 }
@@ -11202,30 +11212,12 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
     }
     if (kind >= GET_COMPONENT && kind <= GET_CHILD_COMPONENTS) {
-        Value type = arg(0), output;
-        if (!truth(type))
-            type = v8::Null(isolate());
-        else if (type->IsString() && !get(js(classRegistry), type, type))
-            return false;
         const bool many = kind == GET_COMPONENTS || kind == GET_CHILD_COMPONENTS;
-        if (many) output = v8::Array::New(isolate());
-        result = many ? output : Value(v8::Null(isolate()));
-        if (!truth(type)) return true;
-        if (kind == GET_COMPONENT || kind == GET_COMPONENTS || kind == GET_CHILD_COMPONENTS) {
-            if (!dynamic(js(viewNodeClass), many ? "_findComponents" : "_findComponent", many ? Arguments{receiver, type, output} : Arguments{receiver, type}, value)) return false;
-            if (!many) {
-                result = value;
-                return true;
-            }
-        }
-        if (kind == GET_CHILD_COMPONENT || kind == GET_CHILD_COMPONENTS) {
-            if (!get(js(viewNodeClass), many ? "_findChildComponents" : "_findChildComponent", method) || !get(receiver, many ? "children" : "_children", other) || !call(method, js(viewNodeClass), many ? Arguments{other, type, output} : Arguments{other, type}, value)) return false;
-            if (!many) result = value;
-        }
-        return true;
+        const bool descendants = kind == GET_CHILD_COMPONENT || kind == GET_CHILD_COMPONENTS;
+        return runLegacyComponentQuery(receiver, arg(0), undefined(), many, descendants, true, result);
     }
-    if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return findLegacyComponents(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, false, result);
-    if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return findLegacyComponents(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, true, result);
+    if (kind == FIND_COMPONENT || kind == FIND_COMPONENTS) return runLegacyComponentQuery(arg(0), arg(1), arg(2), kind == FIND_COMPONENTS, false, false, result);
+    if (kind == FIND_CHILD_COMPONENT || kind == FIND_CHILD_COMPONENTS) return runLegacyComponentQuery(arg(0), arg(1), arg(2), kind == FIND_CHILD_COMPONENTS, true, false, result);
     if (kind == UI_TRANSFORM_GET) {
         if (!get(receiver, "_uiTransformComp", value)) return false;
         if (!truth(value)) {
