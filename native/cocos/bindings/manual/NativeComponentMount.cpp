@@ -30,6 +30,7 @@ Value guardedIteratorVisit;
 Value iteratorVisitStep;
 Value captureReplacementStep;
 Value throwRestoreSlot;
+Value legacyRestoreInstanceOf;
 
 struct IteratorVisit {
     void *data;
@@ -67,24 +68,25 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
         function (step) {
             try { return [step(false)]; } catch (error) { return [false, error]; }
         },
-        function (slot, index) {
-            throw slot[index];
-        }
+        function (slot, index) { throw slot[index]; },
+        function (slot, type) { return slot[0] instanceof type; }
     ]))js";
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value guards, iterator, capture, rethrow, step;
+    Value guards, iterator, capture, rethrow, instanceOf, step;
     if (!callbacks || !callbacks->defineFunction("step", _SE(runIteratorVisitStep)) ||
         !callbacks->getProperty("step", &step) || !step.isObject() ||
         !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guards, "native:component-restore-guards") || !guards.isObject() ||
         !guards.toObject()->getArrayElement(0, &iterator) || !iterator.isObject() ||
         !guards.toObject()->getArrayElement(1, &capture) || !capture.isObject() ||
-        !guards.toObject()->getArrayElement(2, &rethrow) || !rethrow.isObject()) {
+        !guards.toObject()->getArrayElement(2, &rethrow) || !rethrow.isObject() ||
+        !guards.toObject()->getArrayElement(3, &instanceOf) || !instanceOf.isObject()) {
         return false;
     }
     guardedIteratorVisit.setObject(iterator.toObject(), true);
     iteratorVisitStep.setObject(step.toObject(), true);
     captureReplacementStep.setObject(capture.toObject(), true);
     throwRestoreSlot.setObject(rethrow.toObject(), true);
+    legacyRestoreInstanceOf.setObject(instanceOf.toObject(), true);
     return true;
 }
 
@@ -138,6 +140,10 @@ struct AdditionIntrinsics {
 };
 
 AdditionIntrinsics addition;
+
+const Value &restoreOperations(const Value &operations) {
+    return operations.isObject() ? operations : addition.restoreOperations;
+}
 struct FrameGetter {
     const char *property;
     const char *method;
@@ -343,6 +349,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         iteratorVisitStep.setUndefined();
         captureReplacementStep.setUndefined();
         throwRestoreSlot.setUndefined();
+        legacyRestoreInstanceOf.setUndefined();
         addition = {};
         resetComponentFrameGetters();
         additionAdapters = nullptr;
@@ -1243,13 +1250,14 @@ bool runComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapte
 
 bool useComponentRestore(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters,
                          const Value &type, const Value &typeSlot, bool &restore) {
+    const Value &classes = adapters.classes.isObject() ? adapters.classes : adapters.restore;
     for (const char *name : {"Sprite", "Label", "Graphics", "RichText", "Camera", "UIRenderer"}) {
         const std::string_view kind(name);
         const bool camera = kind == "Camera";
         Value owner, ownerSlot, candidate, candidateSlot;
         bool same = false;
         const char *property = camera ? "CameraComponent" : name;
-        if (!ops.member(adapters.classes, Value::Undefined, camera ? "binding" : "namespace", ownerSlot) ||
+        if (!ops.member(classes, Value::Undefined, camera ? "binding" : "namespace", ownerSlot) ||
             !ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
         // Primitive candidates cannot compare equal to an object declaration.
         if (type.isObject() && owner.isObject()) {
@@ -1284,7 +1292,14 @@ bool rejectRestoredComponent(se::State &state) {
     if (!ops.setup() || !ops.get.toObject()->call({restore, Value("component")}, nullptr, &constructor)) return false;
     if (!constructor.isObject()) return true;
     bool matches = false;
-    if (!copyFirstArgument(arguments, componentSlot) || !matchesComponentInstance(operations, componentSlot, constructor, matches)) return false;
+    if (!copyFirstArgument(arguments, componentSlot)) return false;
+    if (operations.toObject()->strictEquals(addition.restoreOperations.toObject())) {
+        Value matched;
+        if (!legacyRestoreInstanceOf.toObject()->call({componentSlot, constructor}, nullptr, &matched) || !matched.isBoolean()) return false;
+        matches = matched.toBoolean();
+    } else if (!matchesComponentInstance(operations, componentSlot, constructor, matches)) {
+        return false;
+    }
     if (!matches) {
         state.rval().setBoolean(true);
         return true;
@@ -1305,7 +1320,7 @@ bool createRestoredComponentValidator(const Value &node, const ComponentReplacem
     se::HandleObject captures(se::Object::createArrayObject(3));
     Value callback;
     return functions && captures && captures->defineOwnProperty("0", node) &&
-           captures->defineOwnProperty("1", adapters.mount.operations) && captures->defineOwnProperty("2", adapters.mount.restore) &&
+           captures->defineOwnProperty("1", restoreOperations(adapters.mount.operations)) && captures->defineOwnProperty("2", adapters.mount.restore) &&
            functions->defineFunction("reject", _SE(rejectRestoredComponent)) && functions->getProperty("reject", &callback) &&
            createComponentCallback(callback, Value(captures), "", validator);
 }
@@ -1331,9 +1346,9 @@ bool readRestoredComponentHooks(const ComponentCalls &ops, const ComponentRestor
     return true;
 }
 
-bool mountRestoredComponentValue(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &node,
+bool mountRestoredComponentValue(const ComponentCalls &ops, const Value &node,
                                  const Value &component, const Value &componentSlot, uint8_t hooks, bool &attached) {
-    if (component.isObject()) return invokeComponentMount(adapters.operations, node, component, hooks, attached);
+    if (component.isObject()) return invokeComponentMount(Value(ops.packet), node, component, hooks, attached);
 
     Value arguments, method, truth;
     if (!makeArgumentArray({Value::Undefined, Value(hooks)}, arguments) || !copyAdditionValue(componentSlot, "0", arguments, "0") ||
@@ -1345,7 +1360,7 @@ bool mountRestoredComponentValue(const ComponentCalls &ops, const ComponentResto
 } // namespace
 
 bool mountRestoredComponent(const Value &node, const Value &componentSlot, const ComponentRestoreAdapters &adapters) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     Value component, typeSlot, type, method, ignored;
     if (!ops.setup() || !componentSlot.toObject()->getArrayElement(0, &component) || !ops.member(component, componentSlot, "constructor", typeSlot) ||
         !ops.read(adapters.restore, "assert", method) ||
@@ -1364,7 +1379,7 @@ bool mountRestoredComponent(const Value &node, const Value &componentSlot, const
             (!direct.toBoolean() && !readRestoredComponentHooks(ops, adapters, component, componentSlot, hooks))) return false;
     }
     bool attached = false;
-    if (!mountRestoredComponentValue(ops, adapters, node, component, componentSlot, hooks, attached)) return false;
+    if (!mountRestoredComponentValue(ops, node, component, componentSlot, hooks, attached)) return false;
     if (!attached) return raiseRestoreDiagnostic(ops, node, "Cannot mount component on ");
 
     Value owners;
@@ -1569,7 +1584,7 @@ struct ComponentReplacement {
 } // namespace
 
 bool replaceRestoredComponents(const Value &node, const ComponentReplacementAdapters &adapters, const Value *stagedSlot) {
-    ComponentCalls ops(adapters.mount.operations, adapters.mount.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.mount.operations), adapters.mount.raiseTypeError);
     if (!ops.setup()) return false;
     ComponentReplacement state{node, adapters, ops, stagedSlot, {}, {}, {}};
     const NodeCloneTopology::Components projection{
@@ -1687,7 +1702,7 @@ struct RestoreScope {
             !currentSlot.toObject()->getArrayElement(0, &current) || !ops.member(current, currentSlot, "length", lengthSlot) ||
             !lengthSlot.toObject()->getArrayElement(0, &length) || !ops.member(previous, entry.previous, "length", countSlot) ||
             !countSlot.toObject()->getArrayElement(0, &count) || !sameComponentDeclaration(ops, length, lengthSlot, count, countSlot, same) ||
-            (same && !compareRestoreScopeLists(ops, adapters.operations, current, currentSlot, entry.previous, same))) return false;
+            (same && !compareRestoreScopeLists(ops, Value(ops.packet), current, currentSlot, entry.previous, same))) return false;
         return same || (updateRestoredList(ops, node, currentSlot, false, adapters.visit) && updateRestoredList(ops, node, entry.previous, true, adapters.visit));
     }
 };
@@ -1708,8 +1723,7 @@ bool restoreCloning(const ComponentCalls &ops, const Value &gameSlot, const Valu
 bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeAdapters &adapters, Value &resultSlot) {
     const Value outer = adapters.scope;
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    const bool legacyOperations = !adapters.operations.isObject();
-    ComponentCalls ops(legacyOperations ? addition.restoreOperations : adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     Value constructorSlot, scope, scopeSlot, gameSlot, game, wasCloning;
     se::HandleObject constructArgs(se::Object::createArrayObject(3));
     se::HandleObject scopeArray(se::Object::createArrayObject(1));
@@ -1728,7 +1742,7 @@ bool runComponentRestoreScope(const Value &restore, const ComponentRestoreScopeA
         const Value &scopeSlot;
         const Value &restore;
         Value &resultSlot;
-    } execution{{adapters, ops, legacyOperations || !restore.isObject()}, scope, scopeSlot, restore, resultSlot};
+    } execution{{adapters, ops, !restore.isObject()}, scope, scopeSlot, restore, resultSlot};
     Value failure;
     const bool ok = captureRestoreFailure(&execution, [](void *data) {
         auto &current = *static_cast<ScopeExecution *>(data);
@@ -1868,7 +1882,7 @@ bool filterRestoredList(const ComponentCalls &ops, const ComponentSnapshotAdapte
     se::HandleObject functions(se::Object::createPlainObject());
     se::HandleObject captures(se::Object::createArrayObject(2));
     se::HandleObject arguments(se::Object::createArrayObject(1));
-    return functions && captures && arguments && captures->defineOwnProperty("0", adapters.operations) &&
+    return functions && captures && arguments && captures->defineOwnProperty("0", Value(ops.packet)) &&
            captures->defineOwnProperty("1", adapters.restore) && functions->defineFunction("filter", _SE(filterRestoredComponent)) &&
            functions->getProperty("filter", &native) && createComponentCallback(native, Value(captures), "", callback) &&
            arguments->defineOwnProperty("0", callback) && resultSlot.toObject()->getArrayElement(0, &list) &&
@@ -1878,7 +1892,7 @@ bool filterRestoredList(const ComponentCalls &ops, const ComponentSnapshotAdapte
 } // namespace
 
 bool registerRestoredComponentList(const Value &node, const Value &listSlot, const ComponentSnapshotAdapters &adapters) {
-    ComponentCalls ops(adapters.operations.isObject() ? adapters.operations : addition.restoreOperations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     if (!ops.initialize() || !storeComponentState(ops, node, 0, listSlot)) return false;
     const Value scope = adapters.scope;
     if (!scope.isObject()) return true;
@@ -1894,12 +1908,12 @@ bool registerRestoredComponentList(const Value &node, const Value &listSlot, con
 }
 
 bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
-    ComponentCalls ops(adapters.operations.isObject() ? adapters.operations : addition.restoreOperations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     return ops.setup() && readRestoredList(ops, node, result);
 }
 
 bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     ComponentListResult staged;
     Value active;
     bool pending = false, visible = false;

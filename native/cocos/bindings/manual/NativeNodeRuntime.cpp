@@ -1929,7 +1929,7 @@ const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     return adapters;
 }
 bool canRestoreComponentsThroughSe(Value node) {
-    return node->IsObject() && componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject();
+    return node->IsObject() && componentRestore.isObject();
 }
 bool packRestoreValue(Value value, se::Value& slot);
 bool restoreMount(Value node, Value component) {
@@ -2169,7 +2169,7 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
         [](const se::Value& slot) {
             se::Value owner;
             if (!slot.toObject()->getArrayElement(0, &owner)) return false;
-            if (owner.isObject() && componentClassOperations.isObject() && componentClasses.isObject() && componentRestore.isObject()) {
+            if (owner.isObject() && componentRestore.isObject()) {
                 return restoreCommitThroughSe(owner);
             }
             Value node;
