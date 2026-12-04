@@ -775,10 +775,6 @@ bool globalNode(Value& result) {
     Value ns;
     return get(context()->Global(), "jsb", ns) && get(ns, "Node", result);
 }
-bool globalDirector(Value& result) {
-    Value ns;
-    return get(context()->Global(), "jsb", ns) && get(ns, "Director", result);
-}
 bool input(const char* name, Arguments arguments, Value& result) {
     Value node;
     return globalNode(node) && dynamic(node, name, std::move(arguments), result);
@@ -1665,30 +1661,11 @@ bool mathViews(Value owner) {
     }
     return true;
 }
-bool finishNodeProcessorView(se::Object* processor, const se::Value& nodeSlot) {
-    const auto result = processor->_getJSObject();
-    Value director, ignored, ns, enabled;
-    if (!globalDirector(director)) return false;
-    if (!director->IsNullOrUndefined() && !optional(director, "_bindPointerMouseState", {result}, ignored)) return false;
-    if (!globalDirector(director)) return false;
-    if (!director->IsNullOrUndefined() && !optional(director, "_bindPointerTouchState", {result}, ignored)) return false;
-    if (!globalNode(ns) || !get(ns, "_inputEnabled", enabled)) return false;
-    if (!enabled->IsFunction()) return true;
-    se::Value getter, setter;
-    if (!cc::bindings::createNodeProcessorMaskAccessors(nodeSlot, getter, setter)) return false;
-    const auto descriptor = v8::Object::New(isolate());
-    return descriptor->CreateDataProperty(context(), key("get"), js(getter)).FromMaybe(false) &&
-           descriptor->CreateDataProperty(context(), key("set"), js(setter)).FromMaybe(false) &&
-           descriptor->CreateDataProperty(context(), key("configurable"), v8::True(isolate())).FromMaybe(false) &&
-           descriptor->CreateDataProperty(context(), key("enumerable"), v8::True(isolate())).FromMaybe(false) &&
-           define(result, key("maskList"), descriptor);
-}
 bool createNodeProcessor(se::Object* owner, se::Value& result) {
     se::HandleObject nodeSlot(se::Object::createArrayObject(1));
     return nodeSlot && nodeSlot->defineOwnProperty("0", se::Value(owner)) &&
            cc::bindings::createNodeProcessorView(processorTarget, processorConstructor, se::Value(nodeSlot),
-                                                 sharedProcessor, result, fail) &&
-           finishNodeProcessorView(result.toObject(), se::Value(nodeSlot));
+                                                 sharedProcessor, result, fail);
 }
 
 bool createNodeUIProps(se::Value& result) {
@@ -11677,7 +11654,7 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     root(value, legacy);
     se::Value processorPrototype;
     if (!cc::bindings::createNodeProcessorConstructor(sharedProcessor, processorTarget, processorPrototype,
-                                                     processorConstructor, finishNodeProcessorView, fail)) return false;
+                                                     processorConstructor, fail)) return false;
     const auto prototype = processorPrototype.toObject()->_getJSObject();
     const struct {
         const char* name;

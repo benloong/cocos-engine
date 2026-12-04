@@ -665,6 +665,8 @@ Node 壳的 UI 属性对象、Vec3/Quat 视图和输入处理器实例改用 se 
 
 输入处理器的 `maskList` getter 和 setter 通过 se 查询版本、更新缓存并转发原值，移除 `MASKS_GET` 和 `MASKS_SET` 分派。保留严格相等比较、版本查询抛错时的部分写入、缓存方法的实际接收者和原始值。两版 SDK 各对照 102 个 Node 运行时区间，区间内均未执行引擎 JS。测试中的版本查询异常原值一致，每次 VM 多一条调用失败日志。Node 清理、Pointer 输入及输入回调分别对照 84、96 和 74 个区间，常规输入的调用计数一致。三种 Windows Release 配置各对照 47 条生命周期记录，se 实现通过禁用 C++ RTTI 和异常的定向编译。描述符发布继续经过原有动态 `Object.defineProperty` 适配。[遮罩缓存访问器验收](acceptance/native-r3-20261203/node-processor-mask-accessors.json)
 
+输入处理器通过现有 se 依次选择鼠标和触摸绑定，再发布 `maskList` 描述符。鼠标绑定返回后重新读取 Director，描述符发布调用当前 `Object.defineProperty`。构造代理与 Node 初始化共用此路径，原有 V8 完成回调已删除。两版 SDK 各对照 106 个 Node 运行时区间，区间内均未执行引擎 JS。鼠标绑定抛错后，后续触摸与描述符发布均停止，脚本收到原始异常并产生一条新增 se 失败日志。Node 清理、Pointer 输入和输入回调分别对照 84、96 和 74 个区间，三种 Windows Release 配置各对照 47 条生命周期记录。se 实现通过禁用 C++ RTTI 和异常的定向编译。鼠标和触摸绑定内部的后端实现继续沿用原代码。[输入处理器状态接线验收](acceptance/native-r3-20261203/node-processor-pointer-state.json)
+
 仍需迁移的生命周期后端调用包含异常交付和包装保活。帧钩子、激活和旧版 SDK 清理通过外层捕获保留原始异常，包含嵌套生成绑定返回 `undefined` 时的异常。现有 `se::Object::call` 返回调用结果和成功状态，`ScriptEngine` 的异常回调仅提供位置、消息和栈文本。评估替代实现时需覆盖原始抛出值、清理期间的替代异常及失败后的状态。[帧钩子与激活边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L1157) [旧版清理边界](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L13794) [现有异常回调](../native/cocos/bindings/jswrapper/v8/ScriptEngine.h#L277)
 
 Node、Component 的外部持有保护和 Prefab 计划都在 GC 开始前更新包装根。现有 se 的 GC 状态查询和主动收集入口不能覆盖脚本 VM 自行触发的收集。替代路径必须在该类收集发生前正确保活外部持有的包装，并允许解除持有后的图正常回收。[包装持有保护](../native/cocos/bindings/manual/NativeComponentOwnership.cpp#L81) [Prefab 计划](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53)

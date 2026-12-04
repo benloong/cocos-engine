@@ -124,7 +124,6 @@ struct FlagAccessors {
     bool (*throwScriptValue)(const se::Value &){nullptr};
     FieldCleanupMetadata fields;
     se::Value nodeProcessorBase;
-    bool (*finishNodeProcessor)(se::Object *, const se::Value &){nullptr};
     bool (*raiseNodeProcessorTypeError)(const char *){nullptr};
     bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
@@ -2240,8 +2239,9 @@ bool createNodeMathView(const Value &constructor, const Value &base, bool rotati
     return !rotation || writeNodeRuntimeProperty(result, "w", Value(1), raiseTypeError);
 }
 
-bool createNodeProcessorView(const Value &target, const Value &newTarget, const Value &nodeSlot,
-                             const Value &base, Value &result, bool (*raiseTypeError)(const char *)) {
+namespace {
+bool allocateNodeProcessorView(const Value &target, const Value &newTarget, const Value &nodeSlot,
+                               const Value &base, Value &result, bool (*raiseTypeError)(const char *)) {
     Value parent;
     if (!accessors.getPrototypeOf.toObject()->call({target}, nullptr, &parent)) return false;
     if (!parent.isObject() || !parent.toObject()->strictEquals(base.toObject())) {
@@ -2273,7 +2273,6 @@ bool createNodeProcessorView(const Value &target, const Value &newTarget, const 
     return makeValueSlot(result, receiver) && writeStrictProperty(receiver, "_node", nodeSlot, raiseTypeError);
 }
 
-namespace {
 bool rejectNodeProcessorCall(se::State &) {
     accessors.raiseNodeProcessorTypeError("Class constructor NodeEventProcessor requires new");
     return true; // The VM carries the pending script exception.
@@ -2285,8 +2284,7 @@ bool constructNodeProcessorView(se::State &state) {
     Value slot, processor;
     if (args.size() == 3 && captureProperty(args[1], "0", slot) &&
         createNodeProcessorView(args[0], args[2], slot, accessors.nodeProcessorBase,
-                                processor, accessors.raiseNodeProcessorTypeError) &&
-        accessors.finishNodeProcessor(processor.toObject(), slot)) {
+                                processor, accessors.raiseNodeProcessorTypeError)) {
         state.rval() = processor;
     }
     return true; // Keep pending errors and the Proxy's normal return checks.
@@ -2295,9 +2293,8 @@ SE_BIND_FUNC(constructNodeProcessorView)
 } // namespace
 
 bool createNodeProcessorConstructor(const Value &base, Value &target, Value &prototype, Value &constructor,
-                                    bool (*finish)(se::Object *, const Value &), bool (*raiseTypeError)(const char *)) {
+                                    bool (*raiseTypeError)(const char *)) {
     accessors.nodeProcessorBase = base;
-    accessors.finishNodeProcessor = finish;
     accessors.raiseNodeProcessorTypeError = raiseTypeError;
     se::HandleObject callbacks(se::Object::createPlainObject());
     se::HandleObject instancePrototype(se::Object::createPlainObject());
@@ -2322,12 +2319,16 @@ bool createNodeProcessorConstructor(const Value &base, Value &target, Value &pro
 }
 
 namespace {
-bool callNodeMaskBinding(const char *name, const Value &arguments, Value &result) {
+bool captureNodeBindingClass(const char *name, Value &result, bool (*raiseTypeError)(const char *)) {
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value binding;
+    return captureProperty(global, "jsb", binding) && captureStrictProperty(binding, name, result, raiseTypeError);
+}
+
+bool callNodeMaskBinding(const char *name, const Value &arguments, Value &result) {
     const auto raise = accessors.raiseNodeProcessorTypeError;
-    Value binding, node;
-    return captureProperty(global, "jsb", binding) && captureStrictProperty(binding, "Node", node, raise) &&
-           captureNamedInvocation(node, name, arguments, result, raise);
+    Value node;
+    return captureNodeBindingClass("Node", node, raise) && captureNamedInvocation(node, name, arguments, result, raise);
 }
 
 bool readNodeProcessorMasks(se::State &state) {
@@ -2362,7 +2363,6 @@ bool writeNodeProcessorMasks(se::State &state) {
            copySlotValue(revision, args[0], "1");
 }
 SE_BIND_FUNC(writeNodeProcessorMasks)
-} // namespace
 
 bool createNodeProcessorMaskAccessors(const Value &nodeSlot, Value &getter, Value &setter) {
     se::HandleObject cache(se::Object::createArrayObject(3));
@@ -2377,6 +2377,54 @@ bool createNodeProcessorMaskAccessors(const Value &nodeSlot, Value &getter, Valu
            accessors.bind.toObject()->call({Value::Undefined, Value(cache)}, writer.toObject(), &write) &&
            createProjectedGetterHandler(read, get) && createStrictSetterHandler(write, set) &&
            instantiateStateGetter(get, "get", getter) && instantiateStateSetter(set, setter);
+}
+
+bool bindNodeProcessorPointerState(const Value &processor, const char *name, bool (*raiseTypeError)(const char *)) {
+    Value director, selected, method;
+    bool absent = false;
+    if (!captureNodeBindingClass("Director", director, raiseTypeError) || !FieldRules{}.nullish(director, absent)) return false;
+    if (absent) return true;
+    if (!captureStrictProperty(director, name, selected, raiseTypeError) || !FieldRules{}.nullish(selected, absent)) return false;
+    if (absent) return true;
+    if (!selected.toObject()->getArrayElement(0, &method)) return false;
+    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
+    Value arguments, call;
+    return makeValueSlot(processor, arguments) && makeStrictCall(method, director, arguments, call) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, call}, nullptr);
+}
+
+bool installNodeProcessorMasks(const Value &processor, const Value &nodeSlot, bool (*raiseTypeError)(const char *)) {
+    Value node, slot, enabled;
+    if (!captureNodeBindingClass("Node", node, raiseTypeError) ||
+        !captureStrictProperty(node, "_inputEnabled", slot, raiseTypeError) ||
+        !slot.toObject()->getArrayElement(0, &enabled)) return false;
+    if (!enabled.isObject() || !enabled.toObject()->isFunction()) return true;
+
+    se::HandleObject descriptor(se::Object::createPlainObject());
+    se::HandleObject args(se::Object::createArrayObject(3));
+    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    Value getter, setter, object, method, call;
+    return descriptor && args && createNodeProcessorMaskAccessors(nodeSlot, getter, setter) &&
+           descriptor->defineOwnProperty("get", getter) && descriptor->defineOwnProperty("set", setter) &&
+           descriptor->defineOwnProperty("configurable", Value(true)) &&
+           descriptor->defineOwnProperty("enumerable", Value(true)) &&
+           args->defineOwnProperty("0", processor) && args->defineOwnProperty("1", Value("maskList")) &&
+           args->defineOwnProperty("2", Value(descriptor)) &&
+           captureProperty(global, "Object", object) &&
+           captureStrictProperty(object, "defineProperty", method, raiseTypeError) &&
+           method.toObject()->getArrayElement(0, &slot) &&
+           ((slot.isObject() && slot.toObject()->isFunction()) || raiseTypeError("Node runtime method is not callable")) &&
+           makeStrictCall(slot, object, Value(args), call) &&
+           accessors.reflectApply.toObject()->call({accessors.reflectApply, Value::Undefined, call}, nullptr);
+}
+} // namespace
+
+bool createNodeProcessorView(const Value &target, const Value &newTarget, const Value &nodeSlot,
+                             const Value &base, Value &result, bool (*raiseTypeError)(const char *)) {
+    return allocateNodeProcessorView(target, newTarget, nodeSlot, base, result, raiseTypeError) &&
+           bindNodeProcessorPointerState(result, "_bindPointerMouseState", raiseTypeError) &&
+           bindNodeProcessorPointerState(result, "_bindPointerTouchState", raiseTypeError) &&
+           installNodeProcessorMasks(result, nodeSlot, raiseTypeError);
 }
 
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,

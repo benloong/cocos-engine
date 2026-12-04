@@ -185,6 +185,53 @@ function installNodeRuntimeFixture(cc, mode, override) {
         cases.views = true;
         const direct = call('constructProcessor', () => new ctor(node)); check(direct.node === node && Object.getPrototypeOf(direct) === ctor.prototype, 'direct constructor');
         check(attempt('constructorCall', () => ctor(node)).error instanceof TypeError, 'class call rejected');
+        if (native) {
+            const directorProperty = descriptor(jsb, 'Director');
+            const trace = [];
+            let first, lookups = 0, failMouse = false;
+            const mouse = { get _bindPointerMouseState() {
+                trace.push('mouse-get');
+                return function (processor) {
+                    check(this === mouse && arguments.length === 1 && processor.node === node, 'mouse binding receiver');
+                    trace.push('mouse-call');
+                    first = processor;
+                    if (failMouse) throw sentinel;
+                };
+            } };
+            const touch = { get _bindPointerTouchState() {
+                trace.push('touch-get');
+                return function (processor) {
+                    check(this === touch && arguments.length === 1 && processor === first, 'touch binding receiver and identity');
+                    trace.push('touch-call');
+                };
+            } };
+            try {
+                define(jsb, 'Director', { configurable: true, get() {
+                    trace.push('director');
+                    return lookups++ === 0 ? mouse : touch;
+                } });
+                Object.defineProperty = function (target, key, entry) {
+                    if (key === 'maskList') {
+                        check(this === Object && target === first && entry.get.name === 'get' && entry.set.name === 'set',
+                            'mask descriptor publication');
+                        trace.push('define');
+                    }
+                    return Reflect.apply(define, this, [target, key, entry]);
+                };
+                const wired = call('processorPointerState', () => new ctor(node));
+                check(wired === first && trace.join() === 'director,mouse-get,mouse-call,director,touch-get,touch-call,define',
+                    'pointer state binding and descriptor order');
+                cases.pointerStateOrder = trace.splice(0);
+                lookups = 0;
+                failMouse = true;
+                check(attempt('processorPointerBindingError', () => new ctor(node)).error === sentinel &&
+                    trace.join() === 'director,mouse-get,mouse-call' && !descriptor(first, 'maskList').get,
+                    'mouse error stops touch binding and mask publication');
+            } finally {
+                Object.defineProperty = define;
+                define(jsb, 'Director', directorProperty);
+            }
+        }
         function NewTarget() {}
         NewTarget.prototype = Object.create(ctor.prototype);
         let prototypeReads = 0;
