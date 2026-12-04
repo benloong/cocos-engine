@@ -1,0 +1,115 @@
+{
+  "baseline": "d0a2554f5",
+  "product": "8bda48c2c38e9b4699e8a1864f409f07a1d5a533",
+  "fixes": [
+    "d87bfdaec5",
+    "8bda48c2c3"
+  ],
+  "lifecycle": {
+    "cases": 39,
+    "aligned": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "resolved": [
+      "asset-Material",
+      "builtin-Mask"
+    ],
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-builtin-main/results.json",
+      "sha256": "84e01ca1a44a42b33117aa23653107895f3aa720fd48ee66869cc4ec468eb2cb"
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-builtin-material-mask-main/results.json",
+      "sha256": "9433bdabf3c6b8400b45b53bc7c65d5e31fd123075ba2fd58f5dfbd3048335e5"
+    }
+  },
+  "mask": {
+    "cases": [
+      {
+        "case": "mask-rect-source",
+        "status": "observed",
+        "states": {
+          "reused": false,
+          "pending": true,
+          "retained": true,
+          "maskDestroyed": true,
+          "sourceDestroyed": true
+        }
+      },
+      {
+        "case": "mask-ellipse-source",
+        "status": "observed",
+        "states": {
+          "reused": false,
+          "pending": true,
+          "retained": true,
+          "maskDestroyed": true,
+          "sourceDestroyed": true
+        }
+      },
+      {
+        "case": "mask-custom-source",
+        "status": "observed",
+        "states": {
+          "reused": true,
+          "pending": true,
+          "retained": true,
+          "maskDestroyed": true,
+          "sourceDestroyed": true
+        }
+      }
+    ],
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-builtin-material-mask-specialized/results.json",
+      "sha256": "49c999bd985d88736b62f66b42b8a51993c42c7dc19cca05029675f420f87b68"
+    }
+  },
+  "frame": {
+    "consecutiveSteadyFrames": 95,
+    "postCalibrationFrames": 10,
+    "nativeComponents": [
+      "cc.Camera",
+      "cc.Graphics",
+      "cc.RenderRoot2D",
+      "cc.UITransform"
+    ],
+    "before": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "after": [
+      0,
+      255,
+      0,
+      255
+    ],
+    "scriptBodyExecutions": 0,
+    "promiseReactions": 0,
+    "vmApiEntriesPerFrame": {
+      "min": 96,
+      "max": 96
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-builtin-material-mask-frame.json",
+      "sha256": "e96df5560999f94147a481c9af95481c84c182f5259f10cae37d8bdd4f79c214"
+    },
+    "rawLog": {
+      "file": "native/tests/2d-poc/build/frame-baseline-0Rp0BD/player.log",
+      "sha256": "33e254f3b095279c23570bacdebd2c558a3f353ee1bea7a841e596d0b1a8af67"
+    }
+  },
+  "sdk": {
+    "sha256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+    "runtimeValidation": "passed",
+    "releaseFingerprint": "unregistered"
+  }
+}

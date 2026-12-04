@@ -387,9 +387,11 @@ R0–R8 是唯一当前实施顺序。R1 为强制前置，不能等其余业务
 
 R3 两条线均在 Windows Release 验证，按节点保存证据并提交。纯内置线的 39 项包括 7 项基础 CCObject、21 项 Asset、10 项内置组件和 1 项 Sprite 共享资源。基础对象的 JS 覆写仍用于行为对照，零引擎 JS 单独在有可见绘制的非空纯内置场景测量，覆盖完整帧及帧间。用户脚本和混合场景的验收留到用户线，现有脚本支持保留。Web 沿用原实现和冻结基线。
 
-39 项主表复测全部正常退出。对照冻结 Web，34 项一致，3 项在两端均无可用公开入口。Material 提交销毁后的再次销毁、Mask 销毁后的内部 Graphics 成员关系仍有差异，留在 R4 对应类型的生命周期门禁。R3 主表保留这两项未对齐记录。[纯内置线主表复测](acceptance/native-r3-20261203/builtin-lifecycle-main.json)
+39 项主表首轮复测全部正常退出。对照冻结 Web，34 项一致，3 项在两端均无可用公开入口。首轮另记录 Material 提交销毁后的再次销毁、Mask 销毁后的内部 Graphics 成员关系两项差异。[纯内置线主表首轮复测](acceptance/native-r3-20261203/builtin-lifecycle-main.json)
 
 非空对照场景挂载原生 Camera、RenderRoot2D、UITransform 和 Graphics。关闭帧内观测回调后，中心像素在测量前后从红色变为绿色，背景保持黑色。Windows Release 的 90 个连续稳态帧及其帧间均没有脚本函数体执行或 Promise reaction，正校准后另有 10 帧同样通过。非空场景逐帧记录 96 次 VM API 入口，空 Scene 对照为零。API 入口计数单列，不能作为脚本函数体执行次数。[非空纯内置帧执行验收](acceptance/native-r3-20261203/builtin-nonempty-frame-execution.json)
+
+Material 与 Mask 修复后复跑同一份 39 项主表，36 项有公开入口并与冻结 Web 一致，其余 3 项两端均无可用入口。Material 在销毁提交后再次调用脚本 API 时交付同一 TypeError。Mask 仅解除模板关联，Graphics 随所属 Node 的生命周期释放。矩形、椭圆和自定义模板均通过成员关系专项，自定义模板在销毁前后分别验证了裁剪与恢复绘制。非空场景复测覆盖 95 个连续稳态帧及其帧间、正校准后 10 帧，脚本函数体执行和 Promise reaction 均为零，每帧仍有 96 次 VM API 入口。新 Native SDK 通过运行验收，发布指纹未登记。[两处差异修复后的主表与整帧复测](acceptance/native-r3-20261203/builtin-material-mask-regression.json)
 
 全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
