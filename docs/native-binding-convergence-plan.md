@@ -473,6 +473,8 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 旧 SDK resize 标记通过现有 se 的 WeakMap 识别，标记身份在初始化时解析到对应请求状态。删除旧标记的后端私有分派。专项覆盖已注册标记、未知标记以及构造和回调行为，归还默认帧后的执行门禁仍通过。[旧 resize 标记验收](acceptance/native-r3-20261203/render-resize-marker-se.json)
 
+组件列表读取与登记在对象和借用原始值接收者之间共用 se 实现。读取专项验证 Symbol 与宽 BigInt 接收者、原始缓存版本、更新及命中、getter 原始异常。旧 SDK 借用接收者的完整快照、替换和回滚仍进入兼容分派。[借用组件列表验收](acceptance/native-r3-20261203/borrowed-component-list-se.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

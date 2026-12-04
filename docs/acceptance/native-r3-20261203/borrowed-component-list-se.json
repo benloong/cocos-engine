@@ -1,0 +1,92 @@
+{
+  "product": "a9dd350bf5f60dbe03c8296e09bc0f71fbc9c817",
+  "baseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-node-runtime.cjs ON and ON --legacy-snapshot",
+    "run-frame-baseline.cjs --native-builtin-frame-sample",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "run-ccobject-lifecycle-baseline.cjs native --extension=ccobject-builtin-restore-fixture.js",
+    "run-ccobject-lifecycle-baseline.cjs native --extension=ccobject-lifecycle-public-types-fixture.js",
+    "MSVC targeted compile of NativeComponentMount.cpp and NativeNodeRuntime.cpp (/GR- /EHs-c-)"
+  ],
+  "borrowed": {
+    "observations": 126,
+    "vmRuns": 2,
+    "receiver": [
+      "Symbol",
+      "wide BigInt"
+    ],
+    "preserved": [
+      "strict receiver",
+      "raw cache version",
+      "cached identity",
+      "original exception"
+    ],
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read.json",
+      "sha256": "a14be2613a21c9d65ece8a612e4c3d89ad6c636ba9387fcc062a1dbb31ff8851"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read-reference.json",
+      "sha256": "2e622a835dd66c0e0c80b0f03578b0a4bab59d34dc9a992cdf0d1f9a6e7880ac"
+    },
+    "withoutMetadata": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read-no-restore.json",
+      "sha256": "6b28e5290dcdd11b07a771a29511f7d12268d6a25688f3abaf00ed01e890a221"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read-main/results.json",
+      "sha256": "51da7f2522485ba49f093740717980f8e3299c88d827ad83d611a92acd770960"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    },
+    "legacyRestore": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read-restore/results.json",
+      "sha256": "735aba498174358d141da014e986db2504fed3c0aedd6afc02fa9be0eadc457a"
+    }
+  },
+  "frames": {
+    "steadyFrames": 271,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-borrowed-list-read-frame.json",
+      "sha256": "1df4968270c8e935fcd1a630ee75cdfc34270b258d55779776c3b5824009d7e7"
+    }
+  },
+  "targetedCompile": {
+    "rtti": false,
+    "exceptions": false,
+    "logs": [
+      {
+        "file": "native/tests/2d-poc/build/r3-borrowed-list-read-Mount-strict.log",
+        "sha256": "4dacf45f926681e1c28f7dd04168809718800acb563b13b9040d9c2f8e50de7c"
+      },
+      {
+        "file": "native/tests/2d-poc/build/r3-borrowed-list-read-Runtime-strict.log",
+        "sha256": "ec0f2f5134d87c475b6052e6f54072f7e0e24d7d0f7be9458cd6c790fc84461d"
+      }
+    ]
+  },
+  "openGates": [
+    "Legacy borrowed primitive snapshot, component replacement transaction and scope rollback still have backend compatibility paths."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
