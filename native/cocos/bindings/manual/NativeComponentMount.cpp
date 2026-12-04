@@ -348,6 +348,20 @@ bool raiseComponentTypeError(const char *message) {
     return false;
 }
 
+bool raiseComponentScriptValue(const Value &slot) {
+    return raiseRestoreSlot(slot, 0);
+}
+
+bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup) {
+    auto invokeBody = [&body] { return body(); };
+    Value failure;
+    const bool completed = captureRestoreFailure(&invokeBody, [](void *data) {
+        return (*static_cast<decltype(invokeBody) *>(data))();
+    }, failure);
+    if (!cleanup()) return false;
+    return failure.isObject() ? raiseRestoreSlot(failure, 1) : completed;
+}
+
 bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
     auto *engine = se::ScriptEngine::getInstance();
     engine->addBeforeCleanupHook([] {

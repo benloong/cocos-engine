@@ -4,6 +4,7 @@
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/ScriptValueSlots.h"
 #include <cstddef>
+#include <functional>
 
 namespace cc::bindings {
 
@@ -114,6 +115,8 @@ bool installRestoredComponentMethods(const se::Value &restore, const ComponentSn
 bool installComponentSnapshotView(const se::Value &prototype, const se::Value &descriptors,
                                   const ComponentSnapshotAdapters &adapters, bool writable);
 bool raiseComponentTypeError(const char *message);
+bool raiseComponentScriptValue(const se::Value &slot);
+bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup);
 
 struct WritableComponentAdapters {
     const se::Value &operations;

@@ -1517,33 +1517,14 @@ bool bindMaterials(Value owner) {
     if (!slot->CreateDataProperty(context(), 0, owner).FromMaybe(false)) return false;
     se::Value receiver;
     root(slot, receiver);
-    return cc::bindings::bindRendererMaterialViews(receiver, fail);
-}
-bool runRendererCleanup(const std::function<bool()>& body, const std::function<bool()>& cleanup) {
-    v8::TryCatch catcher(isolate());
-    const bool ok = body();
-    Value failure;
-    if (!ok && catcher.HasCaught()) {
-        failure = catcher.Exception();
-        catcher.Reset();
-    }
-    if (!cleanup()) {
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    if (!ok) {
-        if (!failure.IsEmpty()) isolate()->ThrowException(failure);
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    return true;
+    return cc::bindings::bindRendererMaterialViews(receiver, cc::bindings::raiseComponentTypeError);
 }
 bool releaseMaterials(Value owner) {
     const auto slot = v8::Array::New(isolate(), 1);
     if (!slot->CreateDataProperty(context(), 0, owner).FromMaybe(false)) return false;
     se::Value receiver;
     root(slot, receiver);
-    return cc::bindings::releaseRendererMaterialViews(receiver, fail);
+    return cc::bindings::releaseRendererMaterialViews(receiver, cc::bindings::raiseComponentTypeError);
 }
 bool materialSlotIndex(Value property, Value& result) {
     result = v8::Integer::New(isolate(), -1);
@@ -2001,7 +1982,6 @@ bool assertComponentBase(Value type) {
     }
     return true;
 }
-bool throwComponentScriptValue(const se::Value& slot);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
@@ -2023,11 +2003,6 @@ bool restoreMount(Value node, Value component) {
 }
 bool restoreSlotValue(const se::Value& slot, Value& value) {
     return get(js(slot), v8::Integer::New(isolate(), 0), value);
-}
-bool throwComponentScriptValue(const se::Value& slot) {
-    Value thrown;
-    if (restoreSlotValue(slot, thrown)) isolate()->ThrowException(thrown);
-    return false;
 }
 bool packRestoreValue(Value value, se::Value& slot) {
     const auto array = v8::Array::New(isolate(), 1);
@@ -9324,7 +9299,7 @@ bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
             root(result, output);
             return true;
         },
-        throwComponentScriptValue,
+        cc::bindings::raiseComponentScriptValue,
         [](const se::Value& node, const se::Value& component) { return restoreCommit(js(node)) && restoreMount(js(node), js(component)); },
         [](const se::Value& metadata, const se::Value& node, const se::Value& type, const char* direct, bool editor,
            const se::Value& intrinsics, const se::Value& instance, se::Value& output) {
@@ -11906,7 +11881,7 @@ bool installScriptComponentConstructor(Value setup, Object packet) {
     root(packet, registration);
     if (!reflectGet.toObject()->call({construction, se::Value("operations")}, nullptr, &intrinsics)) return false;
     const bool legacyConstructor = !intrinsics.isObject();
-    if (legacyConstructor && !cc::bindings::createLegacyScriptConstructorIntrinsics(intrinsics, throwComponentScriptValue)) return false;
+    if (legacyConstructor && !cc::bindings::createLegacyScriptConstructorIntrinsics(intrinsics, cc::bindings::raiseComponentScriptValue)) return false;
     return cc::bindings::installScriptComponentConstructor(construction, intrinsics, componentClasses, componentState,
                                                            registration, legacyConstructor);
 }
@@ -12620,7 +12595,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(prototype, owner);
         root(descriptors, snapshot);
         root(setup, cleanup);
-        if (!cc::bindings::installSpriteCleanup(owner, snapshot, cleanup, reflectPrototype, runRendererCleanup, fail)) return false;
+        if (!cc::bindings::installSpriteCleanup(owner, snapshot, cleanup, reflectPrototype, cc::bindings::runComponentCleanup, cc::bindings::raiseComponentTypeError)) return false;
     }
     if (!get(metadata, "assetManagement", setup)) return false;
     if (setup->IsObject()) {
