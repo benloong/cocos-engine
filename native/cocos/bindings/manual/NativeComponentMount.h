@@ -109,6 +109,8 @@ bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapsho
                                    const se::Value &nodeSlot = se::Value::Undefined);
 bool snapshotLegacyComponentList(const se::Value &node, const se::Value &original,
                                  const ComponentSnapshotAdapters &adapters, ComponentListResult &result, const se::Value &nodeSlot);
+bool installRestoredComponentMethods(const se::Value &restore, const ComponentSnapshotAdapters &snapshot,
+                                     const ComponentReplacementAdapters &replacement, se::Value &methods);
 
 struct WritableComponentAdapters {
     const se::Value &operations;

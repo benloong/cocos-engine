@@ -113,6 +113,7 @@ function installNodeRuntimeFixture(cc, mode, override) {
         }
         const read = runtime.read;
         if (read) {
+            check(read.prototype.constructor === read, 'restored read retains its prototype constructor');
             const receivers = [Symbol('borrowed node'), (1n << 150n) + 7n];
             for (const [index, receiver] of receivers.entries()) {
                 const prototype = Object.getPrototypeOf(Object(receiver));
@@ -139,6 +140,13 @@ function installNodeRuntimeFixture(cc, mode, override) {
                         };
                     } });
                     check(read(receiver) === version && trace.splice(0).join() === '1,read,2', 'borrowed read refresh');
+                    function ReadTarget() {}
+                    const target = new Proxy(ReadTarget, { get(fn, key, self) {
+                        if (key === 'prototype') trace.push('prototype');
+                        return Reflect.get(fn, key, self);
+                    } });
+                    check(Object.getPrototypeOf(Reflect.construct(read, [receiver], target)) === ReadTarget.prototype &&
+                        trace.splice(0).join() === 'prototype,1,read,2', 'restore read constructs with the supplied newTarget');
                     fresh = undefined;
                     check(read(receiver) === cached && trace.splice(0).join() === '1,read', 'borrowed read preserves cached identity');
                     define(cached, 'version', { get() { throw sentinel; } });
@@ -220,6 +228,21 @@ function installNodeRuntimeFixture(cc, mode, override) {
             cases.borrowedRestore = true;
         }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
+        if (commit) {
+            const host = fresh();
+            host.active = false;
+            const layout = host.addComponent(cc.UITransform), opacity = new cc.UIOpacity();
+            const view = host.getWritableComponents();
+            check(view.length === 1 && view[0] === layout, 'writable component view reflects membership');
+            check(view.push(opacity) === 2 && opacity.node === host && host._readComponents()[1] === opacity,
+                'writable component view mounts a native component');
+            check(view.splice(1, 1)[0] === opacity && opacity.node === null && host._readComponents().length === 1,
+                'writable component view unmounts a native component');
+            check(view.push(opacity) === 2 && opacity.node === host, 'writable view accepts the released component again');
+            const raw = Reflect.apply(cc.Node.prototype.getWritableComponents, { _shellState() { return large; } }, []);
+            check(raw === large, 'borrowed writable view preserves its staged value');
+            cases.writableComponentView = true;
+        }
         const warm = fresh(), ctor = warm._eventProcessor.constructor, shared = Object.getPrototypeOf(ctor);
         check(Function.prototype.toString.call(ctor).includes('[native code]') === native, 'native internal constructor');
         check(!Object.hasOwn(jsb, 'NodeEventProcessor') && ctor.name === 'NodeEventProcessor' && ctor.length === 1, 'private constructor shape');

@@ -95,11 +95,6 @@ enum Method { FIELD,
               COMPONENT_SNAPSHOT,
               COMPONENT_PUBLIC_VIEW,
               COMPONENT_RESTORE_SET,
-              COMPONENT_RESTORE_READ,
-              COMPONENT_RESTORE_MOUNT,
-              COMPONENT_RESTORE_COMMIT,
-              COMPONENT_WRITABLE,
-              COMPONENT_WRITABLE_EDIT,
               COMPONENT_CLASS_DIRECT,
               COMPONENT_CLASS_ASSERT,
               NODE_INSTANTIATE,
@@ -2042,16 +2037,23 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-bool restoreCommitThroughSe(const se::Value& node, const se::Value* stagedSlot = nullptr,
-                            const se::Value& nodeSlot = se::Value::Undefined) {
-    const cc::bindings::ComponentReplacementAdapters adapters{
+const cc::bindings::ComponentReplacementAdapters& componentReplacementAdapters() {
+    static const cc::bindings::ComponentReplacementAdapters adapters{
         componentRestoreAdapters(), reflectConstruct, cc::bindings::visitComponentIteratorValue,
     };
-    return cc::bindings::replaceRestoredComponents(node, adapters, stagedSlot, nodeSlot);
+    return adapters;
+}
+bool restoreCommitThroughSe(const se::Value& node, const se::Value* stagedSlot = nullptr,
+                            const se::Value& nodeSlot = se::Value::Undefined) {
+    return cc::bindings::replaceRestoredComponents(node, componentReplacementAdapters(), stagedSlot, nodeSlot);
 }
 bool restoreCommit(Value node) {
     se::Value owner, nodeSlot;
     return prepareRestoreNode(node, owner, nodeSlot) && restoreCommitThroughSe(owner, nullptr, nodeSlot);
+}
+bool restoreCommitFromSlot(const se::Value& slot) {
+    se::Value node;
+    return slot.toObject()->getArrayElement(0, &node) && restoreCommitThroughSe(node, nullptr, slot);
 }
 const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
     static const cc::bindings::ComponentSnapshotAdapters adapters{
@@ -2061,15 +2063,6 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
         }, fail,
     };
     return adapters;
-}
-bool restoreRead(Value node, Value& result) {
-    se::Value owner, nodeSlot;
-    cc::bindings::ComponentListResult returned;
-    if (!prepareRestoreNode(node, owner, nodeSlot) ||
-        !cc::bindings::readRestoredComponentList(owner, componentSnapshotAdapters(), returned, nodeSlot)) return false;
-    if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
-    result = js(returned.value);
-    return true;
 }
 bool restoreSet(Value node, Value components) {
     se::Value owner, nodeSlot, staged;
@@ -2088,10 +2081,7 @@ bool restoreSnapshot(Value node, Value& result) {
 bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) {
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
         componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
-        [](const se::Value& slot) {
-            se::Value node;
-            return slot.toObject()->getArrayElement(0, &node) && restoreCommitThroughSe(node, nullptr, slot);
-        },
+        restoreCommitFromSlot,
         fail,
     };
     return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
@@ -8257,19 +8247,13 @@ bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& 
 const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
     static const cc::bindings::WritableComponentAdapters adapters{
         componentClassOperations, callBuiltin,
-        [](const se::Value& slot) {
-            Value node;
-            return restoreSlotValue(slot, node) && restoreCommit(node);
-        },
+        restoreCommitFromSlot,
         cc::bindings::visitComponentIteratorValue, fail,
     };
     return adapters;
 }
 
 bool installWritableComponentView(Object prototype, Object descriptors) {
-    if (!componentClassOperations.isObject()) {
-        return installMember(prototype, descriptors, "getWritableComponents", COMPONENT_WRITABLE, 0, false, NO_SETTER, {}, false, true);
-    }
     se::Value owner, snapshot;
     root(prototype, owner);
     root(descriptors, snapshot);
@@ -8316,33 +8300,7 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
         result = receiver;
         return true;
     }
-    if (kind == COMPONENT_RESTORE_READ) return restoreRead(arg(0), result);
-    if (kind == COMPONENT_RESTORE_MOUNT) return restoreMount(arg(0), arg(1));
-    if (kind == COMPONENT_RESTORE_COMMIT) return restoreCommit(arg(0));
     if (kind == COMPONENT_RESTORE_SET) return restoreSet(receiver, arg(0));
-    if (kind == COMPONENT_WRITABLE) {
-        if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, result)) return false;
-        if (truth(result)) return true;
-        if (!dynamic(receiver, "_readComponents", {}, result)) return false;
-        for (const char* edit : {"push", "splice"}) {
-            Value object, defineMethod;
-            const auto property = v8::Object::New(isolate());
-            if (!make(COMPONENT_WRITABLE_EDIT, "value", 0, {receiver, result, key(edit)}, method) || !property->CreateDataProperty(context(), key("value"), method).FromMaybe(false) || !objectMethod("defineProperty", object, defineMethod) || !call(defineMethod, object, {result, key(edit), property}, ignored)) return false;
-        }
-        return true;
-    }
-    if (kind == COMPONENT_WRITABLE_EDIT) {
-        Value node, view, edit, next, array, prototype, reflect, apply, args, splice, invoker, length;
-        if (!capture(1, node) || !capture(2, view) || !capture(3, edit)) return false;
-        const auto supplied = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
-        for (uint32_t i = 0; i < arguments.size(); ++i)
-            if (!supplied->CreateDataProperty(context(), i, arguments[i]).FromMaybe(false)) return false;
-        if (!dynamic(node, "_readComponents", {}, next) || !get(context()->Global(), "Reflect", reflect) || !get(reflect, "apply", apply) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, edit, method)) return false;
-        if (!call(apply, reflect, {method, next, supplied}, result) || !dynamic(node, "_shellState", {v8::Integer::New(isolate(), 0), next}, ignored) || !restoreCommit(node) || !get(context()->Global(), "Array", array) || !get(array, "prototype", prototype) || !get(prototype, "splice", splice) || !get(splice, "call", invoker) || !get(view, "length", length)) return false;
-        Arguments copied{v8::Integer::New(isolate(), 0), length};
-        if (!each(next, [&](Value component) { copied.push_back(component); return true; })) return false;
-        return invokeCall(splice, invoker, view, std::move(copied), ignored);
-    }
     if (kind == NODE_INSTANTIATE) {
         Value clone = arg(0), prefab, editor, api;
         if (!truth(clone)) {
@@ -13584,12 +13542,14 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "restore", restore)) return false;
         if (restore->IsObject()) {
             root(restore, componentRestore);
-            const auto methods = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-            for (const auto& entry : {std::pair<const char*, Method>{"read", COMPONENT_RESTORE_READ}, {"mount", COMPONENT_RESTORE_MOUNT}, {"commit", COMPONENT_RESTORE_COMMIT}}) {
-                Value original, body, proxy;
-                if (!get(restore, entry.first, original) || !make(entry.second, "", entry.second == COMPONENT_RESTORE_MOUNT ? 2 : 1, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !tagAssetMethod(original, entry.second, {}) || !methods->CreateDataProperty(context(), key(entry.first), proxy).FromMaybe(false)) return false;
-            }
-            if (!packet->CreateDataProperty(context(), key("restore"), methods).FromMaybe(false) || !installRestoreScope(type.As<v8::Object>(), statics.As<v8::Object>()) || !installWritableComponentView(proto, snapshot) || !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
+            se::Value methods;
+            if (!cc::bindings::installRestoredComponentMethods(componentRestore, componentSnapshotAdapters(),
+                                                               componentReplacementAdapters(), methods)) return false;
+            const auto packet = v8::Object::New(isolate());
+            if (!packet->CreateDataProperty(context(), key("restore"), js(methods)).FromMaybe(false) ||
+                !installRestoreScope(type.As<v8::Object>(), statics.As<v8::Object>()) ||
+                !installWritableComponentView(proto, snapshot) ||
+                !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
             response = packet;
         }
         Value componentDescriptor, componentGetter;

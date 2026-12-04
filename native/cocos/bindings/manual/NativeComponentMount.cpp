@@ -157,6 +157,8 @@ FrameGetter frameGetters[]{
 };
 const NodeAdditionAdapters *additionAdapters = nullptr;
 const WritableComponentAdapters *writableAdapters = nullptr;
+const ComponentSnapshotAdapters *restoreSnapshotAdapters = nullptr;
+const ComponentReplacementAdapters *restoreReplacementAdapters = nullptr;
 RunComponentRestoreScope restoreScopeEntry = nullptr;
 bool (*snapshotTypeError)(const char *) = nullptr;
 bool (*nodeActiveTypeError)(const char *) = nullptr;
@@ -354,6 +356,8 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         resetComponentFrameGetters();
         additionAdapters = nullptr;
         writableAdapters = nullptr;
+        restoreSnapshotAdapters = nullptr;
+        restoreReplacementAdapters = nullptr;
         restoreScopeEntry = nullptr;
         snapshotTypeError = nullptr;
         nodeActiveTypeError = nullptr;
@@ -2124,8 +2128,99 @@ bool installComponentRestoreScope(const Value &owner, const Value &descriptors, 
 }
 
 namespace {
+enum class RestoreMethod : uint32_t { READ, MOUNT, COMMIT };
+
+bool callRestoredComponentMethod(const Value &invocation, uint32_t argumentIndex, RestoreMethod method, Value &result) {
+    if (!restoreSnapshotAdapters || !restoreReplacementAdapters) return false;
+    Value arguments, node, nodeSlot;
+    uint32_t count = 0;
+    if (!invocation.toObject()->getArrayElement(argumentIndex, &arguments) || !arguments.isObject() ||
+        !arguments.toObject()->getArrayLength(&count) ||
+        (count > 0 && (!copyFirstArgument(arguments, nodeSlot) || !nodeSlot.toObject()->getArrayElement(0, &node)))) return false;
+    if (!nodeSlot.isObject()) nodeSlot = addition.undefinedArgument;
+    if (method == RestoreMethod::READ) {
+        ComponentListResult read;
+        if (!readRestoredComponentList(node, *restoreSnapshotAdapters, read, nodeSlot) ||
+            !ensureComponentSlot(read)) return false;
+        result = read.slot;
+        return true;
+    }
+    result = addition.undefinedArgument;
+    if (method == RestoreMethod::COMMIT) return replaceRestoredComponents(node, *restoreReplacementAdapters, nullptr, nodeSlot);
+    Value component = addition.undefinedArgument;
+    if (count > 1 && (!makeArgumentArray({Value::Undefined}, component) ||
+                      !copyAdditionValue(arguments, "1", component, "0"))) return false;
+    return mountRestoredComponent(node, component, restoreReplacementAdapters->mount, nodeSlot);
+}
+
+bool dispatchRestoredComponentMethod(se::State &state) {
+    const auto &args = state.args();
+    Value result;
+    return args.size() == 4 && args[0].isNumber() && args[3].isObject() &&
+           callRestoredComponentMethod(args[3], 2, static_cast<RestoreMethod>(args[0].toUint32()), result) &&
+           projectSlotValue(addition.get, result, state.rval());
+}
+SE_BIND_FUNC(dispatchRestoredComponentMethod)
+
+bool constructRestoredComponentMethod(se::State &state) {
+    const auto &args = state.args();
+    Value receiver, result;
+    return args.size() == 4 && args[0].isNumber() && args[3].isObject() &&
+           constructComponentMethodReceiver(args[3], receiver) &&
+           callRestoredComponentMethod(args[3], 1, static_cast<RestoreMethod>(args[0].toUint32()), result) &&
+           projectComponentConstructor(result, receiver, state.rval());
+}
+SE_BIND_FUNC(constructRestoredComponentMethod)
+
+bool rememberRestorePrototypeConstructor(const Value &target, const Value &replacement) {
+    Value prototype, descriptor, constructor, installed;
+    bool present = false;
+    const Value name("constructor");
+    if (!addition.get.toObject()->call({target, Value("prototype")}, nullptr, &prototype)) return false;
+    if (!prototype.isObject()) return true;
+    if (!addition.describe.toObject()->call({prototype, name}, nullptr, &descriptor)) return false;
+    if (!descriptor.isObject()) return true;
+    if (!readFrameProperty(descriptor, "value", constructor, present)) return false;
+    if (!present || !sameComponentMethod(constructor, target)) return true;
+    return descriptor.toObject()->defineOwnProperty("value", replacement) &&
+           addition.define.toObject()->call({prototype, name, descriptor}, nullptr, &installed) && installed.toBoolean();
+}
+} // namespace
+
+bool installRestoredComponentMethods(const Value &restore, const ComponentSnapshotAdapters &snapshot,
+                                     const ComponentReplacementAdapters &replacement, Value &methods) {
+    restoreSnapshotAdapters = &snapshot;
+    restoreReplacementAdapters = &replacement;
+    se::HandleObject functions(se::Object::createPlainObject());
+    se::HandleObject packet(se::Object::createPlainObject());
+    Value invoke, create;
+    if (!functions || !packet || !functions->defineFunction("apply", _SE(dispatchRestoredComponentMethod)) ||
+        !functions->getProperty("apply", &invoke) || !functions->defineFunction("construct", _SE(constructRestoredComponentMethod)) ||
+        !functions->getProperty("construct", &create)) return false;
+    const struct {
+        const char *name;
+        RestoreMethod method;
+    } entries[]{{"read", RestoreMethod::READ}, {"mount", RestoreMethod::MOUNT}, {"commit", RestoreMethod::COMMIT}};
+    for (const auto &entry : entries) {
+        const Value capture(static_cast<uint32_t>(entry.method));
+        Value target, handler, apply, construct;
+        if (!addition.get.toObject()->call({restore, Value(entry.name)}, nullptr, &target)) return false;
+        if (!target.isObject() || !target.toObject()->isFunction()) return snapshot.raiseTypeError("Invalid public utility declaration");
+        if (!addition.create.toObject()->call({Value::Null}, nullptr, &handler) ||
+            !makeComponentTrap(invoke, capture, true, apply) || !makeComponentTrap(create, capture, true, construct) ||
+            !handler.toObject()->defineOwnProperty("apply", apply) ||
+            !handler.toObject()->defineOwnProperty("construct", construct)) return false;
+        se::HandleObject proxy(se::Object::createObjectWithConstructor(addition.proxy.toObject(), {target, handler}));
+        if (!proxy || !rememberRestorePrototypeConstructor(target, Value(proxy)) ||
+            !packet->defineOwnProperty(entry.name, Value(proxy))) return false;
+    }
+    methods.setObject(packet, true);
+    return true;
+}
+
+namespace {
 bool getWritableComponentList(const Value &nodeSlot, const WritableComponentAdapters &adapters, ComponentListResult &result) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     Value node;
     bool staged = false;
     if (!ops.setup() || !nodeSlot.toObject()->getArrayElement(0, &node)) return false;
@@ -2196,7 +2291,7 @@ bool refreshWritableComponentList(const ComponentCalls &ops, const Value &global
 }
 bool editWritableComponentList(const Value &nodeSlot, const Value &viewSlot, const char *edit, const Value &arguments,
                                const WritableComponentAdapters &adapters, Value &resultSlot) {
-    ComponentCalls ops(adapters.operations, adapters.raiseTypeError);
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     se::HandleObject invocation(se::Object::createArrayObject(3));
     Value next, reflect, apply, method, staged, ignored;
