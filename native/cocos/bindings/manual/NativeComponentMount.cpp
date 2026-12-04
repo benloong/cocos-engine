@@ -32,6 +32,7 @@ Value captureReplacementStep;
 Value throwRestoreSlot;
 Value throwRestoreTypeError;
 Value legacyRestoreInstanceOf;
+Value legacyClassMatchers;
 
 struct IteratorVisit {
     void *data;
@@ -73,10 +74,22 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
         function (slot, type) { return slot[0] instanceof type; },
         (function (ErrorType) {
             return function (message) { throw new ErrorType(message); };
-        })(TypeError)
+        })(TypeError),
+        (function (apply, ordinary, marker, ErrorType) {
+            return {
+                ordinary: ordinary,
+                matcherArgs: { 1: marker, length: 2 },
+                otherMatcher: function (method, rhs, lhs) {
+                    if (method[0] == null && typeof rhs === 'function') return apply(ordinary, rhs, lhs);
+                    return lhs[0] instanceof { [marker]: method[0] };
+                },
+                invalidOperand: function () { throw new ErrorType('Right-hand side of instanceof is not an object'); },
+                reject: function (suffix, ctor) { throw new TypeError(ctor ? ctor.name + suffix : suffix); }
+            };
+        })(Reflect.apply, Function.prototype[Symbol.hasInstance], Symbol.hasInstance, TypeError)
     ]))js";
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value guards, iterator, capture, rethrow, instanceOf, step, typeError;
+    Value guards, iterator, capture, rethrow, instanceOf, step, typeError, matchers;
     if (!callbacks || !callbacks->defineFunction("step", _SE(runIteratorVisitStep)) ||
         !callbacks->getProperty("step", &step) || !step.isObject() ||
         !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guards, "native:component-restore-guards") || !guards.isObject() ||
@@ -84,7 +97,8 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
         !guards.toObject()->getArrayElement(1, &capture) || !capture.isObject() ||
         !guards.toObject()->getArrayElement(2, &rethrow) || !rethrow.isObject() ||
         !guards.toObject()->getArrayElement(3, &instanceOf) || !instanceOf.isObject() ||
-        !guards.toObject()->getArrayElement(4, &typeError) || !typeError.isObject()) {
+        !guards.toObject()->getArrayElement(4, &typeError) || !typeError.isObject() ||
+        !guards.toObject()->getArrayElement(5, &matchers) || !matchers.isObject()) {
         return false;
     }
     guardedIteratorVisit.setObject(iterator.toObject(), true);
@@ -93,6 +107,7 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
     throwRestoreSlot.setObject(rethrow.toObject(), true);
     throwRestoreTypeError.setObject(typeError.toObject(), true);
     legacyRestoreInstanceOf.setObject(instanceOf.toObject(), true);
+    legacyClassMatchers.setObject(matchers.toObject(), true);
     return true;
 }
 
@@ -180,11 +195,17 @@ bool initializeLegacyRestoreOperations(const Value &arrayPrototype, const Value 
         !bind.toObject()->call({Value(seed)}, map.toObject(), &capture) ||
         !bind.toObject()->call({Value(seed)}, some.toObject(), &truth) ||
         !operations->defineOwnProperty("get", addition.get) ||
+        !operations->defineOwnProperty("create", addition.create) ||
         !operations->defineOwnProperty("apply", addition.apply) ||
         !operations->defineOwnProperty("bind", bind) ||
         !operations->defineOwnProperty("boolean", addition.boolean) ||
         !operations->defineOwnProperty("capture", capture) ||
         !operations->defineOwnProperty("truth", truth)) return false;
+    for (const char *name : {"ordinary", "matcherArgs", "otherMatcher", "invalidOperand", "reject"}) {
+        Value value;
+        if (!legacyClassMatchers.toObject()->getProperty(name, &value) ||
+            !operations->defineOwnProperty(name, value)) return false;
+    }
     addition.restoreOperations.setObject(operations, true);
     return true;
 }
@@ -352,6 +373,10 @@ bool raiseComponentScriptValue(const Value &slot) {
     return raiseRestoreSlot(slot, 0);
 }
 
+const Value &legacyComponentClassOperations() {
+    return addition.restoreOperations;
+}
+
 bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup) {
     auto invokeBody = [&body] { return body(); };
     Value failure;
@@ -380,6 +405,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         throwRestoreSlot.setUndefined();
         throwRestoreTypeError.setUndefined();
         legacyRestoreInstanceOf.setUndefined();
+        legacyClassMatchers.setUndefined();
         addition = {};
         resetComponentFrameGetters();
         additionAdapters = nullptr;
@@ -544,7 +570,7 @@ bool resolveDirectComponent(const Value &operations, const Value &classes, const
             Value candidateSlot;
             if (!lookup.member(owner, slot, property, candidateSlot) || !candidateSlot.toObject()->getArrayElement(0, &candidate)) return false;
         }
-        same = candidate.isObject() && type.toObject()->strictEquals(candidate.toObject());
+        same = candidate.isObject() && type.isObject() && type.toObject()->strictEquals(candidate.toObject());
         return true;
     };
     const auto supports = [&](const char *key, bool &supported) {
@@ -774,7 +800,8 @@ bool componentStateTruthy(const ComponentCalls &ops, ComponentListResult &result
 
 struct ComponentAddition : ComponentCalls {
     ComponentAddition(const NodeAdditionAdapters &adapters, const Value &node, const Value &nodeSlot)
-    : ComponentCalls(adapters.operations, adapters.raiseTypeError), adapters(adapters), node(node), nodeSlot(nodeSlot) {}
+    : ComponentCalls(restoreOperations(adapters.operations), adapters.raiseTypeError),
+      adapters(adapters), node(node), nodeSlot(nodeSlot) {}
 
     bool readNode(const char *name, Value &slot) const {
         return member(node, nodeSlot, name, slot);
@@ -1123,22 +1150,23 @@ bool notifyAddedComponent(const ComponentAddition &ops, const Value &setup, cons
 
 bool addNodeComponent(const ComponentAddition &ops, const Value &setup,
                       const Value &slot, bool editor, Value &result) {
+    const auto &operations = restoreOperations(ops.adapters.operations);
     Value type;
     bool present = false;
     if ((editor && !checkEditorNodeState(ops)) || !ops.unpack(slot, type, present)) return false;
     if (type.isString()) {
-        if (!resolveNamedComponent(ops.adapters.operations, ops.adapters.registry, slot, type, present)) return false;
+        if (!resolveNamedComponent(operations, ops.adapters.registry, slot, type, present)) return false;
         if (!present) return nodeAdditionError(ops, setup, 3807, &slot);
     } else if (!present) {
         return nodeAdditionError(ops, setup, 3804);
     }
     if (!type.isObject() || !type.toObject()->isFunction()) return nodeAdditionError(ops, setup, 3809);
-    if (!validateScriptComponentBase(ops.adapters.classes, ops.adapters.operations, type,
+    if (!validateScriptComponentBase(ops.adapters.classes, operations, type,
                                      ops.adapters.nativeTypes, ops.adapters.nativeTypeCount)) return false;
     Value base;
     if (!ops.read(setup, "component", base)) return false;
     using Match = ComponentClassMatch;
-    switch (matchScriptComponentClass(ops.adapters.operations, type, base)) {
+    switch (matchScriptComponentClass(operations, type, base)) {
         case Match::NO_MATCH: return nodeAdditionError(ops, setup, 3810);
         case Match::NOT_CALLABLE: return ops.adapters.raiseTypeError("Node runtime method is not callable");
         case Match::SCRIPT_ERROR: return false;
@@ -1146,7 +1174,7 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup,
     }
     if ((editor && !checkEditorComponentType(ops, type)) || !addRequiredComponents(ops, type)) return false;
     const char *direct = nullptr;
-    if (!resolveDirectComponent(ops.adapters.operations, ops.adapters.classes, type, direct)) return false;
+    if (!resolveDirectComponent(operations, ops.adapters.classes, type, direct)) return false;
     Value instanceSlot, instance, intrinsics;
     if (direct) {
         const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
@@ -1246,7 +1274,6 @@ bool dispatchNodeComponentAddition(const Value &setup, const Value &invocation, 
     Value node;
     if (!invocation.toObject()->getArrayElement(1, &node)) return false;
     const auto &adapters = *additionAdapters;
-    if (node.isNull() || !adapters.operations.isObject()) return adapters.legacyAdd(setup, invocation, result);
     Value nodeSlot;
     if (node.isObject()) {
         if (!makeArgumentArray({node}, nodeSlot)) return false;
@@ -1254,10 +1281,6 @@ bool dispatchNodeComponentAddition(const Value &setup, const Value &invocation, 
     ComponentAddition ops(adapters, node, nodeSlot);
     bool editor = false;
     if (!ops.setup() || !ops.propertyTruthy(setup, "editor", editor)) return false;
-    bool nullish = false;
-    if (node.isUndefined() && (!isNullishSlot(ops, node, nodeSlot, nullish) || nullish)) {
-        return nullish && adapters.legacyAdd(setup, invocation, result);
-    }
     Value arguments, slot;
     return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, slot) &&
            addNodeComponent(ops, setup, slot, editor, result);

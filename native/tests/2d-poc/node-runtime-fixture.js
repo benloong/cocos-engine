@@ -1,9 +1,14 @@
-function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup, legacyAddQuery) {
-    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot, legacyCleanup, legacyAddQuery };
+function installNodeRuntimeObserver(override, legacySnapshot, legacyCleanup, legacyAddQuery, legacyAddClass) {
+    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot, legacyCleanup, legacyAddQuery, legacyAddClass };
     const install = jsb.Node._installNativeShell;
     if (install?.length !== 5) return;
     const wrapped = function (...args) {
         const cleanup = args[1]?.componentCleanup;
+        const classes = args[1]?.componentClasses;
+        if (legacyAddClass && classes?.operations) {
+            delete classes.operations;
+            state.omittedClassOperations = true;
+        }
         if (legacyCleanup && cleanup?.operations) {
             const { operations, ...legacy } = cleanup;
             args[1] = { ...args[1], componentCleanup: legacy };
@@ -350,6 +355,21 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 }
             }
             cases.legacyAdditionQuery = true;
+        }
+        if (runtime.legacyAddClass) {
+            check(runtime.omittedClassOperations, 'class operations were omitted');
+            const host = fresh();
+            const opacity = call('legacy-addition-by-name', () => host.addComponent('cc.UIOpacity'));
+            check(opacity.constructor === cc.UIOpacity && opacity.node === host, 'old SDK resolves and mounts a named built-in');
+            cases.nullishAddition = [null, undefined].map(receiver => {
+                const failure = attempt('legacy-addition-nullish', () => cc.Node.prototype.addComponent.call(receiver, cc.UIOpacity));
+                check(failure.threw && failure.error instanceof TypeError, 'nullish receiver is rejected');
+                return failure.error.message;
+            });
+            const missing = attempt('legacy-addition-missing-name', () => host.addComponent('cc.NotAComponent'));
+            check(missing.threw && missing.error instanceof TypeError && host._readComponents().length === 1,
+                'missing built-in name is rejected without changing membership');
+            cases.missingAdditionMessage = missing.error.message;
         }
         if (runtime.legacyCleanup) {
             check(runtime.omittedCleanup, 'cleanup operations were omitted');

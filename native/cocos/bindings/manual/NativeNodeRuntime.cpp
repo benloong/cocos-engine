@@ -513,7 +513,6 @@ enum Method { FIELD,
               UI_SCALAR_SET,
               UI_PRE_DESTROY,
               BOUND_RENDER_ENTITY_CONSTRUCTOR,
-              NODE_ADD_REQUIRED,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
               GRAPHICS_SHELL_DESTROY,
@@ -1890,97 +1889,22 @@ void prepareScriptNodeShell(se::Object* object) {
 
 bool loopLength(Value list, uint32_t index, bool& inside);
 const char* const directComponentTypes[]{"Sprite", "UITransform", "UIOpacity", "Label", "Graphics", "Mask", "RichText", "RenderRoot2D", "Camera", "Canvas", "UIRenderer", "Widget", "Button", "Toggle", "ToggleContainer"};
-bool directComponentType(const char* name, Value& result) {
-    Value owner;
-    return get(js(componentClasses), std::string(name) == "Camera" ? "binding" : "namespace", owner) && get(owner, std::string(name) == "Camera" ? "CameraComponent" : name, result);
+const se::Value& componentClassOperationsForLookup() {
+    return componentClassOperations.isObject() ? componentClassOperations : cc::bindings::legacyComponentClassOperations();
 }
 bool directComponentName(Value type, Value& result) {
-    if (componentClassOperations.isObject() && type->IsObject()) {
-        se::Value declaration;
-        root(type, declaration);
-        const char* name = nullptr;
-        if (!cc::bindings::resolveDirectComponent(componentClassOperations, componentClasses, declaration, name)) return false;
-        result = name ? Value(key(name)) : undefined();
-        return true;
-    }
-    Value binding, node, create, director, capability, candidate;
-    result = undefined();
-    if (!get(js(componentClasses), "binding", binding) || !get(binding, "Node", node) || !get(node, "_createUIComponent", create)) return false;
-    if (!truth(create)) return true;
-    for (const char* name : {"Camera", "Canvas", "RenderRoot2D", "UITransform"}) {
-        if (!directComponentType(name, candidate)) return false;
-        if (type->StrictEquals(candidate)) {
-            result = key(name);
-            return true;
-        }
-    }
-    for (const char* name : {"UIRenderer", "Widget"}) {
-        if (!directComponentType(name, candidate)) return false;
-        if (type->StrictEquals(candidate)) {
-            if (!get(binding, "Director", director)) return false;
-            capability = undefined();
-            if (!director->IsNullOrUndefined() && !get(director, std::string(name) == "UIRenderer" ? "_installNativeUIQueue" : "_installNativeWidgets", capability)) return false;
-            if (capability->IsFunction()) {
-                result = key(name);
-                return true;
-            }
-        }
-    }
-    if (!get(binding, "Director", director)) return false;
-    capability = undefined();
-    if (!director->IsNullOrUndefined() && !get(director, "_installNativeWidgets", capability)) return false;
-    if (capability->IsFunction()) {
-        for (const char* name : {"Button", "Toggle", "ToggleContainer"}) {
-            if (!directComponentType(name, candidate)) return false;
-            if (type->StrictEquals(candidate)) {
-                result = key(name);
-                return true;
-            }
-        }
-    }
-    for (const char* name : {"Label", "Mask", "RichText", "Graphics", "UIOpacity"}) {
-        if (!directComponentType(name, candidate)) return false;
-        if (type->StrictEquals(candidate)) {
-            result = key(name);
-            return true;
-        }
-    }
+    se::Value declaration;
+    root(type, declaration);
+    const char* name = nullptr;
+    if (!cc::bindings::resolveDirectComponent(componentClassOperationsForLookup(), componentClasses, declaration, name)) return false;
+    result = name ? Value(key(name)) : undefined();
     return true;
 }
 bool assertComponentBase(Value type) {
-    if (componentClassOperations.isObject()) {
-        se::Value declaration;
-        root(type, declaration);
-        return cc::bindings::validateScriptComponentBase(componentClasses, componentClassOperations, declaration,
-                                                         directComponentTypes, std::size(directComponentTypes));
-    }
-    Value binding, node, create, excluded, value, candidate, prototype, message, constructor, thrown;
-    if (!get(js(componentClasses), "binding", binding) || !get(binding, "Node", node) || !get(node, "_createScriptComponent", create)) return false;
-    if (!truth(create) || !type->IsFunction()) return true;
-    if (!get(js(componentClasses), "excluded", excluded) || !dynamic(excluded, "has", {type}, value)) return false;
-    if (truth(value)) return true;
-    for (const char* name : directComponentTypes) {
-        if (!directComponentType(name, candidate)) return false;
-        if (type->StrictEquals(candidate)) return true;
-    }
-    for (const char* name : directComponentTypes) {
-        if (std::string(name) != "Sprite") {
-            if (!get(node, "_createUIComponent", create)) return false;
-            if (!truth(create)) continue;
-        }
-        if (!directComponentType(name, candidate)) return false;
-        if (!truth(candidate)) continue;
-        bool matches;
-        if (!get(type, "prototype", prototype)) return false;
-        if (!candidate->IsObject()) return fail("Right-hand side of instanceof is not an object");
-        if (!prototype->InstanceOf(context(), candidate.As<v8::Object>()).To(&matches)) return false;
-        if (!matches) continue;
-        const std::string suffix = std::string(" cannot extend native cc.") + name + ". Use composition with node.getComponent(" + name + ").";
-        if (!get(type, "name", value) || !add_native_pointer_values(value, key(suffix.c_str()), message) || !get(context()->Global(), "TypeError", constructor) || !construct(constructor, {message}, constructor, thrown)) return false;
-        isolate()->ThrowException(thrown);
-        return false;
-    }
-    return true;
+    se::Value declaration;
+    root(type, declaration);
+    return cc::bindings::validateScriptComponentBase(componentClasses, componentClassOperationsForLookup(), declaration,
+                                                     directComponentTypes, std::size(directComponentTypes));
 }
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
@@ -1996,11 +1920,6 @@ bool prepareRestoreNode(Value node, se::Value& owner, se::Value& nodeSlot) {
     return true;
 }
 
-bool restoreMount(Value node, Value component) {
-    se::Value owner, nodeSlot, componentSlot;
-    return prepareRestoreNode(node, owner, nodeSlot) && packRestoreValue(component, componentSlot) &&
-           cc::bindings::mountRestoredComponent(owner, componentSlot, componentRestoreAdapters(), nodeSlot);
-}
 bool restoreSlotValue(const se::Value& slot, Value& value) {
     return get(js(slot), v8::Integer::New(isolate(), 0), value);
 }
@@ -9090,221 +9009,16 @@ bool rendererShellCleanup(Method kind, Object data, Value receiver, const Argume
     }
     return ok;
 }
-bool nodeAdditionError(Value setup, int code, Value argument = Value()) {
-    Value debug, message, version;
-    if (!get(setup, "debug", debug)) return false;
-    if (truth(debug)) {
-        Value map;
-        if (!get(setup, "debugInfos", map) || !get(map, v8::Integer::New(isolate(), code), message)) return false;
-        if (!truth(message)) message = key("unknown id");
-        if (!argument.IsEmpty()) {
-            Value helpers, formatter, expected;
-            if (!get(js(legacy), "js", helpers) || !get(helpers, "formatStr", formatter) || !get(setup, "format", expected)) return false;
-            if (!formatter->StrictEquals(expected)) {
-                const auto values = v8::Array::New(isolate(), 2);
-                if (!values->CreateDataProperty(context(), 0, message).FromMaybe(false) || !values->CreateDataProperty(context(), 1, argument).FromMaybe(false) ||
-                    !dynamic(formatter, "apply", {v8::Null(isolate()), values}, message)) return false;
-            } else {
-                v8::Local<v8::RegExp> expression;
-                Value matches;
-                if (!v8::RegExp::New(context(), key("%s"), v8::RegExp::kNone).ToLocal(&expression) || !dynamic(expression, "test", {message}, matches)) return false;
-                if (truth(matches)) {
-                    if (!dynamic(message, "replace", {expression, argument}, message)) return false;
-                } else {
-                    if (!add_native_pointer_values(message, key(" "), message) || !add_native_pointer_values(message, argument, message)) return false;
-                }
-            }
-        }
-    } else {
-        v8::Local<v8::String> label;
-        if (!get(setup, "version", version) || !version->ToString(context()).ToLocal(&label)) return false;
-        const auto id = std::to_string(code);
-        message = v8::String::Concat(isolate(), key(("Error " + id + ", please go to https://github.com/cocos/cocos-engine/blob/").c_str()), label);
-        message = v8::String::Concat(isolate(), message.As<v8::String>(), key(("/EngineErrorMap.md#" + id + " to see details.").c_str()));
-        if (!argument.IsEmpty()) {
-            const auto values = v8::Array::New(isolate(), 1);
-            Value joined;
-            v8::Local<v8::String> rendered;
-            if (!values->CreateDataProperty(context(), 0, argument).FromMaybe(false) || !dynamic(values, "join", {key(", ")}, joined) ||
-                !joined->ToString(context()).ToLocal(&rendered) || !add_native_pointer_values(message, key(" Arguments: "), message) ||
-                !add_native_pointer_values(message, rendered, message)) return false;
-        }
-    }
-    Value type, thrown;
-    if (!get(context()->Global(), "TypeError", type) || !call(type, undefined(), {message}, thrown)) return false;
-    isolate()->ThrowException(thrown);
-    return false;
-}
-bool missingNodeComponent(Value setup, Value name) {
-    Value frame, method, value, ignored;
-    if (!get(js(legacy), "_RF", frame) || !dynamic(frame, "peek", {}, value)) return false;
-    if (truth(value) && (!get(setup, "errorID", method) || !call(method, undefined(), {v8::Integer::New(isolate(), 3808), name}, ignored))) return false;
-    return nodeAdditionError(setup, 3807, name);
-}
-bool nodeComponentClass(Value type, Value component, bool& matches) {
-    if (componentClassOperations.isObject() && type->IsFunction() && component->IsFunction()) {
-        se::Value candidate, base;
-        root(type, candidate);
-        root(component, base);
-        using Match = cc::bindings::ComponentClassMatch;
-        const auto result = cc::bindings::matchScriptComponentClass(componentClassOperations, candidate, base);
-        matches = result == Match::MATCH;
-        if (result == Match::NOT_CALLABLE) return fail("Node runtime method is not callable");
-        return result != Match::SCRIPT_ERROR;
-    }
-    matches = false;
-    while (truth(type)) {
-        if (type->StrictEquals(component)) {
-            matches = true;
-            return true;
-        }
-        Value prototype, parent, object, method;
-        if (!get(type, "prototype", prototype)) return false;
-        if (!truth(prototype)) return true;
-        if (!objectMethod("getPrototypeOf", object, method) || !call(method, object, {prototype}, parent)) return false;
-        type = parent;
-        if (truth(parent) && !get(parent, "constructor", type)) return false;
-    }
-    return true;
-}
-bool nodeRequiredComponent(Value node, Value type) {
-    Value found, ignored;
-    if (!dynamic(node, "getComponent", {type}, found)) return false;
-    return truth(found) || dynamic(node, "addComponent", {type}, ignored);
-}
-bool validateAndMountComponent(Value intrinsics, Value receiver, Value type, Value& result) {
-    bool matches;
-    if (intrinsics->IsObject() && result->IsObject()) {
-        se::Value packet, instance, constructor;
-        root(intrinsics, packet);
-        root(result, instance);
-        root(type, constructor);
-        if (!cc::bindings::validateConstructedComponent(packet, instance, constructor)) return false;
-    } else {
-        if (!result->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
-        if (!matches) {
-            Value factory, thrown;
-            if (!get(context()->Global(), "TypeError", factory) || !construct(factory, {key("Component constructor returned a different type")}, factory, thrown)) return false;
-            isolate()->ThrowException(thrown);
-            return false;
-        }
-    }
-    return restoreCommit(receiver) && restoreMount(receiver, result);
-}
-bool finishNodeAddition(Value setup, Value receiver, Value editor, Value direct, Value result) {
-    Value value, ignored;
-    if (direct->StrictEquals(key("Canvas"))) {
-        if (!get(result, "_native", value) || !dynamic(value, "ensureRenderRoot", {}, ignored)) return false;
-    }
-    if (truth(editor)) {
-        Value api, nodeType, componentType, id;
-        if (!get(setup, "editorAPI", api) || !get(api, "Node", nodeType)) return false;
-        if (truth(nodeType)) {
-            if (!get(api, "Component", componentType)) return false;
-            if (truth(componentType)) {
-                if (!get(receiver, "_id", id) || !dynamic(nodeType, "getNode", {id}, value)) return false;
-                if (truth(value) && (!get(result, "_id", id) || !dynamic(componentType, "add", {id, result}, ignored))) return false;
-            }
-        }
-    }
-    if (!dynamic(receiver, "emit", {key("component-added"), result}, ignored) || !get(receiver, "_activeInHierarchy", value)) return false;
-    if (truth(value)) {
-        Value activator;
-        if (!get(js(legacy), "director", activator) || !get(activator, "_nodeActivator", activator) || !dynamic(activator, "activateComp", {result}, ignored)) return false;
-    }
-    if (!get(setup, "editorNotInPreview", value)) return false;
-    if (truth(value)) {
-        Value reset;
-        if (!get(result, "resetInEditor", reset)) return false;
-        if (!reset->IsNullOrUndefined() && !call(reset, result, {}, ignored)) return false;
-    }
-    return true;
-}
-bool legacyNodeAddition(Value setup, Value receiver, Value argument, Value& result) {
-    Value editor, value, ignored, type = argument;
-    if (!get(setup, "editor", editor)) return false;
-    if (truth(editor)) {
-        int32_t flags;
-        if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
-        if (flags & static_cast<int32_t>(cc::CCObject::Flags::DESTROYING)) {
-            Value factory, thrown;
-            if (!get(context()->Global(), "Error", factory) || !call(factory, undefined(), {key("isDestroying")}, thrown)) return false;
-            isolate()->ThrowException(thrown);
-            return false;
-        }
-    }
-    if (argument->IsString()) {
-        bool found;
-        if (componentClassOperations.isObject()) {
-            // Preserve the exact script string as the registry key.
-            se::Value slot, candidate;
-            root(v8::Array::New(isolate(), &argument, 1), slot);
-            if (!cc::bindings::resolveNamedComponent(componentClassOperations, classRegistry, slot, candidate, found)) return false;
-            if (found && (!candidate.isObject() || !candidate.toObject()->isFunction())) return nodeAdditionError(setup, 3809);
-            if (found) type = js(candidate);
-        } else {
-            if (!get(js(classRegistry), argument, type)) return false;
-            found = truth(type);
-        }
-        if (!found) return missingNodeComponent(setup, argument);
-    } else if (!truth(argument))
-        return nodeAdditionError(setup, 3804);
-    if (!type->IsFunction()) return nodeAdditionError(setup, 3809);
-    if (!assertComponentBase(type)) return false;
-    bool matches;
-    if (!get(setup, "component", value) || !nodeComponentClass(type, value, matches)) return false;
-    if (!matches) return nodeAdditionError(setup, 3810);
-    if (truth(editor)) {
-        if (!get(type, "_disallowMultiple", value)) return false;
-        if (truth(value) && !dynamic(receiver, "_checkMultipleComp", {type}, ignored)) return false;
-    }
-    Value required, array;
-    if (!get(type, "_requireComponent", required)) return false;
-    if (truth(required)) {
-        if (!get(context()->Global(), "Array", array) || !dynamic(array, "isArray", {required}, value)) return false;
-        if (truth(value)) {
-            Value method;
-            if (!make(NODE_ADD_REQUIRED, "", 1, {receiver}, method) || !dynamic(required, "forEach", {method}, ignored)) return false;
-        } else if (!nodeRequiredComponent(receiver, required))
-            return false;
-    }
-    Value direct;
-    if (!directComponentName(type, direct)) return false;
-    if (truth(direct)) {
-        if (!input("_createUIComponent", {direct}, result)) return false;
-    } else {
-        // addComponent invokes the selected constructor with no arguments and
-        // its own newTarget, including when it is a user's script class.
-        se::Value constructor;
-        root(type, constructor);
-        se::HandleObject instance(se::Object::createObjectWithConstructor(constructor.toObject()));
-        if (!instance) return false;
-        result = js(se::Value(instance));
-    }
-    Value intrinsics;
-    return get(setup, "queryIntrinsics", intrinsics) && validateAndMountComponent(intrinsics, receiver, type, result) &&
-           finishNodeAddition(setup, receiver, editor, direct, result);
-}
 bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
     static const cc::bindings::NodeAdditionAdapters adapters{
         componentClasses, componentClassOperations, classRegistry, legacy,
         directComponentTypes, std::size(directComponentTypes),
-        [](const se::Value& metadata, const se::Value& invocation, se::Value& output) {
-            Value receiver, values, result, argument = undefined();
-            const auto call = js(invocation).As<v8::Array>();
-            if (!call->Get(context(), 1).ToLocal(&receiver) || !call->Get(context(), 2).ToLocal(&values)) return false;
-            const auto argv = values.As<v8::Array>();
-            if (argv->Length() != 0 && !argv->Get(context(), 0).ToLocal(&argument)) return false;
-            if (!legacyNodeAddition(js(metadata), receiver, argument, result)) return false;
-            root(result, output);
-            return true;
-        },
         cc::bindings::raiseComponentScriptValue,
         [](const se::Value& node, const se::Value& nodeSlot, const se::Value& componentSlot) {
             return restoreCommitThroughSe(node, nullptr, nodeSlot) &&
                    cc::bindings::mountRestoredComponent(node, componentSlot, componentRestoreAdapters(), nodeSlot);
         },
-        fail,
+        cc::bindings::raiseComponentTypeError,
     };
     se::Value owner, snapshot, metadata;
     root(prototype, owner);
@@ -11416,12 +11130,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
-    if (kind == NODE_ADD_REQUIRED) {
-        Value setup;
-        if (!data->Get(context(), 1).ToLocal(&setup)) return false;
-        const auto argument = arguments.empty() ? undefined() : arguments[0];
-        return nodeRequiredComponent(setup, argument);
-    }
     if (kind >= COMPONENT_CLASS_DIRECT && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);

@@ -10,6 +10,7 @@ namespace cc::bindings {
 
 bool readComponentMountHooks(const se::Value &get, const se::Value &component, uint8_t &hooks);
 bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass);
+const se::Value &legacyComponentClassOperations();
 bool rememberComponentShellState(se::Object *prototype);
 bool rememberNodeSetActive(se::Object *prototype);
 void rememberComponentFrameGetter(const char *name, const se::Value &getter);
@@ -35,7 +36,6 @@ struct NodeAdditionAdapters {
     const se::Value &legacy;
     const char *const *nativeTypes;
     size_t nativeTypeCount;
-    bool (*legacyAdd)(const se::Value &setup, const se::Value &invocation, se::Value &result);
     bool (*throwDiagnostic)(const se::Value &exception);
     bool (*commitMount)(const se::Value &node, const se::Value &nodeSlot, const se::Value &componentSlot);
     bool (*raiseTypeError)(const char *message);
