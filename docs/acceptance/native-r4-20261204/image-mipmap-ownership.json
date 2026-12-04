@@ -1,0 +1,423 @@
+{
+  "status": "passed",
+  "scope": "R4 ImageAsset and mipmap ownership, built-in Native acceptance",
+  "codeCommits": [
+    "2f0447cf4f",
+    "443dec7d8a"
+  ],
+  "candidate": "443dec7d8a44b5be184367665aec66910dc4acb7",
+  "frozenWebOrigin": "d0a2554f5",
+  "ownership": {
+    "web": {
+      "sourceCommit": "2f0447cf4f27e65a3473e071d4a89f034dad0120",
+      "engine": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+      "fixture": "9cd2ff76685381c7391a52b143669232c9ee595f496bd58f97b260b09285212f"
+    },
+    "native": {
+      "sourceCommit": "443dec7d8a44b5be184367665aec66910dc4acb7",
+      "engine": "9e4cc9269938e6d5479df7d931fbf27efed1a360bed1141e308c80818cc81734",
+      "player": "7209af8c2625a9b39dcdec98360fe0cd7aedfdc1aeaf3f05f5ba33a83985f64c",
+      "fixture": "9cd2ff76685381c7391a52b143669232c9ee595f496bd58f97b260b09285212f"
+    },
+    "beforePlayer": "ec8eb9f9144a0e9dd0aa3c0fede0243df4cfd29a426660d39720efc91a9c4f3b",
+    "priorNativeTrace": [
+      [
+        "asset-shared-image-ownership",
+        [
+          [
+            "initial",
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "first-request",
+            true,
+            1,
+            false,
+            true,
+            true
+          ],
+          [
+            "first-commit",
+            false,
+            true,
+            true,
+            [
+              25,
+              50,
+              75,
+              255
+            ],
+            true,
+            true
+          ],
+          [
+            "second-request",
+            true,
+            1,
+            false,
+            true
+          ],
+          [
+            "cube-request",
+            true,
+            1,
+            false,
+            true
+          ],
+          [
+            "image-request",
+            true,
+            false,
+            [
+              25,
+              50,
+              75,
+              255
+            ]
+          ],
+          [
+            "image-commit",
+            false,
+            true,
+            [
+              25,
+              50,
+              75,
+              255
+            ]
+          ]
+        ]
+      ],
+      [
+        "asset-mipmap-data-views",
+        [
+          [
+            "levels",
+            [
+              [
+                null,
+                null,
+                null
+              ],
+              [
+                null,
+                null,
+                null
+              ],
+              [
+                null,
+                null,
+                null
+              ]
+            ]
+          ],
+          [
+            "top",
+            true,
+            null,
+            false
+          ],
+          [
+            "alias",
+            null,
+            null
+          ],
+          [
+            "reset",
+            [
+              9,
+              8,
+              7,
+              6
+            ],
+            null,
+            null
+          ],
+          [
+            "owner-commit",
+            true,
+            true,
+            null,
+            null
+          ],
+          [
+            "view-commit",
+            true,
+            true,
+            null
+          ]
+        ]
+      ]
+    ],
+    "matchedTrace": [
+      [
+        "asset-shared-image-ownership",
+        [
+          [
+            "initial",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "first-request",
+            true,
+            0,
+            false,
+            true,
+            true
+          ],
+          [
+            "first-commit",
+            false,
+            true,
+            true,
+            [
+              25,
+              50,
+              75,
+              255
+            ],
+            true,
+            true
+          ],
+          [
+            "second-request",
+            true,
+            0,
+            false,
+            true
+          ],
+          [
+            "cube-request",
+            true,
+            0,
+            false,
+            true
+          ],
+          [
+            "image-request",
+            true,
+            false,
+            [
+              25,
+              50,
+              75,
+              255
+            ]
+          ],
+          [
+            "image-commit",
+            false,
+            true,
+            [
+              25,
+              50,
+              75,
+              255
+            ]
+          ]
+        ]
+      ],
+      [
+        "asset-mipmap-data-views",
+        [
+          [
+            "levels",
+            [
+              [
+                4,
+                2,
+                [
+                  11,
+                  22,
+                  33,
+                  44
+                ]
+              ],
+              [
+                2,
+                1,
+                [
+                  55,
+                  66
+                ]
+              ],
+              [
+                1,
+                1,
+                [
+                  77,
+                  88
+                ]
+              ]
+            ]
+          ],
+          [
+            "top",
+            true,
+            [
+              11,
+              22,
+              33,
+              44
+            ],
+            true
+          ],
+          [
+            "alias",
+            [
+              11,
+              91,
+              33,
+              44
+            ],
+            [
+              11,
+              91,
+              33,
+              44
+            ]
+          ],
+          [
+            "reset",
+            [
+              9,
+              8,
+              7,
+              6
+            ],
+            [
+              11,
+              91,
+              33,
+              44
+            ],
+            [
+              77,
+              88
+            ]
+          ],
+          [
+            "owner-commit",
+            true,
+            true,
+            [
+              11,
+              91,
+              33,
+              44
+            ],
+            [
+              55,
+              66
+            ]
+          ],
+          [
+            "view-commit",
+            true,
+            true,
+            [
+              11,
+              91,
+              33,
+              44
+            ]
+          ]
+        ]
+      ]
+    ],
+    "nativeDecodedDataProbe": true,
+    "immediateNativeMipmapReleaseProbe": true
+  },
+  "binding": {
+    "independentlyRegenerated": {
+      "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5",
+      "jsb_assets_auto.cpp": "1a85010c66b54c1432a6833cca6ba389c87ef4b510fb1ddb03c2e5e532902788",
+      "jsb_cocos_auto.h": "09a4f73a9456f01b81bc543ecc33a650e558a8fcb14645da0f41d72f855afb67",
+      "jsb_cocos_auto.cpp": "e038f38390fad88147f1a2a29334f9a4b35d23e7c052a5cd47abd6adc17cbd98"
+    },
+    "decodedProjection": "Decoded mipmaps share their C++ allocation. Explicit JS projection uses a byte copy for decoded data; supplied TypedArray views share the original ArrayBuffer."
+  },
+  "main": {
+    "sourceCommit": "443dec7d8a44b5be184367665aec66910dc4acb7",
+    "engine": "9e4cc9269938e6d5479df7d931fbf27efed1a360bed1141e308c80818cc81734",
+    "player": "7209af8c2625a9b39dcdec98360fe0cd7aedfdc1aeaf3f05f5ba33a83985f64c",
+    "fixture": "d3a7b81e0987a7cd1cc30e643be1f58b936acbd4c2458fcacd60a4e50697babd",
+    "cases": 39,
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "inheritedPublicTypes": {
+    "equal": 8,
+    "different": 0
+  },
+  "textureDescriptorRegression": {
+    "matchesPreviousVerifiedRun": true,
+    "checkedTypes": [
+      "Texture2D",
+      "TextureCube",
+      "RenderTexture"
+    ]
+  },
+  "gcAndVmRebuild": {
+    "vmSessions": 2,
+    "assetTransferObservationsPerVm": 267,
+    "textureRenderObservationsPerVm": 43,
+    "wrappersCollected": true
+  },
+  "frame": {
+    "steadyFrames": 277,
+    "steadyFramesAfterCalibration": 10,
+    "steadyFrameAndGapVMEntries": 0,
+    "steadyFrameAndGapExecutedFunctions": 0,
+    "steadyFrameAndGapPromiseReactions": 0,
+    "positiveCalibrationVMEntries": 552,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    }
+  }
+}
