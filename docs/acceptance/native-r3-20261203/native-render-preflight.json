@@ -1,0 +1,110 @@
+{
+  "product": "2132e65590f4a7190cd77c15655f0492a01f7cd6",
+  "previousProduct": "a9defb57ee",
+  "webBaseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "playerSHA256": "0db7506ab559c04212231a7114d9ea5ad8b8abd1ea3b07b69c78643e540b4960",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "generatedBindings": {
+    "reproducedFromCMakeArguments": true,
+    "generated": [
+      {
+        "name": "jsb_scene_auto.cpp",
+        "sha256": "6aeca17293f0dc75f68330e25cfeacef6c873447f4ac5e0f32555e7c6c96f200"
+      },
+      {
+        "name": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "name": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "name": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "name": "jsb_assets_auto.cpp",
+        "sha256": "347a4259853c10b23c9de4843f76e46f4c7b17be6f4ed69c8ece7d3fc3e3fe06"
+      },
+      {
+        "name": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "name": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      },
+      {
+        "name": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      }
+    ]
+  },
+  "nativeFrameOwnership": [
+    "Global pending resize flag and per-window native resize state",
+    "Native camera, target, resources and viewport preparation before binding checks",
+    "Begin setup, commit prepared passes and end setup in NativePipeline"
+  ],
+  "compatibility": {
+    "sharedBuilderCheck": "One check per default frame, after verifying every camera",
+    "vmRuns": 2,
+    "observations": 84,
+    "sameBehavior": true,
+    "customBuilder": true,
+    "cameraEvents": [
+      "begin",
+      "end"
+    ],
+    "partialViewport": true,
+    "secondaryCameraSettings": true,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-final.json",
+      "sha256": "82fd8734ce41f933a957ad73c721d21695886c964eba88614620600fbee5975b"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-native-render-multicamera-reference.json",
+      "sha256": "cd34a2788cbbbe1e6ce1d66eafe9369f46900390d371b7f61157306d64bc391f"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-main/results.json",
+      "sha256": "a9c2102bd927a7cc9e255f54b8129f29eaf9141f8346beaf72c49c5300466ef8"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    },
+    "assembly": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-assembly/results.json",
+      "sha256": "a48625073548a36cee6f79e8e41ed110f43fc757e4ab14513c794076539213b1"
+    }
+  },
+  "frames": {
+    "steadyFrames": 198,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-frame.json",
+      "sha256": "41dea0e914faea9b43ad4bdc88c7d94f1a0a5bdc64619e4304c1d21add0fa7d5"
+    }
+  },
+  "openGates": [
+    "The binding still verifies mutable renderer configuration and method descriptors through the existing backend.",
+    "Raw borrowed restore receivers and missing restoration metadata retain compatibility dispatch."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
