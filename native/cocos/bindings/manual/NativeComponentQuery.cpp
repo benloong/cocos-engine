@@ -179,7 +179,7 @@ bool initializeLegacyComponentQueries(se::Object *nodeClass) {
             invokePublic: (owner, name, args, many, descendants) => invoke(owner[name], owner,
                 descendants ? args[0][many ? 'children' : '_children'] : args[0], args, many),
             truth: slot => !!slot[0],
-            describe, define, get,
+            describe, define, get, apply,
             forward: (method, receiver, args, publicQuery) => publicQuery
                 ? apply(method, receiver, [args[0]]) : apply(method, receiver, [args[0], args[1]]),
             makePublicArguments: (receiver, args) => [receiver, args[0]],
@@ -439,6 +439,28 @@ bool installLegacyRollbackQueries(se::State &state) {
 }
 
 #if defined(CC_NATIVE_COMPONENT_API)
+bool installGeneratedChildQueries(se::Object *nodeClass) {
+    using se::Value;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    Value callback, bind, proxy;
+    if (!nodeClass->getProperty("_dispatchGeneratedChildQuery", &callback) || !callback.isObject() ||
+        !callback.toObject()->getProperty("bind", &bind) || !bind.isObject() ||
+        !global->getProperty("Proxy", &proxy) || !proxy.isObject()) return false;
+    const Value rootedCallback(callback.toObject(), true);
+    if (!nodeClass->deleteProperty("_dispatchGeneratedChildQuery")) return false;
+    for (const bool first : {true, false}) {
+        const char *name = first ? "_findChildComponent" : "_findChildComponents";
+        Value target, trap;
+        se::HandleObject handler(se::Object::createPlainObject());
+        if (!handler || !nodeClass->getProperty(name, &target) || !target.isObject() ||
+            !bind.toObject()->call({Value::Undefined, Value(first)}, rootedCallback.toObject(), &trap) ||
+            !handler->defineOwnProperty("apply", trap)) return false;
+        se::HandleObject wrapped(se::Object::createObjectWithConstructor(proxy.toObject(), {target, Value(handler)}));
+        if (!wrapped || !nodeClass->setProperty(name, Value(wrapped))) return false;
+    }
+    return true;
+}
+
 bool initializeComponentViews() {
     if (componentViews.snapshots.isObject()) return true;
     auto *engine = se::ScriptEngine::getInstance();
@@ -695,8 +717,9 @@ bool findComponentsInView(const se::Value &intrinsics, const se::Value &node,
     }
 }
 
-bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &children,
-                              const se::Value &type, const se::Value *output, se::Value &result) {
+namespace {
+bool searchGeneratedChildren(const se::Value &intrinsics, const se::Value &children, const se::Value &type,
+                             const se::Value &typeDescriptor, const se::Value *output, se::Value &result) {
     if (!intrinsics.isObject()) return false;
     Query query(intrinsics.toObject());
     se::Value owner;
@@ -711,7 +734,12 @@ bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &chil
     // A user override can return any ECMAScript value. Preserve it in a slot
     // until the caller extracts the first truthy result.
     const auto visit = [&](const se::Value &method, const se::Value &args, bool &found) {
-        if (!args.isObject() || !args.toObject()->defineOwnProperty("1", type)) return false;
+        if (!args.isObject()) return false;
+        if (typeDescriptor.isObject()) {
+            se::Value defined;
+            if (!ScriptValueSlots(legacyQueryOperations.toObject()).call("define", {args, se::Value("1"), typeDescriptor}, &defined) ||
+                !defined.isBoolean() || !defined.toBoolean()) return false;
+        } else if (!args.toObject()->defineOwnProperty("1", type)) return false;
         if (!first) {
             return args.toObject()->defineOwnProperty("2", *output) &&
                    query.apply.toObject()->call({method, owner, args}, nullptr);
@@ -758,6 +786,33 @@ bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &chil
         if (found) return true;
     }
 }
+} // namespace
+
+bool findComponentsInChildren(const se::Value &intrinsics, const se::Value &children,
+                              const se::Value &type, const se::Value *output, se::Value &result) {
+    return searchGeneratedChildren(intrinsics, children, type, se::Value::Undefined, output, result);
+}
+
+#if defined(CC_NATIVE_COMPONENT_API)
+bool dispatchGeneratedChildQuery(const se::Value &first, const se::Value &target,
+                                 const se::Value &receiver, const se::Value &arguments, se::Value &result) {
+    if (!arguments.isObject() || !arguments.toObject()->isArray()) return false;
+    uint32_t count = 0;
+    if (!arguments.toObject()->getArrayLength(&count)) return false;
+    using se::Value;
+    ScriptValueSlots properties(legacyQueryOperations.toObject());
+    const bool single = first.toBoolean();
+    if (count != 3 && (single || count != 4)) return properties.call("apply", {target, receiver, arguments}, &result);
+    Value packet, children, type, output, mode, typeDescriptor;
+    auto *args = arguments.toObject();
+    if (!args->getArrayElement(0, &packet) || !args->getArrayElement(1, &children) || !args->getArrayElement(2, &type)) return false;
+    if (count == 4 && !args->getArrayElement(3, &output)) return false;
+    if (!single && count == 3 && packet.isObject()) packet.toObject()->getProperty("first", &mode);
+    if ((type.isUndefined() || type.isBigInt()) && !properties.call("describe", {arguments, Value("2")}, &typeDescriptor)) return false;
+    const bool firstMatch = single || (mode.isBoolean() && mode.toBoolean());
+    return searchGeneratedChildren(packet, children, type, typeDescriptor, firstMatch ? nullptr : &output, result);
+}
+#endif
 
 } // namespace bindings
 } // namespace cc

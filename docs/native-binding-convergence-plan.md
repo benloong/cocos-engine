@@ -715,6 +715,8 @@ Director 的四个公开查询与四个静态查询回退共用 SWIG 生成的�
 
 仅组件 API 启用及全部关闭的配置使用 SWIG 生成的 `_installNativeShell` 安装旧查询，并和 Director 共用私有生成回调。删除 `NativeLegacyNodeQueries` 的 V8 注册、参数封装及结果投影，回退配置保留不可构造的查询函数和已销毁组件过滤。两版 SDK 的回退查询结果一致，全部关闭配置的 RenderRoot2D 依赖挂载也一致。三套 Windows Release 各对照 47 条生命周期记录，Node 属性及函数形态分别对照 296、271、251 项。两套回退配置的 SWIG 源码和头文件可独立逐字节重建。Director 强制走旧查询的对照继续通过。生成的内部静态子树入口在借用 Symbol 类型时的差异仍单列。[回退 Node 查询生成绑定验收](acceptance/native-r3-20261203/generated-rollback-node-query.json)
 
+生成的 `_findChildComponent` 与 `_findChildComponents` 在 SDK 安装前绑定私有 SWIG `apply` 回调。回调接收 VM 原始参数数组，Symbol 和宽 BigInt 的类型参数随原始描述符传给实际覆盖的首项及列表方法。冻结 Web、Director 的两版 SDK 及仅组件 API 配置对照的四项原值检查均通过，强制旧回退结果一致。内部 helper 被替换为不可调用值时的 TypeError 文本仍存在 Web 与 Native 差异。两种启用配置的 Node 公开面分别核对 296 和 271 项，新增回调属性在 SDK 启动前移除。两种生成配置的 SWIG 输出与独立重建产物逐字节一致，三套 Windows Release 各对照 47 条生命周期记录，VM 重建前后共对照 136 个挂载区间，行为和脚本覆盖记录一致。[生成子树查询原值验收](acceptance/native-r3-20261203/generated-child-query-raw-arguments.json)
+
 公开 C++ API 的注册、参数转换和调用入口由 SWIG 生成。手写代码只承担可复用的 `se` 适配，例如用户构造器、Proxy、原始脚本值、回调和包装保活。手写安装公开访问器或接管公开方法的过渡代码应由生成入口替换。仅将手写入口改用 `se` 不满足生成绑定门禁。
 
 - 按真实 C++ 类型维护 `scene.i`、`2d.i`、`assets.i` 等。审查 Component 的历史截断声明，正确表达公开继承，同时隐藏内部工厂、挂载、调度和缓存接口。

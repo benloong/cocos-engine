@@ -2136,6 +2136,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject())) return false;
+    #if defined(CC_NATIVE_COMPONENT_API)
+    if (!cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
+    #endif
     se::Value queryInstaller;
     if (!nodeVal.toObject()->getProperty("_installNativeShell", &queryInstaller) || !queryInstaller.isObject() ||
         !queryInstaller.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
@@ -2143,7 +2146,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject())) return false;
+    if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject()) ||
+        !cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
     if (!cc::bindings::initializeNativeComponentOwnership()) return false;
     const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
                                                   registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};

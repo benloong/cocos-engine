@@ -9,6 +9,9 @@ namespace bindings {
 #if defined(CC_NATIVE_COMPONENT_API)
 bool initializeComponentViews();
 bool rememberComponentView(const se::Value &view);
+bool installGeneratedChildQueries(se::Object *nodeClass);
+bool dispatchGeneratedChildQuery(const se::Value &first, const se::Value &target,
+                                 const se::Value &receiver, const se::Value &arguments, se::Value &result);
 #endif
 bool installFirstComponentQueries(se::Object *metadata, const char *section, bool &installed);
 bool initializeLegacyComponentQueries(se::Object *nodeClass);

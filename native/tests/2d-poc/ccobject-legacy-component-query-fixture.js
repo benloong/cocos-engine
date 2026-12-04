@@ -70,11 +70,14 @@ runCCObjectLifecycleCase = function (cc, name) {
             const deep = Object.getOwnPropertyDescriptor(Node, deepName);
             const output = [];
             let fail = false;
+            let selector = marker;
+            let forwarded = [];
             try {
                 Object.defineProperty(Node, ownName, { configurable: true, get() {
                     trace.push('own getter');
                     return function (input, type, target) {
-                        trace.push(['own', this === Node, input === child, type === marker, many ? target === output : arguments.length === 2]);
+                        forwarded.push(type === selector);
+                        trace.push(['own', this === Node, input === child, type === selector, many ? target === output : arguments.length === 2]);
                         if (many) target.push(wide);
                         return 0n;
                     };
@@ -83,7 +86,8 @@ runCCObjectLifecycleCase = function (cc, name) {
                     trace.push('deep getter');
                     if (fail) throw failure;
                     return function (input, type, target) {
-                        trace.push(['deep', this === Node, input === descendants, type === marker, many ? target === output : arguments.length === 2]);
+                        forwarded.push(type === selector);
+                        trace.push(['deep', this === Node, input === descendants, type === selector, many ? target === output : arguments.length === 2]);
                         if (many) target.push(marker);
                         return wide;
                     };
@@ -91,6 +95,12 @@ runCCObjectLifecycleCase = function (cc, name) {
                 const args = many ? [roots, marker, output] : [roots, marker];
                 const result = Reflect.apply(deep.value, Node, args);
                 states[deepName] = many ? result === undefined && output[0] === wide && output[1] === marker : result === wide;
+                states[deepName + 'SymbolForwarded'] = forwarded.length === 2 && forwarded.every(Boolean);
+                selector = wide;
+                forwarded = [];
+                Reflect.apply(deep.value, Node, many ? [roots, wide, output] : [roots, wide]);
+                states[deepName + 'BigIntForwarded'] = forwarded.length === 2 && forwarded.every(Boolean);
+                selector = marker;
                 fail = true;
                 states[deepName + 'Error'] = attempt(() => Reflect.apply(deep.value, Node, args));
                 Object.defineProperty(Node, ownName, { configurable: true, value: undefined });

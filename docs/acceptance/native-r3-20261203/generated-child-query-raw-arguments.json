@@ -1,0 +1,462 @@
+{
+  "base": "native/tests/2d-poc/build",
+  "baseline": "444bf8428b",
+  "source": [
+    {
+      "file": "native/tools/swig-config/scene.i",
+      "sha256": "5e176345afb8103868ad6c33d8857558f6a36e25b7a83c24707cc38655cdf005"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentQuery.cpp",
+      "sha256": "a43822704ca917582b16aed9e6a6aeb4733d67a84bd40ae290d8206aa3f66df9"
+    },
+    {
+      "file": "native/cocos/bindings/manual/NativeComponentQuery.h",
+      "sha256": "122f3f9fd49b56bfbd686c5baf66e3b90d941a2f2ddf5e1b617be688bb7a207d"
+    },
+    {
+      "file": "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "sha256": "96c8dc9e7d860e1714f3331eac708bd28937c01f27339f03dadce3208af9e3df"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-legacy-component-query-fixture.js",
+      "sha256": "55e26f359f2930c8f797eec7cae2505eca4c5f407e0a00ddcf3b591d666b98c1"
+    },
+    {
+      "file": "native/tests/2d-poc/ccobject-node-query-surface-fixture.js",
+      "sha256": "25ba42e7f2209674cb29713af2553726797c1bd7b59414d07fb205e361378797"
+    }
+  ],
+  "query": [
+    {
+      "id": "director",
+      "reference": {
+        "file": "r3-generated-child-raw-reference-director/results.json",
+        "sha256": "9e6ba767d9edb184cba3318e3c6bd157dfee8a76026bfda166da61da8179dc7f"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-candidate-director/results.json",
+        "sha256": "fd3a37323e9bd003a774332bbc6f5c06e2d7bab1bd6ca64ee2b16e807e3b0789"
+      },
+      "forwarded": {
+        "_findChildComponentSymbolForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentBigIntForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsSymbolForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsBigIntForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        }
+      },
+      "traceEntries": 56,
+      "logs": [
+        {
+          "file": "r3-generated-child-raw-reference-director/legacy-component-subtree.player.log",
+          "sha256": "fb342fcd74824f5dfb9ee8bbb25ef507a62b2c3aac244a3aaa6a1aa26920d5f8"
+        },
+        {
+          "file": "r3-generated-child-raw-candidate-director/legacy-component-subtree.player.log",
+          "sha256": "119f078c3ed0276dbd163234959744c89607723ac4ca7c108288070e0a8d590b"
+        }
+      ]
+    },
+    {
+      "id": "component",
+      "reference": {
+        "file": "r3-generated-child-raw-reference-component/results.json",
+        "sha256": "1435bb6e79f6919ec450d11dc61ce4a98662ef8b1c9e3fca8411924415e10ab4"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-candidate-component/results.json",
+        "sha256": "df1dd94a0e19d1251af6946d2b4cac32d088b69fb445e21bbce183eba936ea6b"
+      },
+      "forwarded": {
+        "_findChildComponentSymbolForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentBigIntForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsSymbolForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsBigIntForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        }
+      },
+      "traceEntries": 56,
+      "logs": [
+        {
+          "file": "r3-generated-child-raw-reference-component/legacy-component-subtree.player.log",
+          "sha256": "071495aa1b907b5a79e3e647110ec730dc004999c92bf231053ae54decaa6329"
+        },
+        {
+          "file": "r3-generated-child-raw-candidate-component/legacy-component-subtree.player.log",
+          "sha256": "19741454209bd315d9a72e916af5b6b0ed1bb9f2b11ca9b407c79af16b5dbfd5"
+        }
+      ]
+    },
+    {
+      "id": "old-sdk",
+      "reference": {
+        "file": "r3-generated-child-raw-reference-old-sdk/results.json",
+        "sha256": "6dc2359ef79c938cd562d85e0db5b4ebedb61ddfffd65e5571fc2a6261e78cf9"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-candidate-old-sdk/results.json",
+        "sha256": "0d1e87148ab60c91c394729af2adc0f79ceebdb992bbd1114113b04d233a1d89"
+      },
+      "forwarded": {
+        "_findChildComponentSymbolForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentBigIntForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsSymbolForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsBigIntForwarded": {
+          "reference": false,
+          "candidate": true,
+          "web": true
+        }
+      },
+      "traceEntries": 56,
+      "logs": [
+        {
+          "file": "r3-generated-child-raw-reference-old-sdk/legacy-component-subtree.player.log",
+          "sha256": "50e6db2ca2ceb7a9b917c35c127a281aa52e3497a75556d7a278e1183981ad55"
+        },
+        {
+          "file": "r3-generated-child-raw-candidate-old-sdk/legacy-component-subtree.player.log",
+          "sha256": "85bb8340a0fb414f3015c4e7c45d644deeb31142a47130f71f791a77857bb9c4"
+        }
+      ]
+    },
+    {
+      "id": "forced",
+      "reference": {
+        "file": "r3-generated-child-raw-reference-forced/results.json",
+        "sha256": "15cb4337e64bb5aad694b8ec6495391bd4e08dde35abda667599eee26bcd23cd"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-candidate-forced/results.json",
+        "sha256": "52cfd392c26b013b6746c30097725b48879595328034547c4d8bd33ec024c9b2"
+      },
+      "forwarded": {
+        "_findChildComponentSymbolForwarded": {
+          "reference": true,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentBigIntForwarded": {
+          "reference": true,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsSymbolForwarded": {
+          "reference": true,
+          "candidate": true,
+          "web": true
+        },
+        "_findChildComponentsBigIntForwarded": {
+          "reference": true,
+          "candidate": true,
+          "web": true
+        }
+      },
+      "traceEntries": 52,
+      "logs": [
+        {
+          "file": "r3-generated-child-raw-reference-forced/legacy-component-subtree.player.log",
+          "sha256": "571052dd1d2e5a8328769d16ec1cf457e1a4637cc5d68443e7dd38fa59719d97"
+        },
+        {
+          "file": "r3-generated-child-raw-candidate-forced/legacy-component-subtree.player.log",
+          "sha256": "48467736dc233e8c9a08ee721ebbb56cff81ae353686e90336b211a6dc7b21e2"
+        }
+      ]
+    }
+  ],
+  "surface": [
+    {
+      "id": "director",
+      "reference": {
+        "file": "r3-generated-child-raw-reference-surface-director/results.json",
+        "sha256": "31c3fd6f8c5a3aee47a20966b186593bd001072711bfe974b905fbaaab75322f"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-candidate-surface-director/results.json",
+        "sha256": "6e3abbfdb1d0f5235f0ed29e5c13d970af46db5696c73dfc4e41606caad3e218"
+      },
+      "logs": [
+        {
+          "file": "r3-generated-child-raw-reference-surface-director/node-query-surface.player.log",
+          "sha256": "0919eefc1f2c4fe85027f35ee51d27fe6a2ce61db53ba11ac5cf10ebebe2e9fe"
+        },
+        {
+          "file": "r3-generated-child-raw-candidate-surface-director/node-query-surface.player.log",
+          "sha256": "0f38ac74d8a4a10bb64c9641c7a51b91c7f285952a6b331fc45978013a7eb888"
+        }
+      ],
+      "properties": 296,
+      "propertySha256": "b59a760bb143d0ecfcdec1bebe7a5da21ee6c08f6975bfce2d2894f9fcd14216"
+    },
+    {
+      "id": "component",
+      "reference": {
+        "file": "r3-generated-child-raw-reference-surface-component/results.json",
+        "sha256": "727d65bc728ba380b9c9f8b21f19ecf7afdd22c1756545a2541c1324107a9f3b"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-candidate-surface-component/results.json",
+        "sha256": "4ca62640a79186a9019ff51633e7b19db5d5437f63682bc7b2445df053e97ea7"
+      },
+      "logs": [
+        {
+          "file": "r3-generated-child-raw-reference-surface-component/node-query-surface.player.log",
+          "sha256": "40957d1ff180fd3e8ebf686ad1a273b651f0a37537b94a9ddd2aef46d15e89a2"
+        },
+        {
+          "file": "r3-generated-child-raw-candidate-surface-component/node-query-surface.player.log",
+          "sha256": "e94dd84ce231403dee2010a59194e75d384f0bfe5244c7da2cbee7857c4d4a91"
+        }
+      ],
+      "properties": 271,
+      "propertySha256": "d943649bc108090d073e1978873ef511fdc9cf99f817e12d048b337a6cd2524c"
+    }
+  ],
+  "release": [
+    {
+      "config": "component-lifecycle-player-release",
+      "reference": {
+        "file": "r3-rollback-query-frame-director.json",
+        "sha256": "fc6787ec5a788cbd415c2e26b0b2213b9095cb52e3323d75216953ccfbc75bb3"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-frame-director.json",
+        "sha256": "47739569450a2101386e3272734a12aee60db5e7077f526212eabe5a31ffc527"
+      },
+      "compared": [
+        "entries",
+        "api",
+        "activation"
+      ],
+      "entries": 47,
+      "generated": {
+        "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "32ddcfe17c19c1e36f6860024891d77ae4d4d27fb85225919136f5611a7f9036"
+      },
+      "regeneration": [
+        {
+          "direct": {
+            "file": "r3-generated-child-raw-reproduce-director/jsb_scene_auto.cpp",
+            "sha256": "32ddcfe17c19c1e36f6860024891d77ae4d4d27fb85225919136f5611a7f9036"
+          },
+          "cmake": {
+            "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+            "sha256": "32ddcfe17c19c1e36f6860024891d77ae4d4d27fb85225919136f5611a7f9036"
+          }
+        },
+        {
+          "direct": {
+            "file": "r3-generated-child-raw-reproduce-director/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          },
+          "cmake": {
+            "file": "component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          }
+        }
+      ],
+      "log": {
+        "file": "frame-baseline-91jcJx/player.log",
+        "sha256": "ebf6f14857f6f635c9ec5969e011c86582ab5f25c116a28f19adf9ee07e08061"
+      },
+      "buildLog": {
+        "file": "r3-generated-child-raw-director-build.log",
+        "sha256": "480f3060c49372711346dc958cc7ea21d5939d48c394260a4ea4e4af7d65f36a"
+      }
+    },
+    {
+      "config": "gpu-win-trace-lifecycle-release",
+      "reference": {
+        "file": "r3-rollback-query-frame-component.json",
+        "sha256": "684edc815623fc61f63b515e5b0c9d3d3910b0fd8cb64e512f651017aeabe410"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-frame-component.json",
+        "sha256": "9182f9b34010914bf9130d13ca8da53a8021c19979ff683ee7cd8093cdfedee0"
+      },
+      "compared": [
+        "entries",
+        "api"
+      ],
+      "entries": 47,
+      "generated": {
+        "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "2b82bd80724db59d54881ba51df2720deb09b0bf17a635f1c8d9b9d201c90a3f"
+      },
+      "regeneration": [
+        {
+          "direct": {
+            "file": "r3-generated-child-raw-reproduce-component/jsb_scene_auto.cpp",
+            "sha256": "2b82bd80724db59d54881ba51df2720deb09b0bf17a635f1c8d9b9d201c90a3f"
+          },
+          "cmake": {
+            "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+            "sha256": "2b82bd80724db59d54881ba51df2720deb09b0bf17a635f1c8d9b9d201c90a3f"
+          }
+        },
+        {
+          "direct": {
+            "file": "r3-generated-child-raw-reproduce-component/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          },
+          "cmake": {
+            "file": "gpu-win-trace-lifecycle-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+            "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+          }
+        }
+      ],
+      "log": {
+        "file": "frame-baseline-yasj2C/player.log",
+        "sha256": "c0c7e546404b2c37df2cb03c5397ea60c0c98d23d1812e1c878d59b24f055253"
+      },
+      "buildLog": {
+        "file": "r3-generated-child-raw-component-build.log",
+        "sha256": "ad6df46cd54cdd1d883bb806f7743b79470ab5a973f210276e3962368ffee9c0"
+      }
+    },
+    {
+      "config": "frame-probe-release",
+      "reference": {
+        "file": "r3-rollback-query-frame-fallback.json",
+        "sha256": "4ed820664acc0d2df3030f0766ddbfe9167a5acca8fafca97ed369491192f693"
+      },
+      "candidate": {
+        "file": "r3-generated-child-raw-frame-fallback.json",
+        "sha256": "d316d5e9cea4b7105ded66c7284dd9b1e033ba921f7bebcec406e8dae3373130"
+      },
+      "compared": [
+        "entries",
+        "activation"
+      ],
+      "entries": 47,
+      "generated": {
+        "file": "frame-probe-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "fa56e073a738e7b96829fbe11abd58c93401d446d2352166343c1692d0f9547b"
+      },
+      "regeneration": [],
+      "log": {
+        "file": "frame-baseline-KYVuEj/player.log",
+        "sha256": "3c5f2e3fcfedeaecc11dba6b6c25c9a78dc40d1c59634d9ae0557029210df5ac"
+      },
+      "buildLog": {
+        "file": "r3-generated-child-raw-fallback-build.log",
+        "sha256": "98275bff06ef2b268c8d6d1fd62eb3a5ffdb5777460f1867aa342ca501a562de"
+      }
+    }
+  ],
+  "web": {
+    "source": "d0a2554f5",
+    "report": {
+      "file": "r3-generated-child-raw-frozen-web/results.json",
+      "sha256": "a5f54699276caa325d242eb474faa460bd10cdad920a74720920f7a7d6d43b58"
+    },
+    "engine": {
+      "file": "r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "sha256": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+    },
+    "log": {
+      "file": "r3-generated-child-raw-frozen-web/legacy-component-subtree.browser.log",
+      "sha256": "00791b0ae96dba2e4b65587e331a19aff900b2b98f9a65c2c37359b9b02464c8"
+    }
+  },
+  "diagnostics": {
+    "runner": {
+      "file": "native/tests/2d-poc/r3-generated-child-raw-diagnostic.cjs",
+      "sha256": "f4a2d0767a79ce62958cdfcad8105de3d541b1e18f32ecbf84a1c69cd9706456"
+    },
+    "unchangedTreeAssertionReplacement": "assert.deepEqual(report.productDiff.split(/\\r?\\n/), ['native/cocos/bindings/manual/NativeComponentQuery.cpp', 'native/cocos/bindings/manual/NativeComponentQuery.h', 'native/cocos/bindings/manual/jsb_scene_manual.cpp']);"
+  },
+  "vmRestart": {
+    "reference": {
+      "file": "r3-generated-child-raw-reference-restart.json",
+      "sha256": "b754294976c68807ceeac8c05abb7c81b92abab0eb9441e838b01b77ef1eb5eb"
+    },
+    "candidate": {
+      "file": "r3-generated-child-raw-candidate-restart.json",
+      "sha256": "ed2de0bccb65e6cb08f5bc04cbffd8ed792fae53e2f11842bb8ca8995247fbd7"
+    },
+    "sessions": 2,
+    "callbackIntervals": 136,
+    "logs": [
+      {
+        "file": "node-add-component-qWXoYU/player.log",
+        "sha256": "fd480762a554a552f3cd6ff90a1aa834a95158dc249b7f1c810f82c96123ed77"
+      },
+      {
+        "file": "node-add-component-e5dR7l/player.log",
+        "sha256": "5e7b1ee99b32019cf1918fc70abb0efab3cf0730a013ea36cfc29e8b08b50b15"
+      }
+    ]
+  },
+  "generatedRoute": {
+    "report": {
+      "file": "r3-generated-child-raw-verified-tree/run/results.json",
+      "sha256": "bded99b930a173de432f9e5e2a4b1ea5c38c67abfc6e4c3f85beab7ad5b6189c"
+    },
+    "log": {
+      "file": "r3-generated-child-raw-tree.log",
+      "sha256": "6c9f7aea1f1416e63a7a27eada71618d267619ca1ffb1a0a12733d70bbea4a57"
+    }
+  },
+  "strictCompile": {
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/DCC_NATIVE_DIRECTOR=1"
+    ],
+    "object": {
+      "file": "r3-generated-child-raw-strict.obj",
+      "sha256": "4b9472f77035bbc5b27d6e850ac5913f02bf8b1dfaf6fe1456508e8dca6ed0a2"
+    },
+    "log": {
+      "file": "r3-generated-child-raw-strict.log",
+      "sha256": "0ca10ee3c3f83bd9fa8f15711f601f2566778adb551f196ebb5ec5d5bcaaecd7"
+    },
+    "response": {
+      "file": "r3-generated-child-raw-strict.rsp",
+      "sha256": "53db71912f2e863ae31b3d573878b09bfc5cc12f47d68efcb577df093b9eab0f"
+    }
+  },
+  "existingDifference": "The TypeError wording for a non-callable internal static helper differs between Web, the Native generated helper and the legacy compatibility helper."
+}

@@ -24,7 +24,7 @@ runCCObjectLifecycleCase = function (cc, name) {
         methodShape: functionShape(cc.Node.prototype, publicNames), helperShape: functionShape(cc.Node, helperNames),
         node: cc.Node === jsb.Node, sprite: cc.Sprite === n2d.Sprite,
         scriptClassVisible: 'ScriptComponent' in cc || 'ScriptComponent' in jsb || 'ScriptComponent' in n2d,
-        privateQueryVisible: ['_dispatchLegacyDirectorQuery', '_dispatchLegacyComponentQuery'].some(
+        privateQueryVisible: ['_dispatchLegacyDirectorQuery', '_dispatchLegacyComponentQuery', '_dispatchGeneratedChildQuery'].some(
             key => key in jsb.Node || key in jsb.Node.prototype),
         queryInstallerShape: describe(jsb.Node, ['_installNativeShell']),
     } };
