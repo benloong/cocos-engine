@@ -1,0 +1,133 @@
+{
+  "baseline": "d0a2554f5",
+  "previousProduct": "a0caefe714",
+  "directDetachProduct": "44929048d1",
+  "product": "eff4ffda1f343074c28a482d6ca8b10df917088c",
+  "build": "Windows x64 Release",
+  "playerSHA256": "28000bdc1df4de13fc0f4cc5d9d3ee70e4b52f88192bb099c099741390e490f4",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "publishedDetach": {
+    "behavioralAssertions": 5,
+    "reference": {
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-published-detach-reference/results.json",
+        "sha256": "db733e1c7dc1b5b4013a9f7e7af0455143e2a1df6e82f5ab831e48ddec1bf8e0"
+      },
+      "reorderVMEntries": 494
+    },
+    "directDetach": {
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-published-detach-final/results.json",
+        "sha256": "086b4aa0fa06d29d84c9193120ec81ef688b76a219207c01068cccb275e03f10"
+      },
+      "reorderVMEntries": 492
+    },
+    "withIteratorGuard": {
+      "result": {
+        "file": "native/tests/2d-poc/build/r3-published-se-final-detach/results.json",
+        "sha256": "59a625d07f3fed68e05665b4b25c1813be8649ad57683cca9246c09a04065eab"
+      },
+      "reorderVMEntries": 496
+    }
+  },
+  "iterator": {
+    "assertions": [
+      "mount error wins over iterator return error",
+      "iterator close may run a nested restore",
+      "mount failure restores published membership",
+      "next error does not close the iterator",
+      "next failure preserves published membership"
+    ],
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-published-iterator-reference/results.json",
+      "sha256": "36a76fc2d01f92da606fcb2fccc6cdf5f92a878bee89ffaf4ca2349624d3342f"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-se-final-iterator/results.json",
+      "sha256": "82ba9476e57032f779897434af45d5ca30db4b0f827e1851fce9df474dde982f"
+    },
+    "explicitScriptGuard": true,
+    "directBackendTryCatchRemoved": true
+  },
+  "material": {
+    "vmRuns": 2,
+    "observations": 332,
+    "behaviorIdentical": true,
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-published-se-material-reference.json",
+      "sha256": "371f91137361ee92f0de26b1166e099524d36d55fe5c3fad11bacd70dff45a73"
+    },
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-iterator-material.json",
+      "sha256": "c91b49cea89918574de223e62b9052d15e97254db92e1b53e2b823e97f98044e"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-published-se-final-main/results.json",
+      "sha256": "235d3747f7eede7ce2c8ab572165ccfaa2ffa5a07f158a362596ae4b2191074e"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-published-se-final-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "frames": {
+    "steadyFrames": 196,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-published-iterator-frame.json",
+      "sha256": "880239143aae2a176beb5ce8a857e2c04ce60393fc905c205a57c4fb76084324"
+    }
+  },
+  "openGates": [
+    "Published single-node and scope rollback still use the existing backend exception adapter.",
+    "Raw-value throws and fallback paths still need the binding dependency audit.",
+    "Further default renderer selection and legacy dispatch remain open."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
