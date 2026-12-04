@@ -30,6 +30,7 @@ Value guardedIteratorVisit;
 Value iteratorVisitStep;
 Value captureReplacementStep;
 Value throwRestoreSlot;
+Value throwRestoreTypeError;
 Value legacyRestoreInstanceOf;
 
 struct IteratorVisit {
@@ -69,23 +70,28 @@ bool initializeComponentRestoreGuards(se::ScriptEngine *engine) {
             try { return [step(false)]; } catch (error) { return [false, error]; }
         },
         function (slot, index) { throw slot[index]; },
-        function (slot, type) { return slot[0] instanceof type; }
+        function (slot, type) { return slot[0] instanceof type; },
+        (function (ErrorType) {
+            return function (message) { throw new ErrorType(message); };
+        })(TypeError)
     ]))js";
     se::HandleObject callbacks(se::Object::createPlainObject());
-    Value guards, iterator, capture, rethrow, instanceOf, step;
+    Value guards, iterator, capture, rethrow, instanceOf, step, typeError;
     if (!callbacks || !callbacks->defineFunction("step", _SE(runIteratorVisitStep)) ||
         !callbacks->getProperty("step", &step) || !step.isObject() ||
         !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &guards, "native:component-restore-guards") || !guards.isObject() ||
         !guards.toObject()->getArrayElement(0, &iterator) || !iterator.isObject() ||
         !guards.toObject()->getArrayElement(1, &capture) || !capture.isObject() ||
         !guards.toObject()->getArrayElement(2, &rethrow) || !rethrow.isObject() ||
-        !guards.toObject()->getArrayElement(3, &instanceOf) || !instanceOf.isObject()) {
+        !guards.toObject()->getArrayElement(3, &instanceOf) || !instanceOf.isObject() ||
+        !guards.toObject()->getArrayElement(4, &typeError) || !typeError.isObject()) {
         return false;
     }
     guardedIteratorVisit.setObject(iterator.toObject(), true);
     iteratorVisitStep.setObject(step.toObject(), true);
     captureReplacementStep.setObject(capture.toObject(), true);
     throwRestoreSlot.setObject(rethrow.toObject(), true);
+    throwRestoreTypeError.setObject(typeError.toObject(), true);
     legacyRestoreInstanceOf.setObject(instanceOf.toObject(), true);
     return true;
 }
@@ -335,6 +341,13 @@ struct ClassLookup : ScriptValueSlots {
 };
 } // namespace
 
+bool raiseComponentRestoreTypeError(const char *message) {
+    if (throwRestoreTypeError.isObject()) {
+        throwRestoreTypeError.toObject()->call({Value(message)}, nullptr);
+    }
+    return false;
+}
+
 bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
     auto *engine = se::ScriptEngine::getInstance();
     engine->addBeforeCleanupHook([] {
@@ -351,6 +364,7 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         iteratorVisitStep.setUndefined();
         captureReplacementStep.setUndefined();
         throwRestoreSlot.setUndefined();
+        throwRestoreTypeError.setUndefined();
         legacyRestoreInstanceOf.setUndefined();
         addition = {};
         resetComponentFrameGetters();

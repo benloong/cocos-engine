@@ -111,6 +111,7 @@ bool snapshotLegacyComponentList(const se::Value &node, const se::Value &origina
                                  const ComponentSnapshotAdapters &adapters, ComponentListResult &result, const se::Value &nodeSlot);
 bool installRestoredComponentMethods(const se::Value &restore, const ComponentSnapshotAdapters &snapshot,
                                      const ComponentReplacementAdapters &replacement, se::Value &methods);
+bool raiseComponentRestoreTypeError(const char *message);
 
 struct WritableComponentAdapters {
     const se::Value &operations;

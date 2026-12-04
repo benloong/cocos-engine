@@ -114,6 +114,10 @@ function installNodeRuntimeFixture(cc, mode, override) {
         const read = runtime.read;
         if (read) {
             check(read.prototype.constructor === read, 'restored read retains its prototype constructor');
+            let invalidMethod;
+            try { read({ _shellState: 0 }); } catch (value) { invalidMethod = value; }
+            check(invalidMethod instanceof TypeError && invalidMethod.message === 'Node runtime method is not callable',
+                'restore read rejects an invalid runtime method');
             const receivers = [Symbol('borrowed node'), (1n << 150n) + 7n];
             for (const [index, receiver] of receivers.entries()) {
                 const prototype = Object.getPrototypeOf(Object(receiver));

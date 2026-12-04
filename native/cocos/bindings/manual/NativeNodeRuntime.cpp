@@ -2007,7 +2007,7 @@ bool throwComponentScriptValue(const se::Value& slot);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
         componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
-        fail,
+        cc::bindings::raiseComponentRestoreTypeError,
     };
     return adapters;
 }
@@ -2060,7 +2060,7 @@ const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
         componentClassOperations, componentRestoreScope, legacy, serializationState, componentRestore,
         [](const se::Value& node, const se::Value& stagedSlot, const se::Value& nodeSlot) {
             return restoreCommitThroughSe(node, &stagedSlot, nodeSlot);
-        }, fail,
+        }, cc::bindings::raiseComponentRestoreTypeError,
     };
     return adapters;
 }
@@ -2082,7 +2082,7 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
     const cc::bindings::ComponentRestoreScopeAdapters adapters{
         componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
         restoreCommitFromSlot,
-        fail,
+        cc::bindings::raiseComponentRestoreTypeError,
     };
     return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
 }
@@ -8248,7 +8248,7 @@ const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
     static const cc::bindings::WritableComponentAdapters adapters{
         componentClassOperations, callBuiltin,
         restoreCommitFromSlot,
-        cc::bindings::visitComponentIteratorValue, fail,
+        cc::bindings::visitComponentIteratorValue, cc::bindings::raiseComponentRestoreTypeError,
     };
     return adapters;
 }
