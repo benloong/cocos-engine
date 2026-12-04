@@ -5363,16 +5363,17 @@ bool noPendingRenderResize(Value cameras, Value force, Value windows) {
     return true;
 }
 
-bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scene::Camera*& selected) {
+bool getBuiltin2DGraphCamera(Value builder, Value camera, Value events, cc::scene::Camera*& selected,
+                            cc::scene::Camera* nativeCamera = nullptr) {
     selected = nullptr;
     if (!builtin2DBuilder.isObject() || !builder->StrictEquals(js(builtin2DBuilder))) {
         return true;
     }
-    auto* cameraWrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
-    if (!cameraWrapper) {
-        return true;
+    if (!nativeCamera) {
+        auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
+        if (!wrapper) return true;
+        nativeCamera = static_cast<cc::scene::Camera*>(wrapper->getPrivateData());
     }
-    auto* nativeCamera = static_cast<cc::scene::Camera*>(cameraWrapper->getPrivateData());
     if (!nativeCamera || nativeCamera->getCameraUsage() == cc::scene::CameraUsage::SCENE_VIEW ||
         nativeCamera->getCameraUsage() == cc::scene::CameraUsage::PREVIEW) {
         return true;
@@ -5564,10 +5565,10 @@ bool tryBuildBuiltin2DFrame(se::Object* callback, cc::render::NativePipeline& na
         return false;
     }
     for (auto* camera : cameras) {
-        auto* wrapper = se::NativePtrToObjectMap::findFirst(camera);
+        const auto view = renderWrapperOrPrototype(camera, __jsb_cc_scene_Camera_class, __jsb_cc_scene_Camera_proto);
         cc::scene::Camera* selected;
-        if (!wrapper || !hasUnchangedRenderWindow(wrapper->_getJSObject(), camera) ||
-            !getBuiltin2DGraphCamera(builder, wrapper->_getJSObject(), events, selected) || selected != camera) {
+        if (!view->IsObject() || !hasUnchangedRenderWindow(view, camera) ||
+            !getBuiltin2DGraphCamera(builder, view, events, selected, camera) || selected != camera) {
             return false;
         }
     }
