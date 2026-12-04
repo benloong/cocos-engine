@@ -453,9 +453,11 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 同一节点的 39 项主表与冻结 Web 基线复核为 36 同、3 项两端均无公开入口。场景、2D、资源和渲染的 8 个 SWIG 生成文件用 CMake 参数独立再生，结果逐字节一致。
 
-默认 2D 建图由 Native 渲染器先检查相机类型、窗口 resize、附件资源及 viewport，准备整个相机列表后再提交渲染图。强制 resize 的状态由渲染器持有。绑定只对默认候选检查脚本兼容条件，构建器方法、默认设置和事件订阅按帧共用一次检查。专项对照保留自定义构建器、渲染事件、方法覆盖和第二台相机的显式设置。绑定仍直接读取这些可变脚本对象的描述符。现有 se 的普通属性读取可能执行 getter，不能等价替换此处的无副作用检查。长帧通过与 se 依赖门禁分别验收。[默认渲染选择](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L5414) · [渲染器前置检查与验收](acceptance/native-r3-20261203/native-render-preflight.json)
+默认 2D 建图由 Native 渲染器先检查相机类型、窗口 resize、附件资源及 viewport，准备整个相机列表后再提交渲染图。强制 resize 的状态由渲染器持有。绑定只对默认候选检查脚本兼容条件，构建器方法、默认设置和事件订阅按帧共用一次检查。专项对照保留自定义构建器、渲染事件、方法覆盖和第二台相机的显式设置。绑定仍直接读取这些可变脚本对象的描述符。现有 se 的普通属性读取可能执行 getter，不能等价替换此处的无副作用检查。长帧通过与 se 依赖门禁分别验收。[默认渲染选择](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L5477) · [渲染器前置检查与验收](acceptance/native-r3-20261203/native-render-preflight.json)
 
 默认 resize 状态的内部访问器经现有 se 读写。脚本直接写入时在传入 se 前按 JavaScript 规则转换布尔值，包括 Symbol 和宽 BigInt。C++ 在匹配原访问器时直接更新渲染器状态，显式的 setter 覆盖继续接收原参数和接收者。内置渲染专项、39 项主表和非空整帧复测通过。旧 SDK 的 resize 标记、默认路径的无副作用描述符检查以及旧组件恢复仍待收口。[resize 访问器验收](acceptance/native-r3-20261203/render-resize-se.json)
+
+旧 SDK 缺少组件恢复元数据时，对象接收者的 `_components` 快照也经原有 se。仍按原顺序读取待恢复状态、序列化节点和克隆状态，再选择旧 getter 或缓存读取。对照覆盖 Symbol 与宽 BigInt 的版本和结果、缓存命中、暂存结果，以及版本 getter 的原始异常。原始值接收者仍进入原兼容边界。[旧组件快照验收](acceptance/native-r3-20261203/legacy-component-snapshot-se.json)
 
 ### ScriptComponent 最终实现与混合验收
 
