@@ -426,7 +426,6 @@ enum Method { FIELD,
               NODE_ADD_CHILD,
               NODE_HIERARCHY_METHOD,
               NODE_ACTIVE_SET,
-              WINDOW_RESIZE_MARK,
               FRAMEWORK_FORCE,
               FRAMEWORK_SET_EDITOR,
               FRAMEWORK_GET_EDITOR,
@@ -636,6 +635,9 @@ se::Value renderArrayIteratorPrototype;
 se::Value renderArrayIteratorNext;
 se::Value renderResizeForceGetter;
 se::Value renderResizeForceSetter;
+se::Value renderResizeMarkerStates;
+se::Value renderResizeMarkerGet;
+se::Value renderResizeMarkerSet;
 se::Value frameResizeState;
 bool frameResizePending{false};
 struct BuiltinScriptRange {
@@ -1120,6 +1122,37 @@ bool createBuiltinResizeResponse(Value &response) {
         return false;
     }
     response = callbacks->_getJSObject();
+    return true;
+}
+
+bool rememberBuiltinResizeMarker(Value mark, Value state) {
+    if (!mark->IsObject()) return fail("Invalid asset service method");
+    if (!renderResizeMarkerStates.isObject()) {
+        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+        se::Value type, prototype, get, set;
+        if (!global->getProperty("WeakMap", &type) || !type.isObject() ||
+            !type.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
+            !prototype.toObject()->getProperty("get", &get) || !get.isObject() ||
+            !prototype.toObject()->getProperty("set", &set) || !set.isObject()) return false;
+        se::HandleObject markers(se::Object::createObjectWithConstructor(type.toObject()));
+        if (!markers) return false;
+        renderResizeMarkerStates.setObject(markers, true);
+        renderResizeMarkerGet = get;
+        renderResizeMarkerSet = set;
+    }
+    se::Value marker, resize;
+    root(mark, marker);
+    root(state, resize);
+    return renderResizeMarkerSet.toObject()->call({marker, resize}, renderResizeMarkerStates.toObject());
+}
+
+bool readBuiltinResizeMarker(Value value, Value &state) {
+    state = undefined();
+    if (!renderResizeMarkerStates.isObject() || !value->IsFunction() || value->IsProxy()) return true;
+    se::Value marker, resize;
+    root(value, marker);
+    if (!renderResizeMarkerGet.toObject()->call({marker}, renderResizeMarkerStates.toObject(), &resize)) return false;
+    if (resize.isObject()) state = js(resize);
     return true;
 }
 
@@ -9598,10 +9631,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
-    if (kind == WINDOW_RESIZE_MARK) {
-        se::State state(nullptr);
-        return markBuiltinResizeRequest(state);
-    }
     if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
     if (kind == NODE_PARENT_SET) return set(receiver, "_parentInternal", arg(0)) && set(receiver, "_parentRef", arg(0));
     if (kind == NODE_PUBLIC_PARENT_GET) return dynamic(receiver, "getParent", {}, value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
@@ -11758,6 +11787,9 @@ void initialize() {
         cc::render::setBuiltinFrameResizeForced(false);
         renderResizeForceGetter.setUndefined();
         renderResizeForceSetter.setUndefined();
+        renderResizeMarkerStates.setUndefined();
+        renderResizeMarkerGet.setUndefined();
+        renderResizeMarkerSet.setUndefined();
         frameResizeState.setUndefined();
         frameResizePending = false;
         nativeUILayoutSignals = false;
@@ -12673,7 +12705,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value state, mark;
         if (!get(setup, "state", state) || !state->IsObject() || !get(state, "force", value) || !get(setup, "mark", mark)) return false;
         cc::render::setBuiltinFrameResizeForced(truth(value));
-        if (!installBuiltinResizeRequest(state) || !tagAssetMethod(mark, WINDOW_RESIZE_MARK, {state})) return false;
+        if (!installBuiltinResizeRequest(state) || !rememberBuiltinResizeMarker(mark, state)) return false;
         nativeWindowResizeReady = true;
     }
     if (!get(metadata, "windowResizeFunction", value)) return false;
@@ -12683,11 +12715,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "renderFramework", setup)) return false;
     if (setup->IsObject()) {
         initialize();
-        Value force, data, identity;
+        Value force, identity;
         if (!get(setup, "state", force)) return false;
         if (!force->IsObject()) {
-            if (!get(setup, "force", value) || !tagged(value, data)) return false;
-            if (!data->IsArray() || !get(data, v8::Integer::New(isolate(), 1), force) || !force->IsObject()) return true;
+            if (!get(setup, "force", value) || !readBuiltinResizeMarker(value, force)) return false;
+            if (!force->IsObject()) return true;
         }
         const auto state = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
         if (!state->CreateDataProperty(context(), key("force"), force).FromMaybe(false) || !state->CreateDataProperty(context(), key("editor"), v8::Null(isolate())).FromMaybe(false) || !state->CreateDataProperty(context(), key("windows"), v8::Array::New(isolate())).FromMaybe(false)) return false;

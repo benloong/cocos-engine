@@ -4,7 +4,10 @@ function installPipelineBuildObserver(override) {
     const wrapped = function (...args) {
         const metadata = args[1], result = Reflect.apply(original, this, args);
         if (!state.done && metadata?.renderFramework) state.framework = metadata.renderFramework;
-        if (!state.done && metadata?.windowResizeState) state.resizeState = metadata.windowResizeState.state;
+        if (!state.done && metadata?.windowResizeState) {
+            state.resizeState = metadata.windowResizeState.state;
+            state.resizeMark = metadata.windowResizeState.mark;
+        }
         if (!state.done && metadata?.rootAssetView) state.nativeState = metadata.rootAssetView.pipelineSetup?.stateChanged;
         return result;
     };
@@ -36,6 +39,12 @@ function installPipelineBuildFixture(cc, mode, override) {
                 check(forceResize.call(Symbol()) === undefined && get(), 'legacy resize callback ignores its receiver');
                 set(false);
                 check(new forceResize() instanceof forceResize && get(), 'legacy resize callback remains constructible');
+                set(false);
+                const framework = { ...state.framework, force: state.resizeMark };
+                const packet = jsb.Node._installNativeShell(undefined, { renderFramework: framework });
+                check(packet.forceResize() === undefined && get(), 'legacy marker resolves its resize request state');
+                check(!jsb.Node._installNativeShell(undefined, { renderFramework: { ...framework, force() {} } }),
+                    'unregistered marker supplies no framework state');
                 for (const value of [undefined, false, NaN, '', 0n, Symbol(), 1n << 100n, {}]) {
                     check(set.call(null, value) === undefined && get.call(null) === Boolean(value), 'stock resize state truthiness');
                 }
