@@ -2237,6 +2237,16 @@ bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) 
 }
 bool componentSnapshot(Value receiver, Value original, Value& result) {
     if (componentRestore.isObject()) return restoreSnapshot(receiver, result);
+    if (receiver->IsObject()) {
+        se::Value owner, getter;
+        cc::bindings::ComponentListResult returned;
+        root(receiver, owner);
+        root(original, getter);
+        if (!cc::bindings::snapshotLegacyComponentList(owner, getter, componentSnapshotAdapters(), returned)) return false;
+        if (returned.slot.isObject()) return restoreSlotValue(returned.slot, result);
+        result = js(returned.value);
+        return true;
+    }
     Value pending, active, game, cached, version, fresh, ignored;
     if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, pending) || !get(js(serializationState), "node", active) || !get(js(legacy), "game", game)) return false;
     bool cloning = false;

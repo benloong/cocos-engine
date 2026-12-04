@@ -2,7 +2,9 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
-assert.ok(profile === undefined || profile === '--prototype-getter'); const getterOverride = profile === '--prototype-getter';
+assert.ok(profile === undefined || ['--prototype-getter', '--legacy-snapshot'].includes(profile));
+const getterOverride = profile === '--prototype-getter', legacySnapshot = profile === '--legacy-snapshot';
+assert.ok(!legacySnapshot || mode === 'ON');
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = ['ON', 'OLD'].includes(mode);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/node-runtime-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
@@ -10,7 +12,7 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const bundle=path.join(resources,'src/cocos-js/cc.js'),source=fs.readFileSync(bundle,'utf8');
 const fixture = path.join(__dirname, 'node-runtime-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);'; let main = fs.readFileSync(entry, 'utf8');
 const early = "return System.import('cc').then((cc) => {"; assert.equal(main.split(early).length, 2);
-main = main.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'installNodeRuntimeObserver(' + getterOverride + ');', early].join('\n'));
+main = main.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'installNodeRuntimeObserver(' + getterOverride + ', ' + legacySnapshot + ');', early].join('\n'));
 assert.equal(main.split(hook).length, 2); const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
     'application.showFPS = false;', 'installNodeRuntimeFixture(cc, ' + JSON.stringify(mode) + ', ' + getterOverride + ');', hook].join('\n')));

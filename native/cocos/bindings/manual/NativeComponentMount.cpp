@@ -1912,6 +1912,24 @@ bool readRestoredComponentList(const Value &node, const ComponentSnapshotAdapter
     return ops.setup() && readRestoredList(ops, node, result);
 }
 
+bool snapshotLegacyComponentList(const Value &node, const Value &original,
+                                 const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
+    ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
+    ComponentListResult staged;
+    Value active;
+    bool pending = false, cloning = false;
+    if (!ops.setup() || !readComponentState(ops, node, 0, staged) ||
+        !ops.read(adapters.serialization, "node", active) ||
+        !isCloningComponents(ops, adapters.legacy, cloning) ||
+        !componentStateTruthy(ops, staged, pending)) {
+        return false;
+    }
+    if (pending || (active.isObject() && active.toObject()->strictEquals(node.toObject())) || cloning) {
+        return ops.invokeWithSlots(original, node, Value::Undefined, addition.emptyArguments, "capture", result.slot);
+    }
+    return readRestoredList(ops, node, result);
+}
+
 bool snapshotRestoredComponentList(const Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result) {
     ComponentCalls ops(restoreOperations(adapters.operations), adapters.raiseTypeError);
     ComponentListResult staged;

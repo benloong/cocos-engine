@@ -103,6 +103,8 @@ struct ComponentListResult {
 
 bool readRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
 bool snapshotRestoredComponentList(const se::Value &node, const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
+bool snapshotLegacyComponentList(const se::Value &node, const se::Value &original,
+                                 const ComponentSnapshotAdapters &adapters, ComponentListResult &result);
 
 struct WritableComponentAdapters {
     const se::Value &operations;

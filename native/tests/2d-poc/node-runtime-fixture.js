@@ -1,5 +1,23 @@
-function installNodeRuntimeObserver(override) {
-    globalThis.__nodeRuntimeState = { override };
+function installNodeRuntimeObserver(override, legacySnapshot) {
+    const state = globalThis.__nodeRuntimeState = { override, legacySnapshot };
+    if (!legacySnapshot) return;
+    const install = jsb.Node._installNativeShell;
+    const wrapped = function (...args) {
+        const views = args[1]?.nodeViews;
+        if (views?.restore) {
+            delete views.restore;
+            const componentView = views.descriptors._components, original = componentView.get;
+            componentView.get = function () {
+                if (this === state.snapshotReceiver) return state.stagedResult;
+                return original.call(this);
+            };
+            Object.defineProperty(views.type.prototype, '_components', componentView);
+            state.omittedRestore = true;
+        }
+        return Reflect.apply(install, this, args);
+    };
+    Object.defineProperty(wrapped, 'length', { value: install.length });
+    jsb.Node._installNativeShell = wrapped;
 }
 function installNodeRuntimeFixture(cc, mode, override) {
     const { director, DirectorEvent: E } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
@@ -18,6 +36,44 @@ function installNodeRuntimeFixture(cc, mode, override) {
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const runtime = globalThis.__nodeRuntimeState;
+        if (runtime.legacySnapshot) {
+            check(runtime.omittedRestore, 'restore metadata was omitted');
+            const snapshot = descriptor(cc.Node.prototype, '_components').get;
+            check(Function.prototype.toString.call(snapshot).includes('[native code]'), 'legacy snapshot binding installed');
+            const trace = [], originalList = Symbol('legacy list'), cached = {};
+            let pending, version = sentinel, current = large;
+            define(cached, 'version', { get() { trace.push('version'); if (version === null) throw sentinel; return version; } });
+            const receiver = runtime.snapshotReceiver = {
+                _shellState(key, value) {
+                    check(this === receiver, 'legacy snapshot state receiver');
+                    trace.push(`state ${key} ${arguments.length}`);
+                    if (key === 0) return pending;
+                    if (arguments.length === 2) { check(value === current, 'legacy raw list'); return; }
+                    return cached;
+                },
+                _readComponents(value) {
+                    check(this === receiver && value === version && arguments.length === 1, 'legacy raw version');
+                    trace.push('read');
+                    return current;
+                },
+            };
+            runtime.stagedResult = originalList;
+            check(call('legacySnapshotRefresh', () => snapshot.call(receiver)) === large, 'legacy raw snapshot result');
+            check(trace.join(',') === 'state 0 1,state 1 1,version,read,state 1 2', 'legacy refresh order: ' + trace.splice(0).join(','));
+            version = large;
+            current = 0n;
+            check(call('legacySnapshotCacheHit', () => snapshot.call(receiver)) === cached, 'legacy cached snapshot result');
+            check(trace.splice(0).join(',') === 'state 0 1,state 1 1,version,read', 'legacy cache order');
+            pending = sentinel;
+            check(call('legacySnapshotStaged', () => snapshot.call(receiver)) === originalList, 'legacy original getter result');
+            check(trace.splice(0).join(',') === 'state 0 1', 'legacy staged lookup order');
+            pending = undefined;
+            version = null;
+            const failure = attempt('legacySnapshotVersionError', () => snapshot.call(receiver));
+            check(failure.threw && failure.error === sentinel && trace.splice(0).join(',') === 'state 0 1,state 1 1,version', 'legacy version error identity');
+            cases.legacySnapshot = true;
+        }
         const fresh = () => { const node = new cc.Node('fresh runtime'); nodes.push(node); return node; };
         const warm = fresh(), ctor = warm._eventProcessor.constructor, shared = Object.getPrototypeOf(ctor);
         check(Function.prototype.toString.call(ctor).includes('[native code]') === native, 'native internal constructor');
