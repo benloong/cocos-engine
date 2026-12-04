@@ -116,6 +116,9 @@ struct FlagAccessors {
     se::Value setters;
     se::Value localEnabledGetters;
     se::Value localEnabledSetters;
+    se::Value nodeCoordinateSetters;
+    se::Value typedArrayByteOffset;
+    bool (*raiseNodeCoordinateTypeError)(const char *){nullptr};
     se::Value nodeFieldRules;
     se::Value weakMap;
     se::Value weakGet;
@@ -1108,18 +1111,25 @@ bool initializeComponentFlagAccessors(se::Object *node) {
     se::HandleObject localEnabled(se::Object::createObjectWithConstructor(weakMap.toObject()));
     se::HandleObject localEnabledSetters(se::Object::createObjectWithConstructor(weakMap.toObject()));
     se::HandleObject nodeFieldRules(se::Object::createObjectWithConstructor(weakMap.toObject()));
-    if (!map || !localEnabled || !localEnabledSetters || !nodeFieldRules ||
+    se::HandleObject nodeCoordinateSetters(se::Object::createObjectWithConstructor(weakMap.toObject()));
+    if (!map || !localEnabled || !localEnabledSetters || !nodeFieldRules || !nodeCoordinateSetters ||
         !getFunction(map, "set", accessors.weakSet) || !getFunction(map, "get", accessors.weakGet)) return false;
     accessors.setters.setObject(map, true);
     accessors.localEnabledGetters.setObject(localEnabled, true);
     accessors.localEnabledSetters.setObject(localEnabledSetters, true);
     accessors.nodeFieldRules.setObject(nodeFieldRules, true);
+    accessors.nodeCoordinateSetters.setObject(nodeCoordinateSetters, true);
     const auto bindArrayConversion = [&](const char *name, Value &result) {
         Value type, convert;
         return getFunction(global, name, type) && getFunction(type.toObject(), "of", convert) &&
                accessors.bind.toObject()->call({type}, convert.toObject(), &result);
     };
-    return bindArrayConversion("Int32Array", accessors.int32) &&
+    Value float64, prototype64, typedArrayPrototype, offset;
+    return getFunction(global, "Float64Array", float64) && readProperty(float64, "prototype", prototype64) &&
+           accessors.getPrototypeOf.toObject()->call({prototype64}, nullptr, &typedArrayPrototype) &&
+           accessors.descriptor.toObject()->call({typedArrayPrototype, Value("byteOffset")}, nullptr, &offset) &&
+           offset.isObject() && getFunction(offset.toObject(), "get", accessors.typedArrayByteOffset) &&
+           bindArrayConversion("Int32Array", accessors.int32) &&
            bindArrayConversion("Float64Array", accessors.float64) &&
            initializeGetterProjection(arrayPrototype) && initializeComponentNames(global, functionPrototype);
 }
@@ -2301,6 +2311,59 @@ bool initializeNodeTransformViews(const Value &owner, const Value &vec3, const V
 
     return !includeEuler || (createNodeMathView(vec3, base, false, false, view, raiseTypeError) &&
                              writeNodeRuntimeProperty(owner, "_euler", view, raiseTypeError));
+}
+
+namespace {
+bool writeNodeCoordinate(se::State &state) {
+    const auto &args = state.args();
+    Value arguments, supplied, written;
+    se::HandleObject invocation(se::Object::createArrayObject(4));
+    if (args.size() != 5 || !invocation || !args[4].toObject()->getArrayElement(2, &arguments) ||
+        !firstSetterArgument(arguments, supplied) ||
+        !invocation->defineOwnProperty("0", args[0]) || !invocation->defineOwnProperty("1", args[1]) ||
+        !copySlotValue(supplied, Value(invocation), "2") || !invocation->defineOwnProperty("3", args[0])) return false;
+    if (accessors.reflectApply.toObject()->call({accessors.reflectSet, Value::Undefined, Value(invocation)}, nullptr, &written) &&
+        (!written.isBoolean() || !written.toBoolean())) {
+        accessors.raiseNodeCoordinateTypeError("Readonly Node runtime field");
+    }
+    return true; // Leave the original exception pending.
+}
+SE_BIND_FUNC(writeNodeCoordinate)
+} // namespace
+
+bool createNodeCoordinateAccessors(const Value &values, uint32_t offset, uint32_t index, Value &getter, Value &setter,
+                                    bool (*raiseTypeError)(const char *)) {
+    accessors.raiseNodeCoordinateTypeError = raiseTypeError;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    se::HandleObject field(se::Object::createArrayObject(3));
+    const auto key = std::to_string(static_cast<uint64_t>(offset) + index);
+    const Value property(key.c_str());
+    Value writer, bound, handler;
+    return callbacks && field &&
+           accessors.bind.toObject()->call({Value::Undefined, values, property, values}, accessors.reflectGet.toObject(), &getter) &&
+           getter.toObject()->defineOwnProperty("name", Value("get"), false, false, true) &&
+           callbacks->defineFunction("write", _SE(writeNodeCoordinate)) && getFunction(callbacks, "write", writer) &&
+           accessors.bind.toObject()->call({Value::Undefined, values, property}, writer.toObject(), &bound) &&
+           createStrictSetterHandler(bound, handler) && instantiateStateSetter(handler, setter) &&
+           field->defineOwnProperty("0", values) && field->defineOwnProperty("1", Value(offset)) &&
+           field->defineOwnProperty("2", Value(index)) &&
+           accessors.weakSet.toObject()->call({setter, Value(field)}, accessors.nodeCoordinateSetters.toObject());
+}
+
+bool isNodePrefabCoordinateSetter(const Value &setter, uint32_t offset, uint32_t index, const double *storage) {
+    Value field, values, savedOffset, savedIndex, byteOffset;
+    if (!setter.isObject() || !accessors.weakGet.toObject()->call({setter}, accessors.nodeCoordinateSetters.toObject(), &field) ||
+        !field.isObject() || !field.toObject()->getArrayElement(0, &values) || !values.isObject() ||
+        !values.toObject()->isTypedArray() ||
+        values.toObject()->getTypedArrayType() != se::Object::TypedArrayType::FLOAT64 ||
+        !field.toObject()->getArrayElement(1, &savedOffset) || !savedOffset.isNumber() || savedOffset.toDouble() != offset ||
+        !field.toObject()->getArrayElement(2, &savedIndex) || !savedIndex.isNumber() || savedIndex.toDouble() != index ||
+        !accessors.typedArrayByteOffset.toObject()->call({}, values.toObject(), &byteOffset) ||
+        !byteOffset.isNumber() || byteOffset.toDouble() != 0) return false;
+    uint8_t *data = nullptr;
+    size_t bytes = 0;
+    return values.toObject()->getTypedArrayData(&data, &bytes) && data == reinterpret_cast<const uint8_t *>(storage) &&
+           bytes / sizeof(double) > static_cast<uint64_t>(offset) + index;
 }
 
 namespace {

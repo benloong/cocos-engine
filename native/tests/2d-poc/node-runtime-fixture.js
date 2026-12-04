@@ -129,6 +129,19 @@ function installNodeRuntimeFixture(cc, mode, override) {
             const savedFloat64 = descriptor(globalThis, 'Float64Array');
             const coordinates = new Float64Array(10);
             coordinates[0] = 12;
+            const writes = [];
+            const customCoordinates = new Proxy(coordinates, {
+                get(target, key, receiver) {
+                    if (key === '1') { check(receiver === customCoordinates, 'coordinate getter receiver'); return large; }
+                    return Reflect.get(target, key, target);
+                },
+                set(target, key, value, receiver) {
+                    check(receiver === customCoordinates, 'coordinate setter receiver');
+                    if (key === '1') { writes.push(value); return true; }
+                    if (key === '2') return false;
+                    return Reflect.set(target, key, value, target);
+                },
+            });
             let bufferReads = 0;
             define(transformReceiver, '_getLocalTransformBuffer', {
                 get() {
@@ -145,7 +158,7 @@ function installNodeRuntimeFixture(cc, mode, override) {
                 function TransformView(buffer) {
                     check(new.target === TransformView && arguments.length === 1 && buffer === large, 'transform view constructor');
                     transformCalls.push('view:construct');
-                    return coordinates;
+                    return customCoordinates;
                 }
                 define(globalThis, 'Float64Array', {
                     configurable: true,
@@ -158,6 +171,15 @@ function installNodeRuntimeFixture(cc, mode, override) {
             transformReceiver._lrot.w = 0.5;
             check(coordinates[6] === 0.5, 'custom transform view storage');
             cases.transformViewCalls = transformCalls;
+            const { get: getY, set: setY, enumerable, configurable } = descriptor(transformReceiver._lpos, 'y');
+            check(getY.name === 'get' && getY.length === 0 && setY.name === 'set' && setY.length === 1 &&
+                enumerable && configurable, 'coordinate accessor descriptor');
+            check(call('coordinateRawGetter', () => Reflect.apply(getY, sentinel, [large])) === large, 'raw coordinate result');
+            call('coordinateRawSetter', () => Reflect.apply(setY, sentinel, [large, 1]));
+            call('coordinateSetterWithoutArgument', () => Reflect.apply(setY, null, []));
+            check(writes.length === 2 && writes[0] === large && writes[1] === undefined, 'raw coordinate arguments');
+            const rejected = attempt('coordinateRejectedSetter', () => { transformReceiver._lpos.z = sentinel; }).error;
+            check(rejected instanceof TypeError && rejected.message === 'Readonly Node runtime field', 'coordinate setter rejected');
 
             const failing = makeReceiver();
             define(failing, 'getScene', { configurable: true, get() { throw sentinel; } });

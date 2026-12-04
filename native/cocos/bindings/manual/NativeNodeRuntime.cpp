@@ -1005,20 +1005,23 @@ bool tagAssetMethod(Value method, Method kind, Arguments captures) {
     for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
     return method.As<v8::Object>()->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
 }
-bool accessor(Value owner, Value name, Method getter, Method setter, Arguments captures, bool configurable = true, bool enumerable = true) {
-    Value getMethod, setMethod;
+bool defineRuntimeAccessor(Value owner, Value name, Value getter, Value setter, bool configurable, bool enumerable) {
     const auto descriptor = v8::Object::New(isolate());
-    if (!make(getter, "get", 0, captures, getMethod)) return false;
-    descriptor->CreateDataProperty(context(), key("get"), getMethod).Check();
-    if (setter != NO_SETTER) {
-        if (!make(setter, "set", 1, captures, setMethod)) return false;
-        descriptor->CreateDataProperty(context(), key("set"), setMethod).Check();
+    descriptor->CreateDataProperty(context(), key("get"), getter).Check();
+    if (!setter.IsEmpty()) {
+        descriptor->CreateDataProperty(context(), key("set"), setter).Check();
     }
     if (configurable || enumerable) {
         descriptor->CreateDataProperty(context(), key("configurable"), v8::Boolean::New(isolate(), configurable)).Check();
         descriptor->CreateDataProperty(context(), key("enumerable"), v8::Boolean::New(isolate(), enumerable)).Check();
     }
     return define(owner, name, descriptor);
+}
+bool accessor(Value owner, Value name, Method getter, Method setter, Arguments captures, bool configurable = true, bool enumerable = true) {
+    Value getMethod, setMethod;
+    return make(getter, "get", 0, captures, getMethod) &&
+           (setter == NO_SETTER || make(setter, "set", 1, captures, setMethod)) &&
+           defineRuntimeAccessor(owner, name, getMethod, setMethod, configurable, enumerable);
 }
 bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
@@ -1593,6 +1596,17 @@ bool initializeWidget(Value receiver, Value info) {
     }
     return set(receiver, "_lockFlags", v8::Integer::New(isolate(), 0));
 }
+bool installNodeCoordinate(Value view, Value name, Value values, Value offset, Value index) {
+    if (!offset->IsUint32() || !index->IsUint32())
+        return accessor(view, name, COORDINATE_GET, COORDINATE_SET, {values, offset, index});
+
+    se::Value buffer, get, set;
+    root(values, buffer);
+    return cc::bindings::createNodeCoordinateAccessors(buffer, offset.As<v8::Uint32>()->Value(),
+                                                      index.As<v8::Uint32>()->Value(), get, set, fail) &&
+           defineRuntimeAccessor(view, name, js(get), js(set), true, true);
+}
+
 bool coordinates(Value node, Value values) {
     const auto entries = v8::Array::New(isolate(), 3);
     for (int i = 0; i < 3; ++i) {
@@ -1639,7 +1653,8 @@ bool coordinates(Value node, Value values) {
             const auto array = names.As<v8::Array>();
             for (uint32_t i = 0; i < array->Length(); ++i) {
                 Value coordinate;
-                if (!array->Get(context(), i).ToLocal(&coordinate) || !accessor(view, coordinate, COORDINATE_GET, COORDINATE_SET, {values, offset, v8::Integer::NewFromUnsigned(isolate(), i)})) return false;
+                if (!array->Get(context(), i).ToLocal(&coordinate) ||
+                    !installNodeCoordinate(view, coordinate, values, offset, v8::Integer::NewFromUnsigned(isolate(), i))) return false;
             }
         } else if (!call(method, names, {install}, ignored))
             return false;
@@ -8161,7 +8176,12 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
                                                                     : 7;
         const char* axes[]{"x", "y", "z", "w"};
         Value setter, data, kind, values, captured;
-        if (!passiveProperty(receiver, key(axes[coordinate - offset]), "set", setter) || !tagged(setter, data) || !data->IsArray() ||
+        if (!passiveProperty(receiver, key(axes[coordinate - offset]), "set", setter)) return false;
+        se::Value wrapper;
+        root(setter, wrapper);
+        if (cc::bindings::isNodePrefabCoordinateSetter(wrapper, offset, coordinate - offset,
+                                                      node->peekScriptTransformState()->values)) return true;
+        if (!tagged(setter, data) || !data->IsArray() ||
             !get(data, "0", kind) || !kind->StrictEquals(v8::Integer::New(isolate(), COORDINATE_SET)) ||
             !get(data, "1", values) || !values->IsFloat64Array() || values->IsProxy() ||
             !get(data, "2", captured) || !captured->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), offset)) ||
@@ -11294,7 +11314,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == COORDINATE_INSTALL) {
         Value view, values, offset;
-        return capture(1, view) && capture(2, values) && capture(3, offset) && accessor(view, arg(0), COORDINATE_GET, COORDINATE_SET, {values, offset, arg(1)});
+        return capture(1, view) && capture(2, values) && capture(3, offset) && installNodeCoordinate(view, arg(0), values, offset, arg(1));
     }
     if (kind == VECTOR_GET || kind == VECTOR_SET) {
         if (!capture(1, value)) return false;
