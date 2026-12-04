@@ -455,6 +455,8 @@ R3 默认非空长帧复测覆盖了 5 秒收缩间隔。余下的 1 次入口�
 
 默认 2D 建图由 Native 渲染器先检查相机类型、窗口 resize、附件资源及 viewport，准备整个相机列表后再提交渲染图。强制 resize 的状态由渲染器持有。绑定只对默认候选检查脚本兼容条件，构建器方法、默认设置和事件订阅按帧共用一次检查。专项对照保留自定义构建器、渲染事件、方法覆盖和第二台相机的显式设置。绑定仍直接读取这些可变脚本对象的描述符。现有 se 的普通属性读取可能执行 getter，不能等价替换此处的无副作用检查。长帧通过与 se 依赖门禁分别验收。[默认渲染选择](../native/cocos/bindings/manual/NativeNodeRuntime.cpp#L5414) · [渲染器前置检查与验收](acceptance/native-r3-20261203/native-render-preflight.json)
 
+默认 resize 状态的内部访问器经现有 se 读写。脚本直接写入时在传入 se 前按 JavaScript 规则转换布尔值，包括 Symbol 和宽 BigInt。C++ 在匹配原访问器时直接更新渲染器状态，显式的 setter 覆盖继续接收原参数和接收者。内置渲染专项、39 项主表和非空整帧复测通过。旧 SDK 的 resize 标记、默认路径的无副作用描述符检查以及旧组件恢复仍待收口。[resize 访问器验收](acceptance/native-r3-20261203/render-resize-se.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

@@ -1,0 +1,108 @@
+{
+  "product": "8255575a8271c86497b1f932cb4bbe98da1dcdf7",
+  "previousProduct": "2132e65590",
+  "webBaseline": "d0a2554f5",
+  "build": "Windows x64 Release",
+  "playerSHA256": "55e2d9c2cceae353d91eda00d98e86afc677acb55456fbdd02b4e30786d49f9c",
+  "engineJSSHA256": "28af492dffac47ce6a78d603fab22c9bb3401364c8032f38c36800d11388f852",
+  "commands": [
+    "r3-activation-caller-build.cmd component-lifecycle-player-release",
+    "run-pipeline-build.cjs (ON and ON --prototype-getter, CC_NATIVE_FRAME_COVERAGE=1)",
+    "run-builtin-render.cjs (ON, CC_NATIVE_FRAME_COVERAGE=1)",
+    "run-frame-baseline.cjs --native-builtin-frame-sample",
+    "run-ccobject-lifecycle-baseline.cjs native --no-script-components",
+    "run-ccobject-lifecycle-baseline.cjs native --extension=ccobject-lifecycle-public-types-fixture.js",
+    "verify-ccobject-lifecycle-baseline.cjs --public-types",
+    "MSVC targeted compile of NativeNodeRuntime.cpp (/GR- /EHs-c-)"
+  ],
+  "resizeAccessorContracts": [
+    "Configurable enumerable accessors with original names and arity",
+    "Script ToBoolean for undefined, false, NaN, empty string, zero BigInt, Symbol, wide BigInt and object",
+    "Proxy setter receiver and raw assignment value",
+    "Framework forces resize through an explicitly replaced setter with the original state receiver"
+  ],
+  "pipeline": [
+    {
+      "prototypeGetterOverride": false,
+      "vmRuns": 2,
+      "observations": 72,
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-se-window-resize-pipeline.json",
+        "sha256": "af45dc9fdc4e7967965b22160861a1792cce3f4ae9722892f7fabcef1397c3b4"
+      },
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-se-window-resize-pipeline-reference.json",
+        "sha256": "4cfe3c0499cfac9f70cf5597c13c599ea5e30297eb7b7cd59ad0f9fdf2e11db2"
+      }
+    },
+    {
+      "prototypeGetterOverride": true,
+      "vmRuns": 2,
+      "observations": 72,
+      "candidate": {
+        "file": "native/tests/2d-poc/build/r3-se-window-resize-pipeline-getter.json",
+        "sha256": "9ea91be62f3679788c16069d2ee475a023e023860ddeb8d694b7af928814ce7f"
+      },
+      "reference": {
+        "file": "native/tests/2d-poc/build/r3-se-window-resize-pipeline-reference-getter.json",
+        "sha256": "b430a0f70dc5ac33e1385aeb28c795578863b3fdd36c24464f9411f9cb00f491"
+      }
+    }
+  ],
+  "builtinRender": {
+    "observations": 84,
+    "vmRuns": 2,
+    "candidate": {
+      "file": "native/tests/2d-poc/build/r3-se-window-resize-render.json",
+      "sha256": "817cbf0b54ab892250e2cc60cfd49461f05713a5782c66135e9b119bb67ee58f"
+    },
+    "reference": {
+      "file": "native/tests/2d-poc/build/r3-native-render-plan-final.json",
+      "sha256": "82fd8734ce41f933a957ad73c721d21695886c964eba88614620600fbee5975b"
+    }
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableBoth": 3,
+    "different": 0,
+    "native": {
+      "file": "native/tests/2d-poc/build/r3-se-window-resize-main/results.json",
+      "sha256": "07b5163d34733433db676ae3c9b3aefbf1e3175b7f9411b04e9eab37fa59e977"
+    },
+    "web": {
+      "file": "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release/results.json",
+      "sha256": "d1e89e126c1dfce1eb13520cb0813d7dd17a60e7ca8bf35d55997b2bff7adaaf"
+    },
+    "publicSupplement": {
+      "file": "native/tests/2d-poc/build/r3-se-window-resize-public/comparison.json",
+      "sha256": "1dd095ff39c13fac82ab89a585ac5545a0132dcf06751b46dc61d47c6430a130"
+    }
+  },
+  "frames": {
+    "steadyFrames": 202,
+    "postCalibrationFrames": 10,
+    "vmEntriesEachFrameAndGap": 0,
+    "javascriptBodies": 0,
+    "promiseReactions": 0,
+    "result": {
+      "file": "native/tests/2d-poc/build/r3-se-window-resize-frame.json",
+      "sha256": "d15f3c6893d19ed3afd7c6bf97e096dd0613091ff31207813a7d35e1e54af721"
+    }
+  },
+  "targetedCompile": {
+    "rtti": false,
+    "exceptions": false,
+    "log": {
+      "file": "native/tests/2d-poc/build/r3-se-window-resize-strict-NativeNodeRuntime.log",
+      "sha256": "65fa2d09efe43e70ffd561cda239d22f4f23f8c70930b2d3819c02490583ceef"
+    }
+  },
+  "openGates": [
+    "Legacy resize registration stays on the existing backend for the old SDK marker.",
+    "Default render selection still checks mutable script descriptors through the existing backend.",
+    "Raw borrowed restore receivers and absent restoration metadata retain a compatibility path."
+  ],
+  "webImplementationChanged": false,
+  "userScriptComponentAcceptanceRun": false,
+  "mixedAcceptanceRun": false
+}
