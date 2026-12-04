@@ -187,9 +187,6 @@ enum Method { FIELD,
               GRAPHICS_PUBLIC_RESTORE,
               GRAPHICS_PUBLIC_FLUSH,
               GRAPHICS_PUBLIC_WARN,
-              SCENE_GLOBAL_GET,
-              SCENE_GLOBAL_SET,
-              SCENE_RENDER_GET,
               RICH_PRE_DESTROY,
               LABEL_PRE_DESTROY,
               RICH_LISTEN_ADD,
@@ -11295,13 +11292,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         // A compound assignment retains its selected typed-array reference.
         return set(value, index, v8::Integer::New(isolate(), truth(arg(0)) ? number | mask : number & ~mask));
     }
-    if (kind == SCENE_GLOBAL_GET) return dynamic(receiver, "getSceneGlobals", {}, result);
-    if (kind == SCENE_GLOBAL_SET) return set(receiver, "_globalRef", arg(0)) && dynamic(receiver, "setSceneGlobals", {arg(0)}, ignored);
-    if (kind == SCENE_RENDER_GET) {
-        if (!get(receiver, "_renderSceneInternal", value)) return false;
-        if (!truth(value) && (!dynamic(receiver, "getRenderScene", {}, value) || !set(receiver, "_renderSceneInternal", value))) return false;
-        return get(receiver, "_renderSceneInternal", result);
-    }
     if (kind == CHILDREN_GET) return dynamic(receiver, "_getChildrenView", {}, result);
     if (kind == CHILDREN_SET) return dynamic(receiver, "_setChildrenView", {arg(0)}, ignored);
     if (kind == FIELD) {
@@ -13416,7 +13406,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(snapshot, members);
         root(value, nodeClass);
         if (!cc::bindings::installScriptSceneShellConstructor(host, members, nodeClass, fail) ||
-            !installMember(proto, snapshot, "_globals", SCENE_GLOBAL_GET, 0, true, SCENE_GLOBAL_SET, {}) || !installMember(proto, snapshot, "globals", SCENE_GLOBAL_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "_renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {}) || !installMember(proto, snapshot, "renderScene", SCENE_RENDER_GET, 0, true, NO_SETTER, {})) return false;
+            !cc::bindings::installScriptSceneViewAccessors(host, members, fail)) return false;
         Value loading;
         if (!get(setup, "loading", loading)) return false;
         if (loading->IsObject()) {

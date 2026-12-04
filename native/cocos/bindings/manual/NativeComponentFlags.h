@@ -105,6 +105,8 @@ bool createScriptNodeShellConstructor(const se::Value &legacy, const ScriptNodeS
                                       se::Value &result);
 bool installScriptSceneShellConstructor(const se::Value &prototype, const se::Value &descriptors,
                                         const se::Value &nodeClass, bool (*raiseTypeError)(const char *));
+bool installScriptSceneViewAccessors(const se::Value &prototype, const se::Value &descriptors,
+                                     bool (*raiseTypeError)(const char *));
 bool visitFieldKeys(const se::Value &receiver, const std::function<bool(const se::Value &)> &visit);
 bool createFieldCleanupExecutor(const se::Value &plan, bool enumerate, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,

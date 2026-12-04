@@ -94,6 +94,36 @@ function installNodeViewsFixture(cc, mode, override) {
         check(call('renderFirst', () => Reflect.apply(render, renderOwner, [])) === symbol && call('renderCached', () => Reflect.apply(render, renderOwner, [])) === symbol && order.join() === 'render', 'render scene cache'); order.length = 0;
         const globalOwner = { getSceneGlobals() { return large; }, setSceneGlobals(value) { check(value === symbol && this._globalRef === symbol, 'globals write order'); } };
         check(call('globals', () => Reflect.apply(globals, globalOwner, [])) === large, 'raw globals'); call('globalsSet', () => Reflect.apply(globalSet, globalOwner, [symbol]));
+        if (mode === 'ON') {
+            let cached = 0;
+            const customRender = {
+                get _renderSceneInternal() { order.push('cache:get'); return cached; },
+                set _renderSceneInternal(value) {
+                    check(this === customRender && value === large, 'render cache raw assignment');
+                    order.push('cache:set');
+                    cached = sentinel;
+                },
+                get getRenderScene() {
+                    order.push('render:get');
+                    return function () { check(this === customRender && arguments.length === 0, 'render method receiver'); return large; };
+                },
+            };
+            const privateRender = descriptor(sceneProto, '_renderScene').get;
+            check(call('renderReadAfterWrite', () => Reflect.apply(privateRender, customRender, [symbol])) === sentinel &&
+                order.join() === 'cache:get,render:get,cache:set,cache:get', 'render cache reads again after assignment');
+            cases.renderCacheOrder = order.splice(0);
+            const failedGlobal = {
+                get setSceneGlobals() {
+                    check(this._globalRef === large, 'globals ref published before setter lookup');
+                    throw sentinel;
+                },
+            };
+            check(attempt('globalsSetLookupError', () => Reflect.apply(globalSet, failedGlobal, [large, symbol])).error === sentinel &&
+                failedGlobal._globalRef === large, 'globals lookup exception preserves write');
+            const failedRender = { _renderSceneInternal: false, getRenderScene() { throw sentinel; } };
+            check(attempt('renderCallbackError', () => Reflect.apply(render, failedRender, [])).error === sentinel &&
+                failedRender._renderSceneInternal === false, 'render callback exception stops cache assignment');
+        }
         const nodeCtor = descriptor(proto, '_ctor'), sceneCtor = sceneProto._ctor;
         const fakeScene = {}; let sceneReceiver = fakeScene;
         const apply = function (receiver, args) {

@@ -2868,6 +2868,84 @@ bool installScriptSceneShellConstructor(const Value &prototype, const Value &des
            defined.isBoolean() && defined.toBoolean();
 }
 
+namespace {
+bool prepareSceneViewGetter(se::State &state) {
+    const auto &args = state.args();
+    const auto raise = accessors.raiseSceneShellTypeError;
+    se::HandleObject empty(se::Object::createArrayObject(0));
+    Value owner, receiver, result;
+    if (args.size() != 4 || !empty || !readAccessorReceiver(args[3], owner) || !makeValueSlot(owner, receiver)) return false;
+    if (args[0].toBoolean()) {
+        constexpr auto field = "_renderSceneInternal";
+        Value cached;
+        bool present = false;
+        if (!captureProperty(owner, field, cached) || !slotTruthy(cached, present)) return false;
+        if (!present) {
+            Value view;
+            if (!captureNamedInvocation(receiver, "getRenderScene", Value(empty), view, raise) ||
+                !writeStrictProperty(receiver, field, view, raise)) return false;
+        }
+        if (!captureProperty(owner, field, result)) return false;
+    } else if (!captureNamedInvocation(receiver, "getSceneGlobals", Value(empty), result, raise)) {
+        return false;
+    }
+    return projectSlotValue(accessors.reflectGet, result, state.rval());
+}
+SE_BIND_FUNC(prepareSceneViewGetter)
+
+bool writeSceneGlobals(se::State &state) {
+    const auto &args = state.args();
+    const auto raise = accessors.raiseSceneShellTypeError;
+    Value owner, receiver, arguments, raw, discarded;
+    return args.size() == 3 && readAccessorReceiver(args[2], owner) && makeValueSlot(owner, receiver) &&
+           args[2].toObject()->getArrayElement(2, &arguments) && firstSetterArgument(arguments, raw) &&
+           writeStrictProperty(receiver, "_globalRef", raw, raise) &&
+           captureNamedInvocation(receiver, "setSceneGlobals", raw, discarded, raise);
+}
+SE_BIND_FUNC(writeSceneGlobals)
+} // namespace
+
+bool installScriptSceneViewAccessors(const Value &prototype, const Value &descriptors,
+                                     bool (*raiseTypeError)(const char *)) {
+    accessors.raiseSceneShellTypeError = raiseTypeError;
+    se::HandleObject callbacks(se::Object::createPlainObject());
+    Value read, write;
+    if (!callbacks || !callbacks->defineFunction("get", _SE(prepareSceneViewGetter)) ||
+        !callbacks->defineFunction("set", _SE(writeSceneGlobals)) ||
+        !getFunction(callbacks, "get", read) || !getFunction(callbacks, "set", write)) return false;
+    const struct {
+        const char *name;
+        bool render;
+        bool writable;
+    } views[]{
+        {"_globals", false, true},
+        {"globals", false, false},
+        {"_renderScene", true, false},
+        {"renderScene", true, false},
+    };
+    for (const auto &view : views) {
+        Value current, expected;
+        if (!selectComponentMember(prototype, descriptors, view.name, "get", current, &expected)) return false;
+        if (!current.isObject()) continue;
+        Value reader, handler, getter, defined;
+        if (!accessors.bind.toObject()->call({Value::Undefined, Value(view.render)}, read.toObject(), &reader) ||
+            !createProjectedGetterHandler(reader, handler) || !instantiateStateGetter(handler, "get", getter) ||
+            !current.toObject()->defineOwnProperty("get", getter)) return false;
+        if (view.writable) {
+            bool matches = false;
+            if (!matchesComponentSlot(expected, current, "set", matches)) return false;
+            if (matches) {
+                Value setterHandler, setter;
+                if (!createStrictSetterHandler(write, setterHandler) || !instantiateStateSetter(setterHandler, setter) ||
+                    !current.toObject()->defineOwnProperty("set", setter)) return false;
+            }
+        }
+        if (!accessors.reflectDefine.toObject()->call({prototype, Value(view.name), current}, nullptr, &defined) ||
+            !defined.isBoolean() || !defined.toBoolean()) return false;
+    }
+    return true;
+}
+
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {
     accessors.raiseFieldTypeError = raiseTypeError;
     se::HandleObject callbacks(se::Object::createPlainObject());
