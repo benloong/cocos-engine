@@ -38,6 +38,7 @@ function compileObjectTypeJit (
     accessorToSet: string,
     propNameLiteralToSet: string,
     assumeHavePropIfIsValue: boolean,
+    writeBackValueType: boolean,
 ): void {
     if (defaultValue instanceof cclegacy.ValueType) {
         // fast case
@@ -45,7 +46,11 @@ function compileObjectTypeJit (
             sources.push('if(prop){');
         }
         const ctorCode = js.getClassName(defaultValue);
-        sources.push(`s._deserializeFastDefinedObject(o${accessorToSet},prop,${ctorCode});`);
+        if (writeBackValueType) {
+            sources.push(`var value=new ${ctorCode}();s._deserializeFastDefinedObject(value,prop,${ctorCode});o${accessorToSet}=value;`);
+        } else {
+            sources.push(`s._deserializeFastDefinedObject(o${accessorToSet},prop,${ctorCode});`);
+        }
         if (!assumeHavePropIfIsValue) {
             sources.push(`}else o${accessorToSet}=null;`);
         }
@@ -80,16 +85,18 @@ const POSTFIX_TYPE: `${typeof DELIMITER}type` = `${DELIMITER}type`;
 const POSTFIX_EDITOR_ONLY: `${typeof DELIMITER}editorOnly` = `${DELIMITER}editorOnly`;
 const POSTFIX_DEFAULT: `${typeof DELIMITER}default` = `${DELIMITER}default`;
 const POSTFIX_FORMERLY_SERIALIZED_AS: `${typeof DELIMITER}formerlySerializedAs` = `${DELIMITER}formerlySerializedAs`;
+const POSTFIX_WRITE_BACK_VALUE_TYPE: `${typeof DELIMITER}writeBackValueType` = `${DELIMITER}writeBackValueType`;
 type AttributeName = string;
 type AttributeFormerlySerializedAs = `${AttributeName}${typeof POSTFIX_FORMERLY_SERIALIZED_AS}`;
 type AttributeDefault = `${AttributeName}${typeof POSTFIX_DEFAULT}`;
 type AttributeType = `${AttributeName}${typeof POSTFIX_TYPE}`;
 type AttributeEditorOnly = `${AttributeName}${typeof POSTFIX_EDITOR_ONLY}`;
+type AttributeWriteBackValueType = `${AttributeName}${typeof POSTFIX_WRITE_BACK_VALUE_TYPE}`;
 interface AttrResult {
     [K: string]: typeof K extends AttributeFormerlySerializedAs ? string :
         typeof K extends AttributeDefault ? unknown :
         typeof K extends AttributeType ? AnyFunction :
-        typeof K extends AttributeEditorOnly ? boolean : never;
+        typeof K extends AttributeEditorOnly | AttributeWriteBackValueType ? boolean : never;
 }
 
 function compileDeserializeJIT (self: _Deserializer, klass: CCClassConstructor<unknown>): CompiledDeserializeFn {
@@ -135,6 +142,7 @@ function compileDeserializeJIT (self: _Deserializer, klass: CCClassConstructor<u
         // function undefined object(null) string boolean number
         const defaultValue = CCClass.getDefault(attrs[propName + POSTFIX_DEFAULT]);
         const userType = attrs[propName + POSTFIX_TYPE] as AnyFunction | string | undefined;
+        const writeBackValueType = JSB && !!attrs[propName + POSTFIX_WRITE_BACK_VALUE_TYPE];
         // A null default can also represent a nullable primitive (for example
         // TTFFont._fontFamily); inspect the serialized value in that case.
         if (fastMode && (!JSB || defaultValue !== null) && (defaultValue !== undefined || userType)) {
@@ -142,13 +150,13 @@ function compileDeserializeJIT (self: _Deserializer, klass: CCClassConstructor<u
             if (isPrimitiveTypeInFastMode) {
                 sources.push(`o${accessorToSet}=prop;`);
             } else {
-                compileObjectTypeJit(sources, defaultValue, accessorToSet, propNameLiteralToSet, true);
+                compileObjectTypeJit(sources, defaultValue, accessorToSet, propNameLiteralToSet, true, writeBackValueType);
             }
         } else {
             sources.push(`${`if(typeof ${JSB ? '(prop)' : 'prop'}!=="object"){`
                              + 'o'}${accessorToSet}=prop;`
                          + `}else{`);
-            compileObjectTypeJit(sources, defaultValue, accessorToSet, propNameLiteralToSet, false);
+            compileObjectTypeJit(sources, defaultValue, accessorToSet, propNameLiteralToSet, false, writeBackValueType);
             sources.push('}');
         }
         sources.push('}');
@@ -184,6 +192,7 @@ function compileDeserializeNative (_self: _Deserializer, klass: CCClassConstruct
     let advancedPropsToRead = advancedProps;
     const advancedPropsValueType: any = [];
     const advancedPropsNullable: boolean[] | null = JSB ? [] : null;
+    const advancedPropsWriteBack: boolean[] | null = JSB ? [] : null;
 
     ((): void => {
         const props: string[] = klass.__values__;
@@ -222,6 +231,7 @@ function compileDeserializeNative (_self: _Deserializer, klass: CCClassConstruct
                 }
                 advancedPropsValueType.push((defaultValue instanceof cclegacy.ValueType) && defaultValue.constructor);
                 advancedPropsNullable?.push(defaultValue === null);
+                advancedPropsWriteBack?.push(!!attrs[propName + POSTFIX_WRITE_BACK_VALUE_TYPE]);
             }
         }
     })();
@@ -246,7 +256,10 @@ function compileDeserializeNative (_self: _Deserializer, klass: CCClassConstruct
                 const valueTypeCtor = advancedPropsValueType[i];
                 if (valueTypeCtor) {
                     if (fastMode || prop) {
-                        s._deserializeFastDefinedObject(o[propName] as Record<PropertyKey, unknown>, prop as SerializedGeneralTypedObject, valueTypeCtor);
+                        const writeBack = !!advancedPropsWriteBack?.[i];
+                        const value = (writeBack ? new valueTypeCtor() : o[propName]) as Record<PropertyKey, unknown>;
+                        s._deserializeFastDefinedObject(value, prop as SerializedGeneralTypedObject, valueTypeCtor);
+                        if (writeBack) o[propName] = value;
                     } else {
                         o[propName] = null;
                     }

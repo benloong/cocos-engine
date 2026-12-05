@@ -22,6 +22,7 @@
 
 import { legacyCC } from '../core/global-exports';
 import { CCFloat, CCInteger } from '../core/data';
+import { setClassAttr } from '../core/data/utils/attribute';
 import { TextureCube } from '../asset/assets/texture-cube';
 import { Enum } from '../core/value-types';
 import { Ambient, EnvironmentLightingType, ToneMappingType } from '../render-scene/scene';
@@ -331,3 +332,8 @@ decros.patch_cc_LightProbeInfo({LightProbeInfo, CCFloat, CCInteger});
 decros.patch_cc_SkinInfo({SkinInfo, CCFloat});
 
 decros.patch_cc_PostSettingsInfo({PostSettingsInfo, ToneMappingType});
+
+// SWIG returns copies of these colors. Commit them through the generated
+// setters after dynamic deserialization, as the binary reader does.
+setClassAttr(FogInfo, '_fogColor', 'writeBackValueType', true);
+setClassAttr(ShadowsInfo, '_shadowColor', 'writeBackValueType', true);
