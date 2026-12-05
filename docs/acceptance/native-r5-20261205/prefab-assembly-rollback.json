@@ -1,0 +1,244 @@
+{
+  "status": "passed",
+  "scope": "R5 Native Windows Release Prefab nested assembly, overrides and rollback for inactive built-in graphs",
+  "candidate": "d51285f65b0f80ee943aee54d26c668c16dbb6d1",
+  "frozenWebOrigin": "d0a2554f5",
+  "native": {
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r5-prefab-assembly-final-native",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-prefab-assembly-data",
+      "--extension=ccobject-r5-prefab-assembly-fixture.js"
+    ],
+    "player": "df3880fd560bd7b0b922db315f28a0f878719938043cf524cc5ecdcb9c119fbc",
+    "sdk": "3ed15b6c28b02b8180aa7cb4ead707b615ed822c84dc798fac90bc48671a666e"
+  },
+  "web": {
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r5-prefab-assembly-final-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-r5-prefab-assembly-fixture.js"
+    ],
+    "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+  },
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "3b5d3f68103177db6529eccebeba579ac6bc0fa6192ad8d4958df7e9724eda57",
+    "extension": "native\\tests\\2d-poc\\ccobject-r5-prefab-assembly-fixture.js",
+    "extensionSHA256": "858da098edf8f489c087f5e65892d73cb99f3068f97901e9334d00ec8497d401"
+  },
+  "cases": [
+    {
+      "name": "r5-prefab-nested",
+      "successTraceMatchesWeb": true
+    },
+    {
+      "name": "r5-prefab-override-failure",
+      "retryTraceMatchesWeb": true,
+      "failedAttempt": {
+        "native": {
+          "originalError": true,
+          "unexpanded": true,
+          "targetMapRestored": true,
+          "rootStillAttached": true,
+          "rootName": "instance",
+          "childCount": 0,
+          "mountedChildDetached": true,
+          "mountedComponentDetached": true,
+          "cloneStillValid": false
+        },
+        "web": {
+          "originalError": true,
+          "unexpanded": true,
+          "targetMapRestored": false,
+          "rootStillAttached": true,
+          "rootName": "inner-template",
+          "childCount": 1,
+          "mountedChildDetached": false,
+          "mountedComponentDetached": false,
+          "cloneStillValid": true
+        }
+      }
+    },
+    {
+      "name": "r5-prefab-target-failure",
+      "retryTraceMatchesWeb": true,
+      "failedAttempt": {
+        "native": {
+          "originalError": true,
+          "unexpanded": true,
+          "targetMapRestored": true,
+          "rootStillAttached": true,
+          "rootName": "instance",
+          "childCount": 0,
+          "mountedChildDetached": true,
+          "mountedComponentDetached": true,
+          "cloneStillValid": false,
+          "targetLinkUnpublished": true,
+          "siblingUnexpanded": true,
+          "siblingMapRestored": true,
+          "siblingChildCount": 0,
+          "siblingCloneStillValid": false
+        },
+        "web": {
+          "originalError": true,
+          "unexpanded": false,
+          "targetMapRestored": false,
+          "rootStillAttached": true,
+          "rootName": "inner-template",
+          "childCount": 1,
+          "mountedChildDetached": false,
+          "mountedComponentDetached": false,
+          "cloneStillValid": true,
+          "targetLinkUnpublished": false,
+          "siblingUnexpanded": false,
+          "siblingMapRestored": false,
+          "siblingChildCount": 1,
+          "siblingCloneStillValid": true
+        }
+      }
+    }
+  ],
+  "successTrace": [
+    [
+      "prepared",
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      "overridden",
+      125,
+      2,
+      3,
+      true,
+      true,
+      true,
+      1,
+      true,
+      false,
+      "original",
+      90,
+      true,
+      true,
+      255
+    ],
+    [
+      "repeat",
+      true,
+      true
+    ],
+    [
+      "attached",
+      true,
+      true
+    ]
+  ],
+  "pureBuiltinMain": {
+    "total": 39,
+    "matches": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "native": [
+      "native",
+      "native/tests/2d-poc/build/r5-prefab-assembly-final-main",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-prefab-assembly-data",
+      "--no-script-components"
+    ],
+    "web": [
+      "web",
+      "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--no-script-components"
+    ]
+  },
+  "sceneAssetRegression": {
+    "matchesPreviousR5Node": true,
+    "cases": [
+      "r5-scene-asset-handoff",
+      "r5-scene-asset-deserialize"
+    ],
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r5-prefab-assembly-scene-regression",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-prefab-assembly-data",
+      "--extension=ccobject-r5-scene-asset-fixture.js"
+    ]
+  },
+  "nonemptyFrame": {
+    "command": [
+      "node",
+      "native/tests/2d-poc/run-frame-baseline.cjs",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-prefab-assembly-data",
+      "native/tests/2d-poc/build/r5-prefab-assembly-frame.json",
+      "--native-builtin-frame-sample"
+    ],
+    "sampledFrames": 270,
+    "components": 4,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "vmEntries": {
+      "min": 0,
+      "max": 0
+    },
+    "engineJSInvocations": {
+      "min": 0,
+      "max": 0
+    },
+    "promiseCalibrationObserved": true
+  },
+  "legacySdk": {
+    "newPlayerCommand": [
+      "native",
+      "native/tests/2d-poc/build/r5-prefab-assembly-legacy-sdk",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-scene-data",
+      "--extension=ccobject-r5-prefab-assembly-fixture.js"
+    ],
+    "previousPlayerCommand": [
+      "native",
+      "native/tests/2d-poc/build/r5-prefab-assembly-legacy-original",
+      "native/tests/2d-poc/build/r5-prefab-assembly-before/player/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-scene-data",
+      "--extension=ccobject-r5-prefab-assembly-fixture.js"
+    ],
+    "sdk": "23d879aa225a589c6e73c32e1fd12784466d7aabf7a66e3d48a9cc98e68e6f93",
+    "matchingBehavior": true,
+    "existingPropertyFailureRetryError": "Error: Invalid restored components on inner-template"
+  }
+}

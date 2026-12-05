@@ -509,6 +509,8 @@ R5 接续 Prefab 与 Scene 的对象图组装、失败回滚、挂载和场景�
 
 首批将 `SceneAsset.scene` 交给 SWIG 生成的访问器。脚本和 C++ 共用同一个场景引用，移除 JSB 缓存及对应手写 V8 读写分派。保留旧播放器的生成 `getScene`、`setScene` 适配。场景资源可以通过直接赋值或 TS 反序列化准备未激活的根，发布后由 Director 持有运行中的 Scene。销毁 SceneAsset 只释放资源自身的引用，保留当前场景和已激活的节点。[SceneAsset 交接验收](acceptance/native-r5-20261205/scene-asset-handoff.json)
 
+第二批在 Native 平台的 JSB 加载阶段统一提交 Prefab 嵌套展开、挂载、属性覆盖和跨实例引用写入。Native 继续创建、复制并持有对象，加载编排复用现有生成绑定。当前 SDK 在装载时声明采用此路径，旧 SDK 沿用原有安装流程。加载失败时先撤销已完成的组装操作，恢复未激活占位根及目标表，释放临时克隆，再原样抛出异常。纯内置专项覆盖属性和引用写入失败、跨兄弟实例回滚、重试、共享 SpriteFrame 及挂载后激活。冻结 Web 的成功结果与 Native 一致，其失败后的临时对象保留行为作为差异记录。任意外部副作用和已激活根的回滚不在本批验收内。[Prefab 组装回滚验收](acceptance/native-r5-20261205/prefab-assembly-rollback.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。
