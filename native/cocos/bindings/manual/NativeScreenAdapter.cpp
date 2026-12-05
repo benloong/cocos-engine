@@ -17,6 +17,7 @@
     #include "bindings/manual/NativePointerMethods.h"
     #include "core/Director.h"
     #include "core/Root.h"
+    #include "core/ViewLayout.h"
     #include "core/scene-graph/Node.h"
     #include "platform/interfaces/modules/Device.h"
 namespace {
@@ -205,6 +206,7 @@ bool runFacade(Facade method, Value owner, const std::vector<Value>& args, Value
 bool runView(ViewMethod method, Value owner, const std::vector<Value>& args, Value& result);
 bool runPolicy(PolicyMethod method, Value owner, const std::vector<Value>& args, Value& result);
 bool runWidget(WidgetMethod method, const std::vector<Value>& args, Value& result);
+bool data(Value owner, const char* name, Value& result, bool getter = false);
 bool call(Value owner, Value method, const std::vector<Value>& args, Value& result) {
     bool handled;
     if (!invoke_native_window_method(owner, method, args, result, handled)) return false;
@@ -649,6 +651,28 @@ bool runVisible(Value owner, Value rectangle) {
     }
     return true;
 }
+bool calculateBuiltinViewLayout(PolicyMethod method, Value design, Value width, Value height, cc::ViewLayout& layout) {
+    static constexpr cc::ViewScaleMode modes[]{
+        cc::ViewScaleMode::EXACT_FIT, cc::ViewScaleMode::SHOW_ALL, cc::ViewScaleMode::NO_BORDER,
+        cc::ViewScaleMode::FIXED_HEIGHT, cc::ViewScaleMode::FIXED_WIDTH,
+    };
+    if (method < P_EXACT || method > P_WIDTH || !width->IsNumber() || !height->IsNumber()) return false;
+
+    // Accessors and numeric coercion stay on the public policy path.
+    Value designWidth = width;
+    Value designHeight = height;
+    if ((method != P_HEIGHT && (!data(design, "width", designWidth) || !designWidth->IsNumber())) ||
+        (method != P_WIDTH && (!data(design, "height", designHeight) || !designHeight->IsNumber()))) return false;
+
+    const double w = width.As<v8::Number>()->Value();
+    const double h = height.As<v8::Number>()->Value();
+    const double dw = designWidth.As<v8::Number>()->Value();
+    const double dh = designHeight.As<v8::Number>()->Value();
+    if (w <= 0 || h <= 0 || dw <= 0 || dh <= 0 ||
+        !std::isfinite(w) || !std::isfinite(h) || !std::isfinite(dw) || !std::isfinite(dh)) return false;
+    layout = cc::calculateViewLayout(modes[method - P_EXACT], w, h, dw, dh);
+    return true;
+}
 bool runPolicy(PolicyMethod method, Value owner, const std::vector<Value>& args, Value& result) {
     const auto arg = [&](size_t i) { return i < args.size() ? args[i] : undefined(); };
     result = undefined();
@@ -691,6 +715,12 @@ bool runPolicy(PolicyMethod method, Value owner, const std::vector<Value>& args,
         return set(result, "scale", value) && set(result, "viewport", viewport);
     }
     if (!get(js(viewScreen), "windowSize", value) || !get(value, "width", width) || !get(value, "height", height)) return false;
+    cc::ViewLayout builtinLayout{};
+    if (calculateBuiltinViewLayout(method, arg(1), width, height, builtinLayout)) {
+        return invoke(owner, "_buildResult", {width, height, v8::Number::New(isolate(), builtinLayout.contentWidth),
+                          v8::Number::New(isolate(), builtinLayout.contentHeight), v8::Number::New(isolate(), builtinLayout.scaleX),
+                          v8::Number::New(isolate(), builtinLayout.scaleY)}, result);
+    }
     contentWidth = width;
     contentHeight = height;
     if (method == P_HEIGHT || method == P_WIDTH) {
@@ -859,7 +889,7 @@ const Entry viewEntries[]{
 const Entry policyEntries[]{
     {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_setupCanvas", "value", 0}, {"strategy", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_buildResult", "value", 6}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"canvasSize", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"setContainerStrategy", "value", 1}, {"setContentStrategy", "value", 1}, {"getContentStrategy", "value", 0}, {"init", "value", 1}, {"root", "get", 0}};
 const Entry widgetEntries[]{{"", "value", 0}, {"", "value", 1}, {"", "value", 1}, {"", "value", 0}, {"", "value", 1}, {"", "value", 1}, {"", "value", 2}, {"get", "value", 0}, {"set", "value", 1}, {"get", "value", 0}, {"set", "value", 1}, {"_installNativeWidgets", "value", 1}};
-bool data(Value owner, const char* name, Value& result, bool getter = false) {
+bool data(Value owner, const char* name, Value& result, bool getter) {
     for (Value current = owner; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
         if (current->IsProxy()) return false;
         Value descriptor;

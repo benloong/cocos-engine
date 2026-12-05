@@ -2266,6 +2266,7 @@ cocos_source_files(
     cocos/core/component/ComponentScheduler.cpp
     cocos/core/Director.h
     cocos/core/Director.cpp
+    cocos/core/ViewLayout.cpp
     cocos/core/FrameMaintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.cpp
