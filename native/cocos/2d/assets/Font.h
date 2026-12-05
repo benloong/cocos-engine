@@ -38,7 +38,6 @@ public:
     uint64_t getIdentity() const { return _identity; }
     bool isReleased() const { return _released; }
     virtual void clearNativeData() { notifyFontChanged(); }
-    bool destroy() override;
     void destruct() override;
 protected:
     void notifyFontChanged() { ++_revision; emit<FontChanged>(); }

@@ -34,7 +34,7 @@ const proto: any = TTFFont.prototype;
 proto._ctor = function () { jsb.Font.prototype._ctor.apply(this, arguments); };
 Object.defineProperties(proto, {
     _fontFamily: { configurable: true, enumerable: true,
-        get (): string | null { return this.getFontFamily() || null; },
+        get (): string | null { return this.getFontFamily() || (this.isReleased() ? '' : null); },
         set (value: string | null) { this.setFontFamily(value ?? ''); } },
     _nativeAsset: { configurable: true,
         get (): string | null { return this._fontFamily; },

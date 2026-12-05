@@ -303,7 +303,6 @@ enum Method { FIELD,
               DIAGNOSTIC_ASSERT_FAILURE,
               DIAGNOSTIC_EMPTY,
               OBJECT_DESTROY_IMMEDIATE,
-              BITMAP_CLEAR,
               RELEASE_MANAGER_GET,
               RELEASE_IGNORED_ADD,
               RELEASE_INIT,
@@ -10034,18 +10033,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Arguments args;
         return each(values, [&](Value value) { args.push_back(value); return true; }) && call(callback, undefined(), args, ignored);
     }
-    if (kind == BITMAP_CLEAR) {
-        Value invoker;
-        if (!capture(1, method) || !get(method, "apply", invoker)) return false;
-        if (invoker->StrictEquals(js(applyBuiltin))) {
-            if (!call(method, receiver, arguments, result)) return false;
-        } else {
-            const auto args = v8::Array::New(isolate(), static_cast<int>(arguments.size()));
-            for (uint32_t i = 0; i < arguments.size(); ++i) args->CreateDataProperty(context(), i, arguments[i]).Check();
-            if (!call(invoker, method, {receiver, args}, result)) return false;
-        }
-        return set(receiver, "_atlasView", undefined()) && set(receiver, "_configRevision", undefined()) && set(receiver, "_configView", undefined());
-    }
     if (kind == OBJECT_DESTROY_IMMEDIATE) {
         Value setup;
         int32_t flags;
@@ -12677,11 +12664,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), sampler ? "_onGFXSamplerUpdated" : "_onGFXTextureUpdated", ASSET_CACHE_UPDATE, sampler ? 2 : 1, false, NO_SETTER, {key(sampler ? "_gfxSampler" : "_gfxTexture"), sampler ? Value(key("_samplerInfo")) : undefined()}, false, true)) return false;
         }
         Value services;
-        if (!get(setup, "cleanup", services)) return false;
-        if (services->IsObject() && name->StrictEquals(key("BitmapFont"))) {
-            Value destroyed, cleared;
-            if (!get(services, "destroyed", destroyed) || !get(services, "cleared", cleared) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroy", BITMAP_CLEAR, 0, false, NO_SETTER, {destroyed}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "clearNativeData", BITMAP_CLEAR, 0, false, NO_SETTER, {cleared}, false, true)) return false;
-        }
         if (!get(setup, "image", services)) return false;
         if (services->IsObject()) {
             Value sys, sysDescriptors, platform, platformPrototype, platformDescriptors;

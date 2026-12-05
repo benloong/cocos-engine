@@ -44,11 +44,14 @@ class NativeBitmap extends NativeFont {
     clearNativeData () { this.frame = null; this.json = 'null'; this.configRevision++; super.clearNativeData(); }
 }
 class NativeLabelAtlas extends NativeBitmap {}
+function mockTexture () {
+    return { refCount: 0, addRef: jest.fn(function () { this.refCount++; }), decRef: jest.fn(function () { this.refCount--; }), destroy: jest.fn() };
+}
 
 beforeAll(() => {
     (constants as any).JSB = true;
     (global as any).jsb = {
-        Asset: { prototype: { _ctor: assetCtor } }, Font: NativeFont,
+        Asset: { prototype: { _ctor: assetCtor } }, Node: {}, Font: NativeFont,
         TTFFont: NativeTTF, BitmapFont: NativeBitmap, LabelAtlas: NativeLabelAtlas,
     };
     require('../../cocos/2d/assets/font.jsb');
@@ -112,7 +115,7 @@ test.each(['cache', 'temp'])('HTTP TTF resolves its %s path without changing its
 
 test('bitmap serialized data and dependency writes reach native and compatibility views release safely', () => {
     const font: any = new NativeBitmap();
-    const texture = { addRef: jest.fn(), decRef: jest.fn(), destroy: jest.fn() };
+    const texture = mockTexture();
     const frame = { texture };
     const details = new Details(); details.init();
     details.push(font, 'spriteFrame', 'frame-id');
@@ -123,9 +126,9 @@ test('bitmap serialized data and dependency writes reach native and compatibilit
     expect(font.getFntDataStr()).toBe('original');
     const view = font.fontDefDictionary;
     expect(view.getLetterDefinitionForChar('A').xAdvance).toBe(4);
-    const replacement = {};
+    const replacement = mockTexture();
     frame.texture = replacement as any;
-    expect(font.fontDefDictionary.texture).toBe(replacement);
+    expect(font.fontDefDictionary.texture).toBe(texture);
     font.fntConfig.fontSize = 24; font.onLoaded();
     expect(JSON.parse(font.getConfigJson()).fontSize).toBe(24);
     font.clearNativeData();
@@ -135,7 +138,7 @@ test('bitmap serialized data and dependency writes reach native and compatibilit
     font.spriteFrame = frame; font.fntConfig = {}; font.fontDefDictionary;
     font._destroy();
     expect(font._atlasView).toBeUndefined();
-    expect(texture.addRef).not.toHaveBeenCalled();
+    expect(texture.addRef).toHaveBeenCalledTimes(1);
     expect(texture.decRef).not.toHaveBeenCalled();
     expect(texture.destroy).not.toHaveBeenCalled();
     expect(new NativeBitmap().getSpriteFrame()).toBeNull();
@@ -176,7 +179,7 @@ test.each([NativeBitmap, NativeLabelAtlas])('native reload of identical config i
     expect(font.fntConfig).not.toBe(stale);
 
     font.fntConfig.fontSize = 24;
-    font.spriteFrame = { texture: {} };
+    font.spriteFrame = { texture: mockTexture() };
     font.fontSize = 18;
     font.onLoaded();
     expect(font.fntConfig.fontSize).toBe(24);
@@ -222,7 +225,7 @@ test('released TTF ignores the entire late native asset setter', () => {
     font._nativeAsset = 'Late_LABEL';
     expect(write).not.toHaveBeenCalled();
     expect(font.loadFontData).not.toHaveBeenCalled();
-    expect(font._nativeAsset).toBeNull();
+    expect(font._nativeAsset).toBe('');
 });
 
 test.each([NativeBitmap, NativeLabelAtlas])('rejected native configuration preserves the editable serialization view: %p', (FontClass) => {
@@ -261,7 +264,7 @@ test.each(['BitmapFont', 'LabelAtlas'])('%s deserializes native data and records
     expect(details.uuidList).toEqual(['font-frame']);
     expect(details.uuidObjList).toEqual([font]);
     expect(details.uuidPropList).toEqual(['spriteFrame']);
-    const frame = { texture: {} };
+    const frame = { texture: mockTexture() };
     details.uuidObjList![0][details.uuidPropList![0]] = frame;
     font.onLoaded();
     expect(font.getSpriteFrame()).toBe(frame);

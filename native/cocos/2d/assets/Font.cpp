@@ -60,13 +60,18 @@ bool codePoint(const char *text, int32_t &result) {
 }
 }
 FontAsset::FontAsset() : _identity(++nextFontIdentity) {}
-bool FontAsset::destroy() {
-    const bool result = Asset::destroy();
-    if (result && !_released) { _released = true; clearNativeData(); }
-    return result;
+void FontAsset::destruct() {
+    if (!_released) {
+        _released = true;
+        clearNativeData();
+    }
+    Asset::destruct();
 }
-void FontAsset::destruct() { _released = true; clearNativeData(); Asset::destruct(); }
-TTFFont::~TTFFont() { clearNativeData(); }
+TTFFont::~TTFFont() {
+    if (!_released) {
+        clearNativeData();
+    }
+}
 void TTFFont::refreshFontAlias() {
 #if CC_PLATFORM == CC_PLATFORM_WINDOWS
     releaseFontFamilyAlias(_fontAliasLease);
@@ -171,7 +176,12 @@ float BitmapFontAsset::getKerning(int32_t left, int32_t right) const {
 }
 void BitmapFontAsset::clearNativeData() {
     ++_configRevision;
-    _spriteFrame = nullptr; _fontSize = -1; _sourceFontSize = 0; _hasSourceFontSize = false;
+    _spriteFrame = nullptr;
+    if (!_released) {
+        _fontSize = -1;
+    }
+    _sourceFontSize = 0;
+    _hasSourceFontSize = false;
     std::string().swap(_fntDataStr); std::string("null").swap(_configJson);
     std::vector<BitmapFontGlyph>().swap(_glyphs);
     decltype(_glyphMap)().swap(_glyphMap); decltype(_kerning)().swap(_kerning); FontAsset::clearNativeData();

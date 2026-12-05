@@ -31,8 +31,7 @@ import type { BitmapFont as JsbBitmapFont, IConfig } from './bitmap-font';
 export type { IConfig } from './bitmap-font';
 declare const jsb: any;
 
-// Deprecated JS compatibility views only; native owns the render-time glyphs,
-// frame and texture references. These helpers never destroy a shared texture.
+// Deprecated JS compatibility views. Native owns the render-time glyphs and frame.
 export class FontLetterDefinition {
     public u = 0; public v = 0; public w = 0; public h = 0;
     public offsetX = 0; public offsetY = 0; public valid = false; public xAdvance = 0;
@@ -40,7 +39,19 @@ export class FontLetterDefinition {
 export interface ILetterDefinition { [key: string]: FontLetterDefinition; }
 export class FontAtlas {
     public letterDefinitions: ILetterDefinition = js.createMap();
-    constructor (public texture: TextureBase | null) {}
+    private _source: TextureBase | null = null;
+    constructor (texture: TextureBase | null) { this.texture = texture; }
+    get texture (): TextureBase | null { return this._source; }
+    set texture (value: TextureBase | null) {
+        const old = this._source;
+        if (old === value) return;
+        if (old) {
+            old.decRef(false);
+            if (old.refCount <= 0) old.destroy();
+        }
+        value?.addRef();
+        this._source = value;
+    }
     get _texture (): TextureBase | null { return this.texture; }
     set _texture (value: TextureBase | null) { this.texture = value; }
     public getTexture (): TextureBase | null { return this.texture; }
@@ -84,11 +95,13 @@ Object.defineProperties(proto, {
             this._configRevision = this.getConfigRevision();
         } },
     fontDefDictionary: { configurable: true,
-        get (): FontAtlas {
+        get (): FontAtlas | null {
+            if (this.isReleased()) return null;
             const revision = this.getRevision();
-            const texture = this.spriteFrame?.texture ?? null;
-            if (!this._atlasView || this._atlasRevision !== revision || this._atlasView.texture !== texture) {
-                const atlas = new FontAtlas(texture);
+            if (!this._atlasView) this._atlasView = new FontAtlas(this.spriteFrame?.texture ?? null);
+            if (this._atlasRevision !== revision) {
+                const atlas = this._atlasView;
+                atlas.clear();
                 const data: number[] = this.getGlyphData();
                 for (let i = 0; i < data.length; i += 8) {
                     atlas.letterDefinitions[data[i]] = Object.assign(new FontLetterDefinition(), {
@@ -96,7 +109,7 @@ Object.defineProperties(proto, {
                         offsetX: data[i + 5], offsetY: data[i + 6], xAdvance: data[i + 7], valid: true,
                     });
                 }
-                this._atlasView = atlas; this._atlasRevision = revision;
+                this._atlasRevision = revision;
             }
             return this._atlasView;
         } },
@@ -106,26 +119,23 @@ proto.onLoaded = function () {
     // Web callers may edit fntConfig then explicitly reload it. Commit that
     // serialization view once, never once per Label or once per glyph.
     if (this._configRevision === this.getConfigRevision()) this.fntConfig = this._configView;
-    this._atlasView = undefined;
+    if (this.spriteFrame) {
+        this.fontDefDictionary;
+    }
 };
 patch_cc_BitmapFont({ BitmapFont, SpriteFrame });
 
-const nativeBitmapCleanup = { destroyed: proto._destroy, cleared: proto.clearNativeData };
-
-// Drop compatibility views on explicit release as well as native storage.
-for (const name of ['_destroy', 'clearNativeData']) {
-    const nativeMethod = proto[name];
-    proto[name] = function (...args: any[]) {
-        const result = nativeMethod.apply(this, args);
-        this._atlasView = undefined;
-        this._configRevision = undefined;
-        this._configView = undefined;
-        return result;
-    };
-}
+const clearNativeData = proto.clearNativeData;
+proto.clearNativeData = function (): void {
+    clearNativeData.call(this);
+    this._atlasView = undefined;
+    this._atlasRevision = undefined;
+    this._configRevision = undefined;
+    this._configView = undefined;
+};
 
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'BitmapFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), cleanup: nativeBitmapCleanup,
+        name: 'BitmapFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
     } });
 }
