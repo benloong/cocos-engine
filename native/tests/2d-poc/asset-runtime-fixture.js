@@ -555,7 +555,7 @@ function installAssetRuntimeFixture(cc, mode, override) {
                     if (name === 'SimpleTexture' || name === 'Texture2D') check(fake._gfxTexture === null, 'texture default ' + name);
                     if (name === 'Texture2D') check(fake._mipmaps.length === 0, 'mipmap defaults');
                     if (name === 'ImageAsset') check(fake._width === 0 && fake._height === 0 && fake._nativeData._data === null && fake._nativeData.format === 0 && fake._nativeData.mipmapLevelDataSize.length === 0 && !fake._nativeData._compressed, 'image defaults');
-                    if (name === 'SceneAsset') check(fake._scene === null, 'scene asset defaults');
+                    if (name === 'SceneAsset') check(!Object.hasOwn(fake, '_scene'), 'scene asset has no script slot');
                     if (name === 'EffectAsset') check(fake.hideInEditor === false, 'effect defaults');
                     if (name === 'SpriteFrame') check(fake.vertices === null, 'frame defaults');
                     equal(trace, name === 'TextureBase' ? ['sampler'] : ['SimpleTexture', 'Texture2D'].includes(name) ? ['sampler', 'texture'] : [], 'parent registration order ' + name);
@@ -585,9 +585,13 @@ function installAssetRuntimeFixture(cc, mode, override) {
                 const texture = {}, sampler = {};
                 call('textureUpdated', () => state.assets.SimpleTexture.prototype._onGFXTextureUpdated.call(texture, sentinel)); check(texture._gfxTexture === sentinel, 'texture cache updated');
                 call('samplerUpdated', () => state.assets.TextureBase.prototype._onGFXSamplerUpdated.call(sampler, sentinel, texture)); check(sampler._gfxSampler === sentinel && sampler._samplerInfo === texture, 'sampler cache updated');
-                const scene = descriptor(state.assets.SceneAsset.prototype, 'scene'), sceneOwner = { _scene: null, getScene() { order.push('getScene'); return sentinel; }, setScene(value) { check(this._scene === value, 'scene state before native setter'); order.push(value); } };
-                check(call('sceneAssetCold', () => scene.get.call(sceneOwner)) === sentinel && call('sceneAssetHot', () => scene.get.call(sceneOwner)) === sentinel, 'scene asset cached identity');
-                call('sceneAssetSet', () => scene.set.call(sceneOwner, texture)); equal(order.splice(0), ['getScene', texture], 'scene asset get/set order');
+                const sceneOwner = new cc.SceneAsset(), scene = new cc.Scene('asset runtime scene');
+                check(call('sceneAssetCold', () => sceneOwner.scene) === null, 'scene asset initially empty');
+                call('sceneAssetSet', () => { sceneOwner.scene = scene; });
+                check(call('sceneAssetHot', () => sceneOwner.scene) === scene && sceneOwner.scene === scene, 'scene asset wrapper identity');
+                sceneOwner.scene = null;
+                sceneOwner.destroy();
+                scene.destroy();
                 const parent = state.assets.Texture2D.parent.prototype._ctor, saved = descriptor(parent, 'apply'), target = {};
                 define(parent, 'apply', { configurable: true, get() { order.push('apply:get'); return function(receiver, args) { check(receiver === target && this === parent && !Array.isArray(args) && Object.prototype.toString.call(args) === '[object Arguments]' && args[0] === sentinel && args[1] === 7, 'texture constructor actual arguments'); order.push('apply:call'); }; } });
                 try { call('textureApplyOverride', () => state.assets.Texture2D.prototype._ctor.call(target, sentinel, 7)); } finally { if (saved) define(parent, 'apply', saved); else delete parent.apply; }

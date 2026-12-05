@@ -233,8 +233,6 @@ enum Method { FIELD,
               ASSET_DERIVED_CTOR,
               ASSET_CACHE_GET,
               ASSET_CACHE_UPDATE,
-              ASSET_SCENE_GET,
-              ASSET_SCENE_SET,
               ASSET_METHOD_GET,
               ASSET_METHOD_SET,
               MATERIAL_PASSES_GET,
@@ -10449,12 +10447,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!capture(1, name) || !set(receiver, name, arg(0)) || !capture(2, name)) return false;
         return name->IsUndefined() || set(receiver, name, arg(1));
     }
-    if (kind == ASSET_SCENE_GET) {
-        if (!get(receiver, "_scene", value)) return false;
-        if (!truth(value) && (!dynamic(receiver, "getScene", {}, value) || !set(receiver, "_scene", value))) return false;
-        return get(receiver, "_scene", result);
-    }
-    if (kind == ASSET_SCENE_SET) return set(receiver, "_scene", arg(0)) && dynamic(receiver, "setScene", {arg(0)}, ignored);
     if (kind == ASSET_DERIVED_CTOR) {
         Value original, type, parent, binding, prototype, constructor, invoker;
         if (!capture(1, original) || !capture(2, type) || !capture(3, parent)) return false;
@@ -10469,7 +10461,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (type->StrictEquals(key("TextureBase"))) return set(receiver, "_gfxSampler", v8::Null(isolate())) && set(receiver, "_samplerInfo", v8::Null(isolate())) && set(receiver, "_textureHash", v8::Integer::New(isolate(), 0)) && dynamic(receiver, "_registerGFXSamplerUpdatedListener", {}, ignored);
         if (type->StrictEquals(key("SimpleTexture"))) return set(receiver, "_gfxTexture", v8::Null(isolate())) && dynamic(receiver, "_registerListeners", {}, ignored);
         if (type->StrictEquals(key("Texture2D"))) return set(receiver, "_mipmaps", v8::Array::New(isolate()));
-        if (type->StrictEquals(key("SceneAsset"))) return set(receiver, "_scene", v8::Null(isolate()));
         if (type->StrictEquals(key("EffectAsset"))) return set(receiver, "hideInEditor", v8::False(isolate()));
         if (type->StrictEquals(key("SpriteFrame"))) return set(receiver, "vertices", v8::Null(isolate()));
         if (type->StrictEquals(key("ImageAsset"))) {
@@ -12641,7 +12632,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         Value name, parent, descriptor, original, methods;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "name", name) || !get(setup, "parent", parent) || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_DERIVED_CTOR, name->StrictEquals(key("ImageAsset")) ? 1 : 0, false, NO_SETTER, {original, name, parent}, false, true)) return false;
-        if (name->StrictEquals(key("SceneAsset")) && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "scene", ASSET_SCENE_GET, 0, true, ASSET_SCENE_SET, {}, false, true)) return false;
         if (name->StrictEquals(key("BitmapFont"))) {
             for (const auto& entry : {std::pair<const char*, const char*>{"spriteFrame", "SpriteFrame"}, {"fontSize", "FontSize"}}) {
                 const std::string suffix(entry.second);
