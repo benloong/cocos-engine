@@ -555,7 +555,7 @@ function installAssetRuntimeFixture(cc, mode, override) {
                     if (name === 'SimpleTexture' || name === 'Texture2D') check(fake._gfxTexture === null, 'texture default ' + name);
                     if (name === 'Texture2D') check(fake._mipmaps.length === 0, 'mipmap defaults');
                     if (name === 'ImageAsset') check(fake._width === 0 && fake._height === 0 && fake._nativeData._data === null && fake._nativeData.format === 0 && fake._nativeData.mipmapLevelDataSize.length === 0 && !fake._nativeData._compressed, 'image defaults');
-                    if (name === 'SceneAsset') check(!Object.hasOwn(fake, '_scene'), 'scene asset has no script slot');
+                    if (name === 'SceneAsset') check(fake._scene == null, 'scene asset starts without a scene');
                     if (name === 'EffectAsset') check(fake.hideInEditor === false, 'effect defaults');
                     if (name === 'SpriteFrame') check(fake.vertices === null, 'frame defaults');
                     equal(trace, name === 'TextureBase' ? ['sampler'] : ['SimpleTexture', 'Texture2D'].includes(name) ? ['sampler', 'texture'] : [], 'parent registration order ' + name);

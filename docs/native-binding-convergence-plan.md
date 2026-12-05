@@ -505,6 +505,10 @@ Material 的绘制 pass 在请求阶段清理，共享 EffectAsset 引用随提�
 
 R5 接续 Prefab 与 Scene 的对象图组装、失败回滚、挂载和场景切换。用户 ScriptComponent 与内置组件的混合验收继续由最终实现节点签收。
 
+### R5 Prefab 与 Scene 交接验收
+
+首批将 `SceneAsset.scene` 交给 SWIG 生成的访问器。脚本和 C++ 共用同一个场景引用，移除 JSB 缓存及对应手写 V8 读写分派。保留旧播放器的生成 `getScene`、`setScene` 适配。场景资源可以通过直接赋值或 TS 反序列化准备未激活的根，发布后由 Director 持有运行中的 Scene。销毁 SceneAsset 只释放资源自身的引用，保留当前场景和已激活的节点。[SceneAsset 交接验收](acceptance/native-r5-20261205/scene-asset-handoff.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

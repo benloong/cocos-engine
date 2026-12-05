@@ -1,0 +1,162 @@
+{
+  "status": "passed",
+  "scope": "R5 SceneAsset handoff, first implementation node",
+  "candidate": "79d6d36c73655435f2fd2788e856a71d716803e0",
+  "frozenWebOrigin": "d0a2554f5",
+  "native": {
+    "player": "3a1665e1b45139a8c161c9f4233ea4814055b75120d11c41e270fb39912e368a",
+    "sdk": "23d879aa225a589c6e73c32e1fd12784466d7aabf7a66e3d48a9cc98e68e6f93",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r5-scene-final-native",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-scene-data",
+      "--extension=ccobject-r5-scene-asset-fixture.js"
+    ]
+  },
+  "web": {
+    "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r5-scene-final-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-r5-scene-asset-fixture.js"
+    ]
+  },
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "431734c817158a3c24215edcacfe7357c1e1769265f8fdf014c4db054bcaaa02",
+    "extension": "native\\tests\\2d-poc\\ccobject-r5-scene-asset-fixture.js",
+    "extensionSHA256": "1ed248f4683b03c72baf4060e44935a287862dcdf3962f39048b7218275aecf4"
+  },
+  "cases": [
+    {
+      "name": "r5-scene-asset-handoff",
+      "status": "observed",
+      "trace": [
+        [
+          "initial",
+          true,
+          false,
+          true
+        ],
+        [
+          "prepared",
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        [
+          "published",
+          true,
+          true,
+          false
+        ],
+        [
+          "asset-pending",
+          true,
+          true
+        ],
+        [
+          "asset-committed",
+          true,
+          false,
+          false,
+          true,
+          true,
+          true
+        ]
+      ],
+      "states": {
+        "generatedReadsAfterNativeWrite": true,
+        "assetRetainsSceneAfterBadAssignment": true,
+        "scriptSceneSlot": false,
+        "bindingSceneCache": false,
+        "generatedReadsClearedSlot": true
+      }
+    },
+    {
+      "name": "r5-scene-asset-deserialize",
+      "status": "observed",
+      "trace": [
+        [
+          "initial",
+          false,
+          true,
+          true
+        ],
+        [
+          "prepared",
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        [
+          "published",
+          true,
+          true,
+          false
+        ],
+        [
+          "asset-pending",
+          true,
+          true
+        ],
+        [
+          "asset-committed",
+          true,
+          false,
+          false,
+          true,
+          true,
+          true
+        ]
+      ],
+      "states": {}
+    }
+  ],
+  "previousNativeBinding": {
+    "player": "21db4d9dfd674d7325f4165c9a4f1bc5b1416dcc4218d984c26d07a81996cbbf",
+    "sdk": "d7514993819224196631147bc2539494617adf4b594d7c48d6a2296b701be477",
+    "states": {
+      "generatedReadsAfterNativeWrite": false,
+      "assetRetainsSceneAfterBadAssignment": false,
+      "generatedReadsClearedSlot": false
+    }
+  },
+  "previousPlayerWithCurrentSDK": {
+    "player": "21db4d9dfd674d7325f4165c9a4f1bc5b1416dcc4218d984c26d07a81996cbbf",
+    "sdk": "23d879aa225a589c6e73c32e1fd12784466d7aabf7a66e3d48a9cc98e68e6f93",
+    "cases": 2
+  },
+  "pureBuiltinMain": {
+    "total": 39,
+    "matches": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "vmRebuild": {
+    "assetRuntimeVMs": 2,
+    "wrapperCollectionPassed": true,
+    "r4PayloadRegression": "observed"
+  },
+  "nativeFrames": {
+    "steady": 275,
+    "afterCalibration": 10,
+    "vmEntriesInFramesAndGaps": 0,
+    "engineJSInFramesAndGaps": 0
+  },
+  "independentSwigSHA256": {
+    "jsb_assets_auto.cpp": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+  }
+}
