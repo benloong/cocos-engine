@@ -374,6 +374,9 @@ bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst) {
         !read("findComponentSlot", findComponent) || !read("findChildSlot", findChild)) return false;
 
     const auto isFunction = [](const se::Value &value) { return value.isObject() && value.toObject()->isFunction(); };
+    const bool generatedListAPI = lists.isBoolean() && lists.toBoolean();
+    // Older and partial installation packets may omit the list capability.
+    const bool generatedFindComponents = componentLists.isBoolean() && componentLists.toBoolean();
     const struct {
         const char *name;
         bool publicQuery;
@@ -384,11 +387,11 @@ bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst) {
     } methods[]{
         {"getComponent", true, false, false, generatedFirst, publicComponent},
         {"getComponentInChildren", true, false, true, generatedFirst, publicChild},
-        {"getComponents", true, true, false, lists.toBoolean(), {}},
-        {"getComponentsInChildren", true, true, true, lists.toBoolean(), {}},
+        {"getComponents", true, true, false, generatedListAPI, {}},
+        {"getComponentsInChildren", true, true, true, generatedListAPI, {}},
         {"_findComponent", false, false, false, generatedFirst, findComponent},
         {"_findChildComponent", false, false, true, generatedFirst, findChild},
-        {"_findComponents", false, true, false, componentLists.toBoolean() || isFunction(findComponent), {}},
+        {"_findComponents", false, true, false, generatedFindComponents || isFunction(findComponent), {}},
         {"_findChildComponents", false, true, true, isFunction(findChild), {}},
     };
     for (const auto &method : methods) {
