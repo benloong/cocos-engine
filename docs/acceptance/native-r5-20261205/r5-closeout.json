@@ -1,0 +1,623 @@
+{
+  "status": "passed",
+  "scope": "R5 built-in-only closeout on Windows Release. Final ScriptComponent acceptance owns mixed scenes. R6 and release acceptance use their own gates.",
+  "initialVersion": "d0a2554f5",
+  "candidate": "4e4b42831449589e41d8c79be079eebd2aa3124d",
+  "implementationNodes": {
+    "outgoingSceneDeactivation": "d4025f0f36",
+    "deepPrefabAssembly": "4e4b42831449589e41d8c79be079eebd2aa3124d"
+  },
+  "playerConfiguration": [
+    "CC_NATIVE_COMPONENT_API:BOOL=ON",
+    "CC_NATIVE_DIRECTOR:BOOL=ON",
+    "CMAKE_BUILD_TYPE:STRING=Release",
+    "CMAKE_CXX_FLAGS_RELEASE:STRING=/O2 /Ob2 /DNDEBUG /DRECORD_JSB_INVOKING"
+  ],
+  "gates": {
+    "nativeObjects": "Passed. 128-level Prefab default clone and compiled cache, attachment, destruction, rollback, outgoing scene interruption and shared ownership.",
+    "scriptContract": "Passed. Original exceptions, actual built-in Bundle load pipeline using injected JSON transport, queue cancellation, collection and equivalence across two VM lifetimes.",
+    "generatedBindings": {
+      "status": "passed",
+      "artifacts": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/",
+      "registered": {
+        "jsb_scene_auto.cpp": [
+          "js_cc_Director__commitPreparedScene",
+          "js_cc_Scene_setSceneGlobals",
+          "js_cc_SceneGlobals_setAmbientInfo",
+          "js_cc_scene_FogInfo__fogColor_set",
+          "js_cc_scene_ShadowsInfo__shadowColor_set"
+        ],
+        "jsb_assets_auto.cpp": [
+          "js_cc_SceneAsset_setScene"
+        ]
+      }
+    },
+    "behavior": "Passed. 39-case pure built-in main, 19 existing R5 cases, seven supplementary Web comparisons and one Native VM restart case.",
+    "execution": "Passed. Loading, instantiation and switching measured separately. Built-in frame and inter-frame intervals have zero VM API entries and zero engine JavaScript calls.",
+    "release": "Windows Release for R5 verified with the default Native Director configuration. Product release matrix remains the separate plan gate."
+  },
+  "supplementary": {
+    "native": {
+      "sourceCommit": "4e4b42831449589e41d8c79be079eebd2aa3124d",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-final",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r5-closeout-fixture.js"
+      ],
+      "fixtureSHA256": "0fe13ee29883d5b2422326fecdd2aca65c6248775cd31fe7121cd38e2a7cf461",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    },
+    "frozenWeb": {
+      "sourceCommit": "d4025f0f3609e3b2ef773dc1289e7068fa0f5b37",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r5-closeout-frozen-cache",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-r5-closeout-fixture.js"
+      ],
+      "fixtureSHA256": "0fe13ee29883d5b2422326fecdd2aca65c6248775cd31fe7121cd38e2a7cf461",
+      "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+    },
+    "cases": [
+      {
+        "case": "r5-closeout-prefab-construction",
+        "status": "observed",
+        "trace": [
+          [
+            "retry",
+            true,
+            "template",
+            "leaf",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            true
+          ]
+        ],
+        "states": {
+          "cloningRestored": true,
+          "failedAttempt": {
+            "errorUnchanged": true,
+            "unexpanded": true,
+            "mapRestored": true,
+            "intactPlaceholder": true,
+            "cloneDestroyed": true
+          }
+        }
+      },
+      {
+        "case": "r5-closeout-prefab-remove",
+        "status": "observed",
+        "trace": [
+          [
+            "retry",
+            true,
+            "template",
+            "leaf",
+            true,
+            false,
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            null
+          ]
+        ],
+        "states": {
+          "removedBeforeOverride": true,
+          "failedAttempt": {
+            "errorUnchanged": true,
+            "unexpanded": true,
+            "mapRestored": true,
+            "intactPlaceholder": true,
+            "cloneDestroyed": true,
+            "removedDestroyed": true
+          }
+        }
+      },
+      {
+        "case": "r5-closeout-prefab-deep",
+        "status": "observed",
+        "trace": [
+          [
+            "clone",
+            128,
+            true,
+            true,
+            "128",
+            true,
+            180,
+            true
+          ],
+          [
+            "attached",
+            true
+          ],
+          [
+            "destroyed",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "cached",
+            true,
+            180,
+            180
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-closeout-bundle-load-only",
+        "status": "observed",
+        "trace": [
+          [
+            "preloaded",
+            true,
+            true,
+            0
+          ],
+          [
+            "loaded",
+            true,
+            true,
+            true,
+            143,
+            true,
+            true,
+            0,
+            true
+          ],
+          [
+            "published",
+            true,
+            [
+              "Disk format scene"
+            ],
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-closeout-scene-assembly-error",
+        "status": "observed",
+        "trace": [
+          [
+            "before-commit",
+            true,
+            true,
+            true,
+            true,
+            0
+          ],
+          [
+            "retried",
+            true,
+            true,
+            106,
+            [
+              "prepared"
+            ]
+          ]
+        ],
+        "states": {
+          "assemblyRestored": true,
+          "temporaryDestroyed": true
+        }
+      },
+      {
+        "case": "r5-closeout-queued-cancel",
+        "status": "observed",
+        "trace": [
+          [
+            "queued",
+            true,
+            true,
+            true
+          ],
+          [
+            "cancelled",
+            true,
+            0
+          ],
+          [
+            "replacement",
+            "replacement",
+            [
+              "replacement"
+            ]
+          ]
+        ],
+        "states": {
+          "cancelledReceiverCollected": true
+        }
+      },
+      {
+        "case": "r5-closeout-scene-deactivate-error",
+        "status": "observed",
+        "trace": [
+          [
+            "deactivation-error",
+            true,
+            "source",
+            true,
+            false,
+            false,
+            []
+          ],
+          [
+            "retried",
+            true,
+            false,
+            true,
+            [
+              "next"
+            ]
+          ]
+        ],
+        "states": {}
+      }
+    ]
+  },
+  "before": {
+    "native": {
+      "sourceCommit": "c3fc48fcbec8c84f753ddda290a657978dc1a0b7",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-before",
+        "native/tests/2d-poc/build/r5-closeout-baseline-native/player/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-serialization-data",
+        "--extension=ccobject-r5-closeout-fixture.js"
+      ],
+      "fixtureSHA256": "dd99f16bef33a4541a9f55a59816fdc555613ae67b5dafd6a4e59492432fe7d1",
+      "sdk": "2d803ee3104d78be40131c543440a9aef00aed0f42d98629b658830ecddc9d43",
+      "player": "30d0f440454a13acdf048db2ef04f0b78a9762fa464c6c76fc148da62bd48543"
+    },
+    "depth128PlayerExit": 3221225725,
+    "outgoingSceneDeactivation": [
+      [
+        "deactivation-error",
+        true,
+        "next",
+        false,
+        false,
+        true,
+        [
+          "next"
+        ]
+      ],
+      [
+        "retried",
+        true,
+        false,
+        null,
+        [
+          "next",
+          ""
+        ]
+      ]
+    ]
+  },
+  "intentionalPreparationDifferences": [
+    {
+      "name": "prefab-construction",
+      "native": {
+        "cloningRestored": true,
+        "failedAttempt": {
+          "errorUnchanged": true,
+          "unexpanded": true,
+          "mapRestored": true,
+          "intactPlaceholder": true,
+          "cloneDestroyed": true
+        }
+      },
+      "frozenWeb": {
+        "cloningRestored": false,
+        "failedAttempt": {
+          "errorUnchanged": true,
+          "unexpanded": true,
+          "mapRestored": true,
+          "intactPlaceholder": false,
+          "cloneDestroyed": false
+        }
+      },
+      "nativeRetry": [
+        [
+          "retry",
+          true,
+          "template",
+          "leaf",
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "attached",
+          true,
+          true
+        ]
+      ],
+      "frozenWebRetry": [
+        [
+          "retry",
+          false,
+          "template",
+          "leaf",
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "attached",
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "name": "prefab-remove",
+      "native": {
+        "removedBeforeOverride": true,
+        "failedAttempt": {
+          "errorUnchanged": true,
+          "unexpanded": true,
+          "mapRestored": true,
+          "intactPlaceholder": true,
+          "cloneDestroyed": true,
+          "removedDestroyed": true
+        }
+      },
+      "frozenWeb": {
+        "removedBeforeOverride": true,
+        "failedAttempt": {
+          "errorUnchanged": true,
+          "unexpanded": true,
+          "mapRestored": false,
+          "intactPlaceholder": false,
+          "cloneDestroyed": false,
+          "removedDestroyed": false
+        }
+      }
+    },
+    {
+      "name": "scene-assembly-error",
+      "native": {
+        "assemblyRestored": true,
+        "temporaryDestroyed": true
+      },
+      "frozenWeb": {
+        "assemblyRestored": false,
+        "temporaryDestroyed": false
+      }
+    }
+  ],
+  "main": {
+    "total": 39,
+    "matching": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "native": {
+      "sourceCommit": "d4025f0f3609e3b2ef773dc1289e7068fa0f5b37",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-accepted-main",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--no-script-components"
+      ],
+      "fixtureSHA256": "ab9cbdbd7484c1a7882a57146939f869fe6eb2c6c5ecc283d38e459dcdc81b24",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    },
+    "frozenWeb": {
+      "sourceCommit": "d51285f65b0f80ee943aee54d26c668c16dbb6d1",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--no-script-components"
+      ],
+      "fixtureSHA256": "ab9cbdbd7484c1a7882a57146939f869fe6eb2c6c5ecc283d38e459dcdc81b24",
+      "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d"
+    }
+  },
+  "regressions": [
+    {
+      "name": "Prefab assembly",
+      "cases": 3,
+      "evidence": "prefab-assembly-rollback.json",
+      "sourceCommit": "d4025f0f3609e3b2ef773dc1289e7068fa0f5b37",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-accepted-prefab",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r5-prefab-assembly-fixture.js"
+      ],
+      "fixtureSHA256": "858da098edf8f489c087f5e65892d73cb99f3068f97901e9334d00ec8497d401",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    },
+    {
+      "name": "SceneAsset handoff",
+      "cases": 2,
+      "evidence": "scene-asset-handoff.json",
+      "sourceCommit": "d4025f0f3609e3b2ef773dc1289e7068fa0f5b37",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-accepted-scene-asset",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r5-scene-asset-fixture.js"
+      ],
+      "fixtureSHA256": "1ed248f4683b03c72baf4060e44935a287862dcdf3962f39048b7218275aecf4",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    },
+    {
+      "name": "Scene transition",
+      "cases": 11,
+      "evidence": "scene-transition.json",
+      "sourceCommit": "d4025f0f3609e3b2ef773dc1289e7068fa0f5b37",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-accepted-transition",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r5-scene-transition-fixture.js"
+      ],
+      "fixtureSHA256": "d1818d808c022a0b88df1e4f400456a8e62d3048f4362834178f9cf9edbdf2bb",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    },
+    {
+      "name": "Serialization",
+      "cases": 3,
+      "evidence": "serialization-roundtrip.json",
+      "sourceCommit": "d4025f0f3609e3b2ef773dc1289e7068fa0f5b37",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-accepted-roundtrip",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r5-serialization-fixture.js"
+      ],
+      "fixtureSHA256": "c10e1bda409c1c71700f0ba2e1cf10fba77b6ab8961e645b2d96c27ae9aa9d31",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    }
+  ],
+  "vmRestart": {
+    "native": {
+      "sourceCommit": "4e4b42831449589e41d8c79be079eebd2aa3124d",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r5-closeout-vm-committed",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r5-vm-rebuild-fixture.js",
+        "--isolated-writable"
+      ],
+      "fixtureSHA256": "7d8bcfd887f3cfda19ed88a82a43819e396097f329e8f5316735cb86fa61619a",
+      "sdk": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "player": "3a0319e0e783522e8d093535a29dd14654bc0fa64aa9012eacfeff3e01aacb2e"
+    },
+    "sessions": [
+      {
+        "before": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          101,
+          35,
+          true
+        ],
+        "activated": true,
+        "destroyed": true
+      },
+      {
+        "before": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          101,
+          35,
+          true
+        ],
+        "activated": true,
+        "destroyed": true
+      }
+    ],
+    "cancelledReceiverCollected": true
+  },
+  "execution": {
+    "command": [
+      "node",
+      "native/tests/2d-poc/run-frame-baseline.cjs",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-closeout-data",
+      "native/tests/2d-poc/build/r5-closeout-frame-final.json",
+      "--native-builtin-frame-sample"
+    ],
+    "preparation": [
+      {
+        "phase": "loading",
+        "vmEntries": 1691,
+        "engineJSInvocations": 225
+      },
+      {
+        "phase": "instantiation",
+        "vmEntries": 650,
+        "engineJSInvocations": 3
+      },
+      {
+        "phase": "switch",
+        "vmEntries": 3809,
+        "engineJSInvocations": 24
+      }
+    ],
+    "frames": 274,
+    "followingFrames": 10,
+    "vmEntries": {
+      "min": 0,
+      "max": 0
+    },
+    "engineJSInvocations": {
+      "min": 0,
+      "max": 0
+    },
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "switched": true,
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    }
+  }
+}
