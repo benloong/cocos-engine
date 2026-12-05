@@ -327,15 +327,19 @@ Object processorObject(cc::Node* node) {
                : Object();
 }
 bool deliverPointer(Registry::Event& event, cc::Node* node) {
-    const auto peer = nodeObject(node), processor = processorObject(node);
+    const auto peer = nodeObject(node);
     se::Value value;
     const bool exists = eventView(event, value);
     if (exists && !publishMouse(event, value)) return false;
     Object custom;
     if (!event.processorOnly && !peer.IsEmpty() && !standard(peer, "dispatchEvent", nodeMethods, "dispatch"))
         custom = peer;
-    else if (!processor.IsEmpty() && !standard(processor, "dispatchEvent", touchMethods, "processorDispatch"))
-        custom = processor;
+    else if (event.scriptOrigin || exists || processors.count(node) != 0) {
+        // The JS processor is a compatibility adapter. A platform packet
+        // routed only through a built-in control does not need its shell view.
+        const auto processor = processorObject(node);
+        if (!processor.IsEmpty() && !standard(processor, "dispatchEvent", touchMethods, "processorDispatch")) custom = processor;
+    }
     if (!custom.IsEmpty()) {
         se::Value ignored;
         if (!exists && !ensure_pointer_event_view(event, value)) return false;

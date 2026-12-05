@@ -73,7 +73,7 @@ module.exports = function verifyNativeDesktopInput(log) {
             && resize.visible[0] !== initial.visible[0],
         noInputErrors: !/\[ERROR\]/.test(log),
         nativeInputExecution: ['press', 'release'].flatMap(name => result.actions[name].transition)
-            .every(row => !row.engineJSInvocations && !row.promiseReactions),
+            .every(row => !row.vmEntries && !row.engineJSInvocations && !row.promiseReactions),
         zeroResizeFrameVM: !result.actions.resize.transition[0].vmEntries
             && !result.actions.resize.transition[0].engineJSInvocations
             && !result.actions.resize.transition[0].promiseReactions,
