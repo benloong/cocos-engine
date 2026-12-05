@@ -1,0 +1,552 @@
+{
+  "status": "passed",
+  "scope": "R6 Windows x64 Release Native Director on, built-in scenes",
+  "baseline": "d0a2554f5",
+  "source": "98ca20ee3689e6cee73b22cec3d71a23e1c0d122",
+  "productNodes": [
+    "ae15255633",
+    "98ca20ee36"
+  ],
+  "webImplementationChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "scriptListenerDeliveryTested": false,
+  "playerSHA256": "d6af4d31adae97876e7455b2ac20870a5b31c7626def7a85836e0b2ee2bce584",
+  "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+  "platformAdapter": {
+    "version": "1.0.6",
+    "artifact": "@cocos/engine-platforms/bin/adapter/native/web-adapter.js",
+    "sha256": "3c1806541c50a6e3a8f7ebe0b9e6461a7d329e745da96e4c357d3137a61299cf",
+    "fixtureMatchesInstalledArtifact": true
+  },
+  "desktop": {
+    "report": "r6-native-resize-final-strict.json",
+    "rawLog": "frame-baseline-M97y9l/player.log",
+    "componentTypes": [
+      "cc.Button",
+      "cc.Camera",
+      "cc.RenderRoot2D",
+      "cc.Sprite",
+      "cc.UITransform",
+      "cc.UITransform",
+      "cc.UITransform",
+      "cc.Widget"
+    ],
+    "samples": {
+      "initial": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667,
+        "dom": {
+          "inner": [
+            800,
+            600
+          ],
+          "outer": [
+            800,
+            600
+          ],
+          "client": [
+            800,
+            600
+          ],
+          "globalInner": [
+            800,
+            600
+          ],
+          "screen": [
+            800,
+            600
+          ],
+          "available": [
+            600,
+            800
+          ],
+          "canvas": [
+            800,
+            600
+          ],
+          "pixelRatio": 1
+        }
+      },
+      "press": {
+        "color": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667,
+        "dom": {
+          "inner": [
+            800,
+            600
+          ],
+          "outer": [
+            800,
+            600
+          ],
+          "client": [
+            800,
+            600
+          ],
+          "globalInner": [
+            800,
+            600
+          ],
+          "screen": [
+            800,
+            600
+          ],
+          "available": [
+            600,
+            800
+          ],
+          "canvas": [
+            800,
+            600
+          ],
+          "pixelRatio": 1
+        }
+      },
+      "release": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667,
+        "dom": {
+          "inner": [
+            800,
+            600
+          ],
+          "outer": [
+            800,
+            600
+          ],
+          "client": [
+            800,
+            600
+          ],
+          "globalInner": [
+            800,
+            600
+          ],
+          "screen": [
+            800,
+            600
+          ],
+          "available": [
+            600,
+            800
+          ],
+          "canvas": [
+            800,
+            600
+          ],
+          "pixelRatio": 1
+        }
+      },
+      "resize": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "renderWindow": [
+          644,
+          461
+        ],
+        "visible": [
+          447.0281995661605,
+          320
+        ],
+        "widgetX": 431.0281995661605,
+        "dom": {
+          "inner": [
+            644,
+            461
+          ],
+          "outer": [
+            644,
+            461
+          ],
+          "client": [
+            644,
+            461
+          ],
+          "globalInner": [
+            800,
+            600
+          ],
+          "screen": [
+            644,
+            461
+          ],
+          "available": [
+            644,
+            461
+          ],
+          "canvas": [
+            644,
+            461
+          ],
+          "pixelRatio": 1
+        }
+      }
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true
+    },
+    "actions": {
+      "press": {
+        "first": 85,
+        "last": 111,
+        "client": [
+          800,
+          600
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 22,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 22,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      },
+      "release": {
+        "first": 120,
+        "last": 145,
+        "client": [
+          800,
+          600
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      },
+      "resize": {
+        "first": 154,
+        "last": 179,
+        "client": [
+          644,
+          461
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      }
+    }
+  },
+  "offscreenRenderResize": {
+    "report": "r6-native-resize-final-render.json",
+    "rawLog": "frame-baseline-mC8SWN/player.log",
+    "framesAndGaps": 253,
+    "afterCalibrationFramesAndGaps": 10,
+    "vmEntriesPerInterval": 0,
+    "engineJSInvocationsPerInterval": 0,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "switched": true,
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true,
+      "targetSize": [
+        48,
+        24
+      ]
+    }
+  },
+  "shrink": {
+    "report": "r6-native-resize-final-shrink.json",
+    "rawLog": "frame-baseline-iuTqUb/player.log",
+    "framesAndGaps": 251,
+    "afterCalibrationFramesAndGaps": 10,
+    "vmEntriesPerInterval": 0,
+    "engineJSInvocationsPerInterval": 0,
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "switched": true,
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "pool": {
+      "before": 40,
+      "after": 16
+    }
+  },
+  "lifecycle": {
+    "source": "98ca20ee3689e6cee73b22cec3d71a23e1c0d122",
+    "report": "r6-native-resize-final-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "observedMatches": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "teardown": {
+    "source": "98ca20ee3689e6cee73b22cec3d71a23e1c0d122",
+    "report": "r6-native-resize-final-teardown/results.json",
+    "frozenWebReference": "r6-teardown-web-v2/results.json",
+    "observedMatches": [
+      "r6-director-purge",
+      "r6-director-end",
+      "r6-director-reset"
+    ],
+    "unavailableOnBoth": []
+  },
+  "focused": {
+    "layoutPolicy": {
+      "report": "r6-native-resize-final-policy.json",
+      "player": "d6af4d31adae97876e7455b2ac20870a5b31c7626def7a85836e0b2ee2bce584",
+      "vmSessions": 2
+    },
+    "viewAdaptation": {
+      "report": "r6-native-resize-final-adapt.json",
+      "player": "d6af4d31adae97876e7455b2ac20870a5b31c7626def7a85836e0b2ee2bce584",
+      "vmSessions": 2
+    },
+    "frameMaintenance": {
+      "report": "r6-native-resize-final-maintenance.json"
+    }
+  },
+  "earlierR6Evidence": [
+    "director-frame-maintenance.json",
+    "render-resize-and-director-teardown.json",
+    "window-layout-projection.json"
+  ],
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "fixture": "build/r5-closeout-data",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1",
+    "commands": [
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-resize-sample",
+      "run-view-policy.cjs <player> <fixture> <report> ON",
+      "run-view-adapt.cjs <player> <fixture> <report> ON",
+      "run-frame-maintenance.cjs <player> <fixture> <report> ON",
+      "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components",
+      "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --extension=ccobject-r6-director-teardown-fixture.js"
+    ]
+  }
+}

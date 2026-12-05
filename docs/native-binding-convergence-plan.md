@@ -391,7 +391,7 @@ R0 审计时 Node 使用 `Component *` 数组。R2 的 `c886b62c7a` 将挂载槽
 | R3 纯内置 Native（已完成，2026-12-04） | R1、R2 | Node 与选定 Native 内置组件的 SWIG、原型与对象身份；为 R5 提供已验证的创建、挂载、撤销与临时引用交接合同 | CMake 再生的八份绑定与构建产物逐字节一致。当前及旧 SDK 的组件挂载、恢复和类选择沿用原有 se，相关旧分派已退出。39 项主表有 36 项与冻结 Web 基线一致，3 项两端均无测试入口。Windows Release 非空纯内置场景的 274 个稳态帧和校准后 10 帧，帧内及帧间的引擎 JS 和 VM API 入口均为零。[退出验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json) |
 | R4 2D 与 Asset 扩展（已完成，2026-12-05） | 对应 R3 纯内置 Native 单元通过 | 按资源依赖复核既定 2D 组件与 Asset。对齐销毁请求、共享引用和清理顺序，复测 Camera、RenderRoot2D、Canvas 的组合路径 | Windows Release 纯内置主表 36 项一致、3 项两端无入口。8 项补充入口一致。23 张 GPU 图像逐字节一致，两次 VM 均通过包装回收。独立再生 10 份 SWIG 产物逐字节一致。非空场景的 276 个稳态帧和校准后 10 帧均为零引擎 JS、零 VM API 入口。[R4 退出验收](acceptance/native-r4-20261204/r4-closeout.json) |
 | R5 Prefab 与 Scene 状态收口（纯内置已验收，2026-12-05） | R2、对应 R3 纯内置 Native 单元；R4 供实际图验证 | JSB 编排加载、实例化、嵌套/覆盖、目标映射和根重定向，复用已有 Native 创建、复制和缓存能力；Native 持有组装后的对象图并提交、激活 Scene 与 SceneGlobals | 组装与切换分别验收；共享、循环引用、失败回滚、重入、常驻节点、取消、深层图与销毁重建逐项记录。序列化及稳态执行单列。[R5 纯内置收口](acceptance/native-r5-20261205/r5-closeout.json) |
-| R6 Director、输入、渲染与维护 | R4、R5 的对应原生单元 | Director 消费场景提交请求。完成 C++ 系统、内部事件派发、窗口适配、池、内置管线和帧末流程。对齐唯一销毁提交点和 reset/purge | 实际输入、窗口、UI 与绘制变化、启停及销毁帧行为正确，渲染有像素证据。Native 运行时事件留在 C++，纯内置实窗调整全程帧内、帧间均零引擎 JS、零 VM API 入口。 |
+| R6 Director、输入、渲染与维护（Windows Release 纯内置已验收，2026-12-05） | R4、R5 的对应原生单元 | Director 消费场景提交请求。完成 C++ 系统、内部事件派发、窗口适配、池、内置管线和帧末流程。对齐唯一销毁提交点和 reset/purge | 实际输入、窗口、UI 与绘制变化、启停及销毁帧行为正确，渲染有像素证据。纯内置实窗调整全程帧内、帧间均零引擎 JS、零 VM API 入口，resize 事件留在 C++。[R6 退出验收](acceptance/native-r6-20261205/r6-closeout.json) |
 | R7 删除协议、检查依赖与公开面 | 对应 R3–R6 原生单元通过 | 删除失去调用方的 `_install*`、函数标记、默认原型热补丁、TS 源码/坐标/SDK 指纹业务选择；后端类型和测试探针隔离 | 核心及通用绑定无具体 VM 依赖；默认 Native 不走旧 TS 业务；内部类未导出；生成文件无手改；宏屏蔽不能作为解除后端依赖的证据。 |
 | R3 用户 ScriptComponent（最终实现） | R1、R2、R3 纯内置线，以及 R4–R7 的原生单元 | 先完成用户构造、原型、包装生命周期、激活与帧 hook、异常和重试。该单元通过后依次接入监听登记、Native 事件交付、[全部混合验收](#scriptcomponent-最终实现与混合验收) | 分节点验收生命周期、监听管理、回调顺序和错误行为。适配仅依赖原有 se 和 SWIG。复跑剩余 33 项主表，混合帧仅交付实际到期的用户工作。 |
 | R8 完整矩阵与发布 | 最终签收依赖 R0–R7、ScriptComponent 生命周期、用户事件交付与最终混合验收 | 运行纯内置 Windows 发布回归、回退和稳定性验证，核对所声明配置的功能与执行级证据 | 架构、行为、生成绑定、后端和逐帧执行门禁同时通过。CCObject 全生命周期逐项具备 Web/Native 实测证据。仅对完整通过的配置默认推广，缺证据的格子保持开放。 |
@@ -554,6 +554,8 @@ Native 指针派发和清理直接使用 Node 包装上与登记身份匹配的�
 实窗验收 `--native-desktop-input` 检查完整交互区间，尺寸变化帧间仍有 VM API 或引擎 JS 时，`zeroResizeGapVM` 失败。`--native-desktop-input-diagnostic` 保留观测数据以便继续定位。最新的 39 项纯内置主表与冻结 Web 基线对比，36 项轨迹和状态一致，3 项两端均无可用入口。Graphics 样本的模型池从 40 收缩为 16，像素由红变绿，256 个稳态帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口。
 
 实窗严格用例另覆盖 `jsb.window` 的 inner、outer 和 client 尺寸，以及画布和 `screen` 的尺寸投影。当前包的全局 `window.innerWidth/innerHeight` 与 `jsb.window` 读值存在差异，作为适配器兼容基线记录。旧路径的 `--native-desktop-resize-notify` 结果保留为用户事件阶段的对照证据。[窗口状态与通知记录](acceptance/native-r6-20261205/window-layout-projection.json)
+
+**2026-12-05 纯内置收口。** Native Director 接管系统 resize，按窗口 ID 更新渲染窗口，执行内置分辨率策略，更新 Widget 与 Canvas。现有 se 只同步已公开的尺寸数据。Native 路径不调用 `jsb.onResize`，适配器产物与原安装包逐字节一致。Windows Release 实窗从 800×600 变为 644×461，渲染窗口、画布和 `screen` 随之更新，Widget 横坐标从 410.67 变为 431.03。真实鼠标按下、松开、调整尺寸和各自稳态区间的帧内、帧间均为零引擎 JS、零 VM API 入口。39 项主表与冻结 Web 基线对比，36 项一致，3 项两端无入口。Director `purgeDirector`、`end`、`reset` 三项一致。实测模型池从 40 收缩为 16，离屏目标调整为 48×24，两组 GPU 读回均由红变绿。[最终复验与命令](acceptance/native-r6-20261205/r6-closeout.json)
 
 ### ScriptComponent 最终实现与混合验收
 
