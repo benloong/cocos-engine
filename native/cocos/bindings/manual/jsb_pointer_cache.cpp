@@ -231,13 +231,19 @@ bool generic(bool touch, uint32_t operation, Value receiver, const std::vector<V
 // The default cache copies enumerable own values, and only the standard data
 // fields can be represented without keeping a script payload. Accessors,
 // symbols and extension properties retain Object.assign's actual adapter.
-bool fields(Object value, const std::vector<const char*>& names, std::vector<Value>& results) {
+void readField(v8::Isolate*, Value value, Value& result) { result = value; }
+void readField(v8::Isolate* isolate, Value value, se::Value& result) { se::internal::jsToSeValue(isolate, value, &result); }
+
+template <class Fields>
+bool fields(Object value, const std::vector<const char*>& names, Fields& results) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     if (value->IsProxy() || value->InternalFieldCount() != 0) return false;
     v8::Local<v8::Array> keys;
     if (!value->GetOwnPropertyNames(context, v8::ALL_PROPERTIES).ToLocal(&keys)) return false;
-    results.assign(names.size(), v8::Undefined(isolate));
+    typename Fields::value_type missing;
+    readField(isolate, v8::Undefined(isolate), missing);
+    results.assign(names.size(), missing);
     for (uint32_t i = 0; i < keys->Length(); ++i) {
         Value name, desc, enumerable, content;
         if (!keys->Get(context, i).ToLocal(&name) || !name->IsName() || !value->GetOwnPropertyDescriptor(context, name.As<v8::Name>()).ToLocal(&desc) || !desc->IsObject() || !get(desc.As<v8::Object>(), "enumerable", enumerable)) return false;
@@ -246,14 +252,19 @@ bool fields(Object value, const std::vector<const char*>& names, std::vector<Val
         for (; index < names.size(); ++index)
             if (name->StrictEquals(key(names[index]))) break;
         if (index == names.size() || !own(value, name.As<v8::Name>(), content) || !content->IsNumber()) return false;
-        results[index] = content;
+        readField(isolate, content, results[index]);
     }
     return true;
 }
-bool integer(Value value, double low, double high, double& result) {
-    if (!value->IsNumber()) return false;
-    result = value.As<v8::Number>()->Value();
+bool integer(const se::Value& value, double low, double high, double& result) {
+    if (!value.isNumber()) return false;
+    result = value.toDouble();
     return std::isfinite(result) && result >= low && result <= high && std::floor(result) == result;
+}
+bool integer(Value value, double low, double high, double& result) {
+    se::Value number;
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), value, &number);
+    return integer(number, low, high, result);
 }
 bool writable(Object owner, v8::Local<v8::Name> name) {
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
@@ -386,11 +397,11 @@ bool pushNative(bool touch, const Value* args, int argumentCount) {
             packet.type = type;
         } else {
             if (!args[1]->IsObject()) return false;
-            std::vector<Value> values;
+            se::ValueArray values;
             if (!fields(args[1].As<v8::Object>(), {"x", "y", "xDelta", "yDelta", "button", "windowId", "wheelDeltaX", "wheelDeltaY"}, values)) return false;
             double* doubles[]{&packet.x, &packet.y, &packet.deltaX, &packet.deltaY, nullptr, nullptr, &packet.wheelX, &packet.wheelY};
             for (uint32_t i = 0; i < 8; ++i)
-                if (!values[i]->IsUndefined()) {
+                if (!values[i].isUndefined()) {
                     double value;
                     if (i == 4) {
                         if (!integer(values[i], INT32_MIN, INT32_MAX, value)) return false;
@@ -399,7 +410,7 @@ bool pushNative(bool touch, const Value* args, int argumentCount) {
                         if (!integer(values[i], 0, UINT32_MAX, value)) return false;
                         packet.windowId = static_cast<uint32_t>(value);
                     } else
-                        *doubles[i] = values[i].As<v8::Number>()->Value();
+                        *doubles[i] = values[i].toDouble();
                 }
         }
         return input().enqueueMouse(packet);
@@ -415,21 +426,21 @@ bool pushNative(bool touch, const Value* args, int argumentCount) {
         if (!writable(prototype.As<v8::Object>(), key(field))) return false;
     for (uint32_t i = 0; i < rows->Length(); ++i) {
         Value row;
-        std::vector<Value> values;
+        se::ValueArray values;
         if (!own(rows, key(std::to_string(i).c_str()), row) || !row->IsObject() || !fields(row.As<v8::Object>(), {"identifier", "clientX", "clientY", "pageX", "pageY"}, values)) return false;
-        if (!values[0]->IsNumber() || !values[1]->IsNumber() || !values[2]->IsNumber()) return false;
+        if (!values[0].isNumber() || !values[1].isNumber() || !values[2].isNumber()) return false;
         Input::Contact contact{};
         if (const auto* previous = input().touchCache().at(length(true)); previous && i < previous->contacts.size()) contact = previous->contacts[i];
-        contact.id = values[0].As<v8::Number>()->Value();
-        contact.x = values[1].As<v8::Number>()->Value();
-        contact.y = values[2].As<v8::Number>()->Value();
-        if (values[3]->IsNumber()) {
+        contact.id = values[0].toDouble();
+        contact.x = values[1].toDouble();
+        contact.y = values[2].toDouble();
+        if (values[3].isNumber()) {
             contact.hasPageX = true;
-            contact.pageX = values[3].As<v8::Number>()->Value();
+            contact.pageX = values[3].toDouble();
         }
-        if (values[4]->IsNumber()) {
+        if (values[4].isNumber()) {
             contact.hasPageY = true;
-            contact.pageY = values[4].As<v8::Number>()->Value();
+            contact.pageY = values[4].toDouble();
         }
         packet.contacts.push_back(contact);
     }
@@ -705,7 +716,7 @@ bool configure_native_pointer_caches(const se::ValueArray& models, se::Value& re
 }
 PointerCacheMode native_pointer_cache_mode(se::Object* cache, bool touch, double& count) {
     auto& binding = bindings[touch];
-    if (!binding.owner.isObject() || !cache->_getJSObject()->StrictEquals(binding.owner.toObject()->_getJSObject())) return PointerCacheMode::NONE;
+    if (!binding.owner.isObject() || !cache->strictEquals(binding.owner.toObject())) return PointerCacheMode::NONE;
     if (!bound(binding, 0) || !bound(binding, 1) || binding.opaqueLength) return PointerCacheMode::SCRIPT;
     if (binding.exposed) {
         Value view;
@@ -720,15 +731,13 @@ bool set_native_pointer_raw_field(se::Object* owner, const char* field, const se
     const auto name = key(field);
     if (!writable(object, name)) return false;
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
-    Value descriptor, enumerable, configurable, raw;
+    Value descriptor, enumerable, configurable;
     if (!object->GetOwnPropertyDescriptor(context, name).ToLocal(&descriptor)) return false;
-    auto flags = v8::None;
     if (descriptor->IsObject()) {
         if (!get(descriptor.As<v8::Object>(), "enumerable", enumerable) || !get(descriptor.As<v8::Object>(), "configurable", configurable)) return false;
-        flags = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (configurable->IsTrue() ? 0 : v8::DontDelete));
+        return owner->defineOwnProperty(field, value, true, enumerable->IsTrue(), configurable->IsTrue());
     }
-    se::internal::seToJsValue(v8::Isolate::GetCurrent(), value, &raw);
-    return object->DefineOwnProperty(context, name, raw, flags).FromMaybe(false);
+    return owner->defineOwnProperty(field, value);
 }
 bool enqueue_native_pointer_callback(se::Object* jsb, const char* callback, const se::ValueArray& arguments, bool& handled) {
     handled = false;
@@ -757,7 +766,7 @@ bool enqueue_native_pointer_callback(se::Object* jsb, const char* callback, cons
 }
 bool native_pointer_cache_entry(se::Object* cache, bool touch, size_t index, se::Value& result) {
     auto& binding = bindings[touch];
-    if (!binding.owner.isObject() || !cache->_getJSObject()->StrictEquals(binding.owner.toObject()->_getJSObject())) return false;
+    if (!binding.owner.isObject() || !cache->strictEquals(binding.owner.toObject())) return false;
     Value rows, value;
     if (bound(binding, 0)) {
         if (!project(touch, rows)) return false;
@@ -771,7 +780,7 @@ bool native_pointer_cache_entry(se::Object* cache, bool touch, size_t index, se:
 bool native_pointer_cache_clear(se::Object* cache, bool touch, bool& handled) {
     handled = false;
     auto& binding = bindings[touch];
-    if (!binding.owner.isObject() || !cache->_getJSObject()->StrictEquals(binding.owner.toObject()->_getJSObject()) || !bound(binding, 1)) return true;
+    if (!binding.owner.isObject() || !cache->strictEquals(binding.owner.toObject()) || !bound(binding, 1)) return true;
     setLength(touch, 0);
     binding.opaqueLength = false;
     handled = true;
