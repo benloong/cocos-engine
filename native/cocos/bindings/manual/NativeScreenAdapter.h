@@ -2,13 +2,6 @@
 #pragma once
 #include "bindings/jswrapper/config.h"
 bool register_native_screen_adapter_methods();
-#if defined(CC_NATIVE_DIRECTOR)
-namespace cc {
-struct ViewResize;
-}
-// Synchronize the binding's dimension views. Never emit a script event here.
-void project_native_window_resize(double cssWidth, double cssHeight, const cc::ViewResize *layout);
-#endif
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
     #include <vector>

@@ -2288,6 +2288,8 @@ cocos_source_files(
     cocos/bindings/manual/NativePointerSourceMethods.cpp
     cocos/bindings/manual/NativeScreenAdapter.h
     cocos/bindings/manual/NativeScreenAdapter.cpp
+    cocos/bindings/manual/NativeScreenProjection.h
+    cocos/bindings/manual/NativeScreenProjection.cpp
     cocos/bindings/manual/NativePointerMethods.h
     cocos/bindings/manual/NativePointerMethods.cpp
     cocos/bindings/manual/NativeRichTextInput.cpp
@@ -3567,6 +3569,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativePrefabPlan.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerSourceMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenAdapter.cpp
+                        ${CWD}/cocos/bindings/manual/NativeScreenProjection.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeRichTextInput.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerConstructors.cpp

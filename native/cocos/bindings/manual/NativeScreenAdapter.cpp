@@ -16,6 +16,7 @@
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativePointerMethods.h"
+    #include "bindings/manual/NativeScreenProjection.h"
     #include "core/Director.h"
     #include "core/Root.h"
     #include "core/ViewLayout.h"
@@ -137,16 +138,6 @@ std::array<se::Value, W_COUNT> widgetMethods;
 se::Value widgetManager, widgetView, widgetScreen, widgetVisible, widgetOperation, widgetInstall, functionCall;
 se::Value sizeClass, valueType, orientations, warn, warnID, reflectGet, reflectSet, reflectConstruct, reflectPrototype;
 se::Value deviceRatio, mathAbs, mathRound, rootResize;
-struct ResizeProjection {
-    se::Value window;
-    se::Value screen;
-    se::Value canvas;
-    se::Value viewport;
-    se::Value visible;
-    std::array<se::Value, 9> visiblePoints;
-};
-ResizeProjection resizeProjection;
-constexpr const char* visiblePointNames[]{"bottomLeft", "bottom", "bottomRight", "left", "center", "right", "topLeft", "top", "topRight"};
 bool editor{false}, installed{false};
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -227,44 +218,10 @@ bool getResizeData(const se::Value& owner, const char* name, se::Value& value) {
     return true;
 }
 
-void writeResizeMetric(const se::Value& target, const char* name, double value) {
-    if (target.isObject() && !target.toObject()->isProxy()) {
-        target.toObject()->defineOwnProperty(name, se::Value(value));
-    }
-}
-
-void writeResizeSize(const se::Value& target, double width, double height) {
-    writeResizeMetric(target, "width", width);
-    writeResizeMetric(target, "height", height);
-}
-
 void captureResizeView(Value owner) {
     se::Value receiver;
     se::internal::jsToSeValue(isolate(), owner, &receiver);
-    if (!receiver.isObject() || !viewSingleton.isObject() || !receiver.toObject()->strictEquals(viewSingleton.toObject())) return;
-
-    auto* director = cc::Director::getInstance();
-    director->setViewResizePolicy(cc::ViewScaleMode::SHOW_ALL, 0, 0);
-    se::Value selected, design, width, height;
-    if (!getResizeData(receiver, "_resolutionPolicy", selected) || !selected.isObject() ||
-        !getResizeData(receiver, "_designResolutionSize", design) ||
-        !getResizeData(design, "width", width) || !width.isNumber() ||
-        !getResizeData(design, "height", height) || !height.isNumber() ||
-        !getResizeData(receiver, "_viewportRect", resizeProjection.viewport) ||
-        !getResizeData(receiver, "_visibleRect", resizeProjection.visible)) return;
-
-    constexpr std::pair<const char*, cc::ViewScaleMode> modes[]{
-        {"_rpExactFit", cc::ViewScaleMode::EXACT_FIT}, {"_rpNoBorder", cc::ViewScaleMode::NO_BORDER},
-        {"_rpShowAll", cc::ViewScaleMode::SHOW_ALL}, {"_rpFixedHeight", cc::ViewScaleMode::FIXED_HEIGHT},
-        {"_rpFixedWidth", cc::ViewScaleMode::FIXED_WIDTH},
-    };
-    for (const auto& [name, mode] : modes) {
-        se::Value policy;
-        if (getResizeData(receiver, name, policy) && policy.isObject() && selected.toObject()->strictEquals(policy.toObject())) {
-            director->setViewResizePolicy(mode, width.toDouble(), height.toDouble());
-            return;
-        }
-    }
+    capture_native_view_resize(receiver, getResizeData);
 }
 bool call(Value owner, Value method, const std::vector<Value>& args, Value& result) {
     bool handled;
@@ -988,34 +945,6 @@ bool installEntries(Value prototype, Value snapshot, const Entry (&entries)[N], 
 }
 } // namespace
 
-void project_native_window_resize(double cssWidth, double cssHeight, const cc::ViewResize* layout) {
-    if (!resizeProjection.window.isObject()) return;
-    se::AutoHandleScope scope;
-    for (const auto* name : {"innerWidth", "outerWidth", "clientWidth"}) writeResizeMetric(resizeProjection.window, name, cssWidth);
-    for (const auto* name : {"innerHeight", "outerHeight", "clientHeight"}) writeResizeMetric(resizeProjection.window, name, cssHeight);
-    writeResizeSize(resizeProjection.screen, cssWidth, cssHeight);
-    writeResizeMetric(resizeProjection.screen, "availWidth", cssWidth);
-    writeResizeMetric(resizeProjection.screen, "availHeight", cssHeight);
-    writeResizeMetric(resizeProjection.canvas, "_width", cssWidth);
-    writeResizeMetric(resizeProjection.canvas, "_height", cssHeight);
-
-    if (!layout) return;
-    writeResizeMetric(viewSingleton, "_scaleX", layout->scaleX);
-    writeResizeMetric(viewSingleton, "_scaleY", layout->scaleY);
-    writeResizeMetric(resizeProjection.viewport, "x", layout->viewportX);
-    writeResizeMetric(resizeProjection.viewport, "y", layout->viewportY);
-    writeResizeSize(resizeProjection.viewport, layout->viewportWidth, layout->viewportHeight);
-    writeResizeMetric(resizeProjection.visible, "x", 0);
-    writeResizeMetric(resizeProjection.visible, "y", 0);
-    for (const auto* size : {&resizeProjection.visible, &viewSize, &viewVisible}) {
-        writeResizeSize(*size, layout->visibleWidth, layout->visibleHeight);
-    }
-    for (size_t i = 0; i < resizeProjection.visiblePoints.size(); ++i) {
-        writeResizeMetric(resizeProjection.visiblePoints[i], "x", layout->visibleWidth * (i % 3) * 0.5);
-        writeResizeMetric(resizeProjection.visiblePoints[i], "y", layout->visibleHeight * (i / 3) * 0.5);
-    }
-}
-
 bool invoke_native_window_method(Value owner, Value method, const std::vector<Value>& arguments, Value& result, bool& handled) {
     handled = false;
     Value target = method;
@@ -1087,8 +1016,7 @@ bool register_native_screen_adapter_methods() {
     }
     if (!set(type, "_installNativeWidgets", js(widgetMethods[W_SETUP]))) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        resizeProjection = {};
-        cc::Director::getInstance()->setViewResizePolicy(cc::ViewScaleMode::SHOW_ALL, 0, 0);
+        clear_native_screen_projection();
         for (auto& method : methods) method.setUndefined();
         for (auto& method : facadeMethods) method.setUndefined();
         for (auto& method : viewMethods) method.setUndefined();
@@ -1146,17 +1074,9 @@ bool install_native_view_methods(Object metadata) {
     }
     if (!get(metadata, "EDITOR", value) || !value->IsBoolean()) return false;
     viewEditor = value->IsTrue();
-    if (!viewEditor) {
-        se::Value ns;
-        if (se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns) &&
-            getResizeData(ns, "window", resizeProjection.window)) {
-            getResizeData(resizeProjection.window, "screen", resizeProjection.screen);
-            getResizeData(resizeProjection.window, "__canvas", resizeProjection.canvas);
-            for (size_t i = 0; i < resizeProjection.visiblePoints.size(); ++i) {
-                getResizeData(viewVisible, visiblePointNames[i], resizeProjection.visiblePoints[i]);
-            }
-        }
-    }
+    se::Value ns;
+    if (!viewEditor) se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns);
+    bind_native_screen_projection(ns, viewSingleton, viewVisible, viewSize, getResizeData);
     if (!installEntries(prototype, snapshot, viewEntries, viewMethods) || !own(metadata, "policies", value)) return false;
     if (value->IsUndefined()) return true;
     if (!value->IsObject()) return false;
@@ -1184,7 +1104,4 @@ bool install_native_view_methods(Object metadata) {
 }
 #else
 bool register_native_screen_adapter_methods() { return true; }
-    #if defined(CC_NATIVE_DIRECTOR)
-void project_native_window_resize(double, double, const cc::ViewResize*) {}
-    #endif
 #endif

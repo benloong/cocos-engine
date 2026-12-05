@@ -26,7 +26,7 @@
     #include "core/Director.h"
     #include "core/ViewLayout.h"
     #include "bindings/manual/NativeFrameTasks.h"
-    #include "bindings/manual/NativeScreenAdapter.h"
+    #include "bindings/manual/NativeScreenProjection.h"
     #include "bindings/manual/jsb_pointer_cache.h"
     #include "platform/interfaces/modules/Device.h"
 #endif
