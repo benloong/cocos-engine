@@ -13327,6 +13327,12 @@ bool get_native_node_runtime_field(Value receiver, const char* name, Value& resu
     if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter)) return true;
     return invoke_native_node_runtime_method(receiver, getter, {}, result, handled);
 }
+bool read_native_node_data_property(se::Object* owner, const char* name, se::Value& result) {
+    Value value;
+    if (!passiveProperty(owner->_getJSObject(), key(name), "value", value)) return false;
+    se::internal::jsToSeValue(isolate(), value, &result);
+    return true;
+}
 bool is_native_component_hierarchy_getter(Value method) {
     se::Value getter;
     root(method, getter);

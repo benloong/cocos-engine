@@ -152,6 +152,24 @@ function installNodeTouchFixture(cc, native) {
         ancestor.on('touch-cancel', ancestorCancel); send('cleanupStart', 'touch-start'); const before = cancels;
         send('cleanupActive', 'cleanup'); check(cancels === before + 1 && !a.eventProcessor._dispatchingTouch && !a.hasEventListener('touch-start'), 'active cleanup');
         ancestor.off('touch-cancel', ancestorCancel); cases.cleanup = true;
+        if (native) {
+            const exposed = cold.eventProcessor;
+            const destroy = exposed.destroy;
+            let called = 0;
+            exposed.destroy = function () { check(this === exposed, 'public processor receiver'); ++called; return destroy.call(this); };
+            try {
+                send('exposedCleanup', 'cleanup', 0, 0, 71, cold);
+                cold._eventProcessor = { destroy() { throw Error('unregistered processor replaced cleanup'); } };
+                try {
+                    send('registeredCleanup', 'cleanup', 0, 0, 71, cold);
+                } finally {
+                    cold._eventProcessor = exposed;
+                }
+            } finally {
+                delete exposed.destroy;
+            }
+            check(called === 2, 'registered processor retains its cleanup callback');
+        }
         if (native) for (const name of ['miss', 'nativeOnly', 'cleanupNativeActive', 'cleanupEmpty']) check(counts[name] === 0, name + ' entered JS: ' + counts[name]);
         a._destroyImmediate(); ancestor._destroyImmediate(); cold._destroyImmediate(); cameraNode._destroyImmediate();
         console.log('NODE_TOUCH ' + JSON.stringify({ native, cases, counts }));

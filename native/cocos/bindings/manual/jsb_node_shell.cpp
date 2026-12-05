@@ -173,7 +173,12 @@ bool setChildrenView(se::State& state) {
 SE_BIND_FUNC(setChildrenView)
 bool rememberProcessor(se::State& state) {
     if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
-    return shell.write(state.thisObject(), "processor", state.args()[0]);
+    auto* node = static_cast<Node*>(state.nativeThisObject());
+    uint64_t identity = 0;
+    if (node && !native_event_identity(state.args()[0].toObject()->_getJSObject(), identity)) return false;
+    if (!shell.write(state.thisObject(), "processor", state.args()[0])) return false;
+    if (node) node->getRuntimeEventProcessor()->setScriptViewIdentity(identity);
+    return true;
 }
 SE_BIND_FUNC(rememberProcessor)
 bool rememberViews(se::State& state) {
@@ -242,14 +247,15 @@ bool resetFields(Node* node) {
         resetNodeShellFields(se::Value(peer), views, runtimeFields, runtimeGetters, hookCallback, invokedCustom)) return true;
     return invokedCustom ? false : reportCaught(catcher);
 }
-bool cleanProcessor(Node* node) {
+bool cleanProcessor(Node* node, const se::Value* resolved = nullptr) {
     auto* peer = wrapper(node);
     auto& input = Director::getInstance()->getPointerEvents();
     if (input.hovered() == node) input.setHovered(nullptr);
     if (peer) {
         v8::TryCatch catcher(v8::Isolate::GetCurrent());
         se::Value view;
-        if (!shell.read(peer, "processor", view)) {
+        if (resolved) view = *resolved;
+        else if (!getNativeNodeProcessor(node, view)) {
             return reportCaught(catcher);
         }
         if (view.isObject()) {
@@ -392,7 +398,19 @@ bool finishNativeNodeChildrenView(Node* node, const se::Value& value) {
 bool getNativeNodeProcessor(Node* node, se::Value& value) {
     value.setUndefined();
     auto *owner = wrapper(node);
-    return !owner || shell.read(owner, "processor", value);
+    if (!owner) return true;
+    // The Node wrapper already owns its view. Confirm the registered
+    // identity before using that data field instead of the legacy WeakMap.
+    auto* processor = node->getRuntimeEventProcessor(false);
+    if (!processor || processor->getScriptViewIdentity() == 0) return true;
+    se::Value candidate;
+    uint64_t identity = 0;
+    if (read_native_node_data_property(owner, "_eventProcessor", candidate) && candidate.isObject() &&
+        native_event_identity(candidate.toObject()->_getJSObject(), identity) && identity == processor->getScriptViewIdentity()) {
+        value = std::move(candidate);
+        return true;
+    }
+    return shell.read(owner, "processor", value);
 }
 
 bool resolveNativeNodeShellScene(se::Object* owner, const se::Value& method, se::Value& result, bool& handled) {
@@ -489,31 +507,33 @@ void releaseNativeNodeShell(Node* node) {
     se::AutoHandleScope scope;
     shell.write(owner, "children", se::Value::Null);
     shell.write(owner, "processor", se::Value::Undefined);
+    if (auto* processor = node->getRuntimeEventProcessor(false)) processor->setScriptViewIdentity(0);
     shell.write(owner, "state", se::Value::Undefined);
     shell.write(owner, "released", se::Value(true));
 }
 bool destroyNativeNodeInput(Node* node) {
+    se::AutoHandleScope scope;
+    se::Value view;
     auto* owner = wrapper(node);
     if (owner) {
-        se::AutoHandleScope scope;
         se::Value retained(owner, true);
         v8::TryCatch catcher(v8::Isolate::GetCurrent());
-        se::Value view, method;
-        if (!shell.read(owner, "processor", view)) {
+        se::Value method;
+        if (!getNativeNodeProcessor(node, view)) {
             return reportCaught(catcher);
         }
         if (view.isObject()) {
-            if (!shell.reflectGet.toObject()->call({view, se::Value("destroy")}, nullptr, &method)) {
-                return reportCaught(catcher);
-            }
-            if (!matchesShellMethod(method, processorDestructMethod)) {
-                const bool completed = invokeHook(view, method);
-                if (catcher.HasCaught()) return reportCaught(catcher);
-                return completed;
+            if (!read_native_node_data_property(view.toObject(), "destroy", method) || !matchesShellMethod(method, processorDestructMethod)) {
+                if (!shell.reflectGet.toObject()->call({view, se::Value("destroy")}, nullptr, &method)) return reportCaught(catcher);
+                if (!matchesShellMethod(method, processorDestructMethod)) {
+                    const bool completed = invokeHook(view, method);
+                    if (catcher.HasCaught()) return reportCaught(catcher);
+                    return completed;
+                }
             }
         }
     }
-    return cleanProcessor(node);
+    return cleanProcessor(node, &view);
 }
 bool destructNativeNodeShell(Node* node) {
     auto* owner = wrapper(node);

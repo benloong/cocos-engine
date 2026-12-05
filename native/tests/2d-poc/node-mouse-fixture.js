@@ -97,8 +97,8 @@ function installNodeMouseFixture(cc, native) {
         globalThis.cc._throw = error => errors.push(error);
         try {
             if (native) {
-                const result = runNativeNodeMouse(a, 'mouse-down', 0, 0).split(',').map(Number);
-                check(result[0] === 0, 'native user error was ignored'); counts.failure = result[2];
+                const result = runNativeInputDispatch(a, 'mouse-down', 0, 0).split(',').map(Number);
+                check(result[0] === 0, 'native user error was ignored'); counts.failure = result[1];
             } else send('failure', 'mouse-down');
         } catch (error) { caught = error; }
         finally { globalThis.cc._throw = originalThrow; a.off('mouse-down', failed); }
