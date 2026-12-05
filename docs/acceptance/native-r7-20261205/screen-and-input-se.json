@@ -1,0 +1,395 @@
+{
+  "status": "batch-passed",
+  "fullR7BackendGate": "open",
+  "source": "54ecfa2a36eba5d48514b1621ee2dff7a7bad812",
+  "baseline": "d0a2554f5",
+  "commits": {
+    "screenProjection": "11aa4d0924",
+    "pointerData": "54ecfa2a36"
+  },
+  "configuration": "Windows x64 Release, Native Director on, unchanged packaged resources",
+  "webImplementationChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "newSeAPI": false,
+  "swigConfigurationChanged": false,
+  "screenProjection": {
+    "desktop": {
+      "report": "r7-screen-projection-desktop.json",
+      "rawLog": "frame-baseline-tuAy45/player.log",
+      "playerSHA256": "aa09bc7eb5abd8a759b62a732788455dc2d145a5cea81ff9a8bd204ca8ca5ac0",
+      "checks": {
+        "native": true,
+        "press": true,
+        "release": true,
+        "window": true,
+        "domWindowProjection": true,
+        "widget": true,
+        "noInputErrors": true,
+        "bindingSurface": true,
+        "nativeInputExecution": true,
+        "zeroResizeFrameVM": true,
+        "zeroResizeGapVM": true,
+        "zeroSettledVM": true
+      },
+      "resize": {
+        "initial": {
+          "color": [
+            11,
+            12,
+            13
+          ],
+          "window": [
+            800,
+            600
+          ],
+          "renderWindow": [
+            800,
+            600
+          ],
+          "visible": [
+            426.6666666666667,
+            320
+          ],
+          "widgetX": 410.6666666666667,
+          "dom": {
+            "inner": [
+              800,
+              600
+            ],
+            "outer": [
+              800,
+              600
+            ],
+            "client": [
+              800,
+              600
+            ],
+            "globalInner": [
+              800,
+              600
+            ],
+            "screen": [
+              800,
+              600
+            ],
+            "available": [
+              600,
+              800
+            ],
+            "canvas": [
+              800,
+              600
+            ],
+            "pixelRatio": 1
+          }
+        },
+        "final": {
+          "color": [
+            11,
+            12,
+            13
+          ],
+          "window": [
+            644,
+            461
+          ],
+          "renderWindow": [
+            644,
+            461
+          ],
+          "visible": [
+            447.0281995661605,
+            320
+          ],
+          "widgetX": 431.0281995661605,
+          "dom": {
+            "inner": [
+              644,
+              461
+            ],
+            "outer": [
+              644,
+              461
+            ],
+            "client": [
+              644,
+              461
+            ],
+            "globalInner": [
+              800,
+              600
+            ],
+            "screen": [
+              644,
+              461
+            ],
+            "available": [
+              644,
+              461
+            ],
+            "canvas": [
+              644,
+              461
+            ],
+            "pixelRatio": 1
+          }
+        },
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      }
+    },
+    "viewPolicy": {
+      "report": "r7-screen-projection-view-policy.json",
+      "vmSessions": 2,
+      "coverageRecords": 182
+    },
+    "viewAdaptation": {
+      "report": "r7-screen-projection-view-adapt.json",
+      "vmSessions": 2,
+      "coverageRecords": 110
+    },
+    "directBackendSymbolsInProjection": false,
+    "scope": "View policy capture and resize projections use se. Existing descriptor reader stays in the compatibility adapter."
+  },
+  "inputData": {
+    "desktop": {
+      "report": "r7-input-se-desktop.json",
+      "rawLog": "frame-baseline-u0tc3z/player.log",
+      "playerSHA256": "5d9e6fa926f4e2e32b75ec093db39665d181b8b80af34dc0292400c47cd083a9",
+      "checks": {
+        "native": true,
+        "press": true,
+        "release": true,
+        "window": true,
+        "domWindowProjection": true,
+        "widget": true,
+        "noInputErrors": true,
+        "bindingSurface": true,
+        "nativeInputExecution": true,
+        "zeroResizeFrameVM": true,
+        "zeroResizeGapVM": true,
+        "zeroSettledVM": true
+      },
+      "resize": {
+        "initial": {
+          "color": [
+            11,
+            12,
+            13
+          ],
+          "window": [
+            800,
+            600
+          ],
+          "renderWindow": [
+            800,
+            600
+          ],
+          "visible": [
+            426.6666666666667,
+            320
+          ],
+          "widgetX": 410.6666666666667,
+          "dom": {
+            "inner": [
+              800,
+              600
+            ],
+            "outer": [
+              800,
+              600
+            ],
+            "client": [
+              800,
+              600
+            ],
+            "globalInner": [
+              800,
+              600
+            ],
+            "screen": [
+              800,
+              600
+            ],
+            "available": [
+              600,
+              800
+            ],
+            "canvas": [
+              800,
+              600
+            ],
+            "pixelRatio": 1
+          }
+        },
+        "final": {
+          "color": [
+            11,
+            12,
+            13
+          ],
+          "window": [
+            644,
+            461
+          ],
+          "renderWindow": [
+            644,
+            461
+          ],
+          "visible": [
+            447.0281995661605,
+            320
+          ],
+          "widgetX": 431.0281995661605,
+          "dom": {
+            "inner": [
+              644,
+              461
+            ],
+            "outer": [
+              644,
+              461
+            ],
+            "client": [
+              644,
+              461
+            ],
+            "globalInner": [
+              800,
+              600
+            ],
+            "screen": [
+              644,
+              461
+            ],
+            "available": [
+              644,
+              461
+            ],
+            "canvas": [
+              644,
+              461
+            ],
+            "pixelRatio": 1
+          }
+        },
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "testJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      }
+    },
+    "pointerCache": {
+      "report": "r7-input-se-pointer-cache.json",
+      "vmSessions": 2,
+      "coverageRecords": 28
+    },
+    "pointerIngress": {
+      "report": "r7-input-se-pointer-ingress.json",
+      "vmSessions": 2,
+      "coverageRecords": 96
+    },
+    "pointerInput": {
+      "report": "r7-input-se-pointer-input.json",
+      "vmSessions": 2,
+      "coverageRecords": 22
+    },
+    "priorPlayerComparison": {
+      "cache": {
+        "baseline": "r7-input-old-pointer-cache.json",
+        "matchingCoverageRecords": 28
+      },
+      "input": {
+        "baseline": "r7-input-old-pointer-input.json",
+        "matchingCoverageRecords": 22
+      }
+    },
+    "scope": "Numeric packet conversion, cache object identity and raw packet field writes use se. Own-property descriptor inspection stays at admission."
+  },
+  "lifecycle": {
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "report": "r7-input-se-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json"
+  },
+  "graphics": {
+    "report": "r7-input-se-shrink.json",
+    "frames": 254,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "bindings": {
+    "generatedFilesWithUnchangedHashes": 8,
+    "reference": "installer-and-public-surface.json",
+    "remaining": [
+      "NativeScreenAdapter descriptor inspection, strict dynamic calls and overrides",
+      "Input/cache descriptor admission and compatibility payloads",
+      "Input exception/VM microtask boundary",
+      "Projection uses existing per-backend se capabilities and retains the current build guard"
+    ]
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "fixture": "build/r5-closeout-data",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1 for targeted View and input diagnostics",
+    "commands": [
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
+      "run-view-policy.cjs <player> <fixture> <report> ON",
+      "run-view-adapt.cjs <player> <fixture> <report> ON",
+      "run-pointer-cache.cjs <player> <fixture> <report> ON",
+      "run-pointer-ingress.cjs <player> <fixture> <report> ON",
+      "run-pointer-input.cjs <player> <fixture> <report> ON",
+      "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample"
+    ]
+  }
+}

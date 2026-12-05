@@ -568,6 +568,12 @@ Native 指针派发和清理直接使用 Node 包装上与登记身份匹配的�
 
 scene、2d、assets、render 的八份 SWIG 产物独立重生成后与 CMake 构建产物逐字节一致。对应 `.i` 和生成产物无直接脚本后端引用。手写层的 `NativeNodeRuntime`、`NativeScreenAdapter`、输入及事件适配等仍有直接 V8 依赖，源码和 SDK 指纹分派也仍有存量调用。R7 整体后端无关门禁继续开放。[首批审计与 Windows 复验](acceptance/native-r7-20261205/installer-and-public-surface.json)
 
+### R7 窗口投影与内置输入 se 迁移
+
+窗口尺寸投影和内置 View 策略登记交给 `NativeScreenProjection`。该编译单元只处理现有 se 值和 C++ 布局。`NativeScreenAdapter` 继续负责历史 JSB 描述符检查和严格调用兼容，再将已选择的数据交给投影层。鼠标和触摸缓存的标准数值字段、缓存接收者身份及平台数据包字段写入已经改用 se。有副作用的访问器、代理、扩展字段和已暴露的实时缓存视图仍走原有兼容路径。
+
+此批未修改 SWIG 配置或新增 se API，八份生成文件的哈希与 R7 首批一致。Windows Release 39 项纯内置主表中 36 项与冻结 Web 一致，3 项两端无测试入口。真实鼠标按下、松开及实窗调整全程零引擎 JS、零 VM API 入口。两项 View 专项和三项指针专项通过。当前 se 在各后端的自有数据属性写入和对象身份能力仍有差异，投影保留原配置门控。`NativeScreenAdapter` 的描述符校验和脚本覆盖回退，以及输入边界的描述符读取、异常和微任务处理仍待收敛。[批次复验](acceptance/native-r7-20261205/screen-and-input-se.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。
