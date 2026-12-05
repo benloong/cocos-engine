@@ -540,6 +540,10 @@ Windows Release 通过播放器自身的 Win32 窗口投递鼠标移动、按下
 
 普通 2D 窗口的已登记附件和渲染资源随默认建图一起在 NativePipeline 更新。尺寸变化帧的 VM API 入口由 86 次降为零。显式强制调整、自定义构建器、相机定制和已注册渲染回调继续走相应路径。真实离屏 RenderTexture 从 32×32 改为 48×24，中心像素从红变绿，257 帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口。另用纯内置图与冻结 Web 逐项核对 `purgeDirector`、帧末 `end` 与 `reset`。三项的定时器取消、常驻节点、Asset 缓存、延迟销毁、回调顺序和重启结果一致。[默认 2D 窗口资源与 Director 销毁验收](acceptance/native-r6-20261205/render-resize-and-director-teardown.json)
 
+Native 指针派发和清理直接使用 Node 包装上与登记身份匹配的处理器数据。遇到属性 getter、视图替换或身份不匹配时，保留原有查询和异常传递。无额外包装保活。Windows 实窗鼠标移动、按下、松开，以及冷节点的原生触点取消、清理均验证为零 VM 入口。鼠标异常夹具通过正常 Native Input 宿主检查原始抛出对象及下一次派发，触摸夹具覆盖已登记处理器的显式清理覆盖。
+
+窗口事件的数值字段更新、设备像素比和标准数学运算改用现有 Native 实现后，实窗调整的帧间入口从 136 次降为 38 次。仍执行 `@cocos/engine-platforms` 预打包 `jsb-adapter/web-adapter.js` 中窗口状态投影及 DOM 通知的 12 次 JS 函数。该包只分发构建产物。R6 的窗口变化门禁仍开放，需要在 Native 平台适配器的源码端迁移默认投影并保留已注册的脚本通知，随后复验完整的窗口变化区间。[输入清理和窗口回桥复验](acceptance/native-r6-20261205/input-cleanup-and-window-projection.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

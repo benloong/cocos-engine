@@ -1,0 +1,523 @@
+{
+  "status": "partial",
+  "source": "5c1bdf0634967b101a02b3f3b7c21c671d643e9c",
+  "baseline": "d0a2554f5",
+  "configuration": "Windows x64 Release, Native Director on, instrumented C++ player",
+  "mixedOrUserComponentsTested": false,
+  "webImplementationChanged": false,
+  "generatedBindings": [
+    {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+      "sha256": "a16d584cd553885d49c9e37c47bf0c6fb35e43f5b87e73627b329beb29b54547"
+    },
+    {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_2d_auto.cpp",
+      "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+    },
+    {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_assets_auto.cpp",
+      "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+    },
+    {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_render_auto.cpp",
+      "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+    }
+  ],
+  "playerSHA256": "1040aa4cda0281af2cba3f334082bd4ce7ffa82691bacd7541ebd2a21c8f099a",
+  "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+  "changes": {
+    "hostRenderResize": "312ac60c71",
+    "directorBehaviorAndEvidence": "02b6a774ae",
+    "nativeInputDispatch": "530c5fb950",
+    "numericWindowAdapter": "45beba63ae",
+    "nodeProcessorView": "5c1bdf0634"
+  },
+  "desktop": {
+    "samples": {
+      "initial": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "press": {
+        "color": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "release": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "resize": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "renderWindow": [
+          644,
+          461
+        ],
+        "visible": [
+          447.0281995661605,
+          320
+        ],
+        "widgetX": 431.0281995661605
+      }
+    },
+    "actions": {
+      "press": {
+        "first": 87,
+        "last": 111,
+        "client": [
+          800,
+          600
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 20,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 20,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      },
+      "release": {
+        "first": 120,
+        "last": 145,
+        "client": [
+          800,
+          600
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      },
+      "resize": {
+        "first": 154,
+        "last": 179,
+        "client": [
+          644,
+          461
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 38,
+            "engineJSInvocations": 12,
+            "promiseReactions": 0,
+            "dispatch": [
+              "onResize"
+            ],
+            "scripts": [
+              "jsb-adapter/web-adapter.js d",
+              "jsb-adapter/web-adapter.js "
+            ]
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      }
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "widget": true,
+      "noInputErrors": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroSettledVM": true
+    },
+    "report": {
+      "path": "native/tests/2d-poc/build/r6-node-processor-view-desktop.json",
+      "sha256": "25ee182a21e3b74b6f834e4f1e7d062498b5872eba4c97c29e721ca110c895fc"
+    },
+    "raw": {
+      "path": "native/tests/2d-poc/build/frame-baseline-Iv1GDH/player.log",
+      "sha256": "e7757df2fc1ee368111aaf7e1d6f3d4813cb2b144ca81195cad0a8e07a0ff5e4"
+    }
+  },
+  "attribution": {
+    "method": "Capture native stack at the VM entry observer and resolve module-relative program counters using the MSVC executable map. The observer extension was removed before validation.",
+    "observations": [
+      [
+        "initial mouse move and press",
+        12,
+        "binding read of Node processor in legacy WeakMap"
+      ],
+      [
+        "initial mouse release",
+        2,
+        "binding read of Node processor in legacy WeakMap"
+      ],
+      [
+        "initial resize frames",
+        86,
+        "default render resources fell back into the compatibility builder"
+      ],
+      [
+        "resize gaps after native render resources",
+        136,
+        "window notification, screen/View data writes and repeated math/device calls"
+      ],
+      [
+        "resize gaps after native data and math",
+        38,
+        "window compatibility projection and notification, including adapter JS"
+      ]
+    ],
+    "map": {
+      "path": "native/tests/2d-poc/build/r6-event-stack.map",
+      "sha256": "5cad1f0e30e464afbad9538d4ced8038ae05ff816be774fd4643a33186e8fb97"
+    },
+    "raw": {
+      "path": "native/tests/2d-poc/build/frame-baseline-4lcAxq/player.log",
+      "sha256": "2b7ba111aa08f35c294ff3996ff2dde2cf2883d34f489e783fdb8efd57657e48"
+    }
+  },
+  "pureBuiltinMain": {
+    "total": 39,
+    "matching": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "native": {
+      "path": "native/tests/2d-poc/build/r6-convergence-verified-main/results.json",
+      "sha256": "9cff77fc895228ff183d73cf9003c3a9679846d394864dd4023e046b4abba454"
+    },
+    "web": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    }
+  },
+  "pureDirectorTeardown": {
+    "total": 3,
+    "matching": 3,
+    "unavailableOnBoth": [],
+    "native": {
+      "path": "native/tests/2d-poc/build/r6-convergence-verified-teardown/results.json",
+      "sha256": "e35477366f289444f169c66ac25c5ebe8f83b6bec536f303627229b6149877ae"
+    },
+    "web": {
+      "path": "native/tests/2d-poc/build/r6-teardown-web-v2/results.json",
+      "sha256": "d314484cebbce5aa14b17b60eccf5ffd452924b985174e9d810934dba2524851"
+    }
+  },
+  "nativeMaintenance": {
+    "steadyFrames": 259,
+    "postCalibration": 10,
+    "eachFrameAndGap": {
+      "engineJS": 0,
+      "vmEntries": 0,
+      "promiseReactions": 0
+    },
+    "nativePool": {
+      "before": 40,
+      "after": 16
+    },
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "switched": true,
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "report": {
+      "path": "native/tests/2d-poc/build/r6-convergence-verified-shrink.json",
+      "sha256": "e92b1393a596e84ca9f69cba6b042b6bc9a3dd9d122326e066b623de5f4676e1"
+    }
+  },
+  "focusedRegressions": {
+    "nodeTouch": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-node-processor-view-node-touch-final.json",
+        "sha256": "8cbcc1ffbe4f6dacb90d0f1990d5f585ef71140a4a65620403b738a9249e4fe8"
+      }
+    },
+    "nodeMouse": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-node-processor-view-node-mouse.json",
+        "sha256": "e04866f996709c6a84880e22c7f1f62f4018487ce28840bf9ef3efb131f42fc5"
+      }
+    },
+    "nodeRuntime": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-node-processor-view-node-runtime.json",
+        "sha256": "10fff73e4b0aed389fd0c220514896f6bcd25ab2ba882f8f60d0d240de43ff2b"
+      }
+    },
+    "pointerIngress": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-node-processor-view-pointer-ingress.json",
+        "sha256": "508184d8866bcd1ee4635fd6e9e2dbd6ae20a1f1f0c47be9ab573ea6fe5cfc5e"
+      }
+    },
+    "pointerSource": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-node-processor-view-pointer-source.json",
+        "sha256": "3bffa615f568182497b9f0fae0fdbb255565468be58f10f5b40add699fed65de"
+      }
+    },
+    "windowNotify": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-window-native-window-notify.json",
+        "sha256": "4afae08b70d1eba4fd2a87427329738cada9d08135648087bcb9a27c5aaf9ff1"
+      }
+    },
+    "screenServices": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-window-native-screen-services.json",
+        "sha256": "8c01da60ed7a3adbc7d0ca5778352dc8f6e41f04ed15fa82a4d9499a9165ad04"
+      }
+    },
+    "viewAdapt": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-window-native-view-adapt.json",
+        "sha256": "06489b74424847cd1bbd56283882f13dfbee7fe0421304f3aad42943f175e052"
+      }
+    },
+    "viewPolicy": {
+      "vmRuns": 2,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-window-native-view-policy.json",
+        "sha256": "428664af4f22fb8e0c799e264bdb98be7dcaa5a9c868acb4ec52d92c19d4928d"
+      }
+    }
+  },
+  "heldCompatibilityRoutes": {
+    "nativeTouchAndCleanupVMEntries": {
+      "nativeOnly": 0,
+      "cleanupNativeActive": 0,
+      "cleanupEmpty": 0
+    },
+    "explicitProcessorCleanupAlsoVerified": [
+      "exposedCleanup",
+      "registeredCleanup"
+    ],
+    "mouseFailure": "The fixture now uses the production Native Input dispatch boundary to check original error identity and post-error recovery."
+  },
+  "open": {
+    "command": [
+      "node",
+      "native/tests/2d-poc/run-frame-baseline.cjs",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r5-closeout-data",
+      "<report.json>",
+      "--native-desktop-input"
+    ],
+    "windowVMEntriesBetweenFrames": 38,
+    "engineJSCallsFromResizeAdapter": 12,
+    "package": "@cocos/engine-platforms@1.0.6",
+    "builtArtifact": "jsb-adapter/web-adapter.js",
+    "testedAndInstalledAdapterSHA256": "3c1806541c50a6e3a8f7ebe0b9e6461a7d329e745da96e4c357d3137a61299cf",
+    "sourceEntry": "platforms/native/builtin/index.js",
+    "sourceAvailability": "The installed dependency declares and ships bin/adapter only. The source entry is absent in this engine checkout."
+  },
+  "receiverGuard": {
+    "revision": "238c183570",
+    "playerSHA256": "013fae7ec78409fa87d3db08a1d9a3ef1667493fcf28d7002084ebd59da565ea",
+    "regressions": [
+      {
+        "path": "native/tests/2d-poc/build/r6-node-processor-receiver-node-touch.json",
+        "sha256": "4f4d96d6c6ef5ca4197e7d92a03afb3f38c7761235f901d0eb1cccfc82ba9bfc"
+      },
+      {
+        "path": "native/tests/2d-poc/build/r6-node-processor-receiver-node-mouse.json",
+        "sha256": "59e0368095f03b2be63005fef0bdc1996b8d201cab2b765928b683040252e507"
+      },
+      {
+        "path": "native/tests/2d-poc/build/r6-node-processor-receiver-node-runtime.json",
+        "sha256": "2033c50d0ab5ce34ccea10b7bc3edc8879ccb836ae9a6b7f0646632c227f2d62"
+      }
+    ],
+    "desktop": {
+      "path": "native/tests/2d-poc/build/r6-node-processor-receiver-desktop.json",
+      "sha256": "971d0fd3282d972f7fb31b943e4ff5f8b5ab6db73d5f934236e24cc6505793e9"
+    },
+    "rawDesktop": {
+      "path": "native/tests/2d-poc/build/frame-baseline-pa2Msa/player.log",
+      "sha256": "800352b68de718d601446513d26ba1088dcc362411255e4639f569430d375995"
+    }
+  }
+}
