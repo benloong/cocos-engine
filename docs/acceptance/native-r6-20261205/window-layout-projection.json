@@ -1,0 +1,509 @@
+{
+  "status": "partial",
+  "baseline": "d0a2554f5",
+  "source": "e761d8ef7443f53cd24cbd0191dabe51db95da76",
+  "configuration": "Windows x64 Release, Native Director on, SWIG bindings, frame execution coverage on",
+  "webImplementationChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "changes": {
+    "numericFields": "8f41e086f1",
+    "rootResize": "e761d8ef74"
+  },
+  "playerSHA256": "5d72d806e5308c7436720b6ded2ebdef581a1ac9deb622a2b9396d4159e464a2",
+  "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+  "measuredWindowResize": [
+    {
+      "stage": "original native projection with temporary stack probe",
+      "report": "r6-window-current-stack.json",
+      "gap": {
+        "kind": "gap",
+        "intervals": 5,
+        "vmEntries": 38,
+        "engineJSInvocations": 12,
+        "promiseReactions": 0,
+        "dispatch": [
+          "onResize"
+        ],
+        "scripts": [
+          "jsb-adapter/web-adapter.js d",
+          "jsb-adapter/web-adapter.js "
+        ]
+      }
+    },
+    {
+      "stage": "native numeric fields",
+      "report": "r6-window-value-fields-desktop.json",
+      "gap": {
+        "kind": "gap",
+        "intervals": 5,
+        "vmEntries": 22,
+        "engineJSInvocations": 12,
+        "promiseReactions": 0,
+        "dispatch": [
+          "onResize"
+        ],
+        "scripts": [
+          "jsb-adapter/web-adapter.js d",
+          "jsb-adapter/web-adapter.js "
+        ]
+      }
+    },
+    {
+      "stage": "native Root resize on the generated binding identity",
+      "report": "r6-window-root-native-desktop.json",
+      "gap": {
+        "kind": "gap",
+        "intervals": 5,
+        "vmEntries": 20,
+        "engineJSInvocations": 12,
+        "promiseReactions": 0,
+        "dispatch": [
+          "onResize"
+        ],
+        "scripts": [
+          "jsb-adapter/web-adapter.js d",
+          "jsb-adapter/web-adapter.js "
+        ]
+      }
+    }
+  ],
+  "desktop": {
+    "rawLog": "frame-baseline-HmmbNg/player.log",
+    "samples": {
+      "initial": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "press": {
+        "color": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "release": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "resize": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "renderWindow": [
+          644,
+          461
+        ],
+        "visible": [
+          447.0281995661605,
+          320
+        ],
+        "widgetX": 431.0281995661605
+      }
+    },
+    "actions": {
+      "press": {
+        "first": 83,
+        "last": 110,
+        "client": [
+          800,
+          600
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 23,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 23,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      },
+      "release": {
+        "first": 118,
+        "last": 144,
+        "client": [
+          800,
+          600
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 22,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 22,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      },
+      "resize": {
+        "first": 152,
+        "last": 177,
+        "client": [
+          644,
+          461
+        ],
+        "transition": [
+          {
+            "kind": "frame",
+            "intervals": 4,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 5,
+            "vmEntries": 20,
+            "engineJSInvocations": 12,
+            "promiseReactions": 0,
+            "dispatch": [
+              "onResize"
+            ],
+            "scripts": [
+              "jsb-adapter/web-adapter.js d",
+              "jsb-adapter/web-adapter.js "
+            ]
+          }
+        ],
+        "settled": [
+          {
+            "kind": "frame",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          },
+          {
+            "kind": "gap",
+            "intervals": 21,
+            "vmEntries": 0,
+            "engineJSInvocations": 0,
+            "promiseReactions": 0,
+            "dispatch": [],
+            "scripts": []
+          }
+        ]
+      }
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "widget": true,
+      "noInputErrors": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroSettledVM": true
+    },
+    "strictGate": {
+      "report": "r6-window-root-native-desktop-gate.json",
+      "rawLog": "frame-baseline-jcdxYR/player.log",
+      "exitCode": 1,
+      "failedChecks": [
+        "zeroResizeGapVM"
+      ],
+      "resizeGap": {
+        "kind": "gap",
+        "intervals": 5,
+        "vmEntries": 20,
+        "engineJSInvocations": 12,
+        "promiseReactions": 0,
+        "dispatch": [
+          "onResize"
+        ],
+        "scripts": [
+          "jsb-adapter/web-adapter.js d",
+          "jsb-adapter/web-adapter.js "
+        ]
+      }
+    },
+    "diagnostic": {
+      "report": "r6-window-root-native-desktop-diagnostic.json",
+      "rawLog": "frame-baseline-mfUc1T/player.log",
+      "exitCode": 0,
+      "failedChecks": [
+        "zeroResizeGapVM"
+      ],
+      "resizeGap": {
+        "kind": "gap",
+        "intervals": 5,
+        "vmEntries": 20,
+        "engineJSInvocations": 12,
+        "promiseReactions": 0,
+        "dispatch": [
+          "onResize"
+        ],
+        "scripts": [
+          "jsb-adapter/web-adapter.js d",
+          "jsb-adapter/web-adapter.js "
+        ]
+      }
+    }
+  },
+  "baselineStack": {
+    "rawLog": "frame-baseline-k5Jqkn/player.log",
+    "map": "r6-window-current-stack.map",
+    "groups": [
+      {
+        "stack": "getProperty Object.cpp.obj / doDispatchJsEvent EventDispatcher.cpp.obj / dispatchResizeEvent EventDispatcher.cpp.obj / redirectWindowEvent Engine.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "call Object.cpp.obj / call Object.cpp.obj / doDispatchJsEvent EventDispatcher.cpp.obj / dispatchResizeEvent EventDispatcher.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "call NativeScreenAdapter.cpp.obj / platformCallback NativeScreenAdapter.cpp.obj / call Object.cpp.obj / call Object.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "call NativeCallbackTarget.cpp.obj / run NativeCallbackTarget.cpp.obj / call NativeScreenAdapter.cpp.obj / platformCallback NativeScreenAdapter.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "call NativeScreenAdapter.cpp.obj / invoke NativeScreenAdapter.cpp.obj / runView NativeScreenAdapter.cpp.obj / methodCallback NativeScreenAdapter.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "runView NativeScreenAdapter.cpp.obj / call NativeScreenAdapter.cpp.obj / invoke NativeScreenAdapter.cpp.obj / runView NativeScreenAdapter.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "set NativeScreenAdapter.cpp.obj / runView NativeScreenAdapter.cpp.obj / call NativeScreenAdapter.cpp.obj / invoke NativeScreenAdapter.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "set NativeScreenAdapter.cpp.obj / runPolicy NativeScreenAdapter.cpp.obj / call NativeScreenAdapter.cpp.obj / runPolicy NativeScreenAdapter.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "set NativeScreenAdapter.cpp.obj / size NativeScreenAdapter.cpp.obj / run NativeScreenAdapter.cpp.obj / methodCallback NativeScreenAdapter.cpp.obj",
+        "entries": 8
+      },
+      {
+        "stack": "rectangle NativeScreenAdapter.cpp.obj / runPolicy NativeScreenAdapter.cpp.obj / call NativeScreenAdapter.cpp.obj / invoke NativeScreenAdapter.cpp.obj",
+        "entries": 2
+      },
+      {
+        "stack": "set NativeScreenAdapter.cpp.obj / rectangle NativeScreenAdapter.cpp.obj / runPolicy NativeScreenAdapter.cpp.obj / call NativeScreenAdapter.cpp.obj",
+        "entries": 8
+      },
+      {
+        "stack": "set NativeScreenAdapter.cpp.obj / runPolicy NativeScreenAdapter.cpp.obj / call NativeScreenAdapter.cpp.obj / invoke NativeScreenAdapter.cpp.obj",
+        "entries": 4
+      }
+    ],
+    "temporaryProbeIncludedInProduct": false
+  },
+  "graphics": {
+    "rawLog": "frame-baseline-2H1RZs/player.log",
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "rendering": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "switched": true,
+      "active": true,
+      "types": [
+        "cc.Camera",
+        "cc.Graphics",
+        "cc.RenderRoot2D",
+        "cc.UITransform"
+      ],
+      "nativeTypes": true
+    },
+    "frameAndGapSamples": 256,
+    "afterCalibrationFrameAndGapSamples": 10,
+    "vmEntriesPerInterval": 0,
+    "engineJSInvocationsPerInterval": 0
+  },
+  "lifecycle": {
+    "cases": 39,
+    "matchingTracesAndStates": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "report": "r6-window-root-final-main/results.json",
+    "frozenWebReport": "r5-prefab-assembly-final-web-main/results.json"
+  },
+  "focusedRegressions": {
+    "firstNumericFields": [
+      "screen-services including inherited Size setter",
+      "view-policy",
+      "view-adapt",
+      "window-notify"
+    ],
+    "rootResize": {
+      "viewAdaptRestarts": 2,
+      "windowNotificationRestarts": 2
+    }
+  },
+  "remainingWindowRoute": {
+    "dependency": "@cocos/engine-platforms@1.0.6",
+    "artifact": "jsb-adapter/web-adapter.js",
+    "packagedSHA256": "3c1806541c50a6e3a8f7ebe0b9e6461a7d329e745da96e4c357d3137a61299cf",
+    "distributionIncludesSource": false,
+    "executedFunctions": 12,
+    "historicalReference": {
+      "commit": "49402ea88a",
+      "files": [
+        "platforms/native/builtin/jsb-adapter/window.js",
+        "platforms/native/builtin/jsb-adapter/EventTarget.js"
+      ],
+      "purpose": "Review projection before DOM resize dispatch. This checkout does not supply the current package source."
+    },
+    "acceptance": "Preserve window and canvas projection followed by registered resize notifications. A pure builtin scene must have zero engine JavaScript and zero VM API entries across the resize transition, including gaps."
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "fixture": "build/r5-closeout-data",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1",
+    "runners": [
+      "run-view-adapt.cjs <player> <fixture> <report> ON",
+      "run-window-notify.cjs <player> <fixture> <report> ON",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input-diagnostic",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample",
+      "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components"
+    ]
+  }
+}

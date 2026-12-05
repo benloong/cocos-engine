@@ -99,7 +99,8 @@ async function main() {
     const [player, data, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
-    const desktopInput = scenario[0] === '--native-desktop-input';
+    const desktopInputDiagnostic = scenario[0] === '--native-desktop-input-diagnostic';
+    const desktopInput = scenario[0] === '--native-desktop-input' || desktopInputDiagnostic;
     const nativeComponentTimers = scenario[0] === '--component-timers';
     const builtinShrink = scenario[0] === '--native-builtin-shrink-sample';
     const builtinResize = scenario[0] === '--native-builtin-resize-sample';
@@ -185,11 +186,13 @@ async function main() {
     else assert.doesNotMatch(log, /FRAME_COVERAGE /, 'execution observer unexpectedly enabled');
     if (desktopInput) {
         const result = require('./verify-native-desktop-input.cjs')(log);
-        fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
+        fs.writeFileSync(output, JSON.stringify({ ...result, diagnosticOnly: desktopInputDiagnostic,
+            player: hash(player), fixture: hash(fixture),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
-        assert.deepEqual(Object.entries(result.checks).filter(([, passed]) => !passed).map(([name]) => name), [],
-            'desktop input gate failed, see ' + output);
-        console.log('Verified Windows desktop input and resize', output);
+        const failures = Object.entries(result.checks).filter(([name, passed]) =>
+            !passed && (!desktopInputDiagnostic || name !== 'zeroResizeGapVM')).map(([name]) => name);
+        assert.deepEqual(failures, [], 'desktop input gate failed, see ' + output);
+        console.log(desktopInputDiagnostic ? 'Measured Windows desktop input and resize' : 'Verified Windows desktop input and resize', output);
         return;
     }
     if (frameDispatch) {

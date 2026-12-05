@@ -544,6 +544,10 @@ Native 指针派发和清理直接使用 Node 包装上与登记身份匹配的�
 
 窗口事件的数值字段更新、设备像素比和标准数学运算改用现有 Native 实现后，实窗调整的帧间入口从 136 次降为 38 次。仍执行 `@cocos/engine-platforms` 预打包 `jsb-adapter/web-adapter.js` 中窗口状态投影及 DOM 通知的 12 次 JS 函数。该包只分发构建产物。R6 的窗口变化门禁仍开放，需要在 Native 平台适配器的源码端迁移默认投影并保留已注册的脚本通知，随后复验完整的窗口变化区间。[输入清理和窗口回桥复验](acceptance/native-r6-20261205/input-cleanup-and-window-projection.json)
 
+后续堆栈复核定位到 `Size` 与 `Rect` 的 16 次首次数值字段写入。新建的普通对象使用现有 se 数据属性入口，继承 setter、代理及可替换构造路径按原规则写入。`View` 解析到原 SWIG `Root.resize` 方法、标准 Native 接收者及无须转换的尺寸参数时，直接调用 C++。Windows Release 复验把尺寸变化帧间的 VM API 入口从 38 次降至 20 次。真实按下、松开、尺寸变化帧内和调整后的稳态均为零。迁移前的历史提交 `49402ea88a` 提供可读的 Window 与 EventTarget 源码，用于核对窗口及画布状态写入先于 DOM 通知的顺序。验收播放器加载 `@cocos/engine-platforms@1.0.6` 的实际产物，该包在尺寸变化期间仍执行 12 次适配器 JS 函数。R6 收口仍需迁移该包的默认 Native 窗口路径并复验。[窗口字段堆栈与回归](acceptance/native-r6-20261205/window-layout-projection.json)
+
+实窗验收 `--native-desktop-input` 检查完整交互区间，尺寸变化帧间仍有 VM API 或引擎 JS 时，`zeroResizeGapVM` 失败。`--native-desktop-input-diagnostic` 保留观测数据以便继续定位。最新的 39 项纯内置主表与冻结 Web 基线对比，36 项轨迹和状态一致，3 项两端均无可用入口。Graphics 样本的模型池从 40 收缩为 16，像素由红变绿，256 个稳态帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口。
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

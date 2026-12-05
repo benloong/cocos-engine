@@ -60,6 +60,7 @@ module.exports = function verifyNativeDesktopInput(log) {
             settled: counts(intervals.filter(row => row.id > first + 4)) }];
     }));
     const { initial, press, release, resize } = result.samples;
+    const noScriptExecution = row => !row.vmEntries && !row.engineJSInvocations && !row.promiseReactions;
     result.checks = {
         native: result.native && JSON.stringify(result.components) === JSON.stringify([
             'cc.Button', 'cc.Camera', 'cc.RenderRoot2D', 'cc.Sprite', 'cc.UITransform', 'cc.UITransform', 'cc.UITransform', 'cc.Widget',
@@ -72,13 +73,11 @@ module.exports = function verifyNativeDesktopInput(log) {
         widget: Math.abs((resize.widgetX - initial.widgetX) - (resize.visible[0] - initial.visible[0])) < 0.001
             && resize.visible[0] !== initial.visible[0],
         noInputErrors: !/\[ERROR\]/.test(log),
-        nativeInputExecution: ['press', 'release'].flatMap(name => result.actions[name].transition)
-            .every(row => !row.vmEntries && !row.engineJSInvocations && !row.promiseReactions),
-        zeroResizeFrameVM: !result.actions.resize.transition[0].vmEntries
-            && !result.actions.resize.transition[0].engineJSInvocations
-            && !result.actions.resize.transition[0].promiseReactions,
+        nativeInputExecution: ['press', 'release'].flatMap(name => result.actions[name].transition).every(noScriptExecution),
+        zeroResizeFrameVM: noScriptExecution(result.actions.resize.transition[0]),
+        zeroResizeGapVM: noScriptExecution(result.actions.resize.transition[1]),
         zeroSettledVM: Object.values(result.actions).flatMap(action => action.settled)
-            .every(row => !row.vmEntries && !row.engineJSInvocations && !row.promiseReactions),
+            .every(noScriptExecution),
     };
     return result;
 };
