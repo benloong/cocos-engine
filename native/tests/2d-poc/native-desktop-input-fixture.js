@@ -1,0 +1,86 @@
+function installNativeDesktopInput(cc) {
+    const { director, Node, Scene, Layers, Camera, RenderRoot2D, UITransform, Button, Sprite, Widget, Color, screen, view } = cc;
+    const loadScene = director.loadScene;
+    const check = (value, reason) => { if (!value) throw Error(reason); };
+    const abort = error => { console.error('R6_DESKTOP_FAILED ' + error.stack); cc.game.end(); };
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = loadScene;
+        try {
+            const scene = new Scene('Native desktop interaction');
+            const cameraNode = new Node('Window camera');
+            cameraNode.setPosition(0, 0, 1000);
+            scene.addChild(cameraNode);
+            const camera = cameraNode.addComponent(Camera);
+            camera.projection = Camera.ProjectionType.ORTHO;
+            camera.orthoHeight = 120;
+            camera.visibility = Layers.Enum.UI_2D;
+            const root = new Node('Desktop UI root');
+            root.layer = Layers.Enum.UI_2D;
+            scene.addChild(root);
+            root.addComponent(RenderRoot2D);
+            const node = new Node('Desktop button');
+            node.layer = root.layer;
+            root.addChild(node);
+            node.addComponent(UITransform).setContentSize(80, 80);
+            const sprite = node.addComponent(Sprite);
+            const texture = new cc.Texture2D();
+            texture.image = new cc.ImageAsset({
+                _data: new Uint8Array(16).fill(255), _compressed: false, width: 2, height: 2,
+                format: cc.Texture2D.PixelFormat.RGBA8888,
+            });
+            const frame = new cc.SpriteFrame();
+            frame.texture = texture;
+            frame.rect = new cc.Rect(0, 0, 2, 2);
+            sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+            sprite.spriteFrame = frame;
+            const button = node.addComponent(Button);
+            button.transition = Button.Transition.COLOR;
+            button.duration = 0;
+            button.normalColor = new Color(11, 12, 13, 255);
+            button.pressedColor = new Color(81, 82, 83, 255);
+            button.hoverColor = button.normalColor;
+            const anchored = new Node('Desktop widget');
+            root.addChild(anchored);
+            anchored.addComponent(UITransform).setContentSize(16, 16);
+            const widget = anchored.addComponent(Widget);
+            widget.target = scene;
+            widget.isAlignRight = true;
+            widget.right = 8;
+            widget.alignMode = Widget.AlignMode.ON_WINDOW_RESIZE;
+            director.runSceneImmediate(scene, unloaded, launched);
+            view.resizeWithBrowserSize(true);
+            view.setDesignResolutionSize(480, 320, cc.ResolutionPolicy.FIXED_HEIGHT);
+
+            const result = { native: Button === n2d.Button && Widget === n2d.Widget, samples: {} };
+            const snapshot = () => {
+                const { r, g, b } = sprite.color;
+                const { width, height } = screen.windowSize;
+                const visible = view.getVisibleSize();
+                const window = camera.camera.window;
+                return { color: [r, g, b], window: [width, height], renderWindow: [window.width, window.height],
+                    visible: [visible.width, visible.height], widgetX: anchored.position.x };
+            };
+            const next = (name, after) => {
+                check(scheduleDesktopAction(name), 'failed to arm Windows ' + name);
+                setTimeout(() => {
+                    console.log('R6_DESKTOP_END ' + name);
+                    try {
+                        result.samples[name] = snapshot();
+                        after();
+                    } catch (error) { abort(error); }
+                }, 850);
+            };
+            setTimeout(() => {
+                try {
+                    result.components = scene.getComponentsInChildren(cc.Component).map(component => cc.js.getClassName(component)).sort();
+                    result.samples.initial = snapshot();
+                    next('press', () => next('release', () => next('resize', () => {
+                        console.log('R6_DESKTOP_RESULT ' + JSON.stringify(result));
+                        cc.game.end();
+                    })));
+                } catch (error) { abort(error); }
+            }, 450);
+        } catch (error) { abort(error); }
+        return true;
+    };
+}

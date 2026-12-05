@@ -508,6 +508,59 @@ static bool runNativePointerOS(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativePointerOS)
+
+enum class DesktopAction { PRESS, RELEASE, RESIZE };
+static DesktopAction desktopAction;
+
+static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD) {
+    KillTimer(hwnd, timer);
+    RECT client{};
+    if (!GetClientRect(hwnd, &client)) return;
+    const auto point = MAKELPARAM(client.right / 2, client.bottom / 2);
+    const char *name = desktopAction == DesktopAction::PRESS ? "press" : desktopAction == DesktopAction::RELEASE ? "release" : "resize";
+    std::printf("R6_DESKTOP_BEGIN %s\n", name);
+    BOOL delivered = FALSE;
+    switch (desktopAction) {
+        case DesktopAction::PRESS:
+            delivered = PostMessageW(hwnd, WM_MOUSEMOVE, 0, point)
+                        && PostMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, point);
+            break;
+        case DesktopAction::RELEASE:
+            delivered = PostMessageW(hwnd, WM_LBUTTONUP, 0, point);
+            break;
+        case DesktopAction::RESIZE: {
+            RECT outer{};
+            delivered = GetWindowRect(hwnd, &outer)
+                        && SetWindowPos(hwnd, nullptr, 0, 0, outer.right - outer.left + 160,
+                                        outer.bottom - outer.top + 80, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            break;
+        }
+    }
+    GetClientRect(hwnd, &client);
+    std::printf("R6_DESKTOP_SENT %s %d %ld %ld\n", name, static_cast<int>(delivered), client.right, client.bottom);
+}
+
+static bool scheduleDesktopAction(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isString()) return false;
+    const auto action = s.args()[0].toString();
+    if (action == "press") {
+        desktopAction = DesktopAction::PRESS;
+    } else if (action == "release") {
+        desktopAction = DesktopAction::RELEASE;
+    } else if (action == "resize") {
+        desktopAction = DesktopAction::RESIZE;
+    } else {
+        return false;
+    }
+    auto *manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>();
+    auto *window = manager ? manager->getWindow(1) : nullptr;
+    if (!window) return false;
+    auto hwnd = reinterpret_cast<HWND>(window->getWindowHandle());
+    constexpr UINT_PTR TIMER_ID = 0x5236;
+    s.rval().setBoolean(SetTimer(hwnd, TIMER_ID, 180, deliverDesktopAction) != 0);
+    return true;
+}
+SE_BIND_FUNC(scheduleDesktopAction)
 #endif
 static unsigned mouseProbeEntries;
 static void countMouseProbe(v8::Isolate*) { ++mouseProbeEntries; }
@@ -1149,6 +1202,7 @@ static bool registerProbe(se::Object* global) {
     return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerCache", _SE(runNativePointerCache)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
            && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
+           && global->defineFunction("scheduleDesktopAction", _SE(scheduleDesktopAction))
 #endif
            && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)

@@ -39,15 +39,23 @@ void SystemWindowManager::processEvent() {
     SDL_Event sdlEvent;
     while (SDL_PollEvent(&sdlEvent) != 0) {
         SDL_Window *sdlWindow = SDL_GetWindowFromID(sdlEvent.window.windowID);
-        // SDL_Event like SDL_QUIT does not associate a window
-        if (!sdlWindow) {
-            SDLHelper::dispatchSDLEvent(0, sdlEvent);
-        } else {
-            ISystemWindow *window = getWindowFromSDLWindow(sdlWindow);
-            CC_ASSERT(window);
-            uint32_t windowId = window->getWindowId();
-            SDLHelper::dispatchSDLEvent(windowId, sdlEvent);
+        ISystemWindow *window = sdlWindow ? getWindowFromSDLWindow(sdlWindow) : nullptr;
+        CC_ASSERT(!sdlWindow || window);
+        uint32_t windowId = window ? window->getWindowId() : 0;
+        if (sdlEvent.type == SDL_MOUSEBUTTONDOWN && window) {
+            _mousePressWindows[sdlEvent.button.button] = windowId;
+        } else if (sdlEvent.type == SDL_MOUSEBUTTONUP) {
+            const auto press = _mousePressWindows.find(sdlEvent.button.button);
+            if (press != _mousePressWindows.end()) {
+                // SDL can clear mouse focus while releasing capture. Finish
+                // that gesture in the window that received its press.
+                if (!window) windowId = press->second;
+                _mousePressWindows.erase(press);
+            }
+            if (windowId == 0) continue;
         }
+        // Window-independent events such as SDL_QUIT still use ID zero.
+        SDLHelper::dispatchSDLEvent(windowId, sdlEvent);
     }
 }
 

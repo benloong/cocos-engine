@@ -50,5 +50,6 @@ private:
     uint32_t _nextWindowId{1}; // start from 1, 0 means an invalid ID
 
     SystemWindowMap _windows;
+    ccstd::unordered_map<uint8_t, uint32_t> _mousePressWindows;
 };
 } // namespace cc
