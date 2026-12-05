@@ -1,5 +1,5 @@
 // Frame and gap coverage is collected by the instrumented Native player.
-function installNativeBuiltinFrameSample(cc, _native, _coverage, _frames, growPool) {
+function installNativeBuiltinFrameSample(cc, _native, _coverage, _frames, growPool, resizeTarget) {
     const { director, DirectorEvent, Node, Scene, Camera, Graphics, RenderRoot2D, UITransform, Color, RenderTexture } = cc;
     const loadScene = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
@@ -60,6 +60,7 @@ function installNativeBuiltinFrameSample(cc, _native, _coverage, _frames, growPo
         setTimeout(() => {
             const before = pixel(16, 16);
             draw(new Color(0, 255, 0, 255));
+            if (resizeTarget) target.resize(48, 24);
             const models = [];
             if (growPool) {
                 const engineRoot = director.root;
@@ -75,11 +76,13 @@ function installNativeBuiltinFrameSample(cc, _native, _coverage, _frames, growPo
                 const completedFrames = director.getTotalFrames() - started;
                 const pool = growPool ? { before: pooledBefore, after: countNativePooledModels(models) } : undefined;
                 const components = scene.getComponentsInChildren(cc.Component);
-                const rendering = { before, after: pixel(16, 16), background: pixel(0, 0), switched,
+                const center = resizeTarget ? [24, 12] : [16, 16];
+                const rendering = { before, after: pixel(...center), background: pixel(0, 0), switched,
                     active: components.every(component => component.enabledInHierarchy),
                     types: components.map(component => cc.js.getClassName(component)).sort(),
                     nativeTypes: [jsb.CameraComponent, n2d.Graphics, n2d.RenderRoot2D, n2d.UITransform].every(type =>
                         components.some(component => component.constructor === type)) };
+                if (resizeTarget) rendering.targetSize = [target.width, target.height];
                 const callbacks = [], probes = [];
                 const renderCameraEnds = [];
                 director.once(DirectorEvent.BEFORE_UPDATE, function coverageListener() {

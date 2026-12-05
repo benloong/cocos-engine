@@ -47,6 +47,7 @@
 #include "cocos/scene/ReflectionProbeManager.h"
 #include "cocos/scene/RenderScene.h"
 #include "cocos/scene/RenderWindow.h"
+#include "cocos/scene/Shadow.h"
 #include "cocos/scene/SpotLight.h"
 
 #if CC_USE_DEBUG_RENDERER
@@ -1385,7 +1386,7 @@ bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
         if (!camera) return false;
         const auto *window = camera->getWindow();
         const auto usage = camera->getCameraUsage();
-        if (!window || window->isRenderWindowResized() || usage == scene::CameraUsage::SCENE_VIEW ||
+        if (!window || usage == scene::CameraUsage::SCENE_VIEW ||
             usage == scene::CameraUsage::PREVIEW) return false;
     }
     return true;
@@ -1703,6 +1704,26 @@ void addBuiltin2DPass(NativePipeline &pipeline, const Builtin2DCamera &entry) {
     std::unique_ptr<SceneBuilder> blendScene(blend->addScene(&camera, blendFlags));
 }
 
+void resizeBuiltin2DWindow(NativePipeline &pipeline, const Builtin2DCamera &entry) {
+    auto *window = entry.window;
+    pipeline.updateRenderWindow(window->getColorName(), window, window->getDepthStencilName());
+
+    const auto id = std::to_string(window->getRenderWindowId());
+    const auto size = pipeline.getPipelineSceneData()->getShadows()->getSize();
+    const auto shadowFormat = pipeline::supportsR32FloatTexture(pipeline.getDevice()) ? gfx::Format::R32F : gfx::Format::RGBA8;
+    const auto shadowWidth = static_cast<uint32_t>(size.x);
+    const auto shadowHeight = static_cast<uint32_t>(size.y);
+    pipeline.updateRenderTarget("ShadowMap" + id, shadowWidth, shadowHeight, shadowFormat);
+    pipeline.updateDepthStencil("ShadowDepth" + id, shadowWidth, shadowHeight, gfx::Format::DEPTH_STENCIL);
+    pipeline.updateRenderTarget("SpotShadowMap0", shadowWidth, shadowHeight, shadowFormat);
+    pipeline.updateDepthStencil("SpotShadowDepth0", shadowWidth, shadowHeight, gfx::Format::DEPTH_STENCIL);
+
+    pipeline.updateDepthStencil("SceneDepth_" + id, entry.width, entry.height, gfx::Format::DEPTH_STENCIL);
+    for (const char *prefix : {"Radiance0_", "Radiance1_", "LdrColor0_", "LdrColor1_", "UiColor0_", "UiColor1_"}) {
+        pipeline.updateRenderTarget(prefix + id, entry.width, entry.height, gfx::Format::RGBA8);
+    }
+}
+
 } // namespace
 
 bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
@@ -1734,6 +1755,12 @@ bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene:
         !builtinFrameEligibility(cameras)) return false;
 
     pipeline.beginSetup();
+    for (const auto &pass : passes) {
+        if (pass.window->isRenderWindowResized()) {
+            resizeBuiltin2DWindow(pipeline, pass);
+            pass.window->setRenderWindowResizeHandled();
+        }
+    }
     for (const auto &pass : passes) {
         addBuiltin2DPass(pipeline, pass);
     }

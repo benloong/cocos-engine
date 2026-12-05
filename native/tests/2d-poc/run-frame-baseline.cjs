@@ -102,7 +102,8 @@ async function main() {
     const desktopInput = scenario[0] === '--native-desktop-input';
     const nativeComponentTimers = scenario[0] === '--component-timers';
     const builtinShrink = scenario[0] === '--native-builtin-shrink-sample';
-    const builtinSample = builtinShrink || scenario[0] === '--native-builtin-frame-sample';
+    const builtinResize = scenario[0] === '--native-builtin-resize-sample';
+    const builtinSample = builtinResize || builtinShrink || scenario[0] === '--native-builtin-frame-sample';
     const coverage = desktopInput || nativeComponentTimers || builtinSample || process.env.CC_NATIVE_FRAME_COVERAGE === '1';
     const nativeSample = builtinSample || ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
     const nodeEvents = ['--node-events', '--node-events-reference'].includes(scenario[0]);
@@ -156,7 +157,7 @@ async function main() {
     fs.writeFileSync(entry, original.replace(hook, () =>
         (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
         (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || builtinDriver || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ', ' + (builtinShrink || builtinDriver) + ');\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || builtinDriver || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ', ' + (builtinShrink || builtinDriver) + ', ' + builtinResize + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -342,6 +343,10 @@ async function main() {
             assert.deepEqual(before, [255, 0, 0, 255], 'initial Graphics pixel');
             assert.deepEqual(after, [0, 255, 0, 255], 'Graphics pixel changed during measured frames');
             assert.deepEqual(background, [0, 0, 0, 255], 'background pixel');
+            if (builtinResize) {
+                assert.deepEqual(result.rendering.targetSize, [48, 24], 'expected a resized offscreen target');
+                assert.deepEqual(result.entries, { min: 0, max: 0 }, 'offscreen resize entered the VM');
+            }
             if (builtinShrink) {
                 assert.equal(result.pool.before, 40, 'expected expanded Native pool before the steady sample');
                 assert.ok(result.pool.after >= 10 && result.pool.after < result.pool.before, 'Native pool did not shrink during automatic frames');
