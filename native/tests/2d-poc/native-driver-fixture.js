@@ -1,4 +1,4 @@
-function installNativeDriver(cc, expectedNative) {
+function installNativeDriver(cc, expectedNative, _coverage, _frames, builtinsOnly) {
     const { director, game, DirectorEvent: E } = cc;
     const native = typeof jsb.Director?._installFrameStages === 'function';
     if (native !== expectedNative) throw Error('Wrong native frame configuration');
@@ -13,16 +13,23 @@ function installNativeDriver(cc, expectedNative) {
     };
     async function run() {
         let updates = 0;
-        class User extends cc.Component {
-            update(dt) {
-                check(Number.isFinite(dt) && dt >= 0 && Math.abs(game.deltaTime - dt) < 1e-12, 'game/Director clock');
-                ++updates;
-            }
-        }
-        cc._decorator.ccclass('NativeDriverUser')(User);
-        const host = new cc.Node('Driven user');
+        const update = (dt) => {
+            check(Number.isFinite(dt) && dt >= 0 && Math.abs(game.deltaTime - dt) < 1e-12, 'game/Director clock');
+            ++updates;
+        };
+        const host = new cc.Node('Driven node');
         director.getScene().addChild(host);
-        host.addComponent(User);
+        if (builtinsOnly) {
+            check(host.addComponent(cc.UIOpacity).enabledInHierarchy, 'built-in component must be active');
+            const state = jsb.Director.getInstance();
+            director.on(E.AFTER_UPDATE, () => update(state.isFixedDeltaTime() ? game.frameTime / 1000 : state.getDeltaTime()));
+        } else {
+            class User extends cc.Component {
+                update(dt) { update(dt); }
+            }
+            cc._decorator.ccclass('NativeDriverUser')(User);
+            host.addComponent(User);
+        }
         await nextFrame();
         if (native) check(jsb.Director.getInstance().isEngineDriven(), 'engine handover');
         let scriptTicks = 0;

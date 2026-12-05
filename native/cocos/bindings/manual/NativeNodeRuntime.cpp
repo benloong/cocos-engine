@@ -4037,9 +4037,9 @@ void updateRootPoolView(cc::Root* owner, T* object) {
     if (!wrapper) return;
     se::AutoHandleScope scope;
     Value value;
-    if (!wrapper->_getJSObject()->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&value) || !value->IsMap()) return;
-    const auto views = value.As<v8::Map>();
-    const auto pointer = v8::BigInt::NewFromUnsigned(isolate(), reinterpret_cast<uintptr_t>(object));
+    if (!wrapper->_getJSObject()->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&value) || !value->IsObject()) return;
+    const auto views = value.As<v8::Object>();
+    const auto pointer = key(std::to_string(reinterpret_cast<uintptr_t>(object)).c_str());
     const bool retained = [&] {
         if constexpr (std::is_base_of_v<cc::scene::Model, T>)
             return owner->hasPooledModel(object);
@@ -4049,8 +4049,7 @@ void updateRootPoolView(cc::Root* owner, T* object) {
     if (!retained) {
         views->Delete(context(), pointer).FromMaybe(false);
     } else if (auto* view = se::NativePtrToObjectMap::findFirst(object)) {
-        v8::Local<v8::Map> updated;
-        views->Set(context(), pointer, view->_getJSObject()).ToLocal(&updated);
+        views->CreateDataProperty(context(), pointer, view->_getJSObject()).FromMaybe(false);
     }
 }
 template <class T>
@@ -4071,12 +4070,13 @@ bool rootPoolResult(cc::Root* owner, T* object, se::Class* type, Value receiver,
     Value value;
     const auto root = receiver.As<v8::Object>();
     if (!root->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&value)) return false;
-    if (!value->IsMap()) {
-        value = v8::Map::New(isolate());
+    if (!value->IsObject()) {
+        // Private data properties do not enter a VM builtin when a slot is retired.
+        value = v8::Object::New(isolate(), v8::Null(isolate()), nullptr, nullptr, 0);
         if (!root->SetPrivate(context(), rootPoolViewKey.Get(isolate()), value).FromMaybe(false)) return false;
     }
-    v8::Local<v8::Map> updated;
-    return value.As<v8::Map>()->Set(context(), v8::BigInt::NewFromUnsigned(isolate(), reinterpret_cast<uintptr_t>(object)), result).ToLocal(&updated);
+    const auto pointer = key(std::to_string(reinterpret_cast<uintptr_t>(object)).c_str());
+    return value.As<v8::Object>()->CreateDataProperty(context(), pointer, result).FromMaybe(false);
 }
 template <class T>
 bool shrinkRootPoolView(T* object) {
@@ -4087,8 +4087,19 @@ bool shrinkRootPoolView(T* object) {
         return true;
     }
     se::AutoHandleScope scope;
-    Value ignored;
-    return dynamic(view->_getJSObject(), "destroy", {}, ignored);
+    const auto receiver = view->_getJSObject();
+    Value method, ignored;
+    if (!get(receiver, "destroy", method)) return false;
+    const auto first = std::is_base_of_v<cc::scene::Model, T> ? 0U : 1U;
+    const auto end = first == 0 ? 1U : rootFactoryTypes.size();
+    for (size_t index = first; index < end; ++index) {
+        const auto& destroy = rootFactoryTypes[index].destroy;
+        if (destroy.isObject() && method->StrictEquals(js(destroy))) {
+            object->destroy();
+            return true;
+        }
+    }
+    return call(method, receiver, {}, ignored);
 }
 bool configureRootPoolViews(cc::Root* owner) {
     return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
@@ -9173,6 +9184,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return capture(1, runtime) && get(runtime, "devices", devices) && get(devices, "gfxDevice", value) && set(receiver, "_device", value);
     }
     if (kind == CONTAINER_ADD || kind == CONTAINER_REMOVE) {
+        flush_retired_root_pool_views();
         Value manager, shrink, pools, length, handle, last;
         if (!capture(1, manager) || !capture(2, shrink)) return false;
         if (kind == CONTAINER_ADD && !installPoolDestroy(manager, arg(0), shrink)) return false;

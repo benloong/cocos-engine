@@ -100,7 +100,8 @@ async function main() {
     assert.ok(player && data && output, 'expected player, exported data and output path');
     const scenario = process.argv.slice(5);
     const nativeComponentTimers = scenario[0] === '--component-timers';
-    const builtinSample = scenario[0] === '--native-builtin-frame-sample';
+    const builtinShrink = scenario[0] === '--native-builtin-shrink-sample';
+    const builtinSample = builtinShrink || scenario[0] === '--native-builtin-frame-sample';
     const coverage = nativeComponentTimers || builtinSample || process.env.CC_NATIVE_FRAME_COVERAGE === '1';
     const nativeSample = builtinSample || ['--native-frame-sample', '--native-frame-sample-reference'].includes(scenario[0]);
     const nodeEvents = ['--node-events', '--node-events-reference'].includes(scenario[0]);
@@ -109,7 +110,8 @@ async function main() {
     const systems = ['--native-systems', '--native-systems-reference'].includes(scenario[0]);
     const nodeTransforms = ['--node-transforms', '--node-transforms-reference'].includes(scenario[0]);
     const widgets = ['--widgets', '--widgets-reference'].includes(scenario[0]);
-    const driverScenario = ['--native-driver', '--native-driver-reference'].includes(scenario[0]);
+    const builtinDriver = scenario[0] === '--native-builtin-driver';
+    const driverScenario = builtinDriver || ['--native-driver', '--native-driver-reference'].includes(scenario[0]);
     const directorScenario = driverScenario || ['--native-director', '--native-director-reference'].includes(scenario[0]);
     const cameraCanvas = ['--camera-canvas', '--camera-canvas-reference'].includes(scenario[0]);
     const composite = cameraCanvas || ['--composite-components', '--composite-components-reference'].includes(scenario[0]);
@@ -153,7 +155,7 @@ async function main() {
     fs.writeFileSync(entry, original.replace(hook, () =>
         (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
         (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ');\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (componentAPI || nativeDestruction || builtinDriver || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ', ' + (builtinShrink || builtinDriver) + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -330,6 +332,11 @@ async function main() {
             assert.deepEqual(before, [255, 0, 0, 255], 'initial Graphics pixel');
             assert.deepEqual(after, [0, 255, 0, 255], 'Graphics pixel changed during measured frames');
             assert.deepEqual(background, [0, 0, 0, 255], 'background pixel');
+            if (builtinShrink) {
+                assert.equal(result.pool.before, 40, 'expected expanded Native pool before the steady sample');
+                assert.ok(result.pool.after >= 10 && result.pool.after < result.pool.before, 'Native pool did not shrink during automatic frames');
+                assert.deepEqual(result.entries, { min: 0, max: 0 }, 'Native shrink sample entered the VM');
+            }
             for (const frame of [...result.samples, ...result.after]) {
                 for (const interval of [frame.end, frame.gap]) {
                     assert.deepEqual(interval.executedFunctions, [], 'script executed in a pure builtin frame');
@@ -345,7 +352,7 @@ async function main() {
         const match = (driverScenario ? /NATIVE_DRIVER (\{.*\})/ : /NATIVE_DIRECTOR (\{.*\})/).exec(log);
         assert.ok(match, 'missing native Director result');
         const result = JSON.parse(match[1]);
-        assert.equal(result.native, ['--native-director', '--native-driver'].includes(scenario[0]));
+        assert.equal(result.native, builtinDriver || ['--native-director', '--native-driver'].includes(scenario[0]));
         fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),
             engineJS: hash(path.join(data, 'src/cocos-js/cc.js')) }, null, 2) + '\n');
         console.log('Verified native Director', output);

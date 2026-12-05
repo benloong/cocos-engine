@@ -78,7 +78,8 @@ function installRootShrinkFixture(cc, mode) {
             models[1].destroy = function failingModelPoolDestroy() { trace.push('throw'); throw raw; };
             let caught;
             try { manager.update(6); } catch (error) { caught = error; }
-            check(caught === raw, 'raw failure propagated from native maintenance');
+            check(caught === raw, 'raw failure propagated from native maintenance: ' + String(caught)
+                + ', trace=' + trace.join(',') + ', elapsed=' + manager._lastShrinkPassed);
             equal(trace, ['throw'], 'stop on first failed destructor');
             check(manager._lastShrinkPassed === 6, 'failed maintenance keeps clock before subtraction');
             models[1].destroy = original; trace.length = 0;

@@ -40,6 +40,7 @@
 #include "platform/interfaces/modules/ISystemWindow.h"
 #include "platform/interfaces/modules/ISystemWindowManager.h"
 #include "scene/Camera.h"
+#include "scene/Model.h"
 #include "v8.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -304,6 +305,25 @@ static bool runNativeFrameMaintenance(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativeFrameMaintenance)
+
+static bool countNativePooledModels(se::State &s) {
+    const auto &args = s.args();
+    auto *root = cc::Director::getInstance()->getRoot();
+    if (!root || args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isArray()) return false;
+    auto *models = args[0].toObject();
+    uint32_t length = 0;
+    if (!models->getArrayLength(&length)) return false;
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < length; ++index) {
+        se::Value view;
+        cc::scene::Model *model = nullptr;
+        if (!models->getArrayElement(index, &view) || !sevalue_to_native(view, &model, nullptr) || !model) return false;
+        if (root->hasPooledModel(model)) ++count;
+    }
+    s.rval().setUint32(count);
+    return true;
+}
+SE_BIND_FUNC(countNativePooledModels)
 // Diagnostic application only: drive the real host queue inside a JS caller
 // so the test can verify the original exception and the following RAF task.
 static bool pumpNativeFrameTasks(se::State& s) {
@@ -1119,6 +1139,7 @@ static bool registerProbe(se::Object* global) {
     if (!global->defineFunction("readNativeActivationDepth", _SE(readNativeActivationDepth))) return false;
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
     if (!global->defineFunction("pumpNativeFrameTasks", _SE(pumpNativeFrameTasks))) return false;
+    if (!global->defineFunction("countNativePooledModels", _SE(countNativePooledModels))) return false;
 #if defined(CC_NATIVE_WIDGET_PROBE)
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);

@@ -1,5 +1,5 @@
 // Frame and gap coverage is collected by the instrumented Native player.
-function installNativeBuiltinFrameSample(cc) {
+function installNativeBuiltinFrameSample(cc, _native, _coverage, _frames, growPool) {
     const { director, DirectorEvent, Node, Scene, Camera, Graphics, RenderRoot2D, UITransform, Color, RenderTexture } = cc;
     const loadScene = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
@@ -60,11 +60,20 @@ function installNativeBuiltinFrameSample(cc) {
         setTimeout(() => {
             const before = pixel(16, 16);
             draw(new Color(0, 255, 0, 255));
+            const models = [];
+            if (growPool) {
+                const engineRoot = director.root;
+                for (let i = 0; i < 40; ++i) models.push(engineRoot.createModel(jsb.Model));
+                if (new Set(models).size !== 40 || models.some(model => !model)) throw Error('Native model pool did not grow');
+                for (const model of models) engineRoot.destroyModel(model);
+            }
+            const pooledBefore = growPool ? countNativePooledModels(models) : undefined;
             const started = director.getTotalFrames();
             console.log('FRAME_SAMPLE_ARMED');
             setTimeout(() => {
                 console.log('FRAME_SAMPLE_STEADY_END');
                 const completedFrames = director.getTotalFrames() - started;
+                const pool = growPool ? { before: pooledBefore, after: countNativePooledModels(models) } : undefined;
                 const components = scene.getComponentsInChildren(cc.Component);
                 const rendering = { before, after: pixel(16, 16), background: pixel(0, 0), switched,
                     active: components.every(component => component.enabledInHierarchy),
@@ -95,7 +104,7 @@ function installNativeBuiltinFrameSample(cc) {
                 setTimeout(() => {
                     console.log('FRAME_SAMPLE_RESULT ' + JSON.stringify({
                         native: typeof jsb.Director?._installFrameStages === 'function',
-                        completedFrames, callbacks, probes, renderCameraEnds, components: components.length, rendering, preparationEntries,
+                        completedFrames, callbacks, probes, renderCameraEnds, components: components.length, rendering, preparationEntries, pool,
                     }));
                     cc.game.end();
                 }, 1200);

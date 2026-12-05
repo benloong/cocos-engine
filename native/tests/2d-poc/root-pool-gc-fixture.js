@@ -60,7 +60,7 @@ function installRootPoolGCFixture(cc, mode) {
             check(afterMaintenance === 3 && view._poolHandle === -1, 'retired maintenance view removed');
             if (mode === 'ON') check(view.tryShrink() === undefined, 'retained retired view is safe to call');
             check(JSON.stringify(trace) === JSON.stringify(['A2', 'A3', 'A4', 'A5', 'B2', 'B3', 'B4', 'B5', 'C2', 'C3', 'C4', 'C5']), 'maintenance preserves A/B/C order');
-            console.log('ROOT_POOL_GC ' + JSON.stringify({ native, afterGC, afterMaintenance, trace, collected: true, retired: view._poolHandle === -1 }));
+            console.log('ROOT_POOL_GC ' + JSON.stringify({ native, afterGC, afterMaintenance, handles, trace, collected: true, retired: view._poolHandle === -1 }));
         } finally {
             for (const pool of pools) pool.destroy();
             manager._pools = saved.pools; manager._lastShrinkPassed = saved.elapsed; manager.shrinkTimeSpan = saved.interval;
