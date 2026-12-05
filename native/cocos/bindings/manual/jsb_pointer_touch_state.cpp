@@ -20,6 +20,7 @@ using Claims = cc::input::TouchClaims;
 using Change = Claims::Change;
 using Operation = Claims::Operation;
 se::Class* viewClass{nullptr};
+se::Value viewNamespace;
 se::Value getters[3], setters[3];
 se::Value preventExtensionsMethod, reflectSetMethod;
 const char* const fields[]{"claimedTouchIdList", "_dispatchingTouch", "shouldHandleEventTouch"};
@@ -404,7 +405,10 @@ void retain_pointer_touch_peer(cc::Node* node) {
     if (auto* input = node->getRuntimeEventProcessor(false)) changedTouch(node, input->getDispatchingTouch());
 }
 bool register_pointer_touch_state(se::Object* directorClass) {
-    viewClass = se::Class::create("_TouchClaimsView", directorClass, nullptr, nullptr);
+    se::HandleObject privateNamespace(se::Object::createPlainObject());
+    if (!privateNamespace) return false;
+    viewNamespace.setObject(privateNamespace.get(), true);
+    viewClass = se::Class::create("_TouchClaimsView", viewNamespace.toObject(), nullptr, nullptr);
     viewClass->defineFinalizeFunction(_SE(finalizeView));
     if (!viewClass->install()) return false;
     auto* isolate = v8::Isolate::GetCurrent();
@@ -445,6 +449,7 @@ bool register_pointer_touch_state(se::Object* directorClass) {
         }
         preventExtensionsMethod.setUndefined();
         reflectSetMethod.setUndefined();
+        viewNamespace.setUndefined();
         viewClass = nullptr;
     });
     return directorClass->defineFunction("_bindPointerTouchState", _SE(bind)) && register_native_node_runtime_method(directorClass, "_bindPointerTouchState", bind);

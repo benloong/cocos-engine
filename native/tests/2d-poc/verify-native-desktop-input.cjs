@@ -82,6 +82,10 @@ module.exports = function verifyNativeDesktopInput(log, observeResizeNotificatio
         widget: Math.abs((resize.widgetX - initial.widgetX) - (resize.visible[0] - initial.visible[0])) < 0.001
             && resize.visible[0] !== initial.visible[0],
         noInputErrors: !/\[ERROR\]/.test(log),
+        bindingSurface: result.bindingSurface.missingPublicTypes.length === 0
+            && result.bindingSurface.leakedInternalTypes.length === 0
+            && !result.bindingSurface.nativeActivatorExposed
+            && !result.bindingSurface.touchClaimsViewExposed,
         nativeInputExecution: ['press', 'release'].flatMap(name => result.actions[name].transition).every(noScriptExecution),
         zeroResizeFrameVM: noScriptExecution(result.actions.resize.transition[0]),
         zeroResizeGapVM: noScriptExecution(result.actions.resize.transition[1]),

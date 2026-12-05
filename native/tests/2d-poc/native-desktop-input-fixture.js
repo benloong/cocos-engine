@@ -52,6 +52,16 @@ function installNativeDesktopInput(cc, observeResizeNotification) {
             view.setDesignResolutionSize(480, 320, cc.ResolutionPolicy.FIXED_HEIGHT);
 
             const result = { native: Button === n2d.Button && Widget === n2d.Widget, samples: {} };
+            const publicTypes = ['Asset', 'Component', 'Node', 'Prefab', 'Scene', 'SceneAsset', 'Texture2D',
+                'SpriteFrame', 'SpriteAtlas', 'Sprite', 'Camera', 'Canvas'];
+            result.bindingSurface = {
+                missingPublicTypes: publicTypes.filter(name => typeof cc[name] !== 'function'),
+                leakedInternalTypes: ['ScriptComponent', 'ComponentScheduler', 'RuntimeEventTarget', 'ViewResize']
+                    .filter(name => name in cc || name in jsb),
+                nativeActivatorExposed: 'NodeActivator' in jsb,
+                legacyActivatorExported: 'NodeActivator' in cc,
+                touchClaimsViewExposed: '_TouchClaimsView' in jsb.Director,
+            };
             const canvas = document.querySelector('canvas');
             const adapterWindow = jsb.window;
             const snapshot = () => {
