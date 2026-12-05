@@ -124,13 +124,18 @@ function native() {
     const mainPath = path.join(resources, 'main.js'), original = fs.readFileSync(mainPath, 'utf8');
     assert.equal(original.split('return application.init(cc);').length, 2);
     for (const name of requested) {
+        const writablePath = path.join(run, 'writable', name);
+        const isolateWritable = args.includes('--isolated-writable');
+        if (isolateWritable) fs.mkdirSync(writablePath, { recursive: true });
+        const setWritable = isolateWritable
+            ? `jsb.fileUtils.setWritablePath(${JSON.stringify(writablePath.replaceAll('\\', '/') + '/')});` : '';
         const resultFile = path.join(directory, name + '.sample.json');
         const capture = captureToFile
             ? `jsb.fileUtils.writeStringToFile(JSON.stringify(value), ${JSON.stringify(resultFile.replaceAll('\\', '/'))});`
             : "console.log('R1_LIFECYCLE_RESULT ' + JSON.stringify(value));";
         const callback = `value => { ${capture} setTimeout(() => cc.game.end(), 10); }`;
         fs.writeFileSync(mainPath, original.replace('return application.init(cc);', () => source +
-            `\napplication.showFPS = false; installCCObjectLifecycleBaseline(cc, ${JSON.stringify(name)}, ${callback}); return application.init(cc);`));
+            `\n${setWritable}application.showFPS = false; installCCObjectLifecycleBaseline(cc, ${JSON.stringify(name)}, ${callback}); return application.init(cc);`));
         const log = path.join(directory, name + '.player.log'), fd = fs.openSync(log, 'w');
         let result; try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true, timeout: 30000,
             env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '0', CC_NATIVE_FRAME_COVERAGE: '0' } }); } finally { fs.closeSync(fd); }

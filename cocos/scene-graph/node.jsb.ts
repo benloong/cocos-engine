@@ -1717,27 +1717,38 @@ nodeProto._onActiveNode = function (shouldActiveNow: boolean) {
     else cclegacy.director._nodeActivator.activateNode(this, shouldActiveNow);
 };
 
-nodeProto._onBatchCreated = function (dontSyncChildPrefab: boolean) {
-    if (nativeComponentAPI) commitComponents(this);
-    if (this._eventMask & ACTIVE_ON) {
-        if (!this._activeInHierarchy) {
-            this.emit(NodeEventType.ACTIVE_CHANGED, this, false);
+function beginBatchNode (node: any): { node: any; children: any[]; length: number; next: number } {
+    if (nativeComponentAPI) commitComponents(node);
+    if ((node._eventMask & ACTIVE_ON) && !node._activeInHierarchy) {
+        node.emit(NodeEventType.ACTIVE_CHANGED, node, false);
+    }
+    node.hasChangedFlags = TRANSFORMBIT_TRS;
+    const children = node._children;
+    return { node, children, length: children.length, next: 0 };
+}
+
+function onBatchCreated (this: JsbNode, dontSyncChildPrefab: boolean): void {
+    const pending = [beginBatchNode(this)];
+    while (pending.length) {
+        const batch = pending[pending.length - 1];
+        if (!(batch.next < batch.length)) {
+            syncNodeValues(batch.node);
+            pending.pop();
+            continue;
+        }
+        const index = batch.next++;
+        const child = batch.children[index];
+        child._siblingIndex = index;
+        const prepare = child._onBatchCreated;
+        if (prepare === onBatchCreated) {
+            pending.push(beginBatchNode(child));
+        } else {
+            Reflect.apply(prepare, child, [dontSyncChildPrefab]);
         }
     }
+}
 
-    this.hasChangedFlags = TRANSFORMBIT_TRS;
-    const children = this._children;
-    const len = children.length;
-    let child;
-    for (let i = 0; i < len; ++i) {
-        child = children[i];
-        child._siblingIndex = i;
-        child._onBatchCreated(dontSyncChildPrefab);
-    }
-
-    // Sync node _lpos, _lrot, _lscale to native
-    syncNodeValues(this);
-};
+nodeProto._onBatchCreated = onBatchCreated;
 
 nodeProto._onSceneUpdated = function (scene) {
     this._scene = scene;
@@ -1918,7 +1929,8 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
                 addition: { components: nativeComponentAPI, component: Component, queryIntrinsics, editor: EDITOR, editorNotInPreview: EDITOR_NOT_IN_PREVIEW,
                     editorAPI: EDITOR ? EditorExtends : undefined, debug: DEBUG, debugInfos: DEBUG ? debugInfos : undefined,
                     version: VERSION, errorID, format: js.formatStr },
-                batch: { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
+                batch: typeof jsb.Director?.prototype?._commitPreparedScene === 'function' ? undefined
+                    : { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
                 staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
             ui: { prototype: NodeUIProperties.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeUIProperties.prototype), warnID },
             componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy,

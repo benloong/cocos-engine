@@ -11,6 +11,7 @@ module.exports = function summarizeExecutionCoverage(log, result, data, mainSour
     for (const line of log.split(/\r?\n/)) {
         if (!line.startsWith('FRAME_COVERAGE ')) continue;
         const sample = JSON.parse(line.slice('FRAME_COVERAGE '.length));
+        if (sample.kind !== 'end' && sample.kind !== 'gap') continue;
         const key = sample.frame + ':' + sample.kind;
         assert.ok(!intervals.has(key), 'duplicate coverage interval');
         intervals.set(key, sample.scripts);

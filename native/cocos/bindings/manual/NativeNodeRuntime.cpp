@@ -196,7 +196,6 @@ enum Method { FIELD,
               CLONE_INSTANTIATE,
               CLONE_DO_INSTANTIATE,
               CLONE_NESTED,
-              CLONE_CHILDREN,
               UI_BACKEND_CALL,
               UI_OPACITY_VALUE_GET,
               UI_OPACITY_VALUE_SET,
@@ -559,7 +558,7 @@ se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuilt
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
-se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback, cloneChildrenCallback;
+se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
 se::Value vector3Runtime;
 se::Value cloneUIClass, cloneUIFactories;
@@ -3383,22 +3382,38 @@ bool syncNativeNodeValues(Value receiver) {
     return true;
 }
 bool cloneUpdateChildren(Value value) {
-    if (!truth(value)) return true;
-    Value children, length, ignored;
-    if (!get(value, "children", children)) return false;
-    if (!truth(children)) return true;
-    if (!get(children, "length", length)) return false;
-    if (!truth(length)) return true;
-    if (!dynamic(value, "_setChildren", {children}, ignored)) return false;
-    for (uint32_t i = 0;; ++i) {
-        int order;
-        bool unordered;
-        Value child;
-        if (!compare_native_pointer_values(v8::Integer::NewFromUnsigned(isolate(), i), length, order, unordered)) return false;
-        if (unordered || order >= 0) break;
-        if (!get(children, v8::Integer::NewFromUnsigned(isolate(), i), child) || !js(cloneChildrenCallback).As<v8::Function>()->Call(context(), undefined(), 1, &child).ToLocal(&ignored)) return false;
+    struct PendingChildren {
+        Value children;
+        Value length;
+        uint32_t next{0};
+    };
+    std::vector<PendingChildren> pending;
+    for (;;) {
+        if (truth(value)) {
+            Value children, length, ignored;
+            if (!get(value, "children", children)) return false;
+            if (truth(children)) {
+                if (!get(children, "length", length)) return false;
+                if (truth(length)) {
+                    if (!dynamic(value, "_setChildren", {children}, ignored)) return false;
+                    pending.push_back({children, length});
+                }
+            }
+        }
+        while (!pending.empty()) {
+            auto& frame = pending.back();
+            const auto index = v8::Integer::NewFromUnsigned(isolate(), frame.next++);
+            int order;
+            bool unordered;
+            if (!compare_native_pointer_values(index, frame.length, order, unordered)) return false;
+            if (!unordered && order < 0) {
+                if (!get(frame.children, index, value)) return false;
+                break;
+            }
+            pending.pop_back();
+        }
+        if (pending.empty()) return true;
     }
-    return true;
 }
 bool withNativeCloneState(Value runtime, const std::function<bool()>& body) {
     Value game, previous, thrown;
@@ -10874,7 +10889,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == CLONE_INSTANTIATE) return cloneInstantiate(arg(0), arg(1), result);
     if (kind == CLONE_DO_INSTANTIATE) return cloneDoInstantiate(arg(0), arg(1), result);
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
-    if (kind == CLONE_CHILDREN) return cloneUpdateChildren(arg(0));
     if (kind == EVENT_HANDLER_CONSTRUCT) {
         if (!allocate(arg(2), result)) return false;
         for (const char* field : {"target", "component", "_componentId", "handler", "customEventData"})
@@ -11122,7 +11136,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &cloneChildrenCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         cc::bindings::resetScriptComponentClassIds();
         nativeWindowResizeReady = false;
@@ -11808,8 +11822,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value original, originalClone, body, proxy, cloned, owner, current;
         if (!make(CLONE_NESTED, "nativeNestedClone", 2, {}, value)) return false;
         root(value, cloneNestedCallback);
-        if (!make(CLONE_CHILDREN, "nativeCloneChildren", 1, {}, value)) return false;
-        root(value, cloneChildrenCallback);
         if (!get(setup, "original", original) || !get(original, "_clone", originalClone) || !make(CLONE_INSTANTIATE, "instantiate", 2, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !make(CLONE_DO_INSTANTIATE, "doInstantiate", 2, {}, body, true) || !publicUtilityProxy(originalClone, body, cloned) || !set(original, "_clone", cloned)) return false;
         if (!get(setup, "legacy", owner) || !get(owner, "instantiate", current)) return false;
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;

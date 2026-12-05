@@ -286,6 +286,36 @@ async function main() {
     if (nativeSample) {
         assert.doesNotMatch(log, /\[ERROR\]/);
         const result = summarizeNativeSample(log, builtinSample);
+        if (builtinSample) {
+            const phases = [];
+            let phase;
+            let started = false;
+            for (const line of log.split(/\r?\n/)) {
+                const marker = /FRAME_PREPARATION_SCOPE (\S+)/.exec(line);
+                if (marker) {
+                    assert.equal(phase, undefined);
+                    phase = marker[1];
+                    continue;
+                }
+                if (!phase || !line.startsWith('FRAME_COVERAGE ')) continue;
+                const { kind, scripts } = JSON.parse(line.slice('FRAME_COVERAGE '.length));
+                if (kind === 'callback-before') {
+                    assert.equal(started, false);
+                    started = true;
+                } else if (kind === 'callback-after') {
+                    assert.ok(started && scripts.some(script => script.url === 'main.js'));
+                    const engineJSInvocations = scripts.filter(script => script.url !== 'main.js')
+                        .reduce((n, script) => n + script.functions.reduce((sum, fn) => sum + fn.ranges[0].count, 0), 0);
+                    const vmEntries = result.preparationEntries[phase];
+                    assert.ok(Number.isInteger(vmEntries) && vmEntries >= 0);
+                    phases.push({ phase, vmEntries, engineJSInvocations });
+                    started = false;
+                    phase = undefined;
+                }
+            }
+            assert.deepEqual(phases.map(row => row.phase), ['loading', 'instantiation', 'switch']);
+            result.preparation = phases;
+        }
         if (coverage) require('./frame-execution-coverage.cjs')(log, result, data, fs.readFileSync(entry, 'utf8'));
         assert.equal(result.native, builtinSample || scenario[0] === '--native-frame-sample');
         fs.writeFileSync(output, JSON.stringify({ ...result, player: hash(player), fixture: hash(fixture),

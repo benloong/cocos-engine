@@ -4,6 +4,21 @@ function installNativeBuiltinFrameSample(cc) {
     const loadScene = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = loadScene;
+        const preparationEntries = {};
+        const measure = (name, operation) => {
+            let value;
+            const run = () => {
+                beginComponentPerf(true);
+                try {
+                    value = operation();
+                } finally {
+                    preparationEntries[name] = Number(endComponentPerf().split(',')[5]);
+                }
+            };
+            console.log('FRAME_PREPARATION_SCOPE ' + name);
+            if (!runNativePointerCallback({ run }, 'run', [], null)) throw Error('Failed preparation phase ' + name);
+            return value;
+        };
         const scene = new Scene('Native builtin frames');
         const cameraNode = new Node('Offscreen camera');
         const root = new Node('2D root');
@@ -22,12 +37,17 @@ function installNativeBuiltinFrameSample(cc) {
         const target = new RenderTexture();
         target.reset({ width: 32, height: 32 });
         camera.targetTexture = target;
-        const outgoing = new Scene('Outgoing builtin scene');
-        const outgoingNode = new Node('Outgoing UI');
-        outgoingNode.addComponent(UITransform);
+        const { outgoing, prefab } = measure('loading', () => cc.deserialize([
+            { outgoing: { __id__: 1 }, prefab: { __id__: 2 } },
+            { __type__: 'cc.Scene', _name: 'Outgoing builtin scene' },
+            { __type__: 'cc.Prefab', data: { __id__: 3 } },
+            { __type__: 'cc.Node', _name: 'Outgoing UI', _components: [{ __id__: 4 }] },
+            { __type__: 'cc.UITransform', node: { __id__: 3 } },
+        ]));
+        const outgoingNode = measure('instantiation', () => cc.instantiate(prefab));
         outgoing.addChild(outgoingNode);
         director.runSceneImmediate(outgoing);
-        director.runSceneImmediate(scene, unloaded, launched);
+        measure('switch', () => director.runSceneImmediate(scene, unloaded, launched));
         const switched = director.getScene() === scene && !cc.isValid(outgoing) && !cc.isValid(outgoingNode);
 
         const draw = color => {
@@ -75,7 +95,7 @@ function installNativeBuiltinFrameSample(cc) {
                 setTimeout(() => {
                     console.log('FRAME_SAMPLE_RESULT ' + JSON.stringify({
                         native: typeof jsb.Director?._installFrameStages === 'function',
-                        completedFrames, callbacks, probes, renderCameraEnds, components: components.length, rendering,
+                        completedFrames, callbacks, probes, renderCameraEnds, components: components.length, rendering, preparationEntries,
                     }));
                     cc.game.end();
                 }, 1200);
