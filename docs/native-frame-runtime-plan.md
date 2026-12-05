@@ -16,6 +16,8 @@
 
 按[总计划的顺序](native-binding-convergence-plan.md#实施顺序与阶段门禁)，R0–R2 后先用纯内置场景验收 R3 纯内置绑定及 R4–R7 Native 单元，包括 Director、输入和默认渲染。用户组件生命周期、组件定时器，以及用户组件与内置组件共存的整帧用例，全部在 [ScriptComponent 最终实现](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)中执行和签收。R8 完整发布复用该节点的证据。R3 检查绑定只通过原有 se 接口访问脚本引擎，并执行 Windows Release 行为回归。每单元验证后移除对应旧业务分支。
 
+现行事件顺序以总计划为准。`ScriptComponent` 验收前，平台输入、窗口变化、Node 和 Director 的运行时事件只在 C++ 内派发。用户脚本组件的监听登记、Native 向用户脚本交付及混合回归，依次放在 [ScriptComponent 完成后](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)。下文早期阶段的脚本事件记录保留为兼容对照。
+
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
 **范围说明（2026-12-01）。** 当前计划不考虑性能收益，性能不是任何阶段的目标或门禁，见[总计划不变约束13](native-binding-convergence-plan.md)。下文各检查点中"性能门禁保持开放"一类表述作历史记录理解，不再构成待办；性能数据只作记录，不据此签收或否决。
