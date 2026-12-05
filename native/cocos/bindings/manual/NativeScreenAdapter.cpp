@@ -164,22 +164,33 @@ bool own(Object object, const char* name, Value& result) {
     result = undefined();
     return !descriptor->IsObject() || get(object, name, result);
 }
-bool set(Value owner, const char* name, Value value) {
+bool canDefineFreshField(Object owner, const char* name) {
+    for (Value prototype = owner->GetPrototype(); prototype->IsObject(); prototype = prototype.As<v8::Object>()->GetPrototype()) {
+        if (prototype->IsProxy()) return false;
+        Value descriptor;
+        if (!ownDescriptor(prototype.As<v8::Object>(), name, descriptor) || !descriptor->IsUndefined()) return false;
+    }
+    return true;
+}
+bool set(Value owner, const char* name, Value value, bool fresh = false) {
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
-    // Numeric metrics already backed by writable own data fields can use
-    // the existing se data write. Accessors and proxies retain strict Set.
+    // Ordinary numeric fields can use the existing se data write. Keep
+    // strict Set for accessors, proxies, and alternative constructors.
     if (value->IsNumber() && owner->IsObject() && !object->IsProxy()) {
         Value descriptor, writable;
         if (!ownDescriptor(object, name, descriptor)) return false;
         if (descriptor->IsObject() && !own(descriptor.As<v8::Object>(), "writable", writable)) return false;
-        if (!writable.IsEmpty() && writable->IsTrue()) {
-            Value enumerable, configurable;
-            if (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
+        const bool existing = !writable.IsEmpty() && writable->IsTrue();
+        const bool create = fresh && descriptor->IsUndefined() && canDefineFreshField(object, name);
+        if (existing || create) {
+            Value enumerable = v8::True(isolate()), configurable = enumerable;
+            if (existing && (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable))) return false;
             se::Value receiver, current;
             se::internal::jsToSeValue(isolate(), owner, &receiver);
             se::internal::jsToSeValue(isolate(), value, &current);
-            return receiver.toObject()->defineOwnProperty(name, current, true, enumerable->IsTrue(), configurable->IsTrue());
+            if (receiver.toObject()->defineOwnProperty(name, current, true, enumerable->IsTrue(), configurable->IsTrue())) return true;
+            if (existing) return false;
         }
     }
     // Object::Set follows the API's non-throwing assignment mode. Reflect.set
@@ -231,7 +242,8 @@ bool size(Value width, Value height, Value& result) {
         if (!js(reflectPrototype).As<v8::Function>()->Call(context(), undefined(), 1, inputs).ToLocal(&parent)) return false;
     } else
         parent = constructor.As<v8::Object>()->GetPrototype();
-    if (parent->StrictEquals(js(valueType))) {
+    const bool fresh = parent->StrictEquals(js(valueType));
+    if (fresh) {
         Value prototype;
         if (!get(constructor, "prototype", prototype)) return false;
         const auto object = v8::Object::New(isolate());
@@ -241,9 +253,10 @@ bool size(Value width, Value height, Value& result) {
         return false;
     if ((width->IsObject() && !width.As<v8::Object>()->IsCallable()) || width->IsNull()) {
         Value value;
-        return get(width, "width", value) && set(result, "width", value) && get(width, "height", value) && set(result, "height", value);
+        return get(width, "width", value) && set(result, "width", value, fresh) && get(width, "height", value) && set(result, "height", value, fresh);
     }
-    return set(result, "width", width->BooleanValue(isolate()) ? width : Value(v8::Integer::New(isolate(), 0))) && set(result, "height", height->BooleanValue(isolate()) ? height : Value(v8::Integer::New(isolate(), 0)));
+    return set(result, "width", width->BooleanValue(isolate()) ? width : Value(v8::Integer::New(isolate(), 0)), fresh) &&
+           set(result, "height", height->BooleanValue(isolate()) ? height : Value(v8::Integer::New(isolate(), 0)), fresh);
 }
 bool device(const char* name, Value& result) {
     Value ns, owner, method;
@@ -554,7 +567,8 @@ bool rectangle(Value x, Value y, Value width, Value height, Value& result) {
         if (!js(reflectPrototype).As<v8::Function>()->Call(context(), undefined(), 1, inputs).ToLocal(&parent)) return false;
     } else
         parent = constructor.As<v8::Object>()->GetPrototype();
-    if (parent->StrictEquals(js(valueType))) {
+    const bool fresh = parent->StrictEquals(js(valueType));
+    if (fresh) {
         Value prototype;
         if (!get(constructor, "prototype", prototype)) return false;
         const auto object = v8::Object::New(isolate());
@@ -571,7 +585,7 @@ bool rectangle(Value x, Value y, Value width, Value height, Value& result) {
             if (!get(x, fields[i], value)) return false;
         } else
             value = values[i]->BooleanValue(isolate()) ? values[i] : Value(v8::Integer::New(isolate(), 0));
-        if (!set(result, fields[i], value)) return false;
+        if (!set(result, fields[i], value, fresh)) return false;
     }
     return true;
 }

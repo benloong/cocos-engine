@@ -61,6 +61,18 @@ function installScreenServicesFixture(cc, mode, getterOverride) {
         } finally { Object.defineProperty(globalThis, 'jsb', originalJSB); Object.defineProperty(Math, 'round', roundDescriptor); }
         const scaleOwner = { get windowSize() { trace.push('window'); return { get width() { trace.push('width'); return large; }, get height() { trace.push('height'); return -large; } }; }, get resolutionScale() { trace.push('scale'); return -large; } };
         const resolution = call('resolutionBigint', scaleOwner, methods[5]); check(resolution.width === -large * large && resolution.height === large * large, 'BigInt resolution'); cases.resolution = [String(resolution.width), String(resolution.height), trace.splice(0)];
+        const savedWidth = Object.getOwnPropertyDescriptor(Size.prototype, 'width');
+        let sizeReceiver, assignedWidth;
+        try {
+            Object.defineProperty(Size.prototype, 'width', { configurable: true, set(value) { sizeReceiver = this; assignedWidth = value; } });
+            const value = call('sizeInheritedSetter', { windowSize: { width: 2, height: 3 }, resolutionScale: 4 }, methods[5]);
+            check(sizeReceiver === value && assignedWidth === 8 && value.height === 12
+                && !Object.hasOwn(value, 'width'), 'Size inherited setter and receiver');
+            cases.sizeInheritedSetter = true;
+        } finally {
+            if (savedWidth) Object.defineProperty(Size.prototype, 'width', savedWidth);
+            else delete Size.prototype.width;
+        }
         const parent = Object.getPrototypeOf(Size);
         function selectedSizeBase() { check(new.target === Size && arguments.length === 0, 'Size super'); trace.push('super'); return new Proxy({}, { set(owner, name, value) { trace.push('set:' + name); owner[name] = value; return true; } }); }
         try { Object.setPrototypeOf(Size, selectedSizeBase); const value = call('sizeSuper', { windowSize: { width: 2, height: 3 }, resolutionScale: 4 }, methods[5]); check(value.width === 8 && value.height === 12, 'parent return'); cases.sizeSuper = trace.splice(0); }
