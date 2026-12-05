@@ -24,6 +24,7 @@ import { EDITOR, TEST } from "internal:constants";
 import { legacyCC } from '../core/global-exports';
 import { Node } from './node';
 import { applyTargetOverrides, expandNestedPrefabInstanceNode } from "./prefab/utils";
+import { recordPrefabUndo, withPrefabAssembly } from './prefab/assembly-transaction.native';
 import { assert } from "../core/platform/debug";
 import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 import { SceneGlobals } from './scene-globals';
@@ -106,7 +107,7 @@ sceneProto._onBatchCreated = function (dontSyncChildPrefab: boolean) {
 };
 
 const oldLoad = sceneProto._load;
-sceneProto._load = function () {
+function loadScene (this: any): void {
     this._scene = this;
     if (!this._inited) {
         if (TEST) {
@@ -116,11 +117,17 @@ sceneProto._load = function () {
         expandNestedPrefabInstanceNode(this);
         applyTargetOverrides(this);
         this._onBatchCreated(EDITOR && this._prefabSyncedInLiveReload);
+        recordPrefabUndo(() => { this._inited = false; });
         this._inited = true;
     }
     updateChildrenForDeserialize(this);
     oldLoad.call(this);
-};
+}
+
+const preparesSceneInJSB = typeof jsb.Director?.prototype?._commitPreparedScene === 'function';
+sceneProto._load = preparesSceneInJSB ? function (this: JsbScene): void {
+    withPrefabAssembly(() => loadScene.call(this));
+} : loadScene;
 
 sceneProto._activate = function (active: boolean) {
     active = (active !== false);
@@ -146,7 +153,7 @@ patch_cc_Scene({Scene, SceneGlobals});
 if (jsb.Node._installNativeShell?.length === 4 || jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { scene: {
         prototype: sceneProto, descriptors: Object.getOwnPropertyDescriptors(sceneProto), node: Node,
-        loading: { load: oldLoad, expand: expandNestedPrefabInstanceNode, overrides: applyTargetOverrides,
+        loading: preparesSceneInJSB ? undefined : { load: oldLoad, expand: expandNestedPrefabInstanceNode, overrides: applyTargetOverrides,
             children: updateChildrenForDeserialize, editor: EDITOR, test: TEST, assert },
     } });
 }

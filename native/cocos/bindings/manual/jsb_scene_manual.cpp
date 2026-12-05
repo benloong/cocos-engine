@@ -56,6 +56,7 @@
 #include "core/Director.h"
 #include "core/Root.h"
 #include "core/scene-graph/Node.h"
+#include "core/scene-graph/Scene.h"
 #if defined(CC_NATIVE_DIRECTOR)
     #include "2d/framework/Button.h"
     #include "2d/framework/Toggle.h"
@@ -1346,6 +1347,11 @@ se::Value directorSceneReceiver;
 se::Value directorSceneAdapter;
 se::Value directorRawEmit;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
+bool invokeDirectorSceneAdapter(uint32_t operation, const se::Value &first, const se::Value &second) {
+    const se::ValueArray args{se::Value(operation), first, second};
+    se::Value result;
+    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+}
 bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Value &second = se::Value()) {
     se::AutoHandleScope scope;
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -1353,9 +1359,7 @@ bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Va
     const bool ok = adapt_native_director_assets(operation, first, second, handled);
     if (handled || !ok) return ok;
         #endif
-    const se::ValueArray args{se::Value(operation), first, second};
-    se::Value result;
-    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    return invokeDirectorSceneAdapter(operation, first, second);
 }
 void retainDirectorScene(cc::Scene *scene) {
     se::AutoHandleScope scope;
@@ -1381,27 +1385,35 @@ bool installDirectorSceneAdapter(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(installDirectorSceneAdapter)
-bool runDirectorSceneImmediate(se::State &s) {
+bool commitDirectorScene(se::State &s, bool prepared) {
     if (s.args().size() != 3) return false;
     cc::Scene *scene = nullptr;
     if (!sevalue_to_native(s.args()[0], &scene, s.thisObject()) || !scene) return false;
+    const cc::IntrusivePtr<cc::Scene> next(scene);
+    if (!prepared && !adaptDirectorScene(0, s.args()[0])) {
+        s.rval().setBoolean(false);
+        return true;
+    }
     struct Transition final : cc::Director::SceneCallbacks {
         const se::Value &before;
         const se::Value &after;
-        Transition(const se::Value &before, const se::Value &after) : before(before), after(after) {}
-        bool load(cc::Scene *scene) override {
-            se::Value value;
-            return nativevalue_to_se(scene, value) && adaptDirectorScene(0, value);
+        const bool prepared;
+        Transition(const se::Value &before, const se::Value &after, bool prepared)
+        : before(before), after(after), prepared(prepared) {}
+        bool adapt(uint32_t operation, const se::Value &first, const se::Value &second) const {
+            if (!prepared) return adaptDirectorScene(operation, first, second);
+            se::AutoHandleScope scope;
+            return invokeDirectorSceneAdapter(operation, first, second);
         }
         bool persistentSceneChanged(cc::Node *node, cc::Scene *scene) override {
             se::Value nodeValue;
             se::Value sceneValue;
-            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue) && adaptDirectorScene(1, nodeValue, sceneValue);
+            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue) && adapt(1, nodeValue, sceneValue);
         }
         bool releaseAssets(cc::Scene *previous, cc::Scene *next) override {
             se::Value oldValue;
             se::Value nextValue;
-            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue) && adaptDirectorScene(2, oldValue, nextValue);
+            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue) && adapt(2, oldValue, nextValue);
         }
         bool beforeLoad() override {
             if (before.isNullOrUndefined()) return true;
@@ -1414,10 +1426,11 @@ bool runDirectorSceneImmediate(se::State &s) {
             se::Value result;
             return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
-    } transition{s.args()[1], s.args()[2]};
-    s.rval().setBoolean(cc::Director::getInstance()->runSceneImmediate(scene, transition));
+    } transition{s.args()[1], s.args()[2], prepared};
+    s.rval().setBoolean(cc::Director::getInstance()->commitScene(scene, transition));
     return true;
 }
+bool runDirectorSceneImmediate(se::State &s) { return commitDirectorScene(s, false); }
 SE_BIND_FUNC(runDirectorSceneImmediate)
 class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
 public:
@@ -1687,6 +1700,12 @@ bool invokeComponentLifecycleEntry(se::State &state, const se::Value &entry, uin
 }
 
 } // namespace
+
+#if defined(CC_NATIVE_DIRECTOR)
+bool cc::bindings::commitPreparedDirectorScene(se::State &state) {
+    return commitDirectorScene(state, true);
+}
+#endif
 
 bool cc::bindings::dispatchComponentActivationInstall(se::State &state) {
     return invokeComponentLifecycleEntry(state, activationInstaller, 3, installComponentActivation);

@@ -40,7 +40,6 @@ public:
     struct SceneCallbacks {
         // Loading/asset metadata belongs to JSB. Native owns the transition order.
         virtual ~SceneCallbacks() = default;
-        virtual bool load(Scene *scene) = 0;
         virtual bool persistentSceneChanged(Node *node, Scene *scene) = 0;
         virtual bool releaseAssets(Scene *previous, Scene *next) = 0;
         virtual bool beforeLoad() = 0;
@@ -62,7 +61,7 @@ public:
     const std::u16string &getLoadingScene() const { return _loadingScene; }
     void setLoadingScene(const std::u16string &scene) { _loadingScene = scene; }
     void setSceneOwnership(SceneOwnership ownership) { _sceneOwnership = ownership; }
-    bool runSceneImmediate(Scene *scene, SceneCallbacks &callbacks);
+    bool commitScene(Scene *scene, SceneCallbacks &callbacks);
     int addPersistRootNode(Node *node);
     bool removePersistRootNode(Node *node);
     std::vector<Node *> getPersistRootNodes() const;

@@ -22,7 +22,13 @@ function installNativeBuiltinFrameSample(cc) {
         const target = new RenderTexture();
         target.reset({ width: 32, height: 32 });
         camera.targetTexture = target;
+        const outgoing = new Scene('Outgoing builtin scene');
+        const outgoingNode = new Node('Outgoing UI');
+        outgoingNode.addComponent(UITransform);
+        outgoing.addChild(outgoingNode);
+        director.runSceneImmediate(outgoing);
         director.runSceneImmediate(scene, unloaded, launched);
+        const switched = director.getScene() === scene && !cc.isValid(outgoing) && !cc.isValid(outgoingNode);
 
         const draw = color => {
             graphics.clear();
@@ -40,7 +46,7 @@ function installNativeBuiltinFrameSample(cc) {
                 console.log('FRAME_SAMPLE_STEADY_END');
                 const completedFrames = director.getTotalFrames() - started;
                 const components = scene.getComponentsInChildren(cc.Component);
-                const rendering = { before, after: pixel(16, 16), background: pixel(0, 0),
+                const rendering = { before, after: pixel(16, 16), background: pixel(0, 0), switched,
                     active: components.every(component => component.enabledInHierarchy),
                     types: components.map(component => cc.js.getClassName(component)).sort(),
                     nativeTypes: [jsb.CameraComponent, n2d.Graphics, n2d.RenderRoot2D, n2d.UITransform].every(type =>

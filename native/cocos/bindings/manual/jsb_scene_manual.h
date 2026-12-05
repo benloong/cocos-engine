@@ -38,6 +38,7 @@ class Camera;
 namespace cc::bindings {
 bool scriptCameraPipelineSettings(se::State &state);
 bool scriptCameraHasPipelineSettings(scene::Camera &camera);
+bool commitPreparedDirectorScene(se::State &state);
 } // namespace cc::bindings
 
 #if defined(CC_NATIVE_DIRECTOR)

@@ -452,7 +452,7 @@ bool Node::copyCloneState(Node &target, NodeCloneContext &context) const {
     return true;
 }
 
-void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-parameters)
+bool Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-parameters)
     Node *newParent = _parent;
     auto *scene = dynamic_cast<Scene *>(newParent);
     if (isPersistNode() && scene == nullptr) {
@@ -479,10 +479,13 @@ void Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-param
     bool shouldActiveNow = isActive() && !!(newParent && newParent->isActiveInHierarchy());
     if (isActiveInHierarchy() != shouldActiveNow) {
         if (auto *runtime = NodeActivator::getRuntime()) {
-            if (!runtime->activateNode(this, shouldActiveNow)) return;
+            if (!runtime->activateNode(this, shouldActiveNow)) {
+                return false;
+            }
         }
-        notifyActiveNode(shouldActiveNow);
+        return notifyActiveNode(shouldActiveNow);
     }
+    return true;
 }
 
 void Node::setActive(bool isActive) {
@@ -533,23 +536,28 @@ bool Node::notifyPostActivated(bool active) {
     return true;
 }
 
-void Node::notifyActiveNode(bool active) {
+bool Node::notifyActiveNode(bool active) {
     emit<ActiveNode>(active);
     if (auto *processor = getRuntimeEventProcessor(false)) {
         RuntimeEventTarget::Event event;
         event.arguments[0] = static_cast<CCObject *>(this);
-        processor->emit("active-in-hierarchy-changed", event);
+        return processor->emit("active-in-hierarchy-changed", event);
     }
+    return true;
 }
 
 void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
+    trySetParent(parent, isKeepWorld);
+}
+
+bool Node::trySetParent(Node *parent, bool isKeepWorld) {
     IntrusivePtr<Node> destructionParent;
     if (isKeepWorld) {
         updateWorldTransform();
     }
 
     if (_parent == parent) {
-        return;
+        return true;
     }
     NodeEventProcessor::markInputOrderDirty();
 
@@ -579,11 +587,13 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
                 return;
             }*/
             if (removeAt < 0) {
-                return;
+                return true;
             }
             oldParent->_children.erase(oldParent->_children.begin() + removeAt);
             oldParent->updateSiblingIndex();
-            if (!oldParent->notifyChildChanged(this, false)) return;
+            if (!oldParent->notifyChildChanged(this, false)) {
+                return false;
+            }
         }
     }
     if (newParent) {
@@ -594,9 +604,11 @@ void Node::setParent(Node *parent, bool isKeepWorld /* = false */) {
 #endif
         newParent->_children.emplace_back(this);
         _siblingIndex = static_cast<index_t>(newParent->_children.size() - 1);
-        if (!newParent->notifyChildChanged(this, true)) return;
+        if (!newParent->notifyChildChanged(this, true)) {
+            return false;
+        }
     }
-    onHierarchyChanged(oldParent);
+    return onHierarchyChanged(oldParent);
 }
 
 void Node::walk(const WalkCallback &preFunc) {
@@ -1601,9 +1613,9 @@ bool Node::destroyOwnedComponents() {
     return true;
 }
 
-void Node::onHierarchyChanged(Node *oldParent) {
+bool Node::onHierarchyChanged(Node *oldParent) {
     emit<Reattach>();
-    onHierarchyChangedBase(oldParent);
+    return onHierarchyChangedBase(oldParent);
 }
 
 /* static */

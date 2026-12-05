@@ -969,6 +969,17 @@ public:
     void setFixedDeltaTime(bool fixed);
 };
 }
+#ifdef CC_SWIG_NATIVE_DIRECTOR
+%{
+#include "bindings/manual/jsb_scene_manual.h"
+%}
+%exception cc::Director::_commitPreparedScene {
+    return cc::bindings::commitPreparedDirectorScene(s);
+}
+%extend cc::Director {
+    void _commitPreparedScene(const se::Value &scene, const se::Value &before, const se::Value &launched);
+}
+#endif
 // %include "core/animation/SkeletalAnimationUtils.h"
 // %include "3d/skeletal-animation/SkeletalAnimationUtils.h"
 

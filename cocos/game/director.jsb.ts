@@ -209,7 +209,10 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     director.runSceneImmediate = function (scene, before?, launched?): void {
         if (scene instanceof SceneAsset) scene = scene.scene!;
         assertID(scene instanceof Scene, 1216);
-        callNative(() => native._runSceneImmediate(scene,
+        const prepared = typeof native._commitPreparedScene === 'function';
+        if (prepared) scene._load();
+        const commit = prepared ? native._commitPreparedScene : native._runSceneImmediate;
+        callNative(() => commit.call(native, scene,
             before ? () => invoke(before) : undefined,
             launched ? (value: Scene) => invoke(() => launched(null, value)) : undefined));
     };
@@ -255,8 +258,8 @@ if (jsb.Node._installNativeShell?.length === 5) {
         tick: nativeTickFallback,
         runtime: { descriptors: Object.getOwnPropertyDescriptors(director), ensure: ensureNativeScheduler,
             scheduler: Scheduler, warn: warnID, legacy: cclegacy },
-        scenes: { asset: SceneAsset, scene: Scene, events: DirectorEvent, manager: assetManager,
-            assert: assertID, warn: warnID, errorID, error },
+        scenes: typeof jsb.Director.prototype._commitPreparedScene === 'function' ? undefined
+            : { asset: SceneAsset, scene: Scene, events: DirectorEvent, manager: assetManager, assert: assertID, warn: warnID, errorID, error },
         initialization: { root: Root, devices: deviceManager, scheduler: Scheduler, macro, legacy: cclegacy, events: DirectorEvent },
     } });
     jsb.Node._installNativeShell(undefined, { assetManagement: {

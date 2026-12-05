@@ -293,8 +293,9 @@ async function main() {
         if (builtinSample) {
             assert.equal(result.components, 4);
             assert.deepEqual(result.renderCameraEnds, [true], 'one-shot render event delivered to the expected camera');
-            const { active, nativeTypes, types, before, after, background } = result.rendering;
+            const { active, nativeTypes, types, before, after, background, switched } = result.rendering;
             assert.ok(active && nativeTypes, 'expected active Native components');
+            assert.equal(switched, true, 'expected a committed switch between two nonempty scenes');
             assert.deepEqual(types, ['cc.Camera', 'cc.Graphics', 'cc.RenderRoot2D', 'cc.UITransform']);
             assert.deepEqual(before, [255, 0, 0, 255], 'initial Graphics pixel');
             assert.deepEqual(after, [0, 255, 0, 255], 'Graphics pixel changed during measured frames');

@@ -656,8 +656,8 @@ private:
      */
     static bool findSkewAndGetOriginalWorldMatrix(Node *node, Mat4 *out);
     void onSetParent(Node *oldParent, bool keepWorldTransform);
-    void onHierarchyChanged(Node *);
-    void onHierarchyChangedBase(Node *oldParent);
+    bool onHierarchyChanged(Node *oldParent);
+    bool onHierarchyChangedBase(Node *oldParent);
 
     void inverseTransformPointRecursive(Vec3 &out) const;
     void updateWorldTransformRecursive(uint32_t &superDirtyBits);
@@ -704,6 +704,7 @@ public:
     Node *_parent{nullptr};
 
 private:
+    friend class Director;
     friend class NodeLifetimeObserver;
     NodeLifetimeObserver *_lifetimeObservers{nullptr};
     NodeLifetimeObserver *_lastLifetimeObserver{nullptr};
@@ -712,6 +713,7 @@ private:
     NodeScriptTransformState *_scriptTransformState{nullptr};
     void syncScriptTransformState(TransformBit bits);
     bool notifyChildChanged(Node *child, bool added);
+    bool trySetParent(Node *parent, bool keepWorldTransform = false);
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
 #if !defined(CC_NATIVE_COMPONENT_API)
@@ -769,7 +771,7 @@ public:
     MobilityMode _mobility = MobilityMode::Static;
 
 private:
-    void notifyActiveNode(bool active);
+    bool notifyActiveNode(bool active);
     bool _eulerDirty{false};
     uint32_t _nativeTransformUsers{0};
     bool _runtimeTransformSignals{false};

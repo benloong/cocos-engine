@@ -102,43 +102,34 @@ const std::string &Director::getOriginalSceneId(Node *node) const {
     return empty;
 }
 
-bool Director::runSceneImmediate(Scene *scene, SceneCallbacks &callbacks) {
+bool Director::commitScene(Scene *scene, SceneCallbacks &callbacks) {
     if (!scene) return false;
-    // User callbacks can replace scenes and remove persistent registrations reentrantly.
-    struct References {
-        std::vector<Node *> nodes;
-        void retain(Node *node) {
-            if (node) {
-                node->addRef();
-                nodes.push_back(node);
-            }
-        }
-        ~References() {
-            for (auto *node : nodes) node->release();
-        }
-    } references;
-    references.retain(scene);
-    if (!callbacks.load(scene)) return false;
-    const auto persistent = _persistent;
-    for (const auto &entry : persistent) references.retain(entry.node);
+    const IntrusivePtr<Scene> next(scene);
+    // The list is a snapshot. A notification can still change how an entry
+    // matches the destination scene by removing or registering that node.
+    std::vector<IntrusivePtr<Node>> persistent;
+    persistent.reserve(_persistent.size());
+    for (const auto &entry : _persistent) {
+        persistent.emplace_back(entry.node);
+    }
     for (const auto &entry : persistent) {
-        auto *node = entry.node;
+        auto *node = entry.get();
         if (!callbacks.persistentSceneChanged(node, scene)) return false;
-        auto *existing = scene->getUuid() == entry.originalScene ? scene->getChildByUuid(node->getUuid()) : nullptr;
+        auto *existing = scene->getUuid() == getOriginalSceneId(node) ? scene->getChildByUuid(node->getUuid()) : nullptr;
         if (existing) {
             const auto index = existing->getSiblingIndex();
             node->setHideFlags((node->getHideFlags() & ~CCObject::Flags::DONT_SAVE) | (existing->getHideFlags() & CCObject::Flags::DONT_SAVE));
             if (!existing->destroyImmediate()) return false;
-            scene->insertChild(node, index);
+            if (!node->trySetParent(scene)) return false;
+            node->setSiblingIndex(index);
         } else {
             node->setHideFlags(node->getHideFlags() | CCObject::Flags::DONT_SAVE);
-            node->setParent(scene);
+            if (!node->trySetParent(scene)) return false;
         }
     }
-    auto *previous = _scene;
-    references.retain(previous);
+    const IntrusivePtr<Scene> previous(_scene);
     if (isObjectValid(previous)) previous->destroy();
-    if (!callbacks.releaseAssets(previous, scene)) return false;
+    if (!callbacks.releaseAssets(previous.get(), scene)) return false;
     setScene(nullptr);
     if (!deferred::flush()) return false;
     if (!callbacks.beforeLoad() || !_events.emit("director_before_scene_launch", {scene, nullptr})) return false;
