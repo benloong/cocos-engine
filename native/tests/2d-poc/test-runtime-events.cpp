@@ -78,6 +78,8 @@ int main() {
         std::string trace;
         on(events, "pointer", 1, [&] { trace += 'a'; return true; });
         auto *script = new Listener([&] { trace += 's'; return true; });
+        script->callback = 2;
+        script->target = 1;
         script->script = true;
         script->once = true;
         events.on("pointer", script);

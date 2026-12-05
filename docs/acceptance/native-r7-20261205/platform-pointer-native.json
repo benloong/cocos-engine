@@ -1,0 +1,233 @@
+{
+  "status": "batch-passed",
+  "source": "9a9e34711f13168eb0deb2c7a1f5e90fadab2c63",
+  "baseline": "d0a2554f5",
+  "webImplementationChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "scriptEventDeliveryTested": false,
+  "build": "Windows x64 Release, Native Director on for player and off for standalone core test targets",
+  "desktop": {
+    "report": "r7-platform-pointer-desktop.json",
+    "rawLog": "frame-baseline-N1rHbt/player.log",
+    "playerSHA256": "5b374d3682b28fc2df4e4d845691743571c73210391ee9e4f21ab1012c7bd6ba",
+    "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+    "touchIngress": "C++ Engine platform event bus, injected by the native Windows timer",
+    "mouseIngress": "Windows WM_MOUSEMOVE and WM_LBUTTONDOWN/UP delivered to the real window",
+    "windowIngress": "Windows SetWindowPos on the real window",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "components": [
+      "cc.Button",
+      "cc.Camera",
+      "cc.RenderRoot2D",
+      "cc.Sprite",
+      "cc.UITransform",
+      "cc.UITransform",
+      "cc.UITransform",
+      "cc.Widget"
+    ],
+    "actions": {
+      "press": {
+        "visual": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "frames": 26,
+        "gaps": 27,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "release": {
+        "visual": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "frames": 25,
+        "gaps": 26,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "resize": {
+        "visual": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "frames": 20,
+        "gaps": 21,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "touch-start": {
+        "visual": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "frames": 23,
+        "gaps": 24,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "touch-move": {
+        "visual": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "frames": 23,
+        "gaps": 24,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "touch-end": {
+        "visual": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "frames": 24,
+        "gaps": 25,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "touch-restart": {
+        "visual": [
+          81,
+          82,
+          83
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "frames": 25,
+        "gaps": 26,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      },
+      "touch-cancel": {
+        "visual": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "frames": 23,
+        "gaps": 24,
+        "vmEntries": 0,
+        "engineJSInvocations": 0,
+        "jsbEvents": []
+      }
+    }
+  },
+  "lifecycle": {
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "report": "r7-platform-pointer-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json"
+  },
+  "coreTests": [
+    {
+      "test": "pointer_dispatcher",
+      "marker": "NATIVE_POINTER_DISPATCHER_OK",
+      "sha256": "6e50ba0f52dec00292421a063591b70707ca7bbfd3fdefc7603580480978f46b"
+    },
+    {
+      "test": "runtime_events",
+      "marker": "NATIVE_RUNTIME_EVENTS_OK",
+      "sha256": "45ae367a24f7288ee2d11e558f1fa6f15ad450e344ee65715c44fac55c2dc4da"
+    },
+    {
+      "test": "pointer_input",
+      "marker": "NATIVE_POINTER_INPUT_OK noVM=true",
+      "sha256": "055721112a559d1acabee72e57e9c83734a7ef90c923828e1b6d2af4913c8406"
+    },
+    {
+      "test": "button_input",
+      "marker": "NATIVE_BUTTON_INPUT_OK noVM=true",
+      "sha256": "7384e9c163ddcec3746d995007c4c2792bbc4f117a21bba830208bb12d98fb72"
+    }
+  ],
+  "graphics": {
+    "report": "r7-platform-pointer-shrink.json",
+    "frames": 259,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "coverageScope": {
+    "ordering": "Mouse before touch in the native input stage, FIFO per packet kind. Existing native dispatcher processes priority, propagation and claims.",
+    "boundaries": "Engine-driven Native Director. Legacy synthetic/script packet APIs and other input categories remain separate. Hardware touch ingress below the Engine event bus was not tested."
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "fixture": "build/r5-closeout-data",
+    "coreBuild": "build/ci-jsb-Release",
+    "commands": [
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
+      "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample",
+      "cmake --build build/ci-jsb-Release --target cc2d_pointer_dispatcher cc2d_runtime_events cc2d_pointer_input cc2d_button_input"
+    ]
+  }
+}
