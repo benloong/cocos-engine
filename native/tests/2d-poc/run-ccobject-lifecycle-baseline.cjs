@@ -16,7 +16,7 @@ const cases = vm.runInNewContext(source + '\nccObjectLifecycleCaseNames()');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const [command, directoryArg, ...args] = process.argv.slice(2);
-assert.ok(['build-web', 'web', 'native'].includes(command), 'Usage: build-web|web|native <fresh-output-directory> [player data] [--case=name|--no-script-components] [--debug]');
+assert.ok(['build-web', 'web', 'native'].includes(command), 'Usage: build-web|web|native <fresh-output-directory> [player data] [--case=name|--no-script-components] [--debug] [--file-result]');
 const directory = path.resolve(directoryArg || '');
 assert.ok(directory.startsWith(path.join(__dirname, 'build') + path.sep), 'Use the PoC build directory');
 fs.mkdirSync(directory, { recursive: true });
@@ -113,6 +113,7 @@ async function web() {
 
 function native() {
     const player = path.resolve(args[0]), data = path.resolve(args[1]);
+    const captureToFile = args.includes('--file-result');
     report.backend = 'Windows Native V8'; report.player = { path: player, sha256: hash(player) };
     report.engine = { path: path.join(data, 'src/cocos-js/cc.js'), sha256: hash(path.join(data, 'src/cocos-js/cc.js')) };
     const run = path.join(directory, 'player'); fs.mkdirSync(run);
@@ -123,14 +124,21 @@ function native() {
     const mainPath = path.join(resources, 'main.js'), original = fs.readFileSync(mainPath, 'utf8');
     assert.equal(original.split('return application.init(cc);').length, 2);
     for (const name of requested) {
-        const callback = `value => { console.log('R1_LIFECYCLE_RESULT ' + JSON.stringify(value)); setTimeout(() => cc.game.end(), 10); }`;
+        const resultFile = path.join(directory, name + '.sample.json');
+        const capture = captureToFile
+            ? `jsb.fileUtils.writeStringToFile(JSON.stringify(value), ${JSON.stringify(resultFile.replaceAll('\\', '/'))});`
+            : "console.log('R1_LIFECYCLE_RESULT ' + JSON.stringify(value));";
+        const callback = `value => { ${capture} setTimeout(() => cc.game.end(), 10); }`;
         fs.writeFileSync(mainPath, original.replace('return application.init(cc);', () => source +
             `\napplication.showFPS = false; installCCObjectLifecycleBaseline(cc, ${JSON.stringify(name)}, ${callback}); return application.init(cc);`));
         const log = path.join(directory, name + '.player.log'), fd = fs.openSync(log, 'w');
         let result; try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true, timeout: 30000,
             env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '0', CC_NATIVE_FRAME_COVERAGE: '0' } }); } finally { fs.closeSync(fd); }
-        const match = /R1_LIFECYCLE_RESULT (\{[^\r\n]*\})/.exec(fs.readFileSync(log, 'utf8'));
-        const sample = match ? JSON.parse(match[1]) : { case: name, status: 'process-error', reason: result.error?.message || 'No result marker' };
+        const json = captureToFile
+            ? (fs.existsSync(resultFile) ? fs.readFileSync(resultFile, 'utf8') : undefined)
+            : /R1_LIFECYCLE_RESULT (\{[^\r\n]*\})/.exec(fs.readFileSync(log, 'utf8'))?.[1];
+        const sample = json ? JSON.parse(json) : { case: name, status: 'process-error', reason: result.error?.message || 'No result marker' };
+        assert.equal(sample.case, name);
         sample.process = { exitCode: result.status, signal: result.signal, log, logSHA256: hash(log) };
         report.cases.push(sample); save(); console.log('R1_NATIVE ' + name + ' ' + sample.status);
     }

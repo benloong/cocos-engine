@@ -27,8 +27,12 @@ function installCCObjectLifecycleBaseline(cc, caseName, deliver) {
         cc.director.loadScene = loadScene;
         cc.director.runSceneImmediate(new cc.Scene('R1 baseline'), unloaded, launched);
         setTimeout(() => {
-            try { deliver(runCCObjectLifecycleCase(cc, caseName)); }
-            catch (error) { deliver({ case: caseName, status: 'fixture-error', error: String(error.stack || error) }); }
+            const failure = error => deliver({ case: caseName, status: 'fixture-error', error: String(error.stack || error) });
+            try {
+                const result = runCCObjectLifecycleCase(cc, caseName);
+                if (result && typeof result.then === 'function') result.then(deliver, failure);
+                else deliver(result);
+            } catch (error) { failure(error); }
         }, 50);
         return true;
     };

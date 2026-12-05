@@ -60,6 +60,7 @@ const nativeSprite = {
 };
 
 beforeAll(() => {
+    (global as any).jsb = { Node: {} };
     (global as any).n2d = {
         Sprite: jest.fn(() => nativeSprite),
     };
@@ -205,6 +206,7 @@ test('fillCenter is a native writable view, with independent clone and detached 
     expect(nativeSprite.setFillCenter).toHaveBeenCalledTimes(calls);
     expect(center.y).toBe(0.5);
     const cloneCenter = clone.fillCenter;
+    clone.node = new Node('fill-center-clone');
     clone.onDestroy();
     expect(Object.getOwnPropertyDescriptor(cloneCenter, 'x')!.get).toBeUndefined();
     expect(cloneCenter.x).toBe(0);
