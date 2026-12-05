@@ -1,0 +1,470 @@
+{
+  "status": "passed",
+  "scope": "R4 Windows Release built-in 2D and Asset lifecycle",
+  "candidate": "5524078e79301ce3e786b0d757478ffc8018a3e6",
+  "frozenWebOrigin": "d0a2554f5",
+  "frozenWebSDK": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+  "native": {
+    "player": "21db4d9dfd674d7325f4165c9a4f1bc5b1416dcc4218d984c26d07a81996cbbf",
+    "sdk": "d7514993819224196631147bc2539494617adf4b594d7c48d6a2296b701be477",
+    "productTree": "67225c2683a7c4948c3b73caa2051143f1e2886f"
+  },
+  "renderAndPayloadAssets": {
+    "cases": [
+      "asset-material-effect-sharing",
+      "asset-material-instance-release",
+      "asset-effect-registration",
+      "asset-payload-release"
+    ],
+    "fixtureSHA256": "cd6d3271b660241d4879ee310f40e093d0c062e8a170fa7880e20b33089972e2",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r4-final-render-assets",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r4-font-assets-data",
+      "--extension=ccobject-r4-render-assets-fixture.js",
+      "--file-result"
+    ],
+    "webCommand": [
+      "web",
+      "native/tests/2d-poc/build/r4-final-render-assets-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-r4-render-assets-fixture.js"
+    ],
+    "matchingTraces": [
+      {
+        "name": "asset-material-effect-sharing",
+        "status": "observed",
+        "trace": [
+          [
+            "initial",
+            true,
+            true,
+            true
+          ],
+          [
+            "request",
+            true,
+            false,
+            true,
+            0
+          ],
+          [
+            "before-commit",
+            true,
+            0
+          ],
+          [
+            "commit",
+            true,
+            false,
+            true,
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "name": "asset-material-instance-release",
+        "status": "observed",
+        "trace": [
+          [
+            "initial",
+            true,
+            true
+          ],
+          [
+            "released",
+            true,
+            true,
+            0,
+            true
+          ],
+          [
+            "flush",
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "name": "asset-effect-registration",
+        "status": "observed",
+        "trace": [
+          [
+            "first",
+            true,
+            true
+          ],
+          [
+            "replace",
+            true,
+            true
+          ],
+          [
+            "request-first",
+            true,
+            true
+          ],
+          [
+            "commit-first",
+            true,
+            true
+          ],
+          [
+            "request-replacement",
+            true,
+            false,
+            true
+          ],
+          [
+            "payload-request",
+            true,
+            true
+          ],
+          [
+            "payload-commit",
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "name": "asset-payload-release",
+        "status": "observed",
+        "trace": [
+          [
+            "initial",
+            true,
+            "content",
+            true,
+            true
+          ],
+          [
+            "request",
+            true,
+            true,
+            true,
+            true,
+            true,
+            "content",
+            true,
+            true
+          ],
+          [
+            "buffer-hook",
+            true
+          ],
+          [
+            "commit",
+            true,
+            "",
+            true,
+            true,
+            [
+              7,
+              8,
+              9
+            ],
+            "content",
+            true
+          ]
+        ],
+        "states": {}
+      }
+    ],
+    "priorTraces": [
+      {
+        "name": "asset-material-effect-sharing",
+        "status": "observed",
+        "trace": [
+          [
+            "initial",
+            true,
+            true,
+            true
+          ],
+          [
+            "request",
+            true,
+            false,
+            true,
+            0
+          ],
+          [
+            "before-commit",
+            true,
+            0
+          ],
+          [
+            "commit",
+            false,
+            false,
+            true,
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "name": "asset-effect-registration",
+        "status": "observed",
+        "trace": [
+          [
+            "first",
+            true,
+            true
+          ],
+          [
+            "replace",
+            false,
+            false
+          ],
+          [
+            "request-first",
+            true,
+            false
+          ],
+          [
+            "commit-first",
+            false,
+            true
+          ],
+          [
+            "request-replacement",
+            true,
+            false,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "name": "asset-payload-release",
+        "status": "observed",
+        "trace": [
+          [
+            "initial",
+            true,
+            "content",
+            true,
+            true
+          ],
+          [
+            "request",
+            true,
+            true,
+            true,
+            true,
+            true,
+            "content",
+            true,
+            true
+          ],
+          [
+            "buffer-hook",
+            true
+          ],
+          [
+            "commit",
+            false,
+            "",
+            true,
+            false,
+            [
+              7,
+              8,
+              9
+            ],
+            "content",
+            true
+          ]
+        ],
+        "states": {}
+      }
+    ],
+    "priorPlayer": "11d6390801e6acaa4d687c30c20aef3d3952b1f7b5635cadcd2b63d4f072ed86"
+  },
+  "resourceRegressions": {
+    "references": {
+      "cases": [
+        "asset-ref-contract",
+        "asset-shared-2d-dependencies"
+      ],
+      "fixtureSHA256": "a348606a0f8e03bdfbe15914f572bc40c1f345edee86e333ea1a6bb39dc401e1",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r4-close-asset-references",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r4-font-assets-data",
+        "--extension=ccobject-r4-asset-references-fixture.js"
+      ]
+    },
+    "textures": {
+      "cases": [
+        "asset-texture-cleanup-order"
+      ],
+      "fixtureSHA256": "801ebf355b5fb9b9e2b8cffb5b58380622d762b70d56bf16c38dc66db56bca33",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r4-close-texture-cleanup",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r4-font-assets-data",
+        "--extension=ccobject-r4-texture-cleanup-fixture.js"
+      ]
+    },
+    "images": {
+      "cases": [
+        "asset-shared-image-ownership",
+        "asset-mipmap-data-views"
+      ],
+      "fixtureSHA256": "1b88779b43901f91d837722e0a67acbfef9992258bd164af5f378732b479ddfd",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r4-close-image-ownership",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r4-font-assets-data",
+        "--extension=ccobject-r4-image-ownership-fixture.js"
+      ]
+    },
+    "atlases": {
+      "cases": [
+        "asset-sprite-atlas-sharing",
+        "asset-sprite-frame-unpack",
+        "asset-sprite-immediate-release"
+      ],
+      "fixtureSHA256": "73beb2e9d338beb5a5377d0810a3e99d9082d0d4fff60c20a5e6836bcd04cb84",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r4-close-sprite-assets",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r4-font-assets-data",
+        "--extension=ccobject-r4-sprite-assets-fixture.js"
+      ]
+    },
+    "fonts": {
+      "cases": [
+        "asset-bitmap-font-sharing",
+        "asset-ttf-pending",
+        "asset-font-shared-rendering"
+      ],
+      "fixtureSHA256": "06911f6991e8011fce9f19d8904d588540c094afdae70ce0355f8ac36c173941",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r4-final-font-assets",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r4-font-assets-data",
+        "--extension=ccobject-r4-font-assets-fixture.js",
+        "--file-result"
+      ]
+    }
+  },
+  "pureBuiltinMain": {
+    "total": 39,
+    "matches": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r4-final-main",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r4-font-assets-data",
+      "--no-script-components"
+    ]
+  },
+  "supplementaryPublicEntryPoints": {
+    "cases": [
+      "asset-MaterialInstance",
+      "asset-TextureBase-inherited",
+      "asset-SimpleTexture-inherited",
+      "builtin-Widget",
+      "builtin-Button",
+      "builtin-Toggle",
+      "builtin-ToggleContainer",
+      "object-retained-name"
+    ],
+    "fixtureSHA256": "fcac13199ddd2d8d41dda262772b87d3da983d4b329f7ff26da5405c1126655a",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r4-final-public-types",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r4-font-assets-data",
+      "--extension=ccobject-lifecycle-public-types-fixture.js"
+    ]
+  },
+  "render": {
+    "m4MatchingRgbaCaptures": 23,
+    "maxChannelDifference": 0,
+    "m4RgbaSHA256": {
+      "rect": "a2845c4648c0f2f251bc0bd7fd5180f5e6d3fda6fbccdc5fce0695917f74b398",
+      "rect-inverted": "354053abafcb2803a63e58e9d52ab919ae05c61e824e5982269c8861aa56a3fc",
+      "nested-rect": "8603efde7c7dae313685278096df1f7f7017e90f95368cca77990a354de97fe1",
+      "ellipse": "e72f69ecc9713d8f0d4ea991523e86303d36e1d0df20293f452446145fab943a",
+      "graphics-stencil": "edfa828e9bbd420c56bb7566abb8a5210a2aa10963ed18d77ae407c335fbb8ba",
+      "graphics-stencil-empty": "7f35ba86a262d4a4491b8bd135582556cad5816798fde6983cf474b13b15adeb",
+      "sprite-stencil": "b41d14d05d3a5c6b890661a3ff0ad185f42018cc1c7ffa34175947c1e616c72d",
+      "mask-destroy-restores-rendering": "7f35ba86a262d4a4491b8bd135582556cad5816798fde6983cf474b13b15adeb",
+      "fill-rect": "605b2601e9e60ed8c6a629a503960e872e4430f6ce464ec303d79f1e10651aee",
+      "clear": "00b78d40ec46db5692efdf3bd664e94ee506b582a750ed0d7fb7b5f587925e3c",
+      "round-rect-ellipse-arc": "cf8288f199460a25a25c12adac49acf1c7d59911a3332faa06b6afa7fb95b12c",
+      "stroke-0-0": "da509dce292dd8f2b37c0decdddd8bd1b9dad162961eee7b9296c1f6b9d17862",
+      "stroke-0-1": "e884dfec29243dd0de07cf9427ca62df62013f5cdeaaf7f2f4df22a6045d64e9",
+      "stroke-0-2": "7977cee04b1173ed6c6960c2cb4185e602644c7efe36db59621a801847c624a0",
+      "stroke-1-0": "5956abf0f71a94ea106769c15d062165cc3f5177122715891cf67f900b8264e5",
+      "stroke-1-1": "7d7409ecb35289d3514dfe473b7eb04a0cb9cf201987bfab95158d2ca8d86cd7",
+      "stroke-1-2": "253c6a705986697b2454198edb7067c8c88762f36a0113bf62ef977f0b164f7a",
+      "stroke-2-0": "8c4ffa8cbce668fbb78aa03f0d7ab20ed387ad1050468ae93e47246ae4eabe5a",
+      "stroke-2-1": "8e95b12da32b8ecd1095166a268ca08033083f804710ff1a2a59c4bd51ba9ec9",
+      "stroke-2-2": "f47cb7e5c110af9764c970c970d36a051d21fab30fda6f98510b1eb375351269",
+      "graphics-destroy": "00b78d40ec46db5692efdf3bd664e94ee506b582a750ed0d7fb7b5f587925e3c",
+      "sprite-and-bitmap-label": "3e765cf55d7c7223c1a6d73fb50d648b18d67d30b744303018cb81db00d4f0a4",
+      "bitmap-label-retains-shared-frame": "16a0aa94094388456efb08eba41169138a0008e1d006f6cd6f2220186988837b"
+    },
+    "camerasAndCanvasFixture": [
+      "native",
+      "native/tests/2d-poc/build/r4-final-m4-pixels",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r4-font-assets-data",
+      "--extension=m4-mask-graphics-fixture.js",
+      "--file-result"
+    ],
+    "independentGpuSamples": [
+      256,
+      256
+    ]
+  },
+  "nativeFrames": {
+    "steady": 276,
+    "afterCalibration": 10,
+    "vmEntriesDuringFramesAndGaps": 0,
+    "engineJSDuringFramesAndGaps": 0
+  },
+  "gc": {
+    "assetRuntimeVMs": 2,
+    "wrapperCollectionPassed": true
+  },
+  "independentlyRegeneratedSwig": {
+    "jsb_assets_auto.cpp": "1a85010c66b54c1432a6833cca6ba389c87ef4b510fb1ddb03c2e5e532902788",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5",
+    "jsb_cocos_auto.cpp": "e038f38390fad88147f1a2a29334f9a4b35d23e7c052a5cd47abd6adc17cbd98",
+    "jsb_cocos_auto.h": "09a4f73a9456f01b81bc543ecc33a650e558a8fcb14645da0f41d72f855afb67",
+    "jsb_scene_auto.cpp": "82b9f3e450b1cbe9fb7a45951422aa59f050aa1eaad69da18be3bacd9da6e92d",
+    "jsb_scene_auto.h": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8",
+    "jsb_2d_auto.cpp": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e",
+    "jsb_2d_auto.h": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1",
+    "jsb_render_auto.cpp": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177",
+    "jsb_render_auto.h": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+  },
+  "nextBoundary": "Prefab/Scene graph assembly, attachment, rollback and scene switching are specified by R5. Merging built-in and user ScriptComponent acceptance remains scheduled for the final ScriptComponent node."
+}

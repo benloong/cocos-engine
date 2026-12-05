@@ -386,7 +386,7 @@ R0 审计时 Node 使用 `Component *` 数组。R2 的 `c886b62c7a` 将挂载槽
 | R1 生命周期调用结果合同与原有 se 融合（已完成，2026-12-02） | R0 输入已具备 | 沿用原始 se 现有功能和对象融合，不新增 se API、不改原有共享缓冲区；查询/调用/取消/清理、显式注册、失败后续及 CCObject Web 基线/差异已交付，见[收口记录](native-r1-script-contract.md) | 结果可传播，失败时不继续调用脚本或回放；RefCounted 不由 shared_ptr 管理；无新增 C++ RTTI/Exception；原有共享缓冲区实现保持原样，包装身份保留原有融合；可用真实后端执行合同测试，缺口可追踪。 本阶段逐项通过，见[证据](acceptance/native-r1-20261202/r1-closeout.json)；R2/R3/R7/R8门禁保持开放。 |
 | R2 Object/Node/Component 核心闭环（已完成，2026-12-03） | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 本阶段新增 C++ 代码未引入 RTTI/Exception，原配置 Native 玩家构建及运行通过（保留原有 se 融合与 SDK/库依赖）；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或核心算法对 V8 的依赖。[阶段验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。 |
 | R3 纯内置 Native（已完成，2026-12-04） | R1、R2 | Node 与选定 Native 内置组件的 SWIG、原型与对象身份；为 R5 提供已验证的创建、挂载、撤销与临时引用交接合同 | CMake 再生的八份绑定与构建产物逐字节一致。当前及旧 SDK 的组件挂载、恢复和类选择沿用原有 se，相关旧分派已退出。39 项主表有 36 项与冻结 Web 基线一致，3 项两端均无测试入口。Windows Release 非空纯内置场景的 274 个稳态帧和校准后 10 帧，帧内及帧间的引擎 JS 和 VM API 入口均为零。[退出验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json) |
-| R4 2D 与 Asset 扩展 | 对应 R3 纯内置 Native 单元通过 | 按资源依赖逐批覆盖既定组件和相关 Asset；接通 Camera/RenderRoot2D 后完成 Canvas 组合；逐 Asset 子类对齐 Web 的 destroy、引用/共享资源与清理顺序 | 每批 Native 对象、真实生成绑定、资源共享、像素、GC/VM 重建通过；保留适用的既有无 VM 场景，运行相同合同与行为用例并删除对应手写业务分支。 |
+| R4 2D 与 Asset 扩展（已完成，2026-12-05） | 对应 R3 纯内置 Native 单元通过 | 按资源依赖复核既定 2D 组件与 Asset。对齐销毁请求、共享引用和清理顺序，复测 Camera、RenderRoot2D、Canvas 的组合路径 | Windows Release 纯内置主表 36 项一致、3 项两端无入口。8 项补充入口一致。23 张 GPU 图像逐字节一致，两次 VM 均通过包装回收。独立再生 10 份 SWIG 产物逐字节一致。非空场景的 276 个稳态帧和校准后 10 帧均为零引擎 JS、零 VM API 入口。[R4 退出验收](acceptance/native-r4-20261204/r4-closeout.json) |
 | R5 Prefab 与 Scene 状态收口 | R2、对应 R3 纯内置 Native 单元；R4 供实际图验证 | JSB 编排加载、实例化、嵌套/覆盖、目标映射和根重定向，复用已有 Native 创建、复制和缓存能力；Native 持有组装后的对象图并提交、激活 Scene 与 SceneGlobals | 组装与切换分别验收；对照共享、循环引用、失败回滚、重入、常驻节点及销毁/重建。序列化往返单列，运行时状态由 Native 持有。 |
 | R6 Director、输入、渲染与维护 | R4、R5 的对应原生单元 | 接通已有核心，移出余下 V8 业务分派；完成系统、事件、池、内置管线与帧末流程；Director 消费场景提交请求、只交付到期的用户任务，对齐唯一销毁提交点和 reset/purge | 实际输入、窗口、UI/绘制变化、启停及销毁帧行为正确，渲染有像素证据。 |
 | R7 删除协议、检查依赖与公开面 | 对应 R3–R6 原生单元通过 | 删除失去调用方的 `_install*`、函数标记、默认原型热补丁、TS 源码/坐标/SDK 指纹业务选择；后端类型和测试探针隔离 | 核心及通用绑定无具体 VM 依赖；默认 Native 不走旧 TS 业务；内部类未导出；生成文件无手改；宏屏蔽不能作为解除后端依赖的证据。 |
@@ -500,6 +500,10 @@ SpriteFrame 的公开销毁入口先调用现有动态图集管理器，再提�
 三项资源专项与冻结 Web 轨迹逐项一致。纯内置主表 36 项一致，3 项两端均无测试入口。Windows Release 非空场景的 210 个稳态帧及校准后的 10 帧均为零引擎 JS、零 VM API 入口。独立重生成的两组 SWIG 绑定与构建产物逐字节一致。
 
 BitmapFont、LabelAtlas 和 TTFFont 保留载荷到销毁提交。BitmapFont 和 LabelAtlas 的脚本图集视图沿用 Web 的纹理引用合同，最后一个显式解绑者释放纹理。C++ 仍持有实际绘制使用的帧、字形和字体数据。两个 TTF 实例加载同一个文件，先销毁其中一个后另一个仍持有字体字节。两个内置 Label 的共享字体、换字体和首个节点销毁后的三张图像与 Web 逐字节一致。旧 BitmapFont 手写预清理分派已移除。[字体资源生命周期验收](acceptance/native-r4-20261204/font-assets-lifecycle.json)
+
+Material 的绘制 pass 在请求阶段清理，共享 EffectAsset 引用随提交释放，另一材质的 pass 保持可用。Renderer 取得的 MaterialInstance 沿用清理 pass、不入 Asset 销毁队列的约定，同名 EffectAsset 注册替换及销毁顺序与 Web 一致。EffectAsset 在提交时释放自身 shader、technique 和组合数据。BufferAsset、SceneAsset 在提交时释放自身对缓冲区和场景的引用，外部持有者继续访问原对象。TextAsset 和 JsonAsset 的载荷通过同一专项复核。[渲染资产与 R4 整体验收](acceptance/native-r4-20261204/r4-closeout.json)
+
+R5 接续 Prefab 与 Scene 的对象图组装、失败回滚、挂载和场景切换。用户 ScriptComponent 与内置组件的混合验收继续由最终实现节点签收。
 
 ### ScriptComponent 最终实现与混合验收
 
