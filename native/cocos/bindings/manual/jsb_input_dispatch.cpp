@@ -865,15 +865,17 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 bool installPointer(se::State& state) {
     if (state.args().size() != 3) return false;
-    for (const auto& value : state.args())
-        if (!value.isObject()) return false;
-    pointer.setObject(state.args()[0].toObject(), true);
-    pointerDispatch.setObject(state.args()[1].toObject(), true);
-    pointerThrow.setObject(state.args()[2].toObject(), true);
-    return true;
+    return configure_input_pointer_route(state.args()[0], state.args()[1], state.args()[2]);
 }
 SE_BIND_FUNC(installPointer)
 } // namespace
+bool configure_input_pointer_route(const se::Value& source, const se::Value& dispatch, const se::Value& onThrow) {
+    if (!source.isObject() || !dispatch.isObject() || !onThrow.isObject()) return false;
+    pointer.setObject(source.toObject(), true);
+    pointerDispatch.setObject(dispatch.toObject(), true);
+    pointerThrow.setObject(onThrow.toObject(), true);
+    return true;
+}
 bool is_default_input_emit(const se::Value& method) {
     Value value;
     se::internal::seToJsValue(v8::Isolate::GetCurrent(), method, &value);
@@ -919,6 +921,7 @@ bool register_input_dispatch(se::Object* directorClass) {
 }
 #else
 bool register_input_dispatch(se::Object*) { return true; }
+bool configure_input_pointer_route(const se::Value&, const se::Value&, const se::Value&) { return false; }
 bool is_default_input_emit(const se::Value&) { return false; }
 bool dispatch_script_input_event(const se::Value&, bool) { return false; }
 bool dispatch_native_input_event(cc::PointerEvent&, bool) { return false; }

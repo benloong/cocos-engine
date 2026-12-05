@@ -13,6 +13,7 @@
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_input_dispatch.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_touch_state.h"
@@ -27,6 +28,7 @@ using Registry = cc::PointerEventDispatcher;
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 se::Value callbacks, facade, commandBuiltin, callBuiltin, getBuiltin;
+se::Value facadeInstaller, routeInstaller;
 v8::Global<v8::Private> facadeMethodKey;
 bool nativeCallbacks{false};
 bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result);
@@ -810,6 +812,14 @@ bool makeFacadeMethod(unsigned operation, const char* name, int length, Value& r
     result = method;
     return true;
 }
+void retirePointerInstaller(se::Object *director, const char *name, se::Value &builtin) {
+    se::Value selected;
+    if (builtin.isObject() && director->getProperty(name, &selected) && selected.isObject() &&
+        selected.toObject()->strictEquals(builtin.toObject()) && director->deleteProperty(name)) {
+        builtin.setUndefined();
+    }
+}
+
 bool installFacade(Object metadata) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
@@ -830,7 +840,18 @@ bool installFacade(Object metadata) {
     if (!context->Global()->Get(context, key("jsb")).ToLocal(&ns) || !rawGet(ns, "Director", director) || !rawGet(director, "_installInputPointerRoute", install)) return false;
     if (!install->IsNullOrUndefined()) {
         Value dispatch, onThrow;
-        if (!rawGet(source, "dispatchEvent", dispatch) || !rawGet(source, "onThrowException", onThrow) || !rawCall(install, director, {source, dispatch, onThrow}, ignored)) return false;
+        if (!rawGet(source, "dispatchEvent", dispatch) || !rawGet(source, "onThrowException", onThrow)) return false;
+        se::Value route;
+        se::internal::jsToSeValue(isolate, install, &route);
+        if (route.isObject() && routeInstaller.isObject() && route.toObject()->strictEquals(routeInstaller.toObject())) {
+            se::Value receiver, dispatchValue, throwValue;
+            se::internal::jsToSeValue(isolate, source, &receiver);
+            se::internal::jsToSeValue(isolate, dispatch, &dispatchValue);
+            se::internal::jsToSeValue(isolate, onThrow, &throwValue);
+            if (!configure_input_pointer_route(receiver, dispatchValue, throwValue)) return false;
+        } else if (!rawCall(install, director, {source, dispatch, onThrow}, ignored)) {
+            return false;
+        }
     }
     const char* fields[]{"_inDispatchCount", "_isListDirty", "_pointerEventProcessorList", "_processorListToAdd", "_processorListToRemove"};
     for (unsigned i = 0; i < 5; ++i) {
@@ -879,6 +900,12 @@ bool installFacade(Object metadata) {
             catcher.ReThrow();
             return false;
         }
+    }
+    se::Value host;
+    se::internal::jsToSeValue(isolate, director, &host);
+    if (host.isObject()) {
+        retirePointerInstaller(host.toObject(), "_installInputPointerRoute", routeInstaller);
+        retirePointerInstaller(host.toObject(), "_installPointerDispatcher", facadeInstaller);
     }
     return true;
 }
@@ -998,6 +1025,8 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
         callbacks.setUndefined();
         facade.setUndefined();
         commandBuiltin.setUndefined();
+        facadeInstaller.setUndefined();
+        routeInstaller.setUndefined();
         callBuiltin.setUndefined();
         getBuiltin.setUndefined();
         facadeMethodKey.Reset();
@@ -1014,9 +1043,11 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
         }
     });
     if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_installPointerTransformMethods", _SE(installTransformMethods)) || !directorClass->defineFunction("_installPointerTouchMethods", _SE(installTouchMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
-    se::Value setup;
     if (!register_native_node_runtime_method(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
-    return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) && directorClass->getProperty("_installPointerDispatcher", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
+           directorClass->getProperty("_installInputPointerRoute", &routeInstaller) &&
+           directorClass->getProperty("_installPointerDispatcher", &facadeInstaller) && facadeInstaller.isObject() &&
+           facadeInstaller.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool native_pointer_needs_script_route(cc::Node*) { return false; }
