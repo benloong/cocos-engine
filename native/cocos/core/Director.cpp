@@ -2,11 +2,14 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "core/Director.h"
+#include <cmath>
+#include "2d/framework/Canvas.h"
 #include "2d/framework/UIRendererManager.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/manual/NativeFrameTasks.h"
 #include "core/Root.h"
 #include "core/Scheduler.h"
+#include "core/ViewLayout.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/data/DeferredDestroy.h"
@@ -18,9 +21,43 @@
 #endif
 
 namespace cc {
+namespace {
+void resizeCanvases(Node *node, const ViewResize &layout) {
+    if (!node->isActiveInHierarchy()) return;
+    for (const auto &component : node->getComponents()) {
+        if (auto *canvas = Component::cast<Canvas>(component.get()); canvas && canvas->isEnabledInHierarchy()) {
+            canvas->setViewMetrics(static_cast<float>(layout.screenHeight), static_cast<float>(layout.visibleHeight));
+        }
+    }
+    for (const auto &child : node->getChildren()) {
+        resizeCanvases(child, layout);
+    }
+}
+} // namespace
+
 Director *Director::getInstance() {
     static Director instance;
     return &instance;
+}
+
+void Director::setViewResizePolicy(ViewScaleMode mode, double width, double height) {
+    _designWidth = width;
+    _designHeight = height;
+    _viewScaleMode = mode;
+}
+
+bool Director::resizeWindow(uint32_t width, uint32_t height, uint32_t windowId, double ratio, ViewResize &layout) {
+    if (_root) _root->resize(width, height, windowId == 0 ? 1 : windowId);
+    if (windowId > 1 || !(_designWidth > 0 && _designHeight > 0)) return false;
+
+    // The public Native screen reports rounded CSS pixels scaled by DPR.
+    const double frameWidth = std::floor(width / ratio + 0.5) * ratio;
+    const double frameHeight = std::floor(height / ratio + 0.5) * ratio;
+    layout = calculateViewResize(_viewScaleMode, frameWidth, frameHeight, _designWidth, _designHeight);
+    _widgets.setVisibleRect(0, 0, layout.visibleWidth, layout.visibleHeight);
+    _widgets.onResized(_scene);
+    if (_scene) resizeCanvases(_scene, layout);
+    return true;
 }
 
 Director::~Director() {

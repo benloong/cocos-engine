@@ -2,6 +2,7 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 ****************************************************************************/
 #include "core/ViewLayout.h"
+#include <cmath>
 
 namespace cc {
 
@@ -23,6 +24,17 @@ ViewLayout calculateViewLayout(ViewScaleMode mode, double width, double height, 
         }
     }
     return {scaleX, scaleY, width, height};
+}
+
+ViewResize calculateViewResize(ViewScaleMode mode, double width, double height, double designWidth, double designHeight) {
+    const auto layout = calculateViewLayout(mode, width, height, designWidth, designHeight);
+    const double contentWidth = std::abs(width - layout.contentWidth) < 2 ? width : layout.contentWidth;
+    const double contentHeight = std::abs(height - layout.contentHeight) < 2 ? height : layout.contentHeight;
+    return {
+        layout.scaleX, layout.scaleY,
+        std::floor((width - contentWidth) * 0.5 + 0.5), std::floor((height - contentHeight) * 0.5 + 0.5),
+        contentWidth, contentHeight, contentWidth / layout.scaleX, contentHeight / layout.scaleY, height / layout.scaleY,
+    };
 }
 
 } // namespace cc

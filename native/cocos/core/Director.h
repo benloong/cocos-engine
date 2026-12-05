@@ -19,6 +19,8 @@ class ComponentScheduler;
 class Root;
 class Scene;
 class Node;
+enum class ViewScaleMode;
+struct ViewResize;
 
 class Director final {
 public:
@@ -56,6 +58,8 @@ public:
     Scene *getScene() const { return _scene; }
     void setScene(Scene *scene);
     Root *getRoot() const { return _root; }
+    void setViewResizePolicy(ViewScaleMode mode, double width, double height);
+    bool resizeWindow(uint32_t width, uint32_t height, uint32_t windowId, double ratio, ViewResize &layout);
     void setRoot(Root *root);
     void setRootOwnership(void (*ownership)(Root *)) { _rootOwnership = ownership; }
     const std::u16string &getLoadingScene() const { return _loadingScene; }
@@ -123,6 +127,9 @@ private:
     RuntimeEventTarget _inputEvents;
     SystemScheduler _systems;
     WidgetManager _widgets;
+    double _designWidth{0};
+    double _designHeight{0};
+    ViewScaleMode _viewScaleMode{};
     PointerEventDispatcher _pointerEvents;
     input::PointerInput _pointerInput;
     core::Scheduler *_scheduler{nullptr};

@@ -24,4 +24,18 @@ struct ViewLayout {
 // projection applies the existing centering and pixel rounding separately.
 ViewLayout calculateViewLayout(ViewScaleMode mode, double width, double height, double designWidth, double designHeight);
 
+struct ViewResize {
+    double scaleX;
+    double scaleY;
+    double viewportX;
+    double viewportY;
+    double viewportWidth;
+    double viewportHeight;
+    double visibleWidth;
+    double visibleHeight;
+    double screenHeight;
+};
+
+ViewResize calculateViewResize(ViewScaleMode mode, double width, double height, double designWidth, double designHeight);
+
 } // namespace cc

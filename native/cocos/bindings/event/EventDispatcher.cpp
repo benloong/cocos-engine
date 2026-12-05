@@ -24,8 +24,11 @@
 #include "EventDispatcher.h"
 #if defined(CC_NATIVE_DIRECTOR)
     #include "core/Director.h"
+    #include "core/ViewLayout.h"
     #include "bindings/manual/NativeFrameTasks.h"
+    #include "bindings/manual/NativeScreenAdapter.h"
     #include "bindings/manual/jsb_pointer_cache.h"
+    #include "platform/interfaces/modules/Device.h"
 #endif
 #include <cstdarg>
 #include "cocos/application/ApplicationManager.h"
@@ -457,6 +460,20 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
 }
 // NOLINTNEXTLINE
 void EventDispatcher::dispatchResizeEvent(int width, int height, uint32_t windowId) {
+#if defined(CC_NATIVE_DIRECTOR)
+    if (frameTasks::isInstalled()) {
+        if (width > 0 && height > 0) {
+            const double pixelRatio = Device::getDevicePixelRatio();
+            const double ratio = pixelRatio > 0 ? pixelRatio : 1;
+            ViewResize layout{};
+            const bool adapted = Director::getInstance()->resizeWindow(static_cast<uint32_t>(width), static_cast<uint32_t>(height), windowId, ratio, layout);
+            if (windowId <= 1) {
+                project_native_window_resize(width / ratio, height / ratio, adapted ? &layout : nullptr);
+            }
+        }
+        return;
+    }
+#endif
     se::AutoHandleScope scope;
     if (!jsResizeEventObj) {
         jsResizeEventObj = se::Object::createPlainObject();
