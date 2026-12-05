@@ -1,5 +1,27 @@
 # Native 2D M4 Mask + Graphics Gate
 
+## 2026-12-05 当前验收
+
+Windows Debug 和 Release 各与冻结 Web 基线逐字节比较 23 张 96×96 GPU 图像，最大通道差值为 0。四种 Mask、反向、嵌套、空模板、销毁后恢复、默认世界坐标命中以及 Graphics 曲线和 9 组端点／连接组合均通过。后继绿色图形用于检查 stencil 恢复。Sprite 和位图 Label 使用同一帧，销毁 Sprite 后 Label 仍能绘制。[逐图哈希、播放器和 SDK 指纹](acceptance/native-m4-20261205/windows-web-gpu.json)
+
+786 组 Web 与原生 Graphics 几何对照、32 项 M2／M3／M4 定向测试通过。39 项纯内置生命周期主表中有 36 项与 Web 一致，3 项两端均无测试入口。当前 Debug 启动回归来自 Node 查询安装时读取缺省的生成绑定能力标志。修复用现有 `se` 检查标志类型，继续复用已生成的绑定。Windows Debug 使用本机已记录的 `/Z7` 构建配置。
+
+当前复现入口沿用图形验收工程的 Windows 资源与冻结 Web SDK。每次运行使用新目录。Windows 运行启用 `--file-result`，完整 RGBA 经无损压缩写入样本文件。
+
+```powershell
+$p = 'native/tests/2d-poc'
+$b = "$p/build"
+$fixture = '--extension=m4-mask-graphics-fixture.js'
+node "$p/run-ccobject-lifecycle-baseline.cjs" web "$b/m4-web" "$b/r1-lifecycle-20261202/web-release-sdk/engine/cc.js" $fixture
+node "$p/run-ccobject-lifecycle-baseline.cjs" native "$b/m4-debug" $debugPlayer $debugData $fixture --file-result
+node "$p/run-ccobject-lifecycle-baseline.cjs" native "$b/m4-release" $releasePlayer $releaseData $fixture --file-result
+node "$p/compare-m4-mask-graphics.cjs" "$b/m4-web/results.json" "$b/m4-debug/results.json" "$b/m4-release/results.json"
+```
+
+M4 已关闭。GPU 几何、提交成本和平台范围继续见 [M6.3 与 M6.4](native-2d-m6-plan.md#m63-graphicsmask-完整性承接-m43)。
+
+## 历史验收
+
 2026-11-25 的 cocos-cli 新包在 Windows Debug、Release 均通过默认 Mask 的世界坐标命中及 Graphics.impl 的生命周期、路径绘制与遮罩像素门槛。[验收记录](./native-2d-m6-gate.md#2026-11-25-m0-位图宽度与-m4-公开接口签收)
 
 > 结论：**Windows native M4 功能收口通过**。

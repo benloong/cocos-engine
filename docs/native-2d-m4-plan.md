@@ -4,8 +4,9 @@
 
 本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
 
-> 状态：**M4.0 RECT + M4.1 ELLIPSE/SPRITE_STENCIL + M4.2 Graphics 基础 + GRAPHICS_STENCIL + 嵌套 Mask 已通过**。native 三角化按兼容栅格化方案暂缓。
-> 更新：2026-11-13。M4 Windows 功能阶段已收口，见 [M4 Gate](./native-2d-m4-gate.md)。终态尚未完成：三角化/GPU buffer、完整描边语义、Web 对照和性能并入 [M6.3](./native-2d-m6-plan.md)，平台硬化并入 M6.4。下文保留阶段设计，未新增运行通过结论。
+**2026-12-05，M4 完成。** Windows Debug、Release 和冻结 Web 基线逐字节对照了 23 张 GPU 捕获，覆盖四种 Mask、反向与嵌套模板、Graphics 曲线与描边，以及 Sprite 和位图 Label 的回归。786 组几何和 32 项定向测试通过。[M4 Gate](./native-2d-m4-gate.md)
+
+下文保留 M4 初版的阶段设计。原生三角化、GPU buffer、完整描边和提交成本在 M6.3 完成验收，跨平台硬化沿用 M6.4 的范围。[M6 计划](./native-2d-m6-plan.md#m63-graphicsmask-完整性承接-m43)
 
 ## 1. 现状核对
 
@@ -107,6 +108,6 @@
 - `SPRITE_STENCIL` 需要 alpha 采样/材质变体；
 - 已有 native M4 探针；仍需补固定 Web 基线和自动对照。
 
-## 5. 当前下一步
+## 5. 交付记录
 
-不重做已通过的 RECT/ELLIPSE/SPRITE/GRAPHICS 与嵌套基础探针。按 [M6.3](./native-2d-m6-plan.md) 完成 Graphics 三角化/GPU 提交、描边语义、曲线独立像素用例、提交粒度性能与 Mask 混合回归；按 M6.4 完成跨平台和生命周期验证。
+M6.3 已交付三角化与 GPU 提交、描边语义、曲线像素、提交粒度性能与 Mask 混合回归。M4 的当前复跑入口、构建指纹和逐图哈希见 [M4 Gate](./native-2d-m4-gate.md)。跨平台生命周期报告由 [M6.4](./native-2d-m6-plan.md) 维护。

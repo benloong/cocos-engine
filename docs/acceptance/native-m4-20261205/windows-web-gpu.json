@@ -1,0 +1,241 @@
+{
+  "status": "passed",
+  "scope": "M4 Mask and Graphics, Windows Debug and Release",
+  "frozenWebOrigin": "d0a2554f5",
+  "startupFix": "4d18d73160",
+  "candidate": "cddcf1abcc3c733b27a43d164451a965285025cf",
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "043ef4658e3b715150bd8220846e3f06e58d5eef7ee4f274ae436179c319b3e8",
+    "extension": "native\\tests\\2d-poc\\m4-mask-graphics-fixture.js",
+    "extensionSHA256": "adb2d842883a1dbf96953a3ee865c6ae3ba68647b6cce444ee53a12a91ba5d01"
+  },
+  "web": {
+    "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/m4-20261205-final-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=m4-mask-graphics-fixture.js"
+    ]
+  },
+  "captureCount": 23,
+  "maxChannelDifference": 0,
+  "assertions": {
+    "m4-mask": [
+      [
+        "world-hit-empty-host"
+      ],
+      [
+        "world-hit-existing-layout"
+      ],
+      [
+        "rect",
+        2304,
+        64
+      ],
+      [
+        "rect-inverted",
+        6848,
+        64
+      ],
+      [
+        "nested-rect",
+        576,
+        64
+      ],
+      [
+        "ellipse",
+        1796,
+        64
+      ],
+      [
+        "graphics-stencil",
+        384,
+        64
+      ],
+      [
+        "graphics-stencil-empty",
+        9152,
+        64
+      ],
+      [
+        "sprite-stencil",
+        1152,
+        64
+      ],
+      [
+        "mask-destroy-restores-rendering",
+        9152,
+        64
+      ]
+    ],
+    "m4-graphics": [
+      [
+        "fill-rect",
+        768,
+        0
+      ],
+      [
+        "clear",
+        0,
+        0
+      ],
+      [
+        "round-rect-ellipse-arc",
+        1134,
+        0
+      ],
+      [
+        "stroke-0-0",
+        593,
+        0
+      ],
+      [
+        "stroke-0-1",
+        599,
+        0
+      ],
+      [
+        "stroke-0-2",
+        593,
+        0
+      ],
+      [
+        "stroke-1-0",
+        617,
+        0
+      ],
+      [
+        "stroke-1-1",
+        623,
+        0
+      ],
+      [
+        "stroke-1-2",
+        617,
+        0
+      ],
+      [
+        "stroke-2-0",
+        635,
+        0
+      ],
+      [
+        "stroke-2-1",
+        641,
+        0
+      ],
+      [
+        "stroke-2-2",
+        635,
+        0
+      ],
+      [
+        "graphics-destroy",
+        0,
+        0
+      ]
+    ],
+    "m4-sprite-label": [
+      [
+        "sprite-and-bitmap-label",
+        256,
+        64
+      ],
+      [
+        "bitmap-label-retains-shared-frame",
+        0,
+        64
+      ]
+    ]
+  },
+  "captureHashes": {
+    "rect": "a2845c4648c0f2f251bc0bd7fd5180f5e6d3fda6fbccdc5fce0695917f74b398",
+    "rect-inverted": "354053abafcb2803a63e58e9d52ab919ae05c61e824e5982269c8861aa56a3fc",
+    "nested-rect": "8603efde7c7dae313685278096df1f7f7017e90f95368cca77990a354de97fe1",
+    "ellipse": "e72f69ecc9713d8f0d4ea991523e86303d36e1d0df20293f452446145fab943a",
+    "graphics-stencil": "edfa828e9bbd420c56bb7566abb8a5210a2aa10963ed18d77ae407c335fbb8ba",
+    "graphics-stencil-empty": "7f35ba86a262d4a4491b8bd135582556cad5816798fde6983cf474b13b15adeb",
+    "sprite-stencil": "b41d14d05d3a5c6b890661a3ff0ad185f42018cc1c7ffa34175947c1e616c72d",
+    "mask-destroy-restores-rendering": "7f35ba86a262d4a4491b8bd135582556cad5816798fde6983cf474b13b15adeb",
+    "fill-rect": "605b2601e9e60ed8c6a629a503960e872e4430f6ce464ec303d79f1e10651aee",
+    "clear": "00b78d40ec46db5692efdf3bd664e94ee506b582a750ed0d7fb7b5f587925e3c",
+    "round-rect-ellipse-arc": "cf8288f199460a25a25c12adac49acf1c7d59911a3332faa06b6afa7fb95b12c",
+    "stroke-0-0": "da509dce292dd8f2b37c0decdddd8bd1b9dad162961eee7b9296c1f6b9d17862",
+    "stroke-0-1": "e884dfec29243dd0de07cf9427ca62df62013f5cdeaaf7f2f4df22a6045d64e9",
+    "stroke-0-2": "7977cee04b1173ed6c6960c2cb4185e602644c7efe36db59621a801847c624a0",
+    "stroke-1-0": "5956abf0f71a94ea106769c15d062165cc3f5177122715891cf67f900b8264e5",
+    "stroke-1-1": "7d7409ecb35289d3514dfe473b7eb04a0cb9cf201987bfab95158d2ca8d86cd7",
+    "stroke-1-2": "253c6a705986697b2454198edb7067c8c88762f36a0113bf62ef977f0b164f7a",
+    "stroke-2-0": "8c4ffa8cbce668fbb78aa03f0d7ab20ed387ad1050468ae93e47246ae4eabe5a",
+    "stroke-2-1": "8e95b12da32b8ecd1095166a268ca08033083f804710ff1a2a59c4bd51ba9ec9",
+    "stroke-2-2": "f47cb7e5c110af9764c970c970d36a051d21fab30fda6f98510b1eb375351269",
+    "graphics-destroy": "00b78d40ec46db5692efdf3bd664e94ee506b582a750ed0d7fb7b5f587925e3c",
+    "sprite-and-bitmap-label": "3e765cf55d7c7223c1a6d73fb50d648b18d67d30b744303018cb81db00d4f0a4",
+    "bitmap-label-retains-shared-frame": "16a0aa94094388456efb08eba41169138a0008e1d006f6cd6f2220186988837b"
+  },
+  "natives": {
+    "Debug": {
+      "player": "3f6f2896e6b1d91dac3491fa33dfd6de4f7c12bbf6ec33f3b6962fa86534b760",
+      "sdk": "7f2393ed2118e4ade4bdf58aca03a8abbf100ee0af68c3b9cd5393b17091db31",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/m4-20261205-final-debug",
+        "native/tests/2d-poc/build/m4-20261205-debug-z7/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/m4-20261205-debug-data",
+        "--extension=m4-mask-graphics-fixture.js",
+        "--file-result"
+      ]
+    },
+    "Release": {
+      "player": "b2f8363043e6246bb34db90b6c9f0a9d1ebbc59779981ce3f0071f3621a57c12",
+      "sdk": "83da0606b544cfa97d65bb6fb15ee3869a5fc4edea6a3ab4d2d4d60a695dda61",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/m4-20261205-final-release",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r4-sprite-assets-data",
+        "--extension=m4-mask-graphics-fixture.js",
+        "--file-result"
+      ]
+    }
+  },
+  "pureBuiltinMain": {
+    "total": 39,
+    "matching": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/m4-20261205-final-main",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r4-sprite-assets-data",
+      "--no-script-components"
+    ]
+  },
+  "graphicsGeometry": {
+    "cases": 786,
+    "toolchain": "g++",
+    "compare": "Web assembler",
+    "runner": "native/tests/2d-poc/run-m6-graphics-geometry-parity.ps1"
+  },
+  "jest": {
+    "suites": 3,
+    "passing": 32
+  },
+  "debugBuild": {
+    "configuration": "Debug",
+    "cAndCxxFlags": "/Z7 /Ob0 /Od /RTC1",
+    "componentAPI": true,
+    "director": true
+  },
+  "failedRuns": {
+    "beforeFix": "Native Debug asserted in se::Value::toBoolean when optional Node query metadata was absent.",
+    "beforeFixStackLogSHA256": "77b9d440474080e320be33777d68158e58f6fe2a4e71b577b491c6e84a4cf0b0",
+    "releaseCalibration": "Two initial launches exited with 0xC0000008 before producing logs. The final serial run completed on both Windows configurations."
+  }
+}

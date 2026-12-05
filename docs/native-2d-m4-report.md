@@ -1,5 +1,7 @@
 # Native 2D M4 Mask + Graphics 收口报告
 
+2026-12-05 已按当前实现复跑 Windows Debug、Release 和冻结 Web 的 GPU 对照。23 张图像逐字节一致，786 组几何与 32 项定向测试通过。以下保留兼容栅格化阶段的历史架构和数据。当前验收见 [M4 Gate](./native-2d-m4-gate.md#2026-12-05-当前验收)。
+
 > 范围：`cocos/2d` Mask、Graphics。  
 > 结论：Windows native M4 功能收口通过；跨平台与 native 三角化后置。
 

@@ -209,6 +209,8 @@ pwsh -NoProfile -File v4\native\tests\2d-poc\run-m3-label-probe.ps1
 
 ### 7.4 M4 Mask / Graphics
 
+当前版本用纯内置 GPU 夹具在 Windows Debug、Release 和冻结 Web 基线间逐字节对照，复现命令见 [M4 当前验收](native-2d-m4-gate.md#2026-12-05-当前验收)。以下脚本用于历史验收工程。
+
 M4 探针默认启动预算为 60 秒，可用 `-TimeoutSeconds` 指定；该预算覆盖图形初始化和场景内 10/16 秒的延时阶段。像素及几何断言不变。
 
 ```powershell
