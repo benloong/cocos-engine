@@ -10,6 +10,7 @@ import { warnID, errorID } from '../../core/platform/debug';
 import * as utils from './utils';
 import { Node } from '../node';
 import { nativePrefabUtilityBindings } from './utils-bindings.jsb';
+import { withPrefabAssembly } from './assembly-transaction.native';
 
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
@@ -22,10 +23,14 @@ if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {
         backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
         legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils, error: errorID, editorExtrasTag,
         records: { PrefabInfo: utils.PrefabInfo, CompPrefabInfo: utils.CompPrefabInfo },
-        utilityBindings: nativePrefabUtilityBindings,
+        utilityBindings: nativePrefabUtilityBindings, transactionalAssembly: true,
     } });
     if (binding === jsb.Prefab) {
         PublicPrefab = binding;
+        const load = binding.prototype.onLoaded;
+        binding.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
+            withPrefabAssembly(() => load.call(this));
+        };
         js.unregisterClass(LegacyPrefab);
         for (const [name, value] of [['data', null], ['optimizationPolicy', 0], ['persistent', false]] as const) {
             serializable(binding.prototype, name, () => value);

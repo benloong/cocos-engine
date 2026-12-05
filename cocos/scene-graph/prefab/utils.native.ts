@@ -37,6 +37,7 @@ import {
 } from './prefab-info';
 import { ValueType } from '../../core/value-types';
 import { nativePrefabUtilityBindings } from './utils-bindings.jsb';
+import { assignPrefabOverride, recordPrefabUndo, savePrefabComponents, savePrefabRoot, withPrefabAssembly } from './assembly-transaction.native';
 
 export * from './prefab-info';
 
@@ -197,6 +198,12 @@ export function applyMountedChildren (node: Node, mountedChildren: MountedChildr
                         continue;
                     }
 
+                    const parent = childNode.parent;
+                    const index = childNode.getSiblingIndex();
+                    recordPrefabUndo(() => {
+                        childNode.parent = parent;
+                        if (parent) childNode.setSiblingIndex(index);
+                    });
                     target.children.push(childNode);
                     childNode.modifyParent(target);
                     if (EDITOR) {
@@ -236,6 +243,10 @@ export function applyMountedComponents (node: Node, mountedComponents: MountedCo
                         continue;
                     }
 
+                    const previousNode = comp.node;
+                    recordPrefabUndo(() => { comp.node = previousNode; });
+                    if (previousNode && previousNode !== target) savePrefabComponents(previousNode);
+                    savePrefabComponents(target);
                     comp.node = target;
                     if (EDITOR) {
                         if (!comp[editorExtrasTag]) {
@@ -264,9 +275,11 @@ export function applyRemovedComponents (node: Node, removedComponents: TargetInf
                 continue;
             }
 
-            const index = target.node.components.indexOf(target);
+            const components = target.node.getWritableComponents();
+            const index = components.indexOf(target);
             if (index >= 0) {
-                target.node.getWritableComponents().splice(index, 1);
+                savePrefabComponents(target.node);
+                components.splice(index, 1);
             }
         }
     }
@@ -311,17 +324,23 @@ export function applyPropertyOverrides (node: Node, propertyOverrides: PropertyO
                 if (Array.isArray(targetPropOwner)) {
                     // if set element of a array, the length of a array must has been defined.
                     if (targetPropName === 'length') {
-                        targetPropOwner[targetPropName] = propOverride.value;
+                        assignPrefabOverride(targetPropOwner, targetPropName, propOverride.value);
                     } else {
                         const index = Number.parseInt(targetPropName);
                         if (Number.isInteger(index) && index < targetPropOwner.length) {
-                            targetPropOwner[targetPropName] = propOverride.value;
+                            assignPrefabOverride(targetPropOwner, targetPropName, propOverride.value);
                         }
                     }
-                } else if (targetPropOwner[targetPropName] instanceof ValueType) {
-                    targetPropOwner[targetPropName].set(propOverride.value);
                 } else {
-                    targetPropOwner[targetPropName] = propOverride.value;
+                    const previous = targetPropOwner[targetPropName];
+                    const value = propOverride.value;
+                    if (previous instanceof ValueType) {
+                        const copy = previous.clone();
+                        recordPrefabUndo(() => previous.set(copy));
+                        previous.set(value);
+                    } else {
+                        assignPrefabOverride(targetPropOwner, targetPropName, value, () => previous);
+                    }
                 }
             } else if (EDITOR) {
                 warn('property path is empty');
@@ -387,15 +406,25 @@ export function applyTargetOverrides (node: Node): void {
                     continue;
                 }
 
-                targetPropOwner[targetPropName] = target;
+                assignPrefabOverride(targetPropOwner, targetPropName, target);
             }
         }
     }
 }
 
 export function expandPrefabInstanceNode (node: Node, recursively = false): void {
+    withPrefabAssembly(() => expandInstance(node, recursively));
+}
+
+function expandInstance (node: Node, recursively: boolean): void {
     const prefabInstance = node?.prefab?.instance as PrefabInstance;
     if (prefabInstance && !prefabInstance.expanded) {
+        const { targetMap: previousMap, expanded } = prefabInstance;
+        recordPrefabUndo(() => {
+            prefabInstance.targetMap = previousMap;
+            prefabInstance.expanded = expanded;
+        });
+        if (node instanceof Node) savePrefabRoot(node);
         createNodeWithPrefab(node);
         // nested prefab should expand before parent(property override order)
         if (recursively) {
@@ -427,13 +456,11 @@ export function expandNestedPrefabInstanceNode (node: Node): void {
     const prefabInfo = node.prefab;
 
     if (prefabInfo && prefabInfo.nestedPrefabInstanceRoots) {
-        prefabInfo.nestedPrefabInstanceRoots.forEach((instanceNode: Node) => {
-            expandPrefabInstanceNode(instanceNode);
-            applyTargetOverrides(instanceNode);
-            // when expanding the prefab,it's children will be change,so need to apply after expanded
-            // if (!EDITOR) {
-            //     applyNodeAndComponentId(instanceNode, (instanceNode as any)._prefab?.instance?.fileId ?? '');
-            // }
+        withPrefabAssembly(() => {
+            prefabInfo.nestedPrefabInstanceRoots!.forEach((instanceNode: Node) => {
+                expandPrefabInstanceNode(instanceNode);
+                applyTargetOverrides(instanceNode);
+            });
         });
     }
 }

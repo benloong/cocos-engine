@@ -12581,11 +12581,14 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!type.As<v8::Object>()->SetPrototype(context(), asset).FromMaybe(false) || !proto->SetPrototype(context(), parent).FromMaybe(false)) return false;
         constexpr const char* TARGET = R"JS(functiongetTarget(localID,targetMap){if(!localID){returnnull;}lettarget=null;lettargetIter=targetMap;for(leti=0;i<localID.length;i++){if(!targetIter){returnnull;}targetIter=targetIter[localID[i]];}target=targetIter;returntarget;})JS";
         constexpr const char* OVERRIDES = R"JS(functionapplyTargetOverrides(node){var_node$prefab2;consttargetOverrides=(_node$prefab2=node.prefab)==null?void0:_node$prefab2.targetOverrides;if(targetOverrides){for(leti=0;i<targetOverrides.length;i++){var_targetAsNode$prefab;consttargetOverride=targetOverrides[i];letsource=targetOverride.source;constsourceInfo=targetOverride.sourceInfo;if(sourceInfo){var_src$prefab;constsrc=targetOverride.source;constsourceInstance=src==null?void0:(_src$prefab=src.prefab)==null?void0:_src$prefab.instance;if(sourceInstance&&sourceInstance.targetMap){source=getTarget(sourceInfo.localID,sourceInstance.targetMap);}}if(!source){continue;}lettarget=null;consttargetInfo=targetOverride.targetInfo;if(!targetInfo){continue;}consttargetAsNode=targetOverride.target;consttargetInstance=targetAsNode==null?void0:(_targetAsNode$prefab=targetAsNode.prefab)==null?void0:_targetAsNode$prefab.instance;if(!targetInstance||!targetInstance.targetMap){continue;}target=getTarget(targetInfo.localID,targetInstance.targetMap);if(!target){continue;}constpropertyPath=targetOverride.propertyPath.slice();lettargetPropOwner=source;if(propertyPath.length>0){consttargetPropName=propertyPath.pop();if(!targetPropName){return;}for(leti=0;i<propertyPath.length;i++){constpropName=propertyPath[i];targetPropOwner=targetPropOwner[propName];if(!targetPropOwner){break;}}if(!targetPropOwner){continue;}targetPropOwner[targetPropName]=target;}}}})JS";
-        Value utilities, lookup, overrides;
-        if (!get(setup, "utils", utilities) || !get(utilities, "getTarget", lookup) || !get(utilities, "applyTargetOverrides", overrides)) return false;
-        if (functionSource(lookup, TARGET, true, "src/cocos-js/cc.js", true) && functionSource(overrides, OVERRIDES, true, "src/cocos-js/cc.js", true) && lookup.As<v8::Function>()->ScriptId() == overrides.As<v8::Function>()->ScriptId() && !tagAssetMethod(overrides, PREFAB_TARGET_OVERRIDES, {setup})) return false;
-        if (!configurePrefabExpansion(setup)) return false;
-        if (!publishPrefabUtilities(setup)) return false;
+        Value transactionalAssembly;
+        if (!get(setup, "transactionalAssembly", transactionalAssembly)) return false;
+        if (!transactionalAssembly->IsTrue()) {
+            Value utilities, lookup, overrides;
+            if (!get(setup, "utils", utilities) || !get(utilities, "getTarget", lookup) || !get(utilities, "applyTargetOverrides", overrides)) return false;
+            if (functionSource(lookup, TARGET, true, "src/cocos-js/cc.js", true) && functionSource(overrides, OVERRIDES, true, "src/cocos-js/cc.js", true) && lookup.As<v8::Function>()->ScriptId() == overrides.As<v8::Function>()->ScriptId() && !tagAssetMethod(overrides, PREFAB_TARGET_OVERRIDES, {setup})) return false;
+            if (!configurePrefabExpansion(setup) || !publishPrefabUtilities(setup)) return false;
+        }
         const struct {
             const char* name;
             Method kind;
