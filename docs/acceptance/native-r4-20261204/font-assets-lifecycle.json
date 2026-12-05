@@ -1,0 +1,309 @@
+{
+  "status": "passed",
+  "candidate": "59fe5988d866a99a83761ff7cd15ee5758bea326",
+  "frozenWebOrigin": "d0a2554f5",
+  "native": {
+    "player": "11d6390801e6acaa4d687c30c20aef3d3952b1f7b5635cadcd2b63d4f072ed86",
+    "sdk": "d7514993819224196631147bc2539494617adf4b594d7c48d6a2296b701be477",
+    "command": [
+      "native",
+      "native/tests/2d-poc/build/r4-fonts-final-native",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+      "native/tests/2d-poc/build/r4-font-assets-data",
+      "--extension=ccobject-r4-font-assets-fixture.js",
+      "--file-result"
+    ]
+  },
+  "web": {
+    "sdk": "f398d9250659bfae5985f735107f179dfe05703c8f2ece2bf9ae3c730233479d",
+    "command": [
+      "web",
+      "native/tests/2d-poc/build/r4-fonts-final-web",
+      "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+      "--extension=ccobject-r4-font-assets-fixture.js"
+    ]
+  },
+  "fixture": {
+    "path": "native\\tests\\2d-poc\\ccobject-lifecycle-baseline-fixture.js",
+    "sha256": "06911f6991e8011fce9f19d8904d588540c094afdae70ce0355f8ac36c173941",
+    "extension": "native\\tests\\2d-poc\\ccobject-r4-font-assets-fixture.js",
+    "extensionSHA256": "1661e209714142990516b4e7d97e5f72fe7a8a1db55b27e232f8cb7ed9cbbe5c"
+  },
+  "scope": "BitmapFont, LabelAtlas, TTFFont and two built-in Labels",
+  "bitmap": [
+    [
+      "loaded",
+      true,
+      true,
+      2,
+      8,
+      8
+    ],
+    [
+      "request",
+      true,
+      false,
+      true,
+      8,
+      8,
+      true,
+      true
+    ],
+    [
+      "pre-destroy",
+      true,
+      8,
+      8,
+      true,
+      true
+    ],
+    [
+      "commit",
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      "second-commit",
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      "atlas-unlink",
+      1,
+      true
+    ],
+    [
+      "last-unlink",
+      0,
+      false
+    ]
+  ],
+  "ttf": [
+    [
+      "request",
+      true,
+      false,
+      "R4Family",
+      true,
+      false
+    ],
+    [
+      "pre-destroy",
+      "R4Family",
+      true
+    ],
+    [
+      "commit",
+      "",
+      false,
+      "R4Peer",
+      true
+    ]
+  ],
+  "gpu": {
+    "trace": [
+      [
+        "two-labels-one-font",
+        64,
+        64
+      ],
+      [
+        "two-fonts-one-frame",
+        64,
+        64
+      ],
+      [
+        "survivor-after-peer-destruction",
+        0,
+        64
+      ]
+    ],
+    "identicalRgbaSHA256": {
+      "two-labels-one-font": "3d21587e640ab1ceaf55400f4b30177bfe35aed332082cac5b6866333e637e72",
+      "two-fonts-one-frame": "3d21587e640ab1ceaf55400f4b30177bfe35aed332082cac5b6866333e637e72",
+      "survivor-after-peer-destruction": "3cb85057ef581439be1e2c9edd6618ae28981672443b26d77ccb19bbc6ad7cad"
+    }
+  },
+  "nativeTtfChecks": [
+    "Both assets load the same packaged font source",
+    "The first asset holds bytes during pre-destroy",
+    "Destroying the first leaves the peer bytes available",
+    "After each commit the released asset holds zero font bytes"
+  ],
+  "priorTraces": {
+    "web": [
+      [
+        [
+          "loaded",
+          true,
+          true,
+          2,
+          8,
+          8
+        ],
+        [
+          "request",
+          true,
+          false,
+          true,
+          8,
+          8,
+          true,
+          true
+        ],
+        [
+          "pre-destroy",
+          true,
+          8,
+          8,
+          true,
+          true
+        ],
+        [
+          "commit",
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "second-commit",
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "atlas-unlink",
+          1,
+          true
+        ],
+        [
+          "last-unlink",
+          0,
+          false
+        ]
+      ],
+      [
+        [
+          "request",
+          true,
+          false,
+          "R4Family",
+          true,
+          false
+        ],
+        [
+          "pre-destroy",
+          "R4Family",
+          true
+        ],
+        [
+          "commit",
+          "",
+          false
+        ]
+      ]
+    ],
+    "native": [
+      [
+        [
+          "loaded",
+          true,
+          true,
+          0,
+          8,
+          8
+        ],
+        [
+          "request",
+          true,
+          false,
+          false,
+          null,
+          -1,
+          false,
+          true
+        ],
+        [
+          "pre-destroy",
+          false,
+          null,
+          -1,
+          false,
+          true
+        ],
+        [
+          "commit",
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "second-commit",
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        [
+          "atlas-unlink",
+          0,
+          true
+        ],
+        [
+          "last-unlink",
+          0,
+          true
+        ]
+      ],
+      [
+        [
+          "request",
+          true,
+          false,
+          null,
+          true,
+          false
+        ],
+        [
+          "pre-destroy",
+          null,
+          true
+        ],
+        [
+          "commit",
+          null,
+          false
+        ]
+      ]
+    ]
+  },
+  "jest": {
+    "suites": 1,
+    "passing": 20
+  }
+}

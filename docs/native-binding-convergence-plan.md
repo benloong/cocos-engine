@@ -499,6 +499,8 @@ SpriteFrame 的公开销毁入口先调用现有动态图集管理器，再提�
 
 三项资源专项与冻结 Web 轨迹逐项一致。纯内置主表 36 项一致，3 项两端均无测试入口。Windows Release 非空场景的 210 个稳态帧及校准后的 10 帧均为零引擎 JS、零 VM API 入口。独立重生成的两组 SWIG 绑定与构建产物逐字节一致。
 
+BitmapFont、LabelAtlas 和 TTFFont 保留载荷到销毁提交。BitmapFont 和 LabelAtlas 的脚本图集视图沿用 Web 的纹理引用合同，最后一个显式解绑者释放纹理。C++ 仍持有实际绘制使用的帧、字形和字体数据。两个 TTF 实例加载同一个文件，先销毁其中一个后另一个仍持有字体字节。两个内置 Label 的共享字体、换字体和首个节点销毁后的三张图像与 Web 逐字节一致。旧 BitmapFont 手写预清理分派已移除。[字体资源生命周期验收](acceptance/native-r4-20261204/font-assets-lifecycle.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。
