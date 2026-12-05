@@ -3,6 +3,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
     #include <cmath>
+    #include <limits>
     #include <string>
     #include <utility>
     #include <vector>
@@ -15,6 +16,7 @@
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "core/Director.h"
+    #include "core/Root.h"
     #include "core/scene-graph/Node.h"
     #include "platform/interfaces/modules/Device.h"
 namespace {
@@ -131,7 +133,7 @@ enum WidgetMethod { W_INIT,
 std::array<se::Value, W_COUNT> widgetMethods;
 se::Value widgetManager, widgetView, widgetScreen, widgetVisible, widgetOperation, widgetInstall, functionCall;
 se::Value sizeClass, valueType, orientations, warn, warnID, reflectGet, reflectSet, reflectConstruct, reflectPrototype;
-se::Value deviceRatio, mathAbs, mathRound;
+se::Value deviceRatio, mathAbs, mathRound, rootResize;
 bool editor{false}, installed{false};
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -226,6 +228,36 @@ bool call(Value owner, Value method, const std::vector<Value>& args, Value& resu
 bool invoke(Value owner, const char* name, const std::vector<Value>& args, Value& result) {
     Value method;
     return get(owner, name, method) && call(owner, method, args, result);
+}
+bool resizeRoot(Value owner, Value width, Value height, Value windowId) {
+    Value method, ignored;
+    if (!get(owner, "resize", method)) return false;
+    if (rootResize.isObject()) {
+        se::Value selected;
+        se::internal::jsToSeValue(isolate(), method, &selected);
+        if (selected.isObject() && selected.toObject()->strictEquals(rootResize.toObject())) {
+            se::Value receiver;
+            se::internal::jsToSeValue(isolate(), owner, &receiver);
+            auto* wrapper = receiver.isObject() ? receiver.toObject() : nullptr;
+            if (wrapper && wrapper->_getClass() == __jsb_cc_Root_class && wrapper->getPrivateData()) {
+                std::array<uint32_t, 3> dimensions{};
+                const std::array<Value, 3> arguments{width, height, windowId};
+                for (size_t i = 0; i < arguments.size(); ++i) {
+                    se::Value entry;
+                    se::internal::jsToSeValue(isolate(), arguments[i], &entry);
+                    if (!entry.isNumber()) return call(owner, method, {width, height, windowId}, ignored);
+                    const double number = entry.toDouble();
+                    if (!(number >= 0 && number <= std::numeric_limits<uint32_t>::max() && std::trunc(number) == number)) {
+                        return call(owner, method, {width, height, windowId}, ignored);
+                    }
+                    dimensions[i] = static_cast<uint32_t>(number);
+                }
+                static_cast<cc::Root*>(wrapper->getPrivateData())->resize(dimensions[0], dimensions[1], dimensions[2]);
+                return true;
+            }
+        }
+    }
+    return call(owner, method, {width, height, windowId}, ignored);
 }
 bool construct(Value constructor, const std::vector<Value>& args, Value& result, Value newTarget = Value()) {
     const auto values = v8::Array::New(isolate(), static_cast<int>(args.size()));
@@ -519,7 +551,12 @@ bool runView(ViewMethod method, Value owner, const std::vector<Value>& args, Val
         return true;
     }
     if (method == V_ADAPT) {
-        if (!get(js(viewLegacy), "director", value) || !get(value, "root", value) || !invoke(value, "resize", {arg(0), arg(1), arg(2)->IsUndefined() || arg(2)->StrictEquals(v8::Integer::New(isolate(), 0)) ? Value(v8::Integer::New(isolate(), 1)) : arg(2)}, ignored) || !get(owner, "_designResolutionSize", rectangle) || !get(rectangle, "width", width) || !get(rectangle, "height", height)) return false;
+        const auto id = arg(2);
+        const auto windowId = id->IsUndefined() || id->StrictEquals(v8::Integer::New(isolate(), 0))
+            ? Value(v8::Integer::New(isolate(), 1)) : id;
+        if (!get(js(viewLegacy), "director", value) || !get(value, "root", value) ||
+            !resizeRoot(value, arg(0), arg(1), windowId) ||
+            !get(owner, "_designResolutionSize", rectangle) || !get(rectangle, "width", width) || !get(rectangle, "height", height)) return false;
         bool valid;
         if (!positive(arg(0), valid) || (valid && !positive(arg(1), valid))) return false;
         if (valid) {
@@ -894,6 +931,7 @@ bool register_native_screen_adapter_methods() {
         root(value, *pair.second);
     }
     Value ns, deviceClass, type, prototype;
+    if (__jsb_cc_Root_proto) __jsb_cc_Root_proto->getProperty("resize", &rootResize);
     if (get(context()->Global(), "jsb", ns) && ns->IsObject() && get(ns, "Device", deviceClass) && deviceClass->IsObject() && get(deviceClass, "getDevicePixelRatio", value) && value->IsFunction()) root(value, deviceRatio);
     Value math;
     if (!get(context()->Global(), "Math", math) || !get(math, "abs", value) || !value->IsFunction()) return false;
@@ -938,7 +976,7 @@ bool register_native_screen_adapter_methods() {
         for (auto* value : {&viewScreen, &viewAdapter, &viewSettings, &viewLegacy, &viewVisible, &viewSize, &viewPolicy, &viewSingleton, &viewError, &viewAssert}) value->setUndefined();
         viewEditor = false;
         for (auto* value : {&facadeAdapter, &facadeSettings, &facadeLegacy, &facadeError, &facadeWarn, &facadeWarnID, &facadeGetError}) value->setUndefined();
-        for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &reflectPrototype, &deviceRatio, &mathAbs, &mathRound}) value->setUndefined();
+        for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &reflectPrototype, &deviceRatio, &mathAbs, &mathRound, &rootResize}) value->setUndefined();
         editor = installed = false;
     });
     return true;
