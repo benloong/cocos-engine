@@ -2,6 +2,7 @@
 #include "bindings/manual/NativeScreenAdapter.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
+    #include <cmath>
     #include <string>
     #include <utility>
     #include <vector>
@@ -15,6 +16,7 @@
     #include "bindings/manual/NativePointerMethods.h"
     #include "core/Director.h"
     #include "core/scene-graph/Node.h"
+    #include "platform/interfaces/modules/Device.h"
 namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
@@ -129,7 +131,7 @@ enum WidgetMethod { W_INIT,
 std::array<se::Value, W_COUNT> widgetMethods;
 se::Value widgetManager, widgetView, widgetScreen, widgetVisible, widgetOperation, widgetInstall, functionCall;
 se::Value sizeClass, valueType, orientations, warn, warnID, reflectGet, reflectSet, reflectConstruct, reflectPrototype;
-se::Value deviceRatio;
+se::Value deviceRatio, mathAbs, mathRound;
 bool editor{false}, installed{false};
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -153,9 +155,33 @@ bool get(Value owner, Value name, Value& result) {
     return js(reflectGet).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&result);
 }
 bool get(Value owner, const char* name, Value& result) { return get(owner, key(name), result); }
+bool ownDescriptor(Object object, const char* name, Value& descriptor) {
+    return object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor);
+}
+bool own(Object object, const char* name, Value& result) {
+    Value descriptor;
+    if (!ownDescriptor(object, name, descriptor)) return false;
+    result = undefined();
+    return !descriptor->IsObject() || get(object, name, result);
+}
 bool set(Value owner, const char* name, Value value) {
     Object object;
     if (!owner->ToObject(context()).ToLocal(&object)) return false;
+    // Numeric metrics already backed by writable own data fields can use
+    // the existing se data write. Accessors and proxies retain strict Set.
+    if (value->IsNumber() && owner->IsObject() && !object->IsProxy()) {
+        Value descriptor, writable;
+        if (!ownDescriptor(object, name, descriptor)) return false;
+        if (descriptor->IsObject() && !own(descriptor.As<v8::Object>(), "writable", writable)) return false;
+        if (!writable.IsEmpty() && writable->IsTrue()) {
+            Value enumerable, configurable;
+            if (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
+            se::Value receiver, current;
+            se::internal::jsToSeValue(isolate(), owner, &receiver);
+            se::internal::jsToSeValue(isolate(), value, &current);
+            return receiver.toObject()->defineOwnProperty(name, current, true, enumerable->IsTrue(), configurable->IsTrue());
+        }
+    }
     // Object::Set follows the API's non-throwing assignment mode. Reflect.set
     // exposes [[Set]] failure so class methods keep strict assignment errors.
     Value args[]{object, key(name), value, owner}, result;
@@ -220,16 +246,43 @@ bool size(Value width, Value height, Value& result) {
     return set(result, "width", width->BooleanValue(isolate()) ? width : Value(v8::Integer::New(isolate(), 0))) && set(result, "height", height->BooleanValue(isolate()) ? height : Value(v8::Integer::New(isolate(), 0)));
 }
 bool device(const char* name, Value& result) {
-    Value ns, owner;
-    return get(context()->Global(), "jsb", ns) && get(ns, "device", owner) && invoke(owner, name, {}, result);
+    Value ns, owner, method;
+    if (!get(context()->Global(), "jsb", ns) || !get(ns, "device", owner) || !get(owner, name, method)) return false;
+    if (deviceRatio.isObject() && method->StrictEquals(js(deviceRatio))) {
+        result = v8::Number::New(isolate(), cc::Device::getDevicePixelRatio());
+        return true;
+    }
+    return call(owner, method, {}, result);
 }
 bool windowField(const char* name, Value& result) {
     Value ns, window;
     return get(context()->Global(), "jsb", ns) && get(ns, "window", window) && get(window, name, result);
 }
+bool evaluateMath(Value math, Value method, Value value, Value& result) {
+    if (value->IsNumber()) {
+        const double number = value.As<v8::Number>()->Value();
+        if (mathAbs.isObject() && method->StrictEquals(js(mathAbs))) {
+            result = v8::Number::New(isolate(), std::abs(number));
+            return true;
+        }
+        if (mathRound.isObject() && method->StrictEquals(js(mathRound))) {
+            double rounded;
+            // Match Math.round, including negative zero and half ties.
+            const double fraction = std::modf(number, &rounded);
+            if (fraction >= 0.5) {
+                ++rounded;
+            } else if (fraction < -0.5) {
+                --rounded;
+            }
+            result = v8::Number::New(isolate(), rounded);
+            return true;
+        }
+    }
+    return call(math, method, {value}, result);
+}
 bool round(Value value, Value& result) {
-    Value math;
-    return get(context()->Global(), "Math", math) && invoke(math, "round", {value}, result);
+    Value math, method;
+    return get(context()->Global(), "Math", math) && get(math, "round", method) && evaluateMath(math, method, value, result);
 }
 void platformCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Value owner, resize, event = args.Length() ? args[0] : undefined(), width, height, ratio, target, method, id, ignored;
@@ -524,7 +577,7 @@ bool rectangle(Value x, Value y, Value width, Value height, Value& result) {
 }
 bool mathDifference(const char* name, Value a, Value b, bool half, Value& result) {
     Value math, method, value;
-    return get(context()->Global(), "Math", math) && get(math, name, method) && subtract_native_pointer_values(a, b, value) && (!half || divide_native_pointer_values(value, v8::Integer::New(isolate(), 2), value)) && call(math, method, {value}, result);
+    return get(context()->Global(), "Math", math) && get(math, name, method) && subtract_native_pointer_values(a, b, value) && (!half || divide_native_pointer_values(value, v8::Integer::New(isolate(), 2), value)) && evaluateMath(math, method, value, result);
 }
 bool runVisible(Value owner, Value rectangle) {
     Value width, height, left, bottom, top, right;
@@ -755,12 +808,6 @@ const Entry viewEntries[]{
 const Entry policyEntries[]{
     {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_setupCanvas", "value", 0}, {"strategy", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"_buildResult", "value", 6}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"apply", "value", 2}, {"canvasSize", "get", 0}, {"preApply", "value", 1}, {"apply", "value", 2}, {"postApply", "value", 1}, {"setContainerStrategy", "value", 1}, {"setContentStrategy", "value", 1}, {"getContentStrategy", "value", 0}, {"init", "value", 1}, {"root", "get", 0}};
 const Entry widgetEntries[]{{"", "value", 0}, {"", "value", 1}, {"", "value", 1}, {"", "value", 0}, {"", "value", 1}, {"", "value", 1}, {"", "value", 2}, {"get", "value", 0}, {"set", "value", 1}, {"get", "value", 0}, {"set", "value", 1}, {"_installNativeWidgets", "value", 1}};
-bool own(Object object, const char* name, Value& result) {
-    Value descriptor;
-    if (!object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
-    result = undefined();
-    return !descriptor->IsObject() || get(object, name, result);
-}
 bool data(Value owner, const char* name, Value& result, bool getter = false) {
     for (Value current = owner; current->IsObject(); current = current.As<v8::Object>()->GetPrototype()) {
         if (current->IsProxy()) return false;
@@ -834,6 +881,11 @@ bool register_native_screen_adapter_methods() {
     }
     Value ns, deviceClass, type, prototype;
     if (get(context()->Global(), "jsb", ns) && ns->IsObject() && get(ns, "Device", deviceClass) && deviceClass->IsObject() && get(deviceClass, "getDevicePixelRatio", value) && value->IsFunction()) root(value, deviceRatio);
+    Value math;
+    if (!get(context()->Global(), "Math", math) || !get(math, "abs", value) || !value->IsFunction()) return false;
+    root(value, mathAbs);
+    if (!get(math, "round", value) || !value->IsFunction()) return false;
+    root(value, mathRound);
     if (!get(context()->Global(), "Function", type) || !get(type, "prototype", prototype) || !get(prototype, "call", value)) return false;
     root(value, functionCall);
     if (!get(context()->Global(), "jsb", ns) || !get(ns, "Director", type) || !get(type, "_widgetManager", value)) return false;
@@ -872,7 +924,7 @@ bool register_native_screen_adapter_methods() {
         for (auto* value : {&viewScreen, &viewAdapter, &viewSettings, &viewLegacy, &viewVisible, &viewSize, &viewPolicy, &viewSingleton, &viewError, &viewAssert}) value->setUndefined();
         viewEditor = false;
         for (auto* value : {&facadeAdapter, &facadeSettings, &facadeLegacy, &facadeError, &facadeWarn, &facadeWarnID, &facadeGetError}) value->setUndefined();
-        for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &reflectPrototype, &deviceRatio}) value->setUndefined();
+        for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &reflectPrototype, &deviceRatio, &mathAbs, &mathRound}) value->setUndefined();
         editor = installed = false;
     });
     return true;

@@ -463,9 +463,9 @@ void EventDispatcher::dispatchResizeEvent(int width, int height, uint32_t window
         jsResizeEventObj->root();
     }
 
-    jsResizeEventObj->setProperty("windowId", se::Value(windowId));
-    jsResizeEventObj->setProperty("width", se::Value(width));
-    jsResizeEventObj->setProperty("height", se::Value(height));
+    setPointerField(jsResizeEventObj, "windowId", se::Value(windowId));
+    setPointerField(jsResizeEventObj, "width", se::Value(width));
+    setPointerField(jsResizeEventObj, "height", se::Value(height));
 
     se::ValueArray args;
     args.emplace_back(se::Value(jsResizeEventObj));
