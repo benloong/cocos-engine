@@ -34,7 +34,7 @@ Object.assign(NativeAtlas.prototype, {
     getTexture () { return this.frames.get(this.order[0])?.texture ?? null; },
 });
 beforeAll(() => {
-    (global as any).jsb = { Asset: { prototype: { _ctor: assetCtor } }, SpriteAtlas: NativeAtlas, SpriteFrame: NativeFrame };
+    (global as any).jsb = { Asset: { prototype: { _ctor: assetCtor } }, Node: class {}, SpriteAtlas: NativeAtlas, SpriteFrame: NativeFrame };
 });
 beforeEach(() => { jest.clearAllMocks(); });
 function createAtlas (): any {

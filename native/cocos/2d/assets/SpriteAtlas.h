@@ -44,7 +44,7 @@ public:
     TextureBase *getTexture() const;
 
 protected:
-    bool onPreDestroy() override;
+    void destruct() override;
 
 private:
     uint32_t _revision{0};

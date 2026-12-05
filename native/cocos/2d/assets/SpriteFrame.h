@@ -46,6 +46,7 @@ public:
     ~SpriteFrame() override = default;
 
     void setTexture(TextureBase *texture) { assignTexture(texture); }
+    // Used by the generated binding for older JSB packages.
     void clearTextureReferences() {
         if (!_texture && !_originalTexture && !_hasOriginal) return;
         _texture = nullptr;
@@ -228,9 +229,9 @@ public:
     }
 
 protected:
-    bool onPreDestroy() override {
+    void destruct() override {
+        Super::destruct();
         clearTextureReferences();
-        return Super::onPreDestroy();
     }
 
 private:

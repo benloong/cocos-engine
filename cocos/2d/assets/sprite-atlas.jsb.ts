@@ -23,8 +23,6 @@ const nativeAddSpriteFrame = spriteAtlasProto.addSpriteFrame;
 const nativeRemoveSpriteFrame = spriteAtlasProto.removeSpriteFrame;
 const nativeGetSpriteFrame = spriteAtlasProto.getSpriteFrame;
 const nativeGetTexture = spriteAtlasProto.getTexture;
-const nativeClear = spriteAtlasProto.clear;
-const onPreDestroy = spriteAtlasProto._onPreDestroy;
 
 function checkFrame (frame: SpriteFrame | null): void {
     if (frame !== null && !(frame instanceof jsb.SpriteFrame)) {
@@ -40,7 +38,7 @@ function createFrameMap (atlas: any, source: FrameMap): FrameMap {
     function mutate (key: PropertyKey, value: SpriteFrame | null, operation: () => boolean, remove = false): boolean {
         // Detached dependency maps are ordinary dictionaries, with no authority
         // over the atlas that replaced them.
-        if (atlas._spriteFrames !== proxy || !isValid(atlas, true) || typeof key !== 'string') return operation();
+        if (atlas._spriteFrames !== proxy || !isValid(atlas) || typeof key !== 'string') return operation();
         const before = Object.getOwnPropertyDescriptor(target, key);
         if (!remove) checkFrame(value);
         // Convert/retain the native argument before publishing a potentially
@@ -76,19 +74,17 @@ function createFrameMap (atlas: any, source: FrameMap): FrameMap {
 Object.defineProperty(spriteAtlasProto, 'spriteFrames', {
     enumerable: true,
     configurable: true,
-    get (): FrameMap {
-        const writable = isValid(this, true);
-        if (writable && this._spriteFrames) return this._spriteFrames;
-        // Native slots remain readable until the deferred destruction runs.
+    get (): FrameMap | null {
+        if (!isValid(this)) return null;
+        if (this._spriteFrames) return this._spriteFrames;
         const frames: FrameMap = js.createMap();
         for (const name of this.getSpriteFrameNames()) frames[name] = nativeGetSpriteFrame.call(this, name);
-        if (!writable) return frames;
         this.setSpriteFrameOrder(Object.keys(frames));
         this._spriteFrames = createFrameMap(this, frames);
         return this._spriteFrames;
     },
     set (value: FrameMap) {
-        if (!isValid(this, true)) return;
+        if (!isValid(this)) return;
         const frames = createFrameMap(this, value);
         const names = Object.keys(frames);
         const values = names.map(name => frames[name]);
@@ -100,13 +96,6 @@ Object.defineProperty(spriteAtlasProto, 'spriteFrames', {
 
 spriteAtlasProto._ctor = function () {
     jsb.Asset.prototype._ctor.apply(this, arguments);
-};
-
-spriteAtlasProto._onPreDestroy = function (): void {
-    // JS-initiated destruction is drained by CCObject's script queue.
-    nativeClear.call(this);
-    this._spriteFrames = undefined;
-    onPreDestroy?.call(this);
 };
 
 spriteAtlasProto.addSpriteFrame = function (name: string, frame: SpriteFrame | null): void {
@@ -162,6 +151,6 @@ patch_cc_SpriteAtlas({ SpriteAtlas });
 
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'SpriteAtlas', prototype: spriteAtlasProto, descriptors: Object.getOwnPropertyDescriptors(spriteAtlasProto), cleanup: { clear: nativeClear, before: onPreDestroy },
+        name: 'SpriteAtlas', prototype: spriteAtlasProto, descriptors: Object.getOwnPropertyDescriptors(spriteAtlasProto),
     } });
 }

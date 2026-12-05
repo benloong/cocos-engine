@@ -120,12 +120,14 @@ outstanding.hero = first;
 check(atlas._destroy(), 'queue real native destruction');
 check(isValid(atlas) && !isValid(atlas, true), 'JSB lifetime flags are deferred');
 outstanding.hero = second;
+check(atlas.spriteFrames === outstanding && rawGet.call(atlas, 'hero') === second, 'pending atlas keeps the live frame table');
 atlas.spriteFrames = { hero: second };
 atlas.addSpriteFrame('late', second);
-check(atlas.spriteFrames !== outstanding && atlas.getSpriteFrame('hero') === first
-    && rawGet.call(atlas, 'hero') === first && atlas.getSpriteFrameNames().join(',') === 'hero', 'pending atlas reads native state and rejects detached writes');
+check(atlas.spriteFrames !== outstanding && atlas.getSpriteFrame('hero') === second
+    && rawGet.call(atlas, 'hero') === second && atlas.getSpriteFrameNames().join(',') === 'hero,late', 'pending atlas synchronizes replacement and new slots');
 jsb.CCObject.deferredDestroy();
-check(!isValid(atlas) && atlas.getSpriteFrameNames().length === 0 && atlas.getTexture() === null, 'native deferred destruction clears the retained wrapper’s table');
+check(!isValid(atlas) && atlas.spriteFrames === null && atlas.getSpriteFrameNames().length === 0
+    && outstanding.hero === second && atlas.getTexture() === null, 'native deferred destruction releases the atlas table and preserves captured maps');
 return 'OK';
 `;
 fs.mkdirSync(path.dirname(output), { recursive: true });

@@ -22,9 +22,11 @@
  THE SOFTWARE.
 ****************************************************************************/
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <filesystem>
 #include <functional>
@@ -274,8 +276,9 @@ void testSpriteAtlas() {
               "SpriteAtlas keeps owned frames until deferred destruction");
         released->addSpriteFrame("late", frame);
         released->setSpriteFrames({"late"}, {frame.get()});
-        check(released->getSpriteFrameNames().size() == 2 && released->getSpriteFrame("frame") == frame,
-              "SpriteAtlas does not accept pending replacements");
+        check(released->getSpriteFrameNames().size() == 1 && released->getSpriteFrame("late") == frame
+                  && released->getSpriteFrame("frame") == nullptr && frame->getRefCount() == retained + 1,
+              "SpriteAtlas replaces pending slots and releases removed references");
         cc::CCObject::deferredDestroy();
         released->addSpriteFrame("late", frame);
         released->setSpriteFrameOrder({"late"});
@@ -611,10 +614,20 @@ void testBitmapGpuGeometry() {
     check(!font->hasSourceFontSize() && font->getSourceFontSize() == -1, "Clearing bitmap asset releases configured source-size state");
 }
 
+cc::IntrusivePtr<cc::ImageAsset> makeTestImage(const std::vector<uint8_t> &pixels) {
+    cc::IntrusivePtr<cc::ImageAsset> image(new cc::ImageAsset());
+    image->setWidth(2);
+    image->setHeight(2);
+    auto *data = static_cast<uint8_t *>(std::malloc(pixels.size()));
+    if (!data) std::abort();
+    std::copy(pixels.begin(), pixels.end(), data);
+    image->setPixels(new cc::ImagePixelData(data, pixels.size()));
+    return image;
+}
+
 void testFrameConsumers() {
     std::vector<uint8_t> pixels(16, 255);
-    cc::IntrusivePtr<cc::ImageAsset> image(new cc::ImageAsset());
-    image->setWidth(2); image->setHeight(2); image->setData(pixels.data());
+    const auto image = makeTestImage(pixels);
     cc::IntrusivePtr<cc::Texture2D> texture(new cc::Texture2D());
     texture->setImage(image);
     cc::IntrusivePtr<cc::SpriteFrame> frame(new cc::SpriteFrame());
@@ -680,8 +693,7 @@ void testFrameConsumers() {
     }
 
     std::vector<uint8_t> transparentPixels(16, 0);
-    cc::IntrusivePtr<cc::ImageAsset> transparentImage(new cc::ImageAsset());
-    transparentImage->setWidth(2); transparentImage->setHeight(2); transparentImage->setData(transparentPixels.data());
+    const auto transparentImage = makeTestImage(transparentPixels);
     cc::IntrusivePtr<cc::Texture2D> transparentTexture(new cc::Texture2D());
     transparentTexture->setImage(transparentImage);
     frame->setTexture(transparentTexture);
@@ -1026,8 +1038,7 @@ void testFontAssets() {
     checkNear(font->getKerning(65, 128512), -2, "Unicode kerning retained");
     font->setConfigJson(config); font->setFontSize(2);
     std::vector<uint8_t> pixels(16, 255);
-    cc::IntrusivePtr<cc::ImageAsset> image(new cc::ImageAsset());
-    image->setWidth(2); image->setHeight(2); image->setData(pixels.data());
+    const auto image = makeTestImage(pixels);
     cc::IntrusivePtr<cc::Texture2D> texture(new cc::Texture2D()); texture->setImage(image);
     cc::IntrusivePtr<cc::SpriteFrame> frame(new cc::SpriteFrame()); frame->resetWithTexture(texture);
     font->setSpriteFrame(frame);
@@ -4472,21 +4483,28 @@ int main(int argc, char **argv) {
         std::printf("%s: %s\n", componentObjectModel ? "component object model" : "rich text component ownership", gFailures == 0 ? "PASS" : "FAIL");
         return gFailures == 0 ? 0 : 1;
     }
-    if (argc == 3 && std::string(argv[1]) == "--component-activation-protocol") {
+    const bool spriteAssets = argc == 3 && std::string(argv[1]) == "--sprite-assets";
+    if (spriteAssets || (argc == 3 && std::string(argv[1]) == "--component-activation-protocol")) {
+        const auto *probe = spriteAssets ? "sprite assets integration" : "activation protocol integration";
         {
             se::AutoHandleScope scope;
+            if (spriteAssets) {
+                testSpriteAtlas();
+                testSpriteFrameData();
+            }
             testJsBindings(scriptEngine, true);
             std::ifstream stream(argv[2]);
             const std::string script((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
             se::Value result;
             const bool ok = !script.empty() && scriptEngine->evalString(script.c_str(), static_cast<uint32_t>(script.size()), &result);
-            check(ok && result.isString() && result.toString() == "OK", "activation protocol integration probe");
+            check(ok && result.isString() && result.toString() == "OK", probe);
+            if (spriteAssets && result.isString()) std::printf("%s\n", result.toString().c_str());
         }
         scriptEngine->cleanup();
         delete scriptEngine;
         delete root;
         delete files;
-        std::printf("activation protocol integration: %s\n", gFailures == 0 ? "PASS" : "FAIL");
+        std::printf("%s: %s\n", probe, gFailures == 0 ? "PASS" : "FAIL");
         return gFailures == 0 ? 0 : 1;
     }
     {

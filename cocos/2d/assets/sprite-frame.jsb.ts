@@ -255,12 +255,9 @@ spriteFrameProto.reset = function (info?: ISpriteFrameInitInfo, clearData = fals
     this._calculateUV();
 };
 
-const onPreDestroy = spriteFrameProto._onPreDestroy;
-spriteFrameProto._onPreDestroy = function (): void {
-    this.clearTextureReferences();
-    this._mesh?.destroy();
-    this._mesh = null;
-    onPreDestroy?.call(this);
+spriteFrameProto.destroy = function (): boolean {
+    if (this.packable) cclegacy.internal.dynamicAtlasManager?.deleteAtlasSpriteFrame(this);
+    return jsb.Asset.prototype.destroy.call(this);
 };
 
 spriteFrameProto.clone = function (): SpriteFrame {
@@ -321,6 +318,6 @@ patch_cc_SpriteFrame({ SpriteFrame });
 
 if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'SpriteFrame', prototype: spriteFrameProto, descriptors: Object.getOwnPropertyDescriptors(spriteFrameProto), cleanup: { before: onPreDestroy },
+        name: 'SpriteFrame', prototype: spriteFrameProto, descriptors: Object.getOwnPropertyDescriptors(spriteFrameProto),
     } });
 }

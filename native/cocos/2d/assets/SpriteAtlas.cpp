@@ -12,7 +12,7 @@
 namespace cc {
 
 void SpriteAtlas::addSpriteFrame(const ccstd::string &name, SpriteFrame *frame) {
-    if (!isObjectValid(this, true)) return;
+    if (!isObjectValid(this)) return;
     if (_spriteFrames.find(name) == _spriteFrames.end()) _frameNames.emplace_back(name);
     // A null value is still a named slot, matching the serialized JS map.
     _spriteFrames[name] = frame;
@@ -40,7 +40,7 @@ void SpriteAtlas::clear() {
 }
 
 void SpriteAtlas::setSpriteFrames(const ccstd::vector<ccstd::string> &names, const ccstd::vector<SpriteFrame *> &frames) {
-    if (!isObjectValid(this, true)) return;
+    if (!isObjectValid(this)) return;
     CC_ASSERT(names.size() == frames.size());
     if (names.size() != frames.size()) return;
     ccstd::unordered_map<ccstd::string, IntrusivePtr<SpriteFrame>> replacement;
@@ -56,12 +56,12 @@ void SpriteAtlas::setSpriteFrames(const ccstd::vector<ccstd::string> &names, con
 }
 
 void SpriteAtlas::setSpriteFrameOrder(const ccstd::vector<ccstd::string> &names) {
-    if (isObjectValid(this, true)) _frameNames = names;
+    if (isObjectValid(this)) _frameNames = names;
 }
 
-bool SpriteAtlas::onPreDestroy() {
+void SpriteAtlas::destruct() {
+    Super::destruct();
     clear();
-    return Super::onPreDestroy();
 }
 
 TextureBase *SpriteAtlas::getTexture() const {

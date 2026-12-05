@@ -303,8 +303,6 @@ enum Method { FIELD,
               DIAGNOSTIC_ASSERT_FAILURE,
               DIAGNOSTIC_EMPTY,
               OBJECT_DESTROY_IMMEDIATE,
-              FRAME_PRE_DESTROY,
-              ATLAS_PRE_DESTROY,
               BITMAP_CLEAR,
               RELEASE_MANAGER_GET,
               RELEASE_IGNORED_ADD,
@@ -10036,18 +10034,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Arguments args;
         return each(values, [&](Value value) { args.push_back(value); return true; }) && call(callback, undefined(), args, ignored);
     }
-    if (kind == FRAME_PRE_DESTROY || kind == ATLAS_PRE_DESTROY) {
-        Value setup, invoker;
-        if (!capture(1, setup)) return false;
-        if (kind == FRAME_PRE_DESTROY) {
-            if (!dynamic(receiver, "clearTextureReferences", {}, ignored) || !get(receiver, "_mesh", value)) return false;
-            if (!value->IsNullOrUndefined() && !dynamic(value, "destroy", {}, ignored)) return false;
-            if (!set(receiver, "_mesh", v8::Null(isolate()))) return false;
-        } else if (!get(setup, "clear", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, ignored) || !set(receiver, "_spriteFrames", undefined()))
-            return false;
-        if (!get(setup, "before", method)) return false;
-        return method->IsNullOrUndefined() || (get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, ignored));
-    }
     if (kind == BITMAP_CLEAR) {
         Value invoker;
         if (!capture(1, method) || !get(method, "apply", invoker)) return false;
@@ -12692,13 +12678,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         Value services;
         if (!get(setup, "cleanup", services)) return false;
-        if (services->IsObject()) {
-            if (name->StrictEquals(key("SpriteFrame")) || name->StrictEquals(key("SpriteAtlas"))) {
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", name->StrictEquals(key("SpriteFrame")) ? FRAME_PRE_DESTROY : ATLAS_PRE_DESTROY, 0, false, NO_SETTER, {services}, false, true)) return false;
-            } else if (name->StrictEquals(key("BitmapFont"))) {
-                Value destroyed, cleared;
-                if (!get(services, "destroyed", destroyed) || !get(services, "cleared", cleared) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroy", BITMAP_CLEAR, 0, false, NO_SETTER, {destroyed}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "clearNativeData", BITMAP_CLEAR, 0, false, NO_SETTER, {cleared}, false, true)) return false;
-            }
+        if (services->IsObject() && name->StrictEquals(key("BitmapFont"))) {
+            Value destroyed, cleared;
+            if (!get(services, "destroyed", destroyed) || !get(services, "cleared", cleared) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroy", BITMAP_CLEAR, 0, false, NO_SETTER, {destroyed}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "clearNativeData", BITMAP_CLEAR, 0, false, NO_SETTER, {cleared}, false, true)) return false;
         }
         if (!get(setup, "image", services)) return false;
         if (services->IsObject()) {
