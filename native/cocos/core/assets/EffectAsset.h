@@ -650,10 +650,12 @@ public:
      */
     void onLoaded() override;
     bool destroy() override;
+    void destruct() override;
     void initDefault(const ccstd::optional<ccstd::string> &uuid) override;
     bool validate() const override;
 
 protected:
+    void cancelPrecompile();
     BaseEngine::EngineStatusChange::EventID _engineEventId;
 
     static ccstd::vector<MacroRecord> doCombine(const ccstd::vector<MacroRecord> &cur, const IPreCompileInfo &info, IPreCompileInfo::iterator iter);

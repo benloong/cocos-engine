@@ -33,6 +33,7 @@ class BufferAsset final : public Asset {
 public:
     BufferAsset() = default;
     ~BufferAsset() override = default;
+    void destruct() override;
 
     inline ArrayBuffer *getBuffer() const { return _buffer; }
 

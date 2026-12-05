@@ -26,6 +26,11 @@
 
 namespace cc {
 
+void BufferAsset::destruct() {
+    _buffer = nullptr;
+    Asset::destruct();
+}
+
 ccstd::any BufferAsset::getNativeAsset() const {
     return _buffer;
 }

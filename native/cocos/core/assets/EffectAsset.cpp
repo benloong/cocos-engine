@@ -89,7 +89,7 @@ void EffectAsset::registerAsset(EffectAsset *asset) {
         return;
     }
 
-    EffectAsset::effects.emplace(asset->getName(), asset);
+    EffectAsset::effects.insert_or_assign(asset->getName(), asset);
     layoutValid = false;
 }
 
@@ -180,6 +180,7 @@ void EffectAsset::onLoaded() {
     }
     EffectAsset::registerAsset(this);
 #if !CC_EDITOR
+    cancelPrecompile();
     if (CC_CURRENT_ENGINE()->isInited()) {
         precompile();
     } else {
@@ -194,10 +195,23 @@ void EffectAsset::onLoaded() {
 
 bool EffectAsset::destroy() {
     EffectAsset::remove(this);
-    if (CC_CURRENT_ENGINE()->isInited()) {
-        CC_CURRENT_ENGINE()->off(_engineEventId);
-    }
+    cancelPrecompile();
     return Super::destroy();
+}
+
+void EffectAsset::destruct() {
+    cancelPrecompile();
+    _techniques.clear();
+    _shaders.clear();
+    _combinations.clear();
+    Super::destruct();
+}
+
+void EffectAsset::cancelPrecompile() {
+    if (_engineEventId.value() != 0) {
+        CC_CURRENT_ENGINE()->off(_engineEventId);
+        _engineEventId = {};
+    }
 }
 
 void EffectAsset::initDefault(const ccstd::optional<ccstd::string> &uuid) {

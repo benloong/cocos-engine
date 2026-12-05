@@ -31,6 +31,11 @@ namespace cc {
 SceneAsset::SceneAsset() = default;
 SceneAsset::~SceneAsset() = default;
 
+void SceneAsset::destruct() {
+    _scene = nullptr;
+    Super::destruct();
+}
+
 bool SceneAsset::validate() const {
     return _scene.get() != nullptr;
 }

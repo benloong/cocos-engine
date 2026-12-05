@@ -85,6 +85,17 @@ bool Material::destroy() {
     return Super::destroy();
 }
 
+void Material::destruct() {
+    if (!_passes->empty()) {
+        doDestroy();
+    }
+    _effectAsset = nullptr;
+    _defines.clear();
+    _states.clear();
+    _props.clear();
+    Super::destruct();
+}
+
 void Material::doDestroy() {
     auto &passes = *_passes;
     if (!passes.empty()) {

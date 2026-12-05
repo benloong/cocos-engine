@@ -130,6 +130,7 @@ public:
      * 调用 copy 函数传入需要的 overrides 并赋给目标组件。
      */
     bool destroy() override;
+    void destruct() override;
 
     /**
      * @en Recompile the shader with the specified macro overrides. Allowed only on material instances.
