@@ -557,6 +557,17 @@ Native 指针派发和清理直接使用 Node 包装上与登记身份匹配的�
 
 **2026-12-05 纯内置收口。** Native Director 接管系统 resize，按窗口 ID 更新渲染窗口，执行内置分辨率策略，更新 Widget 与 Canvas。现有 se 只同步已公开的尺寸数据。Native 路径不调用 `jsb.onResize`，适配器产物与原安装包逐字节一致。Windows Release 实窗从 800×600 变为 644×461，渲染窗口、画布和 `screen` 随之更新，Widget 横坐标从 410.67 变为 431.03。真实鼠标按下、松开、调整尺寸和各自稳态区间的帧内、帧间均为零引擎 JS、零 VM API 入口。39 项主表与冻结 Web 基线对比，36 项一致，3 项两端无入口。Director `purgeDirector`、`end`、`reset` 三项一致。实测模型池从 40 收缩为 16，离屏目标调整为 48×24，两组 GPU 读回均由红变绿。[最终复验与命令](acceptance/native-r6-20261205/r6-closeout.json)
 
+### R7 安装入口与公开面首批复核
+
+`_TouchClaimsView` 只为触摸声明数组代理保留 Native 终结器，安装在 se 的私有对象中。当前 SDK 完成指针初始化后退出 `_installPointerDispatcher` 和 `_installInputPointerRoute` 两个默认登记入口。标准路由直接通过 C++ 交接，旧 SDK 的函数参数协议和显式替换仍可使用原入口。`_installPointerSources`、`_installPointerCaches` 和 `_installNativeTouchManager` 已由各自的初始化流程退役。其余仍有初始化、序列化、旧 SDK 或 VM 重建调用方的入口，按调用链继续核对。
+
+| 脚本可见范围 | 首批复核结论 |
+| --- | --- |
+| `Asset`、`Node`、`Component` 及适用的公开子类 | 保留公开查询、构造或工厂、属性和序列化入口。资源和 2D 类型沿用[范围清单](native-2d-class-scope.md)，已有外部 API 如 `director`、`Touch` 按原入口提供。 |
+| C++ 对象与运行时服务 | `ScriptComponent` 通过用户 `Component` 子类的壳获得脚本身份。原生 `NodeActivator`、`ComponentScheduler`、`RuntimeEventTarget`、`ViewResize` 和触摸声明控制器均不公开为绑定类。现有 `cc.NodeActivator` 是 TS 导出的兼容面，R7 首批保留。 |
+
+scene、2d、assets、render 的八份 SWIG 产物独立重生成后与 CMake 构建产物逐字节一致。对应 `.i` 和生成产物无直接脚本后端引用。手写层的 `NativeNodeRuntime`、`NativeScreenAdapter`、输入及事件适配等仍有直接 V8 依赖，源码和 SDK 指纹分派也仍有存量调用。R7 整体后端无关门禁继续开放。[首批审计与 Windows 复验](acceptance/native-r7-20261205/installer-and-public-surface.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。

@@ -1,0 +1,220 @@
+{
+  "status": "first-batch-passed",
+  "fullR7BackendGate": "open",
+  "baseline": "d0a2554f5",
+  "source": "177b0eb957ea6e86b9bfa847b5a8fd43baff3f48",
+  "configuration": "Windows x64 Release, Native Director on, unchanged packaged runtime",
+  "webImplementationChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "commits": {
+    "hideTouchClaimsController": "fa1859e2ef",
+    "retirePointerInstallers": "177b0eb957"
+  },
+  "exposure": {
+    "checkedPublicClasses": [
+      "Asset",
+      "Component",
+      "Node",
+      "Prefab",
+      "Scene",
+      "SceneAsset",
+      "Texture2D",
+      "SpriteFrame",
+      "SpriteAtlas",
+      "Sprite",
+      "Camera",
+      "Canvas"
+    ],
+    "checkedInternalTypes": [
+      "jsb.Director._TouchClaimsView",
+      "ScriptComponent",
+      "jsb.NodeActivator",
+      "ComponentScheduler",
+      "RuntimeEventTarget",
+      "ViewResize"
+    ],
+    "legacyExport": "cc.NodeActivator remains the existing TypeScript export.",
+    "strictDesktopAfterPrivateClass": {
+      "report": "r7-private-claims-surface.json",
+      "playerSHA256": "c9f470db16f143fe06b20f096f63b2123c48049e2db6f58055b81af6f2c7836d",
+      "bindingSurface": {
+        "missingPublicTypes": [],
+        "leakedInternalTypes": [],
+        "nativeActivatorExposed": false,
+        "legacyActivatorExported": true,
+        "touchClaimsViewExposed": false
+      }
+    },
+    "strictDesktopFinal": {
+      "report": "r7-pointer-bootstrap-desktop.json",
+      "playerSHA256": "c7bdbc25247ae82b8c2254ee33edc7a9c2483e68ddf2e6523cdc967866affab9",
+      "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "bindingSurface": {
+        "missingPublicTypes": [],
+        "leakedInternalTypes": [],
+        "nativeActivatorExposed": false,
+        "legacyActivatorExported": true,
+        "touchClaimsViewExposed": false
+      },
+      "checks": {
+        "native": true,
+        "press": true,
+        "release": true,
+        "window": true,
+        "domWindowProjection": true,
+        "widget": true,
+        "noInputErrors": true,
+        "bindingSurface": true,
+        "nativeInputExecution": true,
+        "zeroResizeFrameVM": true,
+        "zeroResizeGapVM": true,
+        "zeroSettledVM": true
+      }
+    }
+  },
+  "installers": {
+    "retiredAfterSupportedMetadataSetup": [
+      "_installPointerDispatcher",
+      "_installInputPointerRoute"
+    ],
+    "legacyFunctionProtocolStillRegisteredBeforeSetup": true,
+    "alreadyRetiredByExistingSetup": [
+      "_installPointerSources",
+      "_installPointerCaches",
+      "_installNativeTouchManager"
+    ],
+    "stillUsedExamples": {
+      "_installFrameStages": "Director registration and game.jsb.ts capability check",
+      "_installSceneAdapter": "Director scene setup",
+      "_installNativeShell": "JSB shell and serialized member metadata",
+      "_installComponentFrames": "Component JSB lifecycle and compatibility"
+    }
+  },
+  "specialized": {
+    "pointerRegistry": {
+      "report": "r7-pointer-bootstrap-registry.json",
+      "vmSessions": 2
+    },
+    "pointerFacade": {
+      "report": "r7-pointer-bootstrap-facade-covered.json",
+      "vmSessions": 2,
+      "coverageRecords": 104
+    },
+    "knownTouchStateFixtureFailure": {
+      "message": "native dispatch claim",
+      "baselineSource": "98ca20ee36",
+      "baselineLog": "node-touch-state-ey5RYK/player.log",
+      "privateClassCandidateLog": "node-touch-state-07FODz/player.log"
+    }
+  },
+  "lifecycle": {
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "report": "r7-pointer-bootstrap-main/results.json",
+    "frozenWebReport": "r5-prefab-assembly-final-web-main/results.json"
+  },
+  "nonemptyGraphics": {
+    "report": "r7-pointer-bootstrap-shrink.json",
+    "framesAndGaps": 260,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerInterval": 0,
+    "engineJSInvocationsPerInterval": 0
+  },
+  "swig": {
+    "independentGeneratorOutput": "r7-pointer-swig-verify",
+    "byteIdenticalToCMake": [
+      {
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "jsb_scene_auto.cpp",
+        "sha256": "a16d584cd553885d49c9e37c47bf0c6fb35e43f5b87e73627b329beb29b54547"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+      },
+      {
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ],
+    "backendReferencesInCheckedInterfacesAndGeneratedSources": false,
+    "backendReferencePattern": "v8::, _getJSObject(, or direct v8/jsvm/napi/sm jswrapper include"
+  },
+  "remainingManual": {
+    "backendMarker": "v8:: or bindings/jswrapper/v8/",
+    "files": [
+      "native/cocos/bindings/manual/NativeCallbackStorage.cpp",
+      "native/cocos/bindings/manual/NativeCallbackTarget.cpp",
+      "native/cocos/bindings/manual/NativeEventScope.cpp",
+      "native/cocos/bindings/manual/NativeFrameTasks.cpp",
+      "native/cocos/bindings/manual/NativeNodeRuntime.cpp",
+      "native/cocos/bindings/manual/NativePointerConstructors.cpp",
+      "native/cocos/bindings/manual/NativePointerMethods.cpp",
+      "native/cocos/bindings/manual/NativePointerSourceMethods.cpp",
+      "native/cocos/bindings/manual/NativePrefabPlan.cpp",
+      "native/cocos/bindings/manual/NativeRichTextInput.cpp",
+      "native/cocos/bindings/manual/NativeScreenAdapter.cpp",
+      "native/cocos/bindings/manual/jsb_frame_maintenance.cpp",
+      "native/cocos/bindings/manual/jsb_input_dispatch.cpp",
+      "native/cocos/bindings/manual/jsb_input_frame.cpp",
+      "native/cocos/bindings/manual/jsb_native_batcher.cpp",
+      "native/cocos/bindings/manual/jsb_node_events.cpp",
+      "native/cocos/bindings/manual/jsb_node_shell.cpp",
+      "native/cocos/bindings/manual/jsb_pointer_cache.cpp",
+      "native/cocos/bindings/manual/jsb_pointer_dispatcher.cpp",
+      "native/cocos/bindings/manual/jsb_pointer_source.cpp",
+      "native/cocos/bindings/manual/jsb_pointer_touch_state.cpp",
+      "native/cocos/bindings/manual/jsb_scene_manual.cpp",
+      "native/cocos/bindings/manual/jsb_scheduler.cpp",
+      "native/cocos/bindings/manual/jsb_systems.cpp",
+      "native/cocos/bindings/manual/jsb_touch.cpp",
+      "native/cocos/bindings/manual/jsb_touch_manager.cpp"
+    ],
+    "examples": [
+      "NativeNodeRuntime source/SDK dispatch",
+      "NativeScreenAdapter shell operations",
+      "input/event wrappers, exception handling and integration"
+    ]
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "fixture": "build/r5-closeout-data",
+    "commands": [
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
+      "run-pointer-registry.cjs <player> <fixture> <report> ON",
+      "CC_NATIVE_FRAME_COVERAGE=1  run-pointer-facade.cjs <player> <fixture> <report> ON",
+      "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample"
+    ],
+    "generator": "Replay SWIG arguments from component-lifecycle-player-release/build.ninja with only -o changed to a clean output directory."
+  }
+}
