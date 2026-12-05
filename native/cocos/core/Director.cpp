@@ -128,7 +128,14 @@ bool Director::commitScene(Scene *scene, SceneCallbacks &callbacks) {
         }
     }
     const IntrusivePtr<Scene> previous(_scene);
-    if (isObjectValid(previous)) previous->destroy();
+    if (isObjectValid(previous)) {
+        // A previous attempt may already have queued destruction. Only a new
+        // callback failure interrupts this commit.
+        bool requested = false;
+        if (!previous->tryDestroy(requested)) {
+            return false;
+        }
+    }
     if (!callbacks.releaseAssets(previous.get(), scene)) return false;
     setScene(nullptr);
     if (!deferred::flush()) return false;

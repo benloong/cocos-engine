@@ -98,10 +98,18 @@ void Scene::onBatchCreated(bool dontSyncChildPrefab) {
 }
 
 bool Scene::destroy() {
-    bool success = Super::destroy();
-    if (success) {
-        for (auto &child : _children) {
-            child->setActive(false);
+    bool requested = false;
+    return tryDestroy(requested) && requested;
+}
+
+bool Scene::tryDestroy(bool &requested) {
+    requested = CCObject::destroy();
+    if (requested) {
+        for (size_t i = 0; i < _children.size(); ++i) {
+            const IntrusivePtr<Node> child(_children[i]);
+            if (!child->trySetActive(false)) {
+                return false;
+            }
         }
     }
 
@@ -111,7 +119,7 @@ bool Scene::destroy() {
 
     _active = false;
     setActiveInHierarchy(false);
-    return success;
+    return true;
 }
 
 } // namespace cc

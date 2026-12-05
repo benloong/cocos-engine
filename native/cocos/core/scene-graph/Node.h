@@ -714,6 +714,7 @@ private:
     void syncScriptTransformState(TransformBit bits);
     bool notifyChildChanged(Node *child, bool added);
     bool trySetParent(Node *parent, bool keepWorldTransform = false);
+    bool trySetActive(bool active);
     Scene *_scene{nullptr};
     IntrusivePtr<UserData> _userData;
 #if !defined(CC_NATIVE_COMPONENT_API)

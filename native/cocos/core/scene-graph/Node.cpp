@@ -489,6 +489,10 @@ bool Node::onHierarchyChangedBase(Node *oldParent) { // NOLINT(misc-unused-param
 }
 
 void Node::setActive(bool isActive) {
+    trySetActive(isActive);
+}
+
+bool Node::trySetActive(bool isActive) {
     IntrusivePtr<Node> lifetime;
     if (getRefCount()) lifetime.reset(this);
     uint8_t isActiveU8 = isActive ? 1 : 0;
@@ -499,12 +503,15 @@ void Node::setActive(bool isActive) {
             bool couldActiveInScene = parent->isActiveInHierarchy();
             if (couldActiveInScene) {
                 if (auto *runtime = NodeActivator::getRuntime()) {
-                    if (!runtime->activateNode(this, isActive)) return;
+                    if (!runtime->activateNode(this, isActive)) {
+                        return false;
+                    }
                 }
-                notifyActiveNode(isActive);
+                return notifyActiveNode(isActive);
             }
         }
     }
+    return true;
 }
 
 void Node::pauseSystemEvents(bool recursive) {

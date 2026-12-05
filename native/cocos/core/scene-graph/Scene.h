@@ -76,6 +76,10 @@ protected:
     bool _autoReleaseAssets{false};
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(Scene);
+
+private:
+    friend class Director;
+    bool tryDestroy(bool &requested);
 };
 
 } // namespace cc
