@@ -538,6 +538,8 @@ Windows Release 通过播放器自身的 Win32 窗口投递鼠标移动、按下
 
 两次交互样本在操作结束后的 140 个帧及对应帧间均为零引擎 JS、零 VM API 入口。另一次非空 Graphics 场景有 206 个稳态帧及正校准后 10 个帧，帧内与帧间同为零，GPU 像素读回由红变绿。39 项纯内置主表对比冻结 Web 基线，36 项一致，3 项双方均无可用入口。操作发生时，移动和按下合计有 12 次帧内 VM API 入口，松开有 2 次，引擎 JS 调用均为零。窗口变化有 86 次帧内、136 次帧间 VM API 入口，帧间的 `onResize` 兼容路径执行了 12 次 JS 函数。窗口变化过程的兼容回桥仍待在 R6 收口。[Windows 输入、窗口和整帧验收](acceptance/native-r6-20261205/input-window-dispatch.json)
 
+普通 2D 窗口的已登记附件和渲染资源随默认建图一起在 NativePipeline 更新。尺寸变化帧的 VM API 入口由 86 次降为零。显式强制调整、自定义构建器、相机定制和已注册渲染回调继续走相应路径。真实离屏 RenderTexture 从 32×32 改为 48×24，中心像素从红变绿，257 帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口。另用纯内置图与冻结 Web 逐项核对 `purgeDirector`、帧末 `end` 与 `reset`。三项的定时器取消、常驻节点、Asset 缓存、延迟销毁、回调顺序和重启结果一致。[默认 2D 窗口资源与 Director 销毁验收](acceptance/native-r6-20261205/render-resize-and-director-teardown.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

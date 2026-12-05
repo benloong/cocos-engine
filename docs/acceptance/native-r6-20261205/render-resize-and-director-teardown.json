@@ -1,0 +1,387 @@
+{
+  "product": "312ac60c71",
+  "originalVersion": "d0a2554f5",
+  "configuration": {
+    "platform": "Windows x64",
+    "build": "Release",
+    "nativeDirector": true,
+    "playerSHA256": "60da0dec33a9f0dfdf5b0503abc55b750da1aa7ef323ff73a7422f9e328d38a3",
+    "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a"
+  },
+  "default2DResize": {
+    "realWindow": {
+      "before": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          800,
+          600
+        ],
+        "renderWindow": [
+          800,
+          600
+        ],
+        "visible": [
+          426.6666666666667,
+          320
+        ],
+        "widgetX": 410.6666666666667
+      },
+      "after": {
+        "color": [
+          11,
+          12,
+          13
+        ],
+        "window": [
+          644,
+          461
+        ],
+        "renderWindow": [
+          644,
+          461
+        ],
+        "visible": [
+          447.0281995661605,
+          320
+        ],
+        "widgetX": 431.0281995661605
+      },
+      "transition": [
+        {
+          "kind": "frame",
+          "intervals": 4,
+          "vmEntries": 0,
+          "engineJSInvocations": 0,
+          "promiseReactions": 0,
+          "dispatch": [],
+          "scripts": []
+        },
+        {
+          "kind": "gap",
+          "intervals": 5,
+          "vmEntries": 136,
+          "engineJSInvocations": 12,
+          "promiseReactions": 0,
+          "dispatch": [
+            "onResize"
+          ],
+          "scripts": [
+            "jsb-adapter/web-adapter.js d",
+            "jsb-adapter/web-adapter.js "
+          ]
+        }
+      ],
+      "postActionSteady": [
+        {
+          "kind": "frame",
+          "intervals": 21,
+          "vmEntries": 0,
+          "engineJSInvocations": 0,
+          "promiseReactions": 0,
+          "dispatch": [],
+          "scripts": []
+        },
+        {
+          "kind": "gap",
+          "intervals": 21,
+          "vmEntries": 0,
+          "engineJSInvocations": 0,
+          "promiseReactions": 0,
+          "dispatch": [],
+          "scripts": []
+        }
+      ],
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-render-resize-final-gated.json",
+        "sha256": "ade6644cb78841ddcfe251350e143649d1d3a379a3c56a43877a57a8531209d9"
+      }
+    },
+    "offscreenGPU": {
+      "before": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "after": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "background": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "resizedDimensions": [
+        48,
+        24
+      ],
+      "steadyFrames": 257,
+      "postCalibration": 10,
+      "vmEntriesAndEngineJSCallsPerFrameAndGap": 0,
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-render-resize-offscreen.json",
+        "sha256": "f9dfb6146e391e0b08f5072439d881677324c5f7e96f176afd2f4a4bf2f2f29b"
+      },
+      "log": {
+        "path": "native/tests/2d-poc/build/frame-baseline-nL5ey4/player.log",
+        "sha256": "f02afe103fdfbe2fb0d00e0bc356fce21d82f50a8c45b2a01e58e8683e18adf2"
+      }
+    },
+    "officialRenderBehavior": {
+      "bothVMRuns": [
+        {
+          "cases": {
+            "simple": true,
+            "forward": true,
+            "ui": true,
+            "bridge": true
+          },
+          "observations": 43
+        },
+        {
+          "cases": {
+            "simple": true,
+            "forward": true,
+            "ui": true,
+            "bridge": true
+          },
+          "observations": 43
+        }
+      ],
+      "report": {
+        "path": "native/tests/2d-poc/build/r6-render-resize-controls.json",
+        "sha256": "38c75dde6309f973682e0986dbfee3797c22bd1ade3671070957a478ef23f838"
+      },
+      "log": {
+        "path": "native/tests/2d-poc/build/builtin-render-7BgPDy/player.log",
+        "sha256": "c4183a46668351856abb780b46e8b526cef93bd69155219e3f996256e43f2839"
+      }
+    }
+  },
+  "directorTeardown": {
+    "pureBuiltins": true,
+    "notes": "Case traces compare pending destruction, persistent registration, scheduled timers, asset cache entries, END_FRAME ordering, RESET ordering and recovery in a new nonempty scene.",
+    "matching": 3,
+    "web": {
+      "path": "native/tests/2d-poc/build/r6-teardown-web-v2/results.json",
+      "sha256": "d314484cebbce5aa14b17b60eccf5ffd452924b985174e9d810934dba2524851",
+      "command": [
+        "web",
+        "native/tests/2d-poc/build/r6-teardown-web-v2",
+        "native/tests/2d-poc/build/r1-lifecycle-20261202/web-release-sdk/engine/cc.js",
+        "--extension=ccobject-r6-director-teardown-fixture.js"
+      ]
+    },
+    "native": {
+      "path": "native/tests/2d-poc/build/r6-teardown-native-v2/results.json",
+      "sha256": "57cd5ce0fc5cdcab3e70f2b3ccb1e7289403085fb79eaa50288bedaea08a73c8",
+      "command": [
+        "native",
+        "native/tests/2d-poc/build/r6-teardown-native-v2",
+        "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+        "native/tests/2d-poc/build/r5-closeout-data",
+        "--extension=ccobject-r6-director-teardown-fixture.js"
+      ]
+    },
+    "cases": [
+      {
+        "case": "r6-director-purge",
+        "status": "observed",
+        "trace": [
+          [
+            "before",
+            "R6 teardown source",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "after",
+            null,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false
+          ],
+          [
+            "destroy-flush",
+            null,
+            false,
+            false,
+            null,
+            false,
+            false,
+            false,
+            false
+          ]
+        ],
+        "states": {
+          "recovered": true,
+          "nextComponentActive": true,
+          "replacementFrameAdvance": 1,
+          "originalChildValid": false,
+          "originalComponentValid": false,
+          "cachedAssetValid": false
+        }
+      },
+      {
+        "case": "r6-director-end",
+        "status": "observed",
+        "trace": [
+          [
+            "before",
+            "R6 teardown source",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "end-requested",
+            "R6 teardown source",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "before-end-listener",
+            "R6 teardown source",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "after-end-listener",
+            null,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false
+          ],
+          [
+            "end-frame-advance",
+            1
+          ],
+          [
+            "after",
+            null,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false
+          ],
+          [
+            "destroy-flush",
+            null,
+            false,
+            false,
+            null,
+            false,
+            false,
+            false,
+            false
+          ]
+        ],
+        "states": {
+          "recovered": true,
+          "nextComponentActive": true,
+          "replacementFrameAdvance": 1,
+          "originalChildValid": false,
+          "originalComponentValid": false,
+          "cachedAssetValid": false
+        }
+      },
+      {
+        "case": "r6-director-reset",
+        "status": "observed",
+        "trace": [
+          [
+            "before",
+            "R6 teardown source",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "reset-event",
+            null,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            "after",
+            null,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            "destroy-flush",
+            null,
+            false,
+            false,
+            null,
+            false,
+            false,
+            false,
+            false
+          ]
+        ],
+        "states": {
+          "recovered": true,
+          "nextComponentActive": true,
+          "replacementFrameAdvance": 1,
+          "originalChildValid": false,
+          "originalComponentValid": false,
+          "cachedAssetValid": false
+        }
+      }
+    ]
+  },
+  "remaining": "Desktop OS resize notifications and compatibility window/View state synchronization still enter the VM between frames. Press and release also have VM entries despite zero engine JS bodies."
+}
