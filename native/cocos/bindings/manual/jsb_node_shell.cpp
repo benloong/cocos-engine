@@ -173,10 +173,13 @@ bool setChildrenView(se::State& state) {
 SE_BIND_FUNC(setChildrenView)
 bool rememberProcessor(se::State& state) {
     if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
-    auto* node = static_cast<Node*>(state.nativeThisObject());
+    auto* owner = state.thisObject();
+    const auto* type = owner->_getClass();
+    auto* node = type == __jsb_cc_Node_class || type == __jsb_cc_Scene_class
+        ? static_cast<Node*>(state.nativeThisObject()) : nullptr;
     uint64_t identity = 0;
     if (node && !native_event_identity(state.args()[0].toObject()->_getJSObject(), identity)) return false;
-    if (!shell.write(state.thisObject(), "processor", state.args()[0])) return false;
+    if (!shell.write(owner, "processor", state.args()[0])) return false;
     if (node) node->getRuntimeEventProcessor()->setScriptViewIdentity(identity);
     return true;
 }
