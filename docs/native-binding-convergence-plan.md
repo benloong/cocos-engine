@@ -526,6 +526,12 @@ R5 接续 Prefab 与 Scene 的对象图组装、失败回滚、挂载和场景�
 
 [R5 纯内置收口记录](acceptance/native-r5-20261205/r5-closeout.json)
 
+### R6 Native Director 帧驱动与维护验收
+
+首批在 Windows Release 验收非空纯内置场景的自动帧、RAF 与 Promise 顺序、定时器取消、暂停与恢复，以及手动单步。自动帧由 Native Director 推进，暂停帧仍按绘制、维护、帧结束的顺序运行。单独复测维护时钟严格边界、长帧限一次收缩、重入、析构顺序和原始异常。脚本兼容池的截断和可观察回调沿用原合同，其 VM API 记录与纯内置整帧窗口分别保存。
+
+Root 退役池在 GC 期间停止参与维护，并在下一安全维护或登记边界从容器列表移除。三个相邻用户池的索引恢复为 `[0,1,2]`。Native 池在收缩时直接执行 SWIG 默认销毁方法对应的 C++ 实现，仍按当前配置调用显式覆盖。以私有数据属性维护池中包装引用后，实际收缩帧的 VM API 入口由 24 降为零。Camera、Graphics、RenderRoot2D 和 UITransform 非空场景测得 40 个观测模型中有 24 个在自动帧维护中退出池，像素由红变绿。272 个稳态帧及对应帧间的引擎 JS 调用与 VM API 入口均为零。[R6 帧驱动与维护验收](acceptance/native-r6-20261205/director-frame-maintenance.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。
