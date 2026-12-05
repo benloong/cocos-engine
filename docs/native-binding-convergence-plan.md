@@ -495,6 +495,10 @@ Node 的 `_components` 访问器由原有 se 安装，旧 SDK 缺少类操作元
 
 ImageAsset 以数据分配为单位保留所有权。解码持有者释放、源图像重置或进入延迟销毁提交后，仍在使用的 mipmap 继续持有原字节。无 mipmap 表时返回原图像，带表时按 Web 的缓冲区起点、偏移和尺寸生成视图。脚本提供的 TypedArray 继续共享原 ArrayBuffer。Native 解码的视图在 C++ 内共享原分配，显式读取这些视图的脚本接口返回字节副本。Texture2D 和 TextureCube 在 GPU 清理前同步清除脚本和 Native 的 mipmap 引用。立即销毁也释放 Native mipmap 引用，立方纹理的图集引用随销毁提交释放。专项对照了两个 Texture2D 和一个 TextureCube 共享图像的销毁顺序，并覆盖源图像重置、视图单独销毁、立即销毁和越界 mipmap 范围。[ImageAsset 与 mipmap 验收](acceptance/native-r4-20261204/image-mipmap-ownership.json)
 
+SpriteFrame 的公开销毁入口先调用现有动态图集管理器，再提交 Asset 销毁请求。空图集释放前会恢复其中仍登记的共享帧，正在销毁的帧保留当前和原始纹理引用直至 C++ 提交。SpriteAtlas 持有各命名槽位的帧引用，销毁待提交时继续读写原帧表，提交时释放自身持有的帧。其他图集、帧和纹理各自保留自己的引用。两个资源的 C++ 清理由现有 SWIG 绑定进入虚函数 `destruct`，原有手写预销毁分派已移除。原生默认渲染仍关闭动态合图，专项通过现有管理器显式构建真实图集，验证解绑与共享恢复。[SpriteFrame 与 SpriteAtlas 验收](acceptance/native-r4-20261204/sprite-frame-atlas-lifecycle.json)
+
+三项资源专项与冻结 Web 轨迹逐项一致。纯内置主表 36 项一致，3 项两端均无测试入口。Windows Release 非空场景的 210 个稳态帧及校准后的 10 帧均为零引擎 JS、零 VM API 入口。独立重生成的两组 SWIG 绑定与构建产物逐字节一致。
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。
