@@ -18,6 +18,14 @@ struct NodeEvent;
 // The payload belongs to the caller and is valid only during synchronous dispatch.
 class RuntimeEventTarget final {
 public:
+    class NativeDispatchScope final {
+    public:
+        NativeDispatchScope();
+        ~NativeDispatchScope();
+        NativeDispatchScope(const NativeDispatchScope &) = delete;
+        NativeDispatchScope &operator=(const NativeDispatchScope &) = delete;
+    };
+    static bool isNativeDispatch();
     // A native value with an optional, lazily resolved script API view. The
     // emitter owns its scope; copies of Event only borrow this pointer.
     struct Vec2View {
@@ -49,6 +57,7 @@ public:
         uint64_t target{0};
         bool once{false};
         virtual bool isValid() const { return true; }
+        virtual bool isScriptListener() const { return false; }
         virtual bool invoke(const Event &event) = 0;
     };
 

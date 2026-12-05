@@ -1,6 +1,10 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "core/input/TouchClaims.h"
+#include "core/event/RuntimeEventTarget.h"
 namespace cc::input {
+bool TouchClaims::notify(const Change& change) {
+    return !publish || RuntimeEventTarget::isNativeDispatch() || publish(*this, change);
+}
 bool TouchClaims::find(double id, uint32_t& index) const {
     for (const auto& entry : _numbers) if (entry.second == id) { index = entry.first; return true; }
     return false;

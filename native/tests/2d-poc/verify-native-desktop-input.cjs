@@ -23,18 +23,19 @@ module.exports = function verifyNativeDesktopInput(log, observeResizeNotificatio
             assert.equal(interval.scripts, undefined, 'duplicate execution coverage');
             interval.scripts = scripts.flatMap(script => script.functions.map(fn =>
                 ({ url: script.url, name: fn.functionName, count: fn.ranges[0].count })));
-        } else if ((match = /R6_DESKTOP_BEGIN (\w+)$/.exec(line))) {
+        } else if ((match = /R6_DESKTOP_BEGIN ([\w-]+)$/.exec(line))) {
             assert.ok(current && frames.get(current).end.scripts && !actions.has(match[1]), 'expected a unique action between frames');
             actions.set(match[1], { first: current });
-        } else if ((match = /R6_DESKTOP_SENT (\w+) 1 (\d+) (\d+)$/.exec(line))) {
+        } else if ((match = /R6_DESKTOP_SENT ([\w-]+) 1 (\d+) (\d+)$/.exec(line))) {
             actions.get(match[1]).client = [Number(match[2]), Number(match[3])];
-        } else if ((match = /R6_DESKTOP_END (\w+)$/.exec(line))) {
+        } else if ((match = /R6_DESKTOP_END ([\w-]+)$/.exec(line))) {
             actions.get(match[1]).last = current - 1;
         }
     }
     const result = JSON.parse(/R6_DESKTOP_RESULT (\{.*\})/.exec(log)?.[1] || 'null');
     assert.ok(result, /R6_DESKTOP_FAILED [^\r\n]+/.exec(log)?.[0] || 'missing desktop observations');
-    assert.deepEqual([...actions.keys()], ['press', 'release', 'resize']);
+    const touchActions = ['touch-start', 'touch-move', 'touch-end', 'touch-restart', 'touch-cancel'];
+    assert.deepEqual([...actions.keys()], ['press', 'release', 'resize', ...(observeResizeNotification ? [] : touchActions)]);
     const counts = intervals => ['end', 'gap'].map(kind => {
         const rows = intervals.filter(interval => interval.kind === kind);
         const functions = rows.flatMap(row => row.scripts);
@@ -101,6 +102,10 @@ module.exports = function verifyNativeDesktopInput(log, observeResizeNotificatio
             && sameSize(notification.dimensions, resize.dom.inner)
             && sameSize(notification.canvas, notification.dimensions)
             && sameSize(notification.screen, notification.dimensions);
+    } else {
+        result.checks.nativeTouch = touchActions.every((name, index) =>
+            JSON.stringify(result.samples[name].color) === (index === 2 || index === 4 ? '[11,12,13]' : '[81,82,83]')
+            && result.actions[name].transition.every(noScriptExecution));
     }
     return result;
 };

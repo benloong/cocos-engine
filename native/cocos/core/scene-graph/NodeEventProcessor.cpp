@@ -41,14 +41,16 @@ void NodeEventProcessor::setDispatchingTouch(input::Touch* touch) {
     if (_dispatchingTouch == touch) return;
     if (touch) touch->addRef();
     auto* previous = _dispatchingTouch; _dispatchingTouch = touch;
-    if (touchObserver) touchObserver(_owner, touch);
+    if (touchObserver && !RuntimeEventTarget::isNativeDispatch()) touchObserver(_owner, touch);
     if (previous) previous->release();
 }
 void NodeEventProcessor::destroyPointerProcessors() {
     if (_pointerDispatcher) _pointerDispatcher->removeNode(_owner);
 }
 void NodeEventProcessor::setPointerDelivery(bool (*callback)(Node*, PointerEvent&)) { pointerDelivery = callback; }
-bool NodeEventProcessor::dispatchPointer(PointerEvent& event) { return pointerDelivery ? pointerDelivery(_owner, event) : dispatch(event); }
+bool NodeEventProcessor::dispatchPointer(PointerEvent& event) {
+    return pointerDelivery && !RuntimeEventTarget::isNativeDispatch() ? pointerDelivery(_owner, event) : dispatch(event);
+}
 bool NodeEventProcessor::destroyInput() {
     clear(); destroyPointerProcessors();
     if (!_dispatchingTouch) return true;

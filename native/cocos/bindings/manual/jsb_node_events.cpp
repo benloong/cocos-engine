@@ -259,6 +259,7 @@ bool createScriptEvent(cc::NodeEvent &event) {
 
 class ScriptNodeListener final : public cc::RuntimeEventTarget::Listener {
 public:
+    bool isScriptListener() const override { return true; }
     cc::Node *owner;
     uint64_t handle;
     ScriptNodeListener(cc::Node *node, uint64_t key) : owner(node), handle(key) { ++scriptNodes[owner]; }

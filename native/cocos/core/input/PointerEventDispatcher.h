@@ -31,6 +31,7 @@ public:
         size_t cachedTreeOrder{0};
         size_t cachedSortOrder{0};
         virtual bool enabled() const;
+        virtual bool isScriptAdapter() const { return false; }
         virtual bool accepts(bool touch, bool& value) = 0;
         virtual bool refreshPriority();
         virtual bool handle(Event& event, bool touch, bool& handled) = 0;
@@ -81,6 +82,7 @@ private:
     static int compare(Processor* left, Processor* right);
     void detachIfUnused(Node* node);
     void syncNativeNode(Node* node);
+    Processor* dispatchProcessor(Processor* processor) const;
     bool touch(Event& event, bool& nextDispatcher);
     bool mouse(Event& event, bool& nextDispatcher);
     std::vector<Processor*> _processors, _add, _remove;
@@ -93,6 +95,7 @@ private:
     bool _syncingNative{false};
     int _depth{0};
     bool _dirty{false};
+    bool _sortedNativeOnly{false};
     uint64_t _revision{0};
     Node* _hovered{nullptr};
     bool _hoverRetained{false};

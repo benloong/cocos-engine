@@ -165,6 +165,7 @@ bool invokeRaw(Value metadata, uint64_t callbackId, uint64_t targetId, Arguments
 }
 class InputListener final : public cc::RuntimeEventTarget::Listener {
 public:
+    bool isScriptListener() const override { return true; }
     uint64_t handle;
     explicit InputListener(uint64_t value) : handle(value) {}
     ~InputListener() override {
@@ -295,6 +296,7 @@ bool emptyForwardTarget(Object owner, Value type, Object defaults) {
 }
 class InputForward final : public cc::RuntimeEventTarget::Listener {
 public:
+    bool isScriptListener() const override { return true; }
     uint64_t handle;
     explicit InputForward(uint64_t value) : handle(value) {}
     ~InputForward() override {

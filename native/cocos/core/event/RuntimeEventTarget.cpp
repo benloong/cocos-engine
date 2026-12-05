@@ -5,6 +5,13 @@
 #include "base/Ptr.h"
 
 namespace cc {
+namespace {
+thread_local unsigned nativeDispatchDepth = 0;
+}
+
+RuntimeEventTarget::NativeDispatchScope::NativeDispatchScope() { ++nativeDispatchDepth; }
+RuntimeEventTarget::NativeDispatchScope::~NativeDispatchScope() { --nativeDispatchDepth; }
+bool RuntimeEventTarget::isNativeDispatch() { return nativeDispatchDepth != 0; }
 RuntimeEventTarget::~RuntimeEventTarget() { clear(); }
 
 void RuntimeEventTarget::cancel(List &list, size_t index) {
@@ -39,7 +46,8 @@ bool RuntimeEventTarget::has(const std::string &event, uint64_t callback, uint64
     auto found = _listeners.find(event);
     if (found == _listeners.end()) return false;
     for (auto *listener : found->second.listeners) {
-        if (listener && (!callback || (listener->callback == callback && listener->target == target && listener->isValid()))) return true;
+        if (listener && (!isNativeDispatch() || !listener->isScriptListener()) &&
+            (!callback || (listener->callback == callback && listener->target == target && listener->isValid()))) return true;
     }
     return false;
 }
@@ -115,7 +123,7 @@ bool RuntimeEventTarget::emit(const std::string &event, const Event &payload) {
     const auto count = list.listeners.size();
     for (size_t i = 0; i < count; ++i) {
         IntrusivePtr<Listener> listener(list.listeners[i]);
-        if (!listener) continue;
+        if (!listener || (isNativeDispatch() && listener->isScriptListener())) continue;
         if (listener->once || !listener->isValid()) cancel(list, i);
         if (listener->isValid() && !listener->invoke(payload)) return false;
     }

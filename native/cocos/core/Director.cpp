@@ -14,6 +14,11 @@
 #include "core/component/NodeActivator.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Scene.h"
+#include "engine/EngineEvents.h"
+#include "platform/BasePlatform.h"
+#include "platform/interfaces/modules/Device.h"
+#include "platform/interfaces/modules/ISystemWindow.h"
+#include "platform/interfaces/modules/ISystemWindowManager.h"
 
 #if defined(RECORD_JSB_INVOKING)
     #include <cstdlib>
@@ -22,6 +27,35 @@
 
 namespace cc {
 namespace {
+using PointerInput = input::PointerInput;
+
+bool readPlatformPointerEnvironment(uint32_t windowId, PointerInput::Environment &environment) {
+    auto *manager = BasePlatform::getPlatform()->getInterface<ISystemWindowManager>();
+    auto *window = manager ? manager->getWindow(windowId == 0 ? ISystemWindow::mainWindowId : windowId) : nullptr;
+    if (!window) return false;
+    environment.height = window->getViewSize().height;
+    const auto ratio = Device::getDevicePixelRatio();
+    environment.pixelRatio = ratio > 0 ? ratio : 1;
+    environment.now = environment.frameTime = Director::getInstance()->getFrameStartTime();
+#if CC_PLATFORM == CC_PLATFORM_WINDOWS || CC_PLATFORM == CC_PLATFORM_MACOS || CC_PLATFORM == CC_PLATFORM_LINUX
+    environment.simulateMouseTouch = true;
+#elif CC_PLATFORM == CC_PLATFORM_OPENHARMONY
+    environment.wheelFactorX = 1;
+    environment.wheelFactorY = 5;
+#endif
+    return true;
+}
+
+bool dispatchPlatformPointer(PointerEvent &event) {
+    auto *director = Director::getInstance();
+    bool next = true;
+    if (!director->getPointerEvents().dispatch(event, next)) return false;
+    if (!next) return true;
+    RuntimeEventTarget::Event payload;
+    payload.nodeEvent = &event;
+    return director->getInputEvents().emit(event.sourceType, payload);
+}
+
 void resizeCanvases(Node *node, const ViewResize &layout) {
     if (!node->isActiveInHierarchy()) return;
     for (const auto &component : node->getComponents()) {
@@ -38,6 +72,58 @@ void resizeCanvases(Node *node, const ViewResize &layout) {
 Director *Director::getInstance() {
     static Director instance;
     return &instance;
+}
+
+bool Director::enqueuePlatformMouse(const MouseEvent &event) {
+    auto &packet = _platformMousePacket;
+    switch (event.type) {
+        case MouseEvent::Type::DOWN:
+        case MouseEvent::Type::UP:
+            packet.type = event.type == MouseEvent::Type::DOWN ? PointerInput::MouseType::DOWN : PointerInput::MouseType::UP;
+            packet.button = event.button;
+            break;
+        case MouseEvent::Type::MOVE:
+            packet.type = PointerInput::MouseType::MOVE;
+            packet.deltaX = event.xDelta;
+            packet.deltaY = event.yDelta;
+            break;
+        case MouseEvent::Type::WHEEL:
+            packet.type = PointerInput::MouseType::WHEEL;
+            packet.wheelX = event.x;
+            packet.wheelY = event.y;
+            break;
+        default:
+            return false;
+    }
+    if (event.type != MouseEvent::Type::WHEEL) {
+        packet.x = event.x;
+        packet.y = event.y;
+    }
+    packet.windowId = event.windowId;
+    return _platformPointerInput.enqueueMouse(packet);
+}
+
+bool Director::enqueuePlatformTouch(const TouchEvent &event) {
+    PointerInput::TouchPacket packet;
+    switch (event.type) {
+        case TouchEvent::Type::BEGAN: packet.type = PointerInput::TouchType::START; break;
+        case TouchEvent::Type::MOVED: packet.type = PointerInput::TouchType::MOVE; break;
+        case TouchEvent::Type::ENDED: packet.type = PointerInput::TouchType::END; break;
+        case TouchEvent::Type::CANCELLED: packet.type = PointerInput::TouchType::CANCEL; break;
+        default: return false;
+    }
+    packet.windowId = event.windowId;
+    packet.contacts.reserve(event.touches.size());
+    for (const auto &touch : event.touches) {
+        packet.contacts.push_back({static_cast<double>(touch.index), touch.x, touch.y, touch.x, touch.y, true, true});
+    }
+    return _platformPointerInput.enqueueTouch(packet);
+}
+
+bool Director::enqueuePlatformWindowPointer(bool entered) {
+    PointerInput::MousePacket packet;
+    packet.type = entered ? PointerInput::MouseType::ENTER : PointerInput::MouseType::LEAVE;
+    return _platformPointerInput.enqueueMouse(packet);
 }
 
 void Director::setViewResizePolicy(ViewScaleMode mode, double width, double height) {
@@ -227,9 +313,12 @@ void Director::end() {
 void Director::initialize(ComponentScheduler *components, StageCallback callback) {
     _components = components;
     _stageCallback = callback;
+    _platformPointerInput.configure(readPlatformPointerEnvironment, dispatchPlatformPointer);
 }
 
 void Director::shutdown() {
+    _platformPointerInput.reset();
+    _platformMousePacket = {};
     _pointerInput.reset();
     _pointerInput.configure(nullptr, nullptr);
     setEngineDriven(false);
@@ -268,7 +357,18 @@ void Director::shutdown() {
 }
 
 bool Director::stage(Stage event, double dt) {
-    if (_inputFrame && event == Stage::INPUT) return _inputFrame();
+    if (event == Stage::INPUT) {
+        if (_platformPointerInput.mouseQueueSize() || _platformPointerInput.touchQueueSize()) {
+            RuntimeEventTarget::NativeDispatchScope nativeDispatch;
+            if (!_platformPointerInput.pumpMouse() || !_platformPointerInput.pumpTouch()) {
+                _pointerEvents.onThrowException();
+                _platformPointerInput.mouseCache().clear();
+                _platformPointerInput.touchCache().clear();
+                return false;
+            }
+        }
+        if (_inputFrame) return _inputFrame();
+    }
     if (_frameMaintenance && event == Stage::FRAME_CLEANUP) return _frameMaintenance(dt);
     if (_nativeUIQueue && event == Stage::PREPARE_RENDER) return true;
     if (_nativeSystems) {

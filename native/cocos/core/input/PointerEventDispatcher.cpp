@@ -188,7 +188,7 @@ void PointerEventDispatcher::setHovered(Node* node) {
         CC_ASSERT(!input->getPointerDispatcher() || input->getPointerDispatcher() == this);
         input->setPointerDispatcher(this);
     }
-    if (_hoverObserver) _hoverObserver(node);
+    if (_hoverObserver && !RuntimeEventTarget::isNativeDispatch()) _hoverObserver(node);
     if (previous) detachIfUnused(previous);
     if (retained) previous->release();
 }
@@ -241,14 +241,26 @@ int PointerEventDispatcher::compare(Processor* left, Processor* right) {
     return one == two ? 0 : (exchange ? one < two : one > two) ? -1
                                                                : 1;
 }
+PointerEventDispatcher::Processor* PointerEventDispatcher::dispatchProcessor(Processor* processor) const {
+    if (!RuntimeEventTarget::isNativeDispatch() || !processor->isScriptAdapter()) return processor;
+    const auto found = _nativeNodes.find(processor->node());
+    return found == _nativeNodes.end() ? nullptr : found->second.processor.get();
+}
+
 bool PointerEventDispatcher::sort() {
-    if (!dirty()) return true;
+    const bool nativeOnly = RuntimeEventTarget::isNativeDispatch();
+    if (!dirty() && _sortedNativeOnly == nativeOnly) return true;
     const auto count = _processors.size();
     for (size_t index = 0; index < count; ++index) {
         if (index >= _processors.size()) return false;
         auto* value = _processors[index];
-        const bool ok = retainedCall(value, [&] { return value->refreshPriority(); });
-        if (!ok) return false;
+        auto* selected = dispatchProcessor(value);
+        if (!selected) {
+            value->cachedCameraPriority = 0;
+            continue;
+        }
+        if (!retainedCall(selected, [&] { return selected->refreshPriority(); })) return false;
+        if (selected != value) value->cachedCameraPriority = selected->cachedCameraPriority;
     }
     std::vector<Node*> roots;
     size_t position = 0;
@@ -265,6 +277,7 @@ bool PointerEventDispatcher::sort() {
     }
     std::stable_sort(_processors.begin(), _processors.end(), [](Processor* a, Processor* b) { return compare(a, b) < 0; });
     _dirty = false;
+    _sortedNativeOnly = nativeOnly;
     _revision = NodeEventProcessor::getInputOrderRevision();
     return true;
 }
@@ -300,7 +313,8 @@ bool PointerEventDispatcher::mouse(Event& event, bool& next) {
     next = true;
     const auto count = _processors.size();
     for (size_t i = 0; i < count && i < _processors.size(); ++i) {
-        auto* processor = _processors[i];
+        auto* processor = dispatchProcessor(_processors[i]);
+        if (!processor) continue;
         bool stop = false;
         if (!retainedCall(processor, [&] {
                 bool accepts = false, handled = false;
@@ -329,7 +343,8 @@ bool PointerEventDispatcher::removeClaimed(size_t begin, double id) {
     const auto count = _processors.size();
     for (size_t i = begin; i < count; ++i) {
         if (i >= _processors.size()) return false;
-        auto* processor = _processors[i];
+        auto* processor = dispatchProcessor(_processors[i]);
+        if (!processor) continue;
         if (!retainedCall(processor, [&] {
                 size_t index = 0;
                 bool found = false;
@@ -351,7 +366,8 @@ bool PointerEventDispatcher::touch(Event& event, bool& next) {
     next = true;
     const auto count = _processors.size();
     for (size_t i = 0; i < count && i < _processors.size(); ++i) {
-        auto* processor = _processors[i];
+        auto* processor = dispatchProcessor(_processors[i]);
+        if (!processor) continue;
         bool stop = false;
         if (!retainedCall(processor, [&] {
                 bool accepts = false, handled = false;

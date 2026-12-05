@@ -114,8 +114,15 @@ function installNativeDesktopInput(cc, observeResizeNotification) {
                     next('press', () => next('release', () => {
                         prepareResizeNotification();
                         next('resize', () => {
-                            console.log('R6_DESKTOP_RESULT ' + JSON.stringify(result));
-                            cc.game.end();
+                            const remaining = observeResizeNotification ? []
+                                : ['touch-start', 'touch-move', 'touch-end', 'touch-restart', 'touch-cancel'];
+                            const finish = () => {
+                                const name = remaining.shift();
+                                if (name) return next(name, finish);
+                                console.log('R6_DESKTOP_RESULT ' + JSON.stringify(result));
+                                cc.game.end();
+                            };
+                            finish();
                         });
                     }));
                 } catch (error) { abort(error); }

@@ -189,6 +189,12 @@ void EventDispatcher::destroy() {
 }
 
 void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
+#if defined(CC_NATIVE_DIRECTOR)
+    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
+        director->enqueuePlatformTouch(touchEvent);
+        return;
+    }
+#endif
     se::AutoHandleScope scope;
     if (!jsTouchObjArray) {
         jsTouchObjArray = se::Object::createArrayObject(0);
@@ -243,11 +249,17 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
 }
 
 void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
-    se::AutoHandleScope scope;
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     if (mouseIngressProbe) mouseIngressProbe(mouseEvent, true);
     struct ProbeEnd { const MouseEvent& event; ~ProbeEnd() { if (mouseIngressProbe) mouseIngressProbe(event, false); } } probeEnd{mouseEvent};
 #endif
+#if defined(CC_NATIVE_DIRECTOR)
+    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
+        director->enqueuePlatformMouse(mouseEvent);
+        return;
+    }
+#endif
+    se::AutoHandleScope scope;
     if (!jsMouseEventObj) {
         jsMouseEventObj = se::Object::createPlainObject();
         jsMouseEventObj->root();
@@ -504,10 +516,22 @@ void EventDispatcher::dispatchOrientationChangeEvent(int orientation) {
 }
 
 void EventDispatcher::dispatchWindowLeaveEvent() {
+#if defined(CC_NATIVE_DIRECTOR)
+    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
+        director->enqueuePlatformWindowPointer(false);
+        return;
+    }
+#endif
     EventDispatcher::doDispatchJsEvent("onWindowLeave", se::EmptyValueArray);
 }
 
 void EventDispatcher::dispatchWindowEnterEvent() {
+#if defined(CC_NATIVE_DIRECTOR)
+    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
+        director->enqueuePlatformWindowPointer(true);
+        return;
+    }
+#endif
     EventDispatcher::doDispatchJsEvent("onWindowEnter", se::EmptyValueArray);
 }
 

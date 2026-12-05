@@ -397,6 +397,9 @@ bool publish(Registry::Event& event) {
 }
 class ScriptProcessor final : public cc::NodePointerProcessor {
 public:
+    bool isScriptAdapter() const override { return true; }
+
+public:
     se::Value receiver;
     ScriptProcessor(cc::Node* node, se::Object* object) : NodePointerProcessor(node, registry()), receiver(object, true) { processors[node] = this; }
     ~ScriptProcessor() override { processors.erase(node()); }

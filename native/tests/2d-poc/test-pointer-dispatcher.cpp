@@ -14,12 +14,14 @@ void check(bool condition, const char* message) { if (!condition) { std::fprintf
 struct Processor final : Dispatcher::Processor {
     static int alive;
     bool mouse{true}, touch{true}, consumes{true}, pass{false};
+    bool script{false};
     double priority{0};
     int cancellations{0};
     std::function<bool(Dispatcher::Event&, bool&)> callback;
     explicit Processor(cc::Node* node) : Dispatcher::Processor(node) { ++alive; }
     ~Processor() override { --alive; }
     bool accepts(bool isTouch, bool& result) override { result = isTouch ? touch : mouse; return true; }
+    bool isScriptAdapter() const override { return script; }
     bool refreshPriority() override { cachedCameraPriority = priority; return true; }
     bool handle(Dispatcher::Event& event, bool, bool& handled) override {
         handled = consumes; event.preventSwallow = pass;
@@ -65,6 +67,12 @@ void orderAndMutation() {
     check(!arena.send("mouse-down") && trace == "cba", "descendant and later sibling ordering");
     trace.clear(); a->priority = 10; arena.dispatcher.markDirty(); arena.send("mouse-down");
     check(trace == "acb", "camera priority precedes hierarchy");
+    trace.clear(); a->script = true;
+    {
+        cc::RuntimeEventTarget::NativeDispatchScope nativeDispatch;
+        check(!arena.send("mouse-down") && trace == "cb", "native pointer dispatch skips script processors and preserves native order");
+    }
+    a->script = false;
     trace.clear(); a->priority = 0; c->node()->getRuntimeEventProcessor()->setEnabled(false); b->node()->setSiblingIndex(0); arena.send("mouse-down");
     check(trace == "ab", "native revision invalidates order and disabled processor is skipped");
     trace.clear(); b->consumes = false; a->pass = false; arena.send("mouse-down");
@@ -87,6 +95,7 @@ void orderAndMutation() {
     trace.clear(); arena.send("mouse-down"); check(trace == "xa" && arena.dispatcher.list().size() == 3, "deferred add/remove/cancellation or duplicate handling");
 }
 void touchClaims() {
+    cc::RuntimeEventTarget::NativeDispatchScope nativeDispatch;
     Arena arena;
     auto* lower = arena.processor(arena.node(arena.root, "lower"));
     auto* upper = arena.processor(arena.node(arena.root, "upper"));

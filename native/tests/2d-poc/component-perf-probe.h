@@ -509,15 +509,17 @@ static bool runNativePointerOS(se::State& s) {
 }
 SE_BIND_FUNC(runNativePointerOS)
 
-enum class DesktopAction { PRESS, RELEASE, RESIZE };
+enum class DesktopAction { PRESS, RELEASE, RESIZE, TOUCH_START, TOUCH_MOVE, TOUCH_END, TOUCH_RESTART, TOUCH_CANCEL };
 static DesktopAction desktopAction;
+static constexpr const char *desktopActions[]{"press", "release", "resize", "touch-start", "touch-move", "touch-end", "touch-restart", "touch-cancel"};
 
 static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD) {
     KillTimer(hwnd, timer);
     RECT client{};
     if (!GetClientRect(hwnd, &client)) return;
     const auto point = MAKELPARAM(client.right / 2, client.bottom / 2);
-    const char *name = desktopAction == DesktopAction::PRESS ? "press" : desktopAction == DesktopAction::RELEASE ? "release" : "resize";
+    const auto index = static_cast<unsigned>(desktopAction);
+    const char *name = desktopActions[index];
     std::printf("R6_DESKTOP_BEGIN %s\n", name);
     BOOL delivered = FALSE;
     switch (desktopAction) {
@@ -535,6 +537,19 @@ static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD
                                         outer.bottom - outer.top + 80, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
             break;
         }
+        default: {
+            constexpr cc::TouchEvent::Type types[]{cc::TouchEvent::Type::BEGAN, cc::TouchEvent::Type::MOVED,
+                                                   cc::TouchEvent::Type::ENDED, cc::TouchEvent::Type::BEGAN,
+                                                   cc::TouchEvent::Type::CANCELLED};
+            cc::TouchEvent touch;
+            touch.windowId = cc::ISystemWindow::mainWindowId;
+            touch.type = types[index - static_cast<unsigned>(DesktopAction::TOUCH_START)];
+            touch.touches.emplace_back(client.right * 0.5F + (desktopAction == DesktopAction::TOUCH_MOVE ? 2.F : 0.F),
+                                       client.bottom * 0.5F, 19);
+            cc::events::Touch::broadcast(touch);
+            delivered = TRUE;
+            break;
+        }
     }
     GetClientRect(hwnd, &client);
     std::printf("R6_DESKTOP_SENT %s %d %ld %ld\n", name, static_cast<int>(delivered), client.right, client.bottom);
@@ -543,15 +558,9 @@ static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD
 static bool scheduleDesktopAction(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isString()) return false;
     const auto action = s.args()[0].toString();
-    if (action == "press") {
-        desktopAction = DesktopAction::PRESS;
-    } else if (action == "release") {
-        desktopAction = DesktopAction::RELEASE;
-    } else if (action == "resize") {
-        desktopAction = DesktopAction::RESIZE;
-    } else {
-        return false;
-    }
+    const auto selected = std::find(std::begin(desktopActions), std::end(desktopActions), action);
+    if (selected == std::end(desktopActions)) return false;
+    desktopAction = static_cast<DesktopAction>(selected - std::begin(desktopActions));
     auto *manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>();
     auto *window = manager ? manager->getWindow(1) : nullptr;
     if (!window) return false;

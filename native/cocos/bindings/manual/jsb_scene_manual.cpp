@@ -1434,6 +1434,7 @@ bool runDirectorSceneImmediate(se::State &s) { return commitDirectorScene(s, fal
 SE_BIND_FUNC(runDirectorSceneImmediate)
 class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
 public:
+    bool isScriptListener() const override { return true; }
     se::Value function;
     bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
         se::AutoHandleScope scope;

@@ -3569,6 +3569,7 @@ bool emitControlHandlers(Value events, Value params) {
 }
 class ControlHandlers final : public cc::RuntimeEventTarget::Listener {
 public:
+    bool isScriptListener() const override { return true; }
     ControlHandlers(cc::Component* value, const char* property) : owner(value), field(property) {}
     bool invoke(const cc::RuntimeEventTarget::Event& event) override {
         auto* engine = se::ScriptEngine::getInstance();

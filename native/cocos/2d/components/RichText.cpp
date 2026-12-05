@@ -252,12 +252,18 @@ bool RichText::handleTouch(const RuntimeEventTarget::Event &payload) {
     if (pointer && pointer->hasHitWorldPoint && !pointer->scriptCache && !event->scriptData) {
         x = pointer->hitWorldX;
         y = pointer->hitWorldY;
+    } else if (RuntimeEventTarget::isNativeDispatch()) {
+        return true;
     } else if (!touchCallbacks.location || !touchCallbacks.location(payload, x, y)) {
         return !touchCallbacks.location;
     }
     std::vector<std::pair<std::string, std::string>> hits;
     for (auto index : getHitSegments(static_cast<float>(x), static_cast<float>(y))) {
         hits.emplace_back(getSegmentClickHandler(index), getSegmentClickParam(index));
+    }
+    if (RuntimeEventTarget::isNativeDispatch()) {
+        if (!hits.empty() && event) event->stopPropagation();
+        return true;
     }
     if (!_node || !_listening || !_handleTouchEvent) return true;
     const auto owned = _node->getComponents();

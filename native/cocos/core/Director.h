@@ -19,6 +19,8 @@ class ComponentScheduler;
 class Root;
 class Scene;
 class Node;
+class MouseEvent;
+class TouchEvent;
 enum class ViewScaleMode;
 struct ViewResize;
 
@@ -89,6 +91,9 @@ public:
     WidgetManager &getWidgets() { return _widgets; }
     PointerEventDispatcher &getPointerEvents() { return _pointerEvents; }
     input::PointerInput &getPointerInput() { return _pointerInput; }
+    bool enqueuePlatformMouse(const MouseEvent &event);
+    bool enqueuePlatformTouch(const TouchEvent &event);
+    bool enqueuePlatformWindowPointer(bool entered);
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
@@ -132,6 +137,8 @@ private:
     ViewScaleMode _viewScaleMode{};
     PointerEventDispatcher _pointerEvents;
     input::PointerInput _pointerInput;
+    input::PointerInput _platformPointerInput;
+    input::PointerInput::MousePacket _platformMousePacket;
     core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
     bool _nativeUIQueue{false};

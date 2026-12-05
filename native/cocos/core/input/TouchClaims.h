@@ -24,7 +24,7 @@ public:
     void* view{nullptr};
     bool (*publish)(TouchClaims&, const Change&){nullptr};
 private:
-    bool notify(const Change& change) { return !publish || publish(*this, change); }
+    bool notify(const Change& change);
     uint32_t _length{0};
     std::map<uint32_t, double> _numbers;
 };

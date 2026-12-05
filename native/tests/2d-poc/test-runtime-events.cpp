@@ -36,6 +36,8 @@ struct Listener final : cc::RuntimeEventTarget::Listener {
     ~Listener() override { --alive; }
     bool invoke(const cc::RuntimeEventTarget::Event &) override { return run(); }
     std::function<bool()> run;
+    bool script{false};
+    bool isScriptListener() const override { return script; }
     static int alive;
 };
 int Listener::alive{0};
@@ -71,6 +73,22 @@ void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::func
 }
 } // namespace
 int main() {
+    {
+        cc::RuntimeEventTarget events;
+        std::string trace;
+        on(events, "pointer", 1, [&] { trace += 'a'; return true; });
+        auto *script = new Listener([&] { trace += 's'; return true; });
+        script->script = true;
+        script->once = true;
+        events.on("pointer", script);
+        on(events, "pointer", 3, [&] { trace += 'b'; return true; });
+        {
+            cc::RuntimeEventTarget::NativeDispatchScope nativeDispatch;
+            require(events.emit("pointer") && trace == "ab", "native pointer listeners keep registration order");
+        }
+        trace.clear();
+        require(events.emit("pointer") && trace == "asb", "native delivery does not consume a script once listener");
+    }
     {
         cc::Root root(nullptr);
         cc::Node detached("borrowed batcher root");
