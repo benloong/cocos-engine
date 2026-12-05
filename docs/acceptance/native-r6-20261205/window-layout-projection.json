@@ -356,6 +356,135 @@
           "jsb-adapter/web-adapter.js "
         ]
       }
+    },
+    "domProjection": {
+      "projectionDiagnostic": {
+        "report": "r6-window-dom-projection.json",
+        "rawLog": "frame-baseline-5krcLS/player.log",
+        "exitCode": 0,
+        "fixtureSHA256": "2752bd492697a6aed01fdafdd4cb0a91d65f46585946c7df710cdeee28275a9d",
+        "initial": {
+          "inner": [
+            800,
+            600
+          ],
+          "outer": [
+            800,
+            600
+          ],
+          "client": [
+            800,
+            600
+          ],
+          "globalInner": [
+            800,
+            600
+          ],
+          "screen": [
+            800,
+            600
+          ],
+          "available": [
+            600,
+            800
+          ],
+          "canvas": [
+            800,
+            600
+          ],
+          "pixelRatio": 1
+        },
+        "resized": {
+          "inner": [
+            644,
+            461
+          ],
+          "outer": [
+            644,
+            461
+          ],
+          "client": [
+            644,
+            461
+          ],
+          "globalInner": [
+            800,
+            600
+          ],
+          "screen": [
+            644,
+            461
+          ],
+          "available": [
+            644,
+            461
+          ],
+          "canvas": [
+            644,
+            461
+          ],
+          "pixelRatio": 1
+        },
+        "resizeGap": {
+          "kind": "gap",
+          "intervals": 5,
+          "vmEntries": 20,
+          "engineJSInvocations": 12,
+          "testJSInvocations": 0,
+          "promiseReactions": 0,
+          "dispatch": [
+            "onResize"
+          ],
+          "scripts": [
+            "jsb-adapter/web-adapter.js d",
+            "jsb-adapter/web-adapter.js "
+          ]
+        }
+      },
+      "subscribedResize": {
+        "report": "r6-window-dom-resize-notify.json",
+        "rawLog": "frame-baseline-G7FMT7/player.log",
+        "exitCode": 0,
+        "resizeGap": {
+          "kind": "gap",
+          "intervals": 5,
+          "vmEntries": 20,
+          "engineJSInvocations": 16,
+          "testJSInvocations": 1,
+          "promiseReactions": 0,
+          "dispatch": [
+            "onResize"
+          ],
+          "scripts": [
+            "jsb-adapter/web-adapter.js d",
+            "jsb-adapter/web-adapter.js ",
+            "main.js observe"
+          ]
+        },
+        "notifications": [
+          {
+            "type": "resize",
+            "canvasTarget": true,
+            "dimensions": [
+              644,
+              461
+            ],
+            "canvas": [
+              644,
+              461
+            ],
+            "screen": [
+              644,
+              461
+            ]
+          }
+        ]
+      },
+      "strictDefault": {
+        "report": "r6-window-dom-strict-gate.json",
+        "rawLog": "frame-baseline-sFWfQN/player.log",
+        "exitCode": 1
+      }
     }
   },
   "baselineStack": {
@@ -502,6 +631,7 @@
       "run-window-notify.cjs <player> <fixture> <report> ON",
       "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
       "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input-diagnostic",
+      "run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-resize-notify",
       "run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample",
       "run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components"
     ]

@@ -548,6 +548,8 @@ Native 指针派发和清理直接使用 Node 包装上与登记身份匹配的�
 
 实窗验收 `--native-desktop-input` 检查完整交互区间，尺寸变化帧间仍有 VM API 或引擎 JS 时，`zeroResizeGapVM` 失败。`--native-desktop-input-diagnostic` 保留观测数据以便继续定位。最新的 39 项纯内置主表与冻结 Web 基线对比，36 项轨迹和状态一致，3 项两端均无可用入口。Graphics 样本的模型池从 40 收缩为 16，像素由红变绿，256 个稳态帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口。
 
+实窗用例另覆盖 `jsb.window` 的 inner、outer 和 client 尺寸，及画布和 `screen` 的尺寸投影。分开的 `--native-desktop-resize-notify` 用例对纯内置图注册一次性平台监听器，验证通知的目标和回调看到的窗口、画布及 `screen` 尺寸。默认用例没有注册脚本监听器，仍以整个操作区间零执行为门禁。当前包的全局 `window.innerWidth/innerHeight` 与 `jsb.window` 读值存在差异，作为适配器兼容基线记录。[窗口状态与通知验收](acceptance/native-r6-20261205/window-layout-projection.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 此节点统一执行 Windows Release 剩余 33 项主表、纯用户组件专项，以及同一对象图或同一帧包含用户组件与内置组件的全部混合用例。以下用例由此节点签收，发布使用此节点的验收记录。历史检查点保留实际运行范围。

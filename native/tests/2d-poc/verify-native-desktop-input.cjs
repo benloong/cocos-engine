@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 
-module.exports = function verifyNativeDesktopInput(log) {
+module.exports = function verifyNativeDesktopInput(log, observeResizeNotification) {
     const frames = new Map();
     const actions = new Map();
     let current;
@@ -37,9 +37,11 @@ module.exports = function verifyNativeDesktopInput(log) {
     assert.deepEqual([...actions.keys()], ['press', 'release', 'resize']);
     const counts = intervals => ['end', 'gap'].map(kind => {
         const rows = intervals.filter(interval => interval.kind === kind);
+        const functions = rows.flatMap(row => row.scripts);
         return { kind: kind === 'end' ? 'frame' : 'gap', intervals: rows.length,
             vmEntries: rows.reduce((sum, row) => sum + row.vmEntries, 0),
-            engineJSInvocations: rows.flatMap(row => row.scripts).reduce((sum, fn) => sum + fn.count, 0),
+            engineJSInvocations: functions.filter(fn => fn.url !== 'main.js').reduce((sum, fn) => sum + fn.count, 0),
+            testJSInvocations: functions.filter(fn => fn.url === 'main.js').reduce((sum, fn) => sum + fn.count, 0),
             promiseReactions: rows.reduce((sum, row) => sum + row.promiseReactions, 0),
             dispatch: [...new Set(rows.flatMap(row => row.dispatch))],
             scripts: [...new Set(rows.flatMap(row => row.scripts.map(fn => fn.url + ' ' + fn.name)))],
@@ -52,7 +54,9 @@ module.exports = function verifyNativeDesktopInput(log) {
             for (const kind of id === first ? ['gap'] : ['end', 'gap']) {
                 const interval = frames.get(id)?.[kind];
                 assert.ok(interval?.scripts && Number.isInteger(interval.vmEntries), 'missing coverage for ' + id + ':' + kind);
-                assert.ok(interval.scripts.every(fn => fn.url !== 'main.js'), 'test JS ran in action interval ' + id + ':' + kind);
+                const permitsTestCallback = observeResizeNotification && name === 'resize' && kind === 'gap' && id <= first + 4;
+                assert.ok(interval.scripts.every(fn => fn.url !== 'main.js' || (permitsTestCallback && fn.name === 'observe')),
+                    'test JS ran in action interval ' + id + ':' + kind);
                 intervals.push({ id, kind, ...interval });
             }
         }
@@ -70,6 +74,11 @@ module.exports = function verifyNativeDesktopInput(log) {
         window: resize.window.every((value, i) => value > 0 && value !== initial.window[i])
             && resize.window.every((value, i) => value === resize.renderWindow[i])
             && result.actions.resize.client.every((value, i) => value > 0 && value !== result.actions.release.client[i]),
+        domWindowProjection: resize.dom.pixelRatio > 0 && resize.dom.inner.every((value, i) =>
+            Number.isFinite(value) && value > 0 && value !== initial.dom.inner[i]
+            && Math.round(value) * resize.dom.pixelRatio === resize.window[i]
+            && [resize.dom.outer, resize.dom.client, resize.dom.screen, resize.dom.available, resize.dom.canvas]
+                .every(pair => pair[i] === value)),
         widget: Math.abs((resize.widgetX - initial.widgetX) - (resize.visible[0] - initial.visible[0])) < 0.001
             && resize.visible[0] !== initial.visible[0],
         noInputErrors: !/\[ERROR\]/.test(log),
@@ -79,5 +88,15 @@ module.exports = function verifyNativeDesktopInput(log) {
         zeroSettledVM: Object.values(result.actions).flatMap(action => action.settled)
             .every(noScriptExecution),
     };
+    if (observeResizeNotification) {
+        const sameSize = (a, b) => a.every((size, i) => size === b[i]);
+        const [notification] = result.resizeNotifications;
+        result.checks.resizeNotification = result.resizeNotifications.length === 1
+            && result.actions.resize.transition[1].testJSInvocations === 1
+            && notification.type === 'resize' && notification.canvasTarget
+            && sameSize(notification.dimensions, resize.dom.inner)
+            && sameSize(notification.canvas, notification.dimensions)
+            && sameSize(notification.screen, notification.dimensions);
+    }
     return result;
 };

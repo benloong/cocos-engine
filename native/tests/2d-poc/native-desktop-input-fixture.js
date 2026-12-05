@@ -1,4 +1,4 @@
-function installNativeDesktopInput(cc) {
+function installNativeDesktopInput(cc, observeResizeNotification) {
     const { director, Node, Scene, Layers, Camera, RenderRoot2D, UITransform, Button, Sprite, Widget, Color, screen, view } = cc;
     const loadScene = director.loadScene;
     const check = (value, reason) => { if (!value) throw Error(reason); };
@@ -52,13 +52,40 @@ function installNativeDesktopInput(cc) {
             view.setDesignResolutionSize(480, 320, cc.ResolutionPolicy.FIXED_HEIGHT);
 
             const result = { native: Button === n2d.Button && Widget === n2d.Widget, samples: {} };
+            const canvas = document.querySelector('canvas');
+            const adapterWindow = jsb.window;
             const snapshot = () => {
                 const { r, g, b } = sprite.color;
                 const { width, height } = screen.windowSize;
                 const visible = view.getVisibleSize();
-                const window = camera.camera.window;
-                return { color: [r, g, b], window: [width, height], renderWindow: [window.width, window.height],
-                    visible: [visible.width, visible.height], widgetX: anchored.position.x };
+                const renderWindow = camera.camera.window;
+                return { color: [r, g, b], window: [width, height], renderWindow: [renderWindow.width, renderWindow.height],
+                    visible: [visible.width, visible.height], widgetX: anchored.position.x,
+                    dom: {
+                        inner: [adapterWindow.innerWidth, adapterWindow.innerHeight],
+                        outer: [adapterWindow.outerWidth, adapterWindow.outerHeight],
+                        client: [adapterWindow.clientWidth, adapterWindow.clientHeight],
+                        globalInner: [window.innerWidth, window.innerHeight],
+                        screen: [window.screen.width, window.screen.height],
+                        available: [window.screen.availWidth, window.screen.availHeight],
+                        canvas: [canvas.width, canvas.height],
+                        pixelRatio: screen.devicePixelRatio,
+                    },
+                };
+            };
+            const prepareResizeNotification = () => {
+                if (!observeResizeNotification) return;
+                result.resizeNotifications = [];
+                function observe(event) {
+                    result.resizeNotifications.push({
+                        type: event.type,
+                        canvasTarget: event.target === canvas && event.currentTarget === canvas,
+                        dimensions: [adapterWindow.innerWidth, adapterWindow.innerHeight],
+                        canvas: [canvas.width, canvas.height],
+                        screen: [window.screen.width, window.screen.height],
+                    });
+                }
+                window.addEventListener('resize', observe, { once: true });
             };
             const next = (name, after) => {
                 check(scheduleDesktopAction(name), 'failed to arm Windows ' + name);
@@ -74,10 +101,13 @@ function installNativeDesktopInput(cc) {
                 try {
                     result.components = scene.getComponentsInChildren(cc.Component).map(component => cc.js.getClassName(component)).sort();
                     result.samples.initial = snapshot();
-                    next('press', () => next('release', () => next('resize', () => {
-                        console.log('R6_DESKTOP_RESULT ' + JSON.stringify(result));
-                        cc.game.end();
-                    })));
+                    next('press', () => next('release', () => {
+                        prepareResizeNotification();
+                        next('resize', () => {
+                            console.log('R6_DESKTOP_RESULT ' + JSON.stringify(result));
+                            cc.game.end();
+                        });
+                    }));
                 } catch (error) { abort(error); }
             }, 450);
         } catch (error) { abort(error); }
