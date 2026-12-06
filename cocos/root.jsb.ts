@@ -144,10 +144,10 @@ rootProto.createModel = function (ModelCtor) {
     return model;
 };
 
-jsb.buildRenderPipeline = function () {
+const defaultBuildRenderPipeline = (jsb.buildRenderPipeline = function () {
     const director = cclegacy.director;
     director.buildRenderPipeline();
-}
+});
 
 rootProto.destroyModel = function (m) {
     const p = this._modelPools.get(m.constructor);
@@ -308,5 +308,6 @@ if (jsb.Node._installNativeShell?.length === 5) {
         canvasType: globalThis.HTMLCanvasElement,
         pipelineSetup: { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
         pipelineBuildOwner: jsb, pipelineBuildDescriptor: Object.getOwnPropertyDescriptor(jsb, 'buildRenderPipeline'),
+        pipelineBuildDefault: defaultBuildRenderPipeline,
     } });
 }

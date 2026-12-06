@@ -12595,12 +12595,23 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                     if (!tagAssetMethod(ctor, MODEL_VIEW_CTOR, {runtime})) return false;
                 }
             }
-            Value callbackOwner, callbackDescriptor, callback;
+            Value callbackOwner, callbackDescriptor, callback, registration = undefined();
             if (!get(setup, "pipelineBuildOwner", callbackOwner) || !get(setup, "pipelineBuildDescriptor", callbackDescriptor)) return false;
-            if (callbackOwner->IsObject() && !callbackOwner->IsProxy() && callbackDescriptor->IsObject() && own(callbackDescriptor.As<v8::Object>(), "value", callback) && functionSource(callback, "function(){constdirector=cclegacy.director;director.buildRenderPipeline();}", true)) {
-                const auto snapshot = v8::Object::New(isolate());
-                Value legacy;
-                if (!snapshot->CreateDataProperty(context(), key("buildRenderPipeline"), callbackDescriptor).FromMaybe(false) || !get(setup, "legacy", legacy) || !installMember(callbackOwner.As<v8::Object>(), snapshot, "buildRenderPipeline", ROOT_BUILD_CALLBACK, 0, false, NO_SETTER, {legacy}, false, true, false, "")) return false;
+            if (!setup->IsProxy() &&
+                !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("pipelineBuildDefault")).ToLocal(&registration)) return false;
+            if (callbackOwner->IsObject() && !callbackOwner->IsProxy() && callbackDescriptor->IsObject() &&
+                own(callbackDescriptor.As<v8::Object>(), "value", callback)) {
+                Value registeredCallback;
+                const bool isDefault = registration->IsUndefined()
+                                           ? functionSource(callback, "function(){constdirector=cclegacy.director;director.buildRenderPipeline();}", true)
+                                           : registration->IsObject() && own(registration.As<v8::Object>(), "value", registeredCallback) &&
+                                                 registeredCallback->IsFunction() && !registeredCallback->IsProxy() && callback->StrictEquals(registeredCallback);
+                if (isDefault) {
+                    const auto snapshot = v8::Object::New(isolate());
+                    if (!snapshot->CreateDataProperty(context(), key("buildRenderPipeline"), callbackDescriptor).FromMaybe(false) ||
+                        !installMember(callbackOwner.As<v8::Object>(), snapshot, "buildRenderPipeline", ROOT_BUILD_CALLBACK,
+                                       0, false, NO_SETTER, {rootLegacy}, false, true, false, "")) return false;
+                }
             }
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
             for (const auto& entry : {std::pair<const char*, Method>{"createModel", ROOT_MODEL_CREATE}, {"createLight", ROOT_LIGHT_CREATE}, {"destroyModel", ROOT_MODEL_DESTROY}, {"destroyLight", ROOT_LIGHT_DESTROY}, {"recycleLight", ROOT_LIGHT_RECYCLE}}) {

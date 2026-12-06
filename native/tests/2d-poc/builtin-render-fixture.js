@@ -2,7 +2,32 @@ function installBuiltinRenderObserver(variant) {
     const original = jsb.Node._installNativeShell, state = globalThis.__builtinRender = { lookupCalls: 0 };
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
-        const result = Reflect.apply(original, this, args);
+        const root = args[1]?.rootAssetView;
+        if (root?.pipelineBuildDefault && variant.startsWith('registered-forwarder')) {
+            if (root.pipelineBuildDefault.name !== 'pipelineForwarderFixture' ||
+                root.pipelineBuildDescriptor.value !== root.pipelineBuildDefault) throw Error('missing rewritten registration');
+            state.forwarderRegistered = true;
+            if (variant === 'registered-forwarder-override') {
+                const override = function projectForwarder() {
+                    ++state.projectForwarderCalls;
+                    const director = root.legacy.director;
+                    director.buildRenderPipeline();
+                };
+                Object.defineProperty(root.pipelineBuildOwner, 'buildRenderPipeline', { ...root.pipelineBuildDescriptor, value: override });
+                root.pipelineBuildDescriptor = Object.getOwnPropertyDescriptor(root.pipelineBuildOwner, 'buildRenderPipeline');
+                state.projectForwarder = override;
+                state.projectForwarderCalls = 0;
+            }
+        }
+        let result;
+        if (variant === 'normal' && root && !Object.hasOwn(root, 'pipelineBuildDefault')) {
+            const prototype = Object.getPrototypeOf(root);
+            Object.setPrototypeOf(root, Object.create(prototype, {
+                pipelineBuildDefault: { get() { throw Error('legacy metadata registration getter ran'); } },
+            }));
+            try { result = Reflect.apply(original, this, args); }
+            finally { Object.setPrototypeOf(root, prototype); }
+        } else result = Reflect.apply(original, this, args);
         if (args[1]?.renderPipelineServices) {
             const set = result.setBuilder;
             result.setBuilder = new Proxy(set, { apply(target, receiver, values) {
@@ -34,8 +59,15 @@ function installBuiltinRenderFixture(cc, mode, variant) {
         const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
         const state = globalThis.__builtinRender; state.done = true;
         const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
-        const native = mode === 'ON' && variant !== 'unknown', cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
-        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === (mode === 'ON'), 'render implementation selection');
+        const registered = variant.startsWith('registered-forwarder'), customForwarder = variant === 'registered-forwarder-override';
+        const native = mode === 'ON' && variant !== 'unknown' && !registered;
+        const cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
+        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === (mode === 'ON' && !customForwarder), 'render implementation selection');
+        if (registered) {
+            check(state.forwarderRegistered, 'expected explicit forwarder registration');
+            cases.projectForwarderPreserved = customForwarder && jsb.buildRenderPipeline === state.projectForwarder;
+            if (customForwarder) check(cases.projectForwarderPreserved, 'project forwarder survives installation');
+        }
         check(state.lookupCalls === 0, 'unknown loader lookup executed');
         const raw = Symbol('render'), observations = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
@@ -47,6 +79,7 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             Object.defineProperty(director, 'buildRenderPipeline', { configurable: true, get() { throw raw; } });
             const failed = attempt('bridge-failure', () => jsb.buildRenderPipeline()); check(failed.threw && failed.error === raw, 'bridge raw getter failure');
         } finally { if (buildDescriptor) Object.defineProperty(director, 'buildRenderPipeline', buildDescriptor); else delete director.buildRenderPipeline; }
+        if (customForwarder) state.projectForwarderCalls = 0;
         function simple(method, flag, profiler, instrumented, fail, viewport, windowSize) {
             const trace = [], reads = [], configs = { colorName: 'color', depthStencilName: 'depth', enableProfiler: profiler }, view = {}, color = {};
             const camera = { window: { width: 100.9, height: 60.3 }, viewport: { x: -0.01, y: 0.25, width: 0.5, height: 0.75, get z() { throw raw; }, get w() { throw raw; } }, clearFlag: flag, clearDepth: 0.25, clearStencil: 3, clearColor: { x: 0.2, y: 0.3, z: 0.4, w: 1 } };
@@ -344,6 +377,10 @@ function installBuiltinRenderFixture(cc, mode, variant) {
             }
             rendering = { pixels, after, black, white, draws: true, effectReady: true, materialName, customFixtureBuilder: true, actualDefaultBuiltinSimple: true, cameraEvents, customCameraConfig, partialViewportMatchesCustom: true, frameMethods, cameraIterations, registryLookups, fullBuiltinSetupAccepted: false };
         } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
+        if (customForwarder) {
+            cases.projectForwarderInvoked = state.projectForwarderCalls > 0;
+            check(cases.projectForwarderInvoked, 'project forwarder invoked by the render path');
+        }
         const result = { mode, variant, cases, observations, rendering, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = null;
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-render-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
         jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('BUILTIN_RENDER ' + JSON.stringify({ id }));
