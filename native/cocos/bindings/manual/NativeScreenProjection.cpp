@@ -4,10 +4,13 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include <array>
+    #include <cmath>
+    #include <limits>
     #include <utility>
+    #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "core/Director.h"
+    #include "core/Root.h"
     #include "core/ViewLayout.h"
 
 namespace {
@@ -79,6 +82,22 @@ void capture_native_view_resize(const se::Value &view, ScreenDataReader read) {
 void clear_native_screen_projection() {
     projection = {};
     cc::Director::getInstance()->setViewResizePolicy(cc::ViewScaleMode::SHOW_ALL, 0, 0);
+}
+
+bool resize_native_screen_root(const se::Value &owner, const se::Value &method, const se::Value &builtin,
+                               const std::array<double, 3> &dimensions) {
+    if (!builtin.isObject() || !method.toObject()->strictEquals(builtin.toObject())) return false;
+    auto *wrapper = owner.toObject();
+    if (wrapper->_getClass() != __jsb_cc_Root_class || !wrapper->getPrivateData()) return false;
+
+    std::array<uint32_t, 3> sizes{};
+    for (size_t i = 0; i < dimensions.size(); ++i) {
+        const double size = dimensions[i];
+        if (!(size >= 0 && size <= std::numeric_limits<uint32_t>::max() && std::trunc(size) == size)) return false;
+        sizes[i] = static_cast<uint32_t>(size);
+    }
+    static_cast<cc::Root *>(wrapper->getPrivateData())->resize(sizes[0], sizes[1], sizes[2]);
+    return true;
 }
 
 void project_native_window_resize(double cssWidth, double cssHeight, const cc::ViewResize *layout) {

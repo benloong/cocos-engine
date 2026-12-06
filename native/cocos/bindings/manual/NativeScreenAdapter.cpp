@@ -3,7 +3,6 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
     #include <cmath>
-    #include <limits>
     #include <string>
     #include <utility>
     #include <vector>
@@ -148,9 +147,13 @@ bool fail(const char* message) {
     isolate()->ThrowException(v8::Exception::TypeError(key(message)));
     return false;
 }
-void root(Value value, se::Value& stored) {
+se::Value toSe(Value value) {
     se::Value converted;
     se::internal::jsToSeValue(isolate(), value, &converted);
+    return converted;
+}
+void root(Value value, se::Value& stored) {
+    const auto converted = toSe(value);
     stored.setObject(converted.toObject(), true);
 }
 bool get(Value owner, Value name, Value& result) {
@@ -192,9 +195,8 @@ bool set(Value owner, const char* name, Value value, bool fresh = false) {
         if (existing || create) {
             Value enumerable = v8::True(isolate()), configurable = enumerable;
             if (existing && (!get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable))) return false;
-            se::Value receiver, current;
-            se::internal::jsToSeValue(isolate(), owner, &receiver);
-            se::internal::jsToSeValue(isolate(), value, &current);
+            const auto receiver = toSe(owner);
+            const auto current = toSe(value);
             if (receiver.toObject()->defineOwnProperty(name, current, true, enumerable->IsTrue(), configurable->IsTrue())) return true;
             if (existing) return false;
         }
@@ -214,14 +216,12 @@ bool data(Value owner, const char* name, Value& result, bool getter = false);
 bool getResizeData(const se::Value& owner, const char* name, se::Value& value) {
     Value member;
     if (!owner.isObject() || !data(js(owner), name, member)) return false;
-    se::internal::jsToSeValue(isolate(), member, &value);
+    value = toSe(member);
     return true;
 }
 
 void captureResizeView(Value owner) {
-    se::Value receiver;
-    se::internal::jsToSeValue(isolate(), owner, &receiver);
-    capture_native_view_resize(receiver, getResizeData);
+    capture_native_view_resize(toSe(owner), getResizeData);
 }
 bool call(Value owner, Value method, const std::vector<Value>& args, Value& result) {
     bool handled;
@@ -250,30 +250,11 @@ bool invoke(Value owner, const char* name, const std::vector<Value>& args, Value
 bool resizeRoot(Value owner, Value width, Value height, Value windowId) {
     Value method, ignored;
     if (!get(owner, "resize", method)) return false;
-    if (rootResize.isObject()) {
-        se::Value selected;
-        se::internal::jsToSeValue(isolate(), method, &selected);
-        if (selected.isObject() && selected.toObject()->strictEquals(rootResize.toObject())) {
-            se::Value receiver;
-            se::internal::jsToSeValue(isolate(), owner, &receiver);
-            auto* wrapper = receiver.isObject() ? receiver.toObject() : nullptr;
-            if (wrapper && wrapper->_getClass() == __jsb_cc_Root_class && wrapper->getPrivateData()) {
-                std::array<uint32_t, 3> dimensions{};
-                const std::array<Value, 3> arguments{width, height, windowId};
-                for (size_t i = 0; i < arguments.size(); ++i) {
-                    se::Value entry;
-                    se::internal::jsToSeValue(isolate(), arguments[i], &entry);
-                    if (!entry.isNumber()) return call(owner, method, {width, height, windowId}, ignored);
-                    const double number = entry.toDouble();
-                    if (!(number >= 0 && number <= std::numeric_limits<uint32_t>::max() && std::trunc(number) == number)) {
-                        return call(owner, method, {width, height, windowId}, ignored);
-                    }
-                    dimensions[i] = static_cast<uint32_t>(number);
-                }
-                static_cast<cc::Root*>(wrapper->getPrivateData())->resize(dimensions[0], dimensions[1], dimensions[2]);
-                return true;
-            }
-        }
+    // Match only the generated Root method and ordinary numeric arguments.
+    // The compatibility call retains the original receiver and coerces values.
+    if (owner->IsObject() && method->IsObject() && width->IsNumber() && height->IsNumber() && windowId->IsNumber()) {
+        const std::array<double, 3> dimensions{toSe(width).toDouble(), toSe(height).toDouble(), toSe(windowId).toDouble()};
+        if (resize_native_screen_root(toSe(owner), toSe(method), rootResize, dimensions)) return true;
     }
     return call(owner, method, {width, height, windowId}, ignored);
 }
@@ -323,7 +304,7 @@ bool windowField(const char* name, Value& result) {
 }
 bool evaluateMath(Value math, Value method, Value value, Value& result) {
     if (value->IsNumber()) {
-        const double number = value.As<v8::Number>()->Value();
+        const double number = toSe(value).toDouble();
         if (mathAbs.isObject() && method->StrictEquals(js(mathAbs))) {
             result = v8::Number::New(isolate(), std::abs(number));
             return true;
@@ -930,8 +911,7 @@ bool installEntries(Value prototype, Value snapshot, const Entry (&entries)[N], 
         if (!own(descriptor, "enumerable", enumerable)) return false;
         if (std::string(entry.part) == "value") {
             if (!own(descriptor, "writable", writable)) return false;
-            const auto flags = static_cast<v8::PropertyAttribute>((writable->IsTrue() ? 0 : v8::ReadOnly) | (enumerable->IsTrue() ? 0 : v8::DontEnum));
-            if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key(entry.name), js(functions[i]), flags).FromMaybe(false)) return false;
+            if (!toSe(prototype).toObject()->defineOwnProperty(entry.name, functions[i], writable->IsTrue(), enumerable->IsTrue(), true)) return false;
         } else {
             Value getter, setter;
             if (!own(descriptor, "get", getter) || !own(descriptor, "set", setter)) return false;
