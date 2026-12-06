@@ -620,6 +620,14 @@ Native Pool 模块显式登记构造器、父类、管理器和阈值计算函�
 
 Windows Release 的新旧登记专项在首次 VM 和重建 VM 中均通过，共同用例的行为和 VM 计数一致。专项覆盖三类容器的实际收缩、析构回调、代理、异常及重入。非空 Graphics 场景的 Native 池从 40 收缩到 16，264 个采样帧和校准后 10 帧均通过帧内、帧间零引擎 JS 和零 VM API 入口检查。真实鼠标、实窗调整和平台事件总线注入的触摸共 8 项，同样通过零入口检查。39 项纯内置主表中 36 项与冻结 Web 基线一致，3 项两端无测试入口。8 份 SWIG 产物哈希一致。显式登记在 Native 导出资源副本上实测，两处 TS 源文件另行通过转译。[批次复验](acceptance/native-r7-20261206/container-registration.json)
 
+### R7 Native 窗口 Canvas 尺寸登记
+
+标准 Native adapter 的打包流程在初始化后登记 `HTMLCanvasElement` 构造器、原型及 `width`、`height` 的默认 getter。Root 安装时只替换当前描述符仍指向登记函数的 getter，保持 setter 和属性标志，并独立处理宽高两项。已经替换的 getter、替换的构造器及其他 Canvas 实现继续按实际描述符运行。登记沿用现有 se，VM 重建时重新登记。Native 实窗 resize 继续通过 C++ 更新尺寸。
+
+缺少登记的已发布资源包继续使用原来的来源和源码检查。当前登记路径无需该检查，也无需 `@cocos/engine-platforms` 源码。打包只给标准 Native adapter 的两个输出追加登记，Web 和其他 adapter 产物保持原样。
+
+Windows Release 五组 Canvas 专项均通过首次 VM 与重建 VM，覆盖改写 getter 并移动脚本文件、单独覆盖 width、同时覆盖宽高及两种旧资源包路径。真实鼠标、实窗调整和从 C++ 平台事件总线注入的触摸共 8 项操作，另有非空 Graphics 场景 265 个采样帧及校准后 10 帧，均通过帧内、帧间零引擎 JS 和零 VM API 入口检查。39 项纯内置主表中 36 项与冻结 Web 基线一致，3 项两端无测试入口。打包实测 40 个其他产物逐字节一致，8 份 SWIG 生成文件哈希一致。运行使用装入实测打包产物的 Native 导出副本。[批次复验](acceptance/native-r7-20261206/canvas-dimensions-registration.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。

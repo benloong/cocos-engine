@@ -1,0 +1,281 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "source": "03f4f4ff7a97e0d271f8a16166839b2de619372b",
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "ab9803e2ceb9b7ed4fb4c8921a013f0944ee6a6c80db50963f5f45f4931526f7",
+  "engineJSSHA256": "9324dacafd4af31206f1c4a19c14017aa97421777e3e358eb7acd62b3f8c3769",
+  "webImplementationChanged": false,
+  "seApiChanged": false,
+  "swigInterfacesChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "packaging": {
+    "changed": [
+      "native/web-adapter.js",
+      "native/web-adapter.min.js"
+    ],
+    "unchanged": 40,
+    "exportFixtureMatchesPackagedAdapter": true,
+    "report": "r7-canvas-registration-packaging.json",
+    "scope": "Repository spread-adapter run on a staged copy of the installed engine-platforms package. The Native export copy uses the identical packaged adapter. No fresh Creator export."
+  },
+  "lifecycle": {
+    "report": "r7-canvas-registration-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ]
+  },
+  "desktop": {
+    "report": "r7-canvas-registration-desktop.json",
+    "rawLog": "frame-baseline-ioDsOp/player.log",
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "resize": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 25,
+        "gaps": 26
+      },
+      "touch-start": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-move": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 25,
+        "gaps": 26
+      },
+      "touch-end": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 25,
+        "gaps": 26
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 25,
+        "gaps": 26
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 26,
+        "gaps": 27
+      }
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0,
+    "jsbEvents": []
+  },
+  "nonemptyScene": {
+    "report": "r7-canvas-registration-shrink.json",
+    "rawLog": "frame-baseline-3sP6G3/player.log",
+    "measuredFrames": 265,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "specialized": [
+    {
+      "report": "r7-canvas-registration-rewritten.json",
+      "rawLog": "director-startup-B0t9Nc/player.log",
+      "fixture": "r7-canvas-registration-data",
+      "adapterSHA256": "9653b450a55aff9c121b20cab39fb4c3b9e1a4caae8d49869b87b0d6043fd0b6",
+      "observedCanvasAdapterSHA256": "d811eca61a45cfc3784ab7f99f859b4cfd52437b3d69585de916c21d1a2a8598",
+      "vmRuns": 2,
+      "observedGetterCalls": 4,
+      "cases": {
+        "native": true,
+        "setterNative": true,
+        "canvasNative": true,
+        "callbackNative": true,
+        "behavior": true
+      },
+      "toStringReads": 0,
+      "command": "node run-director-startup.cjs <player> build/r7-canvas-registration-data <report> ON --registered-rewritten"
+    },
+    {
+      "report": "r7-canvas-registration-width-override.json",
+      "rawLog": "director-startup-bS0JF8/player.log",
+      "fixture": "r7-canvas-registration-data",
+      "adapterSHA256": "9653b450a55aff9c121b20cab39fb4c3b9e1a4caae8d49869b87b0d6043fd0b6",
+      "observedCanvasAdapterSHA256": "9653b450a55aff9c121b20cab39fb4c3b9e1a4caae8d49869b87b0d6043fd0b6",
+      "vmRuns": 2,
+      "observedGetterCalls": 4,
+      "cases": {
+        "native": true,
+        "setterNative": true,
+        "canvasNative": false,
+        "widthOverridePreserved": true,
+        "heightNative": true,
+        "callbackNative": true,
+        "behavior": true
+      },
+      "toStringReads": 0,
+      "command": "node run-director-startup.cjs <player> build/r7-canvas-registration-data <report> ON --registered-width-getter"
+    },
+    {
+      "report": "r7-canvas-registration-custom.json",
+      "rawLog": "director-startup-GoacTL/player.log",
+      "fixture": "r7-canvas-registration-data",
+      "adapterSHA256": "9653b450a55aff9c121b20cab39fb4c3b9e1a4caae8d49869b87b0d6043fd0b6",
+      "observedCanvasAdapterSHA256": "9653b450a55aff9c121b20cab39fb4c3b9e1a4caae8d49869b87b0d6043fd0b6",
+      "vmRuns": 2,
+      "observedGetterCalls": 4,
+      "cases": {
+        "native": true,
+        "setterNative": true,
+        "canvasNative": false,
+        "callbackNative": true,
+        "behavior": true
+      },
+      "toStringReads": 0,
+      "command": "node run-director-startup.cjs <player> build/r7-canvas-registration-data <report> ON --prototype-getter"
+    },
+    {
+      "report": "r7-canvas-registration-legacy.json",
+      "rawLog": "director-startup-iFKXjL/player.log",
+      "fixture": "r7-container-registration-data",
+      "adapterSHA256": "3c1806541c50a6e3a8f7ebe0b9e6461a7d329e745da96e4c357d3137a61299cf",
+      "observedCanvasAdapterSHA256": "3c1806541c50a6e3a8f7ebe0b9e6461a7d329e745da96e4c357d3137a61299cf",
+      "vmRuns": 2,
+      "observedGetterCalls": 4,
+      "cases": {
+        "native": true,
+        "setterNative": true,
+        "canvasNative": true,
+        "callbackNative": true,
+        "behavior": true
+      },
+      "toStringReads": 0,
+      "command": "node run-director-startup.cjs <player> build/r7-container-registration-data <report> ON"
+    },
+    {
+      "report": "r7-canvas-registration-legacy-unknown.json",
+      "rawLog": "director-startup-cyOx3U/player.log",
+      "fixture": "r7-container-registration-data",
+      "adapterSHA256": "3c1806541c50a6e3a8f7ebe0b9e6461a7d329e745da96e4c357d3137a61299cf",
+      "observedCanvasAdapterSHA256": "ea78a22ff2078feaa94089603ad65546c84b96e255a0a221e429aeaf6906f9f0",
+      "vmRuns": 2,
+      "observedGetterCalls": 4,
+      "cases": {
+        "native": true,
+        "setterNative": true,
+        "canvasNative": false,
+        "callbackNative": true,
+        "behavior": true
+      },
+      "toStringReads": 0,
+      "command": "node run-director-startup.cjs <player> build/r7-container-registration-data <report> ON --unknown-canvas"
+    }
+  ],
+  "swig": {
+    "reference": "docs/acceptance/native-r7-20261205/installer-and-public-surface.json",
+    "unchangedGeneratedFiles": [
+      {
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "jsb_scene_auto.cpp",
+        "sha256": "a16d584cd553885d49c9e37c47bf0c6fb35e43f5b87e73627b329beb29b54547"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+      },
+      {
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ]
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1",
+    "commands": [
+      "node prepare-canvas-registration-fixture.cjs build/r7-container-registration-data build/r7-canvas-registration-data",
+      "node run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> build/r7-canvas-registration-data --no-script-components",
+      "node run-frame-baseline.cjs <player> build/r7-canvas-registration-data <report> --native-desktop-input",
+      "node run-frame-baseline.cjs <player> build/r7-canvas-registration-data <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
