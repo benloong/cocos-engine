@@ -75,12 +75,20 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
         const interval = manager.shrinkTimeSpan;
         manager.update = (dt: number): void => callNative(() => jsb.Director._frameMaintenance(0, dt));
         manager.tryShrink = (): void => callNative(() => jsb.Director._frameMaintenance(1));
-        jsb.Director._installFrameMaintenance(manager, manager.update, manager.tryShrink,
-            Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
-            (receiver, method, argument, hasArgument: boolean, failed: boolean): boolean => invoke(() => {
-                if (failed) throw method;
-                Reflect.apply(method, receiver, hasArgument ? [argument] : []);
-            }), elapsed, interval);
+        const invokeMaintenance = (receiver: unknown, method: (...args: unknown[]) => unknown, argument: unknown,
+            hasArgument: boolean, failed: boolean): boolean => invoke(() => {
+            if (failed) throw method;
+            Reflect.apply(method, receiver, hasArgument ? [argument] : []);
+        });
+        if (typeof jsb.Director._registerFrameMaintenance === 'function') {
+            jsb.Director._registerFrameMaintenance(manager, manager.update, manager.tryShrink,
+                Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
+                invokeMaintenance, elapsed, interval, nativeEventCalls);
+        } else {
+            jsb.Director._installFrameMaintenance(manager, manager.update, manager.tryShrink,
+                Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
+                invokeMaintenance, elapsed, interval);
+        }
         Object.defineProperties(manager, {
             _lastShrinkPassed: {
                 configurable: true, enumerable: true,

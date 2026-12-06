@@ -1,7 +1,9 @@
 // The runner exposes the existing singleton in its staged test bundle only.
-function installFrameMaintenanceFixture(cc, native) {
+function installFrameMaintenanceFixture(cc, native, profile) {
     const manager = globalThis.__frameMaintenanceTestManager;
+    const protocol = globalThis.__frameMaintenanceTestProtocol;
     delete globalThis.__frameMaintenanceTestManager;
+    delete globalThis.__frameMaintenanceTestProtocol;
     const check = (condition, message) => { if (!condition) throw Error(message); };
     check(manager && native === (typeof jsb.Director._installFrameMaintenance === 'function'), 'maintenance configuration');
     const { Pool, RecyclePool, CachedArray, director, DirectorEvent: E } = cc;
@@ -30,6 +32,29 @@ function installFrameMaintenanceFixture(cc, native) {
             } else manager.update(dt);
         };
         try {
+            if (profile) {
+                const selected = profile === '--registered' ? '_registerFrameMaintenance' : '_installFrameMaintenance';
+                check(protocol === selected, 'expected maintenance bootstrap');
+                const isNative = method => Function.prototype.toString.call(method).includes('[native code]');
+                const operations = ['alloc', 'free', 'freeArray', 'tryShrink', 'destroy'];
+                const methods = operations.filter(name => isNative(Pool.prototype[name]));
+                const managerMethods = ['addContainer', 'removeContainer', 'update', 'tryShrink'].filter(name => isNative(manager[name]));
+                if (profile === '--registered') {
+                    check(methods.length === operations.length && managerMethods.length === 4, 'missing explicit Native methods');
+                    check(Pool.prototype.constructor === Pool && isNative(Pool), 'registered Pool constructor identity');
+                    reset();
+                    const destroyed = [];
+                    let serial = 0;
+                    class DerivedPool extends Pool {}
+                    const derived = new DerivedPool(() => ++serial, 2, item => destroyed.push(item), 3);
+                    check(derived instanceof Pool && derived._shrinkThreshold === 3 && derived.alloc() === 2,
+                        'registered Pool construction, threshold and allocation');
+                    derived.freeArray([3, 4]);
+                    derived.destroy();
+                    check(destroyed.join() === '1,3,4' && derived._poolHandle === -1, 'registered destructor and removal order');
+                }
+                cases.registration = { protocol, methods, managerMethods };
+            }
             if (directBatcher) {
                 const value = root.batcher2D;
                 check(value instanceof n2d.Batcher2d && value === root.getBatcher2D()

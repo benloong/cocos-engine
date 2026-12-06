@@ -4,8 +4,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const [playerArg, dataArg, outputArg, mode] = process.argv.slice(2);
+const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2);
 assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF'].includes(mode), 'expected player.exe data output.json ON|OFF');
+assert.ok(profile === undefined || (mode === 'ON' && ['--registered', '--legacy-sdk'].includes(profile)));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const native = mode === 'ON';
@@ -22,15 +23,32 @@ const singleton = 'const scalableContainerManager = new ScalableContainerManager
 assert.equal(source.split(singleton).length, 2, 'cannot find original container manager');
 // Diagnostic exposure is made only in the staged test resources, identically
 // for both players. No test export is added to the shipping engine.
-fs.writeFileSync(engine, source.replace(singleton, singleton + '\nglobalThis.__frameMaintenanceTestManager = scalableContainerManager;'));
+if (!profile) fs.writeFileSync(engine, source.replace(singleton, singleton + '\nglobalThis.__frameMaintenanceTestManager = scalableContainerManager;'));
 const fixture = path.join(__dirname, 'frame-maintenance-fixture.js');
 const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 const entry = path.join(resources, 'main.js');
-const main = fs.readFileSync(entry, 'utf8'), hook = 'return application.init(cc);';
+let main = fs.readFileSync(entry, 'utf8');
+const hook = 'return application.init(cc);';
+if (profile) {
+    const early = "return System.import('cc').then((cc) => {";
+    assert.equal(main.split(early).length, 2);
+    const method = profile === '--registered' ? '_registerFrameMaintenance' : '_installFrameMaintenance';
+    main = main.replace(early, [
+        '(function (name) {',
+        '    const original = jsb.Director[name];',
+        '    jsb.Director[name] = function (...args) {',
+        '        globalThis.__frameMaintenanceTestManager = args[0];',
+        '        globalThis.__frameMaintenanceTestProtocol = name;',
+        '        return Reflect.apply(original, this, args);',
+        '    };',
+        '})(' + JSON.stringify(method) + ');',
+        early,
+    ].join('\n'));
+}
 assert.equal(main.split(hook).length, 2);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'),
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
-    'application.showFPS = false;', 'installFrameMaintenanceFixture(cc, ' + native + ');', hook].join('\n')));
+    'application.showFPS = false;', 'installFrameMaintenanceFixture(cc, ' + native + ', ' + JSON.stringify(profile) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log');
 console.log('Frame maintenance logs:', logFile);
 const fd = fs.openSync(logFile, 'w');
@@ -115,6 +133,6 @@ if (coverage && native) {
 }
 fs.writeFileSync(output, JSON.stringify({ platform: 'Windows x64 / V8 Release', samples, execution, batcherLifetime, batcherExecution,
     player: hash(player), fixture: hash(fixture), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')),
-    stagedEngineJS: hash(engine), testExposure: 'existing singleton, staged resources only',
+    stagedEngineJS: hash(engine), profile, testExposure: profile ? 'intercepted bootstrap without editing the SDK' : 'existing singleton, staged resources only',
     probe: hash(path.join(__dirname, 'component-perf-probe.h')) }, null, 2) + '\n');
 console.log('Verified frame maintenance', output);

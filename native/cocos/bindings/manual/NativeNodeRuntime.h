@@ -24,7 +24,7 @@ bool remember_native_pipeline_math(se::Object* global);
 bool remember_native_render_frame_methods(se::Object* global);
 bool is_native_frame_callback_bridge(se::Object* callback);
 bool read_native_node_data_property(se::Object* owner, const char* name, se::Value& result);
-bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager);
+bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager, bool registered);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& constructor);
 bool configure_native_node_runtime_accessors(v8::Local<v8::Object> metadata);
