@@ -1,4 +1,4 @@
-function installRootFactoryFixture(cc, mode) {
+function installRootFactoryFixture(cc, mode, profile) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
@@ -23,6 +23,25 @@ function installRootFactoryFixture(cc, mode) {
         let model = call('model-create', () => root.createModel(types[0]));
         model.__factoryMarker = { value: 17 };
         const originalDevice = model._device, customDevice = {};
+        if (profile === '--registered') {
+            check(jsb.Model.prototype._ctor.name === 'initializeModelFixture', 'rewritten registered Model constructor');
+            const direct = call('model-direct-construct', () => new jsb.Model());
+            check(originalDevice && direct._device === originalDevice, 'registered direct constructor device identity');
+            call('model-direct-destroy', () => direct.destroy());
+        }
+        if (profile === '--registered-custom-ctor') {
+            const before = globalThis.__modelCtorCalls;
+            const direct = call('model-custom-direct-construct', () => new jsb.Model());
+            check(direct.projectModel === before + 1 && direct._device === originalDevice, 'custom direct Model constructor');
+            call('model-custom-direct-destroy', () => direct.destroy());
+            const freshRoot = new cc.Root(root.device);
+            const first = call('model-custom-pool-first', () => freshRoot.createModel(types[0]));
+            check(first.projectModel > before + 1 && globalThis.__modelCtorCalls === before + 11, 'custom Model pool construction batch');
+            call('model-custom-pool-return', () => freshRoot.destroyModel(first));
+            check(call('model-custom-pool-reuse', () => freshRoot.createModel(types[0])) === first &&
+                globalThis.__modelCtorCalls === before + 11, 'custom Model pool reuse does not rerun construction');
+            call('model-custom-pool-return-again', () => freshRoot.destroyModel(first));
+        }
         model._device = customDevice;
         const modelWeak = new WeakRef(model), markerWeak = new WeakRef(model.__factoryMarker);
         call('model-return', () => root.destroyModel(model));

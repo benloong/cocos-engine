@@ -658,6 +658,7 @@ struct RootFactoryType {
     se::Value destroy;
 };
 std::array<RootFactoryType, 6> rootFactoryTypes;
+se::Value registeredModelCtor, registeredModelDevices;
 const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
 auto* isolate() { return v8::Isolate::GetCurrent(); }
@@ -4225,10 +4226,19 @@ T* constructRootScriptObject(cc::Root* owner, uint64_t id) {
     if (!rootPoolResult(owner, native, wrapper->_getClass(), view->_getJSObject(), retained)) return nullptr;
     return native;
 }
+bool isLegacyModelConstructor(Value ctor) {
+    return geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}");
+}
+
+bool initializeModelDevice(Value receiver, Value devices) {
+    Value device;
+    return get(devices, "gfxDevice", device) && set(receiver, "_device", device);
+}
+
 bool rootScriptFactory(cc::Root* owner, bool model, Value receiver, Value constructor, Value runtime, Value& result, size_t nativeIndex = 6) {
-    if (model && rootFactoryTypes[0].type) {
+    if (model && rootFactoryTypes[0].type && !registeredModelCtor.isObject()) {
         const auto prepare = [&](Value ctor) {
-            if (!geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) return true;
+            if (!isLegacyModelConstructor(ctor)) return true;
             Value data, kind;
             if (!tagged(ctor, data)) return false;
             if (data->IsArray() && data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind) && kind->StrictEquals(v8::Integer::New(isolate(), MODEL_VIEW_CTOR))) return true;
@@ -4308,8 +4318,10 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
                 ctor = cached ? Value(cached->_getJSObject()) : undefined();
             } else if (!passiveProperty(prototype, key("_ctor"), "value", ctor))
                 return scripted();
-            if (!geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) return scripted();
+            const bool registered = registeredModelCtor.isObject();
+            if (!(registered ? ctor->StrictEquals(js(registeredModelCtor)) : isLegacyModelConstructor(ctor))) return scripted();
             if (!get(runtime, "devices", devices)) return false;
+            if (registered && !devices->StrictEquals(js(registeredModelDevices))) return scripted();
             // A user getter must still run once per actual construction. Only
             // the unchanged device view can be adapted without constructing JS.
             if (!passiveProperty(devices, key("gfxDevice"), "get", getter) || !tagged(getter, data)) return scripted();
@@ -9256,7 +9268,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == MODEL_VIEW_CTOR) {
         Value runtime, devices;
-        return capture(1, runtime) && get(runtime, "devices", devices) && get(devices, "gfxDevice", value) && set(receiver, "_device", value);
+        return capture(1, runtime) && get(runtime, "devices", devices) && initializeModelDevice(receiver, devices);
     }
     if (kind == CONTAINER_ADD || kind == CONTAINER_REMOVE) {
         flush_retired_root_pool_views();
@@ -11270,6 +11282,8 @@ void initialize() {
         directorConstructorKey.Reset();
         rootPoolViewKey.Reset();
         rootFactoryViewKey.Reset();
+        registeredModelCtor.setUndefined();
+        registeredModelDevices.setUndefined();
         for (auto& entry : rootFactoryTypes) {
             entry.constructor.setUndefined();
             entry.initialize.setUndefined();
@@ -11386,6 +11400,20 @@ bool registerCanvasDimensions(se::State &state) {
     return true;
 }
 SE_BIND_FUNC(registerCanvasDimensions)
+
+bool registerModelConstructor(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 3 || !args[0].isObject() || !args[1].isObject() || !args[2].isObject() ||
+        !rootFactoryTypes[0].constructor.isObject() ||
+        !args[0].toObject()->strictEquals(rootFactoryTypes[0].constructor.toObject()) ||
+        !args[1].toObject()->isFunction() || args[1].toObject()->isProxy()) return false;
+    if (registeredModelCtor.isObject()) return true;
+    initialize();
+    registeredModelCtor.setObject(args[1].toObject(), true);
+    registeredModelDevices.setObject(args[2].toObject(), true);
+    return true;
+}
+SE_BIND_FUNC(registerModelConstructor)
 } // namespace
 
 bool register_native_builtin_2d_binding(se::Object *jsb) {
@@ -11398,6 +11426,10 @@ bool register_native_geometry_binding(se::Object *jsb) {
 
 bool register_native_canvas_dimensions_binding(se::Object *jsb) {
     return jsb->defineFunction("_registerCanvasDimensions", _SE(registerCanvasDimensions));
+}
+
+bool register_native_model_constructor_binding(se::Object *jsb) {
+    return jsb->defineFunction("_registerModelConstructor", _SE(registerModelConstructor));
 }
 
 bool remember_native_render_frame_methods(se::Object*) {
@@ -11616,6 +11648,11 @@ bool is_native_frame_callback_bridge(se::Object* callback) {
 }
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled) {
     handled = false;
+    if (registeredModelCtor.isObject()) {
+        if (!receiver || !method || !method->strictEquals(registeredModelCtor.toObject())) return true;
+        handled = true;
+        return initializeModelDevice(receiver->_getJSObject(), js(registeredModelDevices));
+    }
     Value data, kind, ignored;
     if (!receiver || !method || !tagged(method->_getJSObject(), data)) return true;
     if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind) || !kind->StrictEquals(v8::Integer::New(isolate(), MODEL_VIEW_CTOR))) return true;
@@ -12552,9 +12589,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 diagnosticErrorMapURL.Reset(isolate(), url);
                 if (!packRestoreValue(url, spriteWarningURL)) return false;
             }
-            if (rootFactoryTypes[0].type) {
+            if (rootFactoryTypes[0].type && !registeredModelCtor.isObject()) {
                 Value ctor;
-                if (passiveProperty(rootFactoryTypes[0].type->getProto()->_getJSObject(), key("_ctor"), "value", ctor) && geometryMethod(ctor, "function(){this._device=deviceManager.gfxDevice;}")) {
+                if (passiveProperty(rootFactoryTypes[0].type->getProto()->_getJSObject(), key("_ctor"), "value", ctor) && isLegacyModelConstructor(ctor)) {
                     if (!tagAssetMethod(ctor, MODEL_VIEW_CTOR, {runtime})) return false;
                 }
             }

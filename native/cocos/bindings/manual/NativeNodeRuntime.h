@@ -18,6 +18,7 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
 bool register_native_builtin_2d_binding(se::Object *jsb);
 bool register_native_geometry_binding(se::Object *jsb);
 bool register_native_canvas_dimensions_binding(se::Object *jsb);
+bool register_native_model_constructor_binding(se::Object *jsb);
 void remember_native_geometry_view(se::Object* prototype, se::Object* fields);
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
 bool remember_native_root_factories();

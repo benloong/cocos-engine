@@ -51,6 +51,7 @@ const modelProto: any = Model.prototype;
 modelProto._ctor = function () {
     this._device = deviceManager.gfxDevice;
 };
+jsb._registerModelConstructor?.(Model, modelProto._ctor, deviceManager);
 
 const oldCreateBoundingShape = modelProto.createBoundingShape;
 modelProto.createBoundingShape = function (minPos?: Vec3, maxPos?: Vec3) {

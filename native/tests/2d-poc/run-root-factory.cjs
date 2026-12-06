@@ -1,17 +1,33 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const [playerArg, dataArg, outputArg, mode] = process.argv.slice(2);
+const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2);
 assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE'].includes(mode));
+assert.ok(profile === undefined || (mode === 'ON' && ['--registered', '--registered-custom-ctor'].includes(profile)));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/root-factory-')), resources = path.join(run, 'Resources');
 fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
 const fixture = path.join(__dirname, 'root-factory-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
-const source = fs.readFileSync(entry, 'utf8'); assert.equal(source.split(hook).length, 2);
+let source = fs.readFileSync(entry, 'utf8');
+if (profile === '--registered-custom-ctor') {
+    const early = "return System.import('cc').then((cc) => {";
+    assert.equal(source.split(early).length, 2);
+    source = source.replace(early, `const registerModel = jsb._registerModelConstructor;
+jsb._registerModelConstructor = function (type, method, devices) {
+    Reflect.apply(registerModel, this, [type, method, devices]);
+    globalThis.__modelCtorCalls = 0;
+    type.prototype._ctor = function projectModelConstructor() {
+        this._device = devices.gfxDevice;
+        this.projectModel = ++globalThis.__modelCtorCalls;
+    };
+};
+` + early);
+}
+assert.equal(source.split(hook).length, 2);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
-    'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installRootFactoryFixture(cc, ' + JSON.stringify(mode) + ');', hook].join('\n')));
+    'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installRootFactoryFixture(cc, ' + JSON.stringify(mode) + ', ' + JSON.stringify(profile) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Root factory log:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true, timeout: 120000, env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '1' } }); } finally { fs.closeSync(fd); }
 if (result.error) throw result.error; assert.equal(result.status, 0, logFile);
@@ -35,5 +51,5 @@ if (mode === 'ON' && records.length) {
         assert.deepEqual(engine, [], 'native factory executed engine JS: ' + record.operation);
     }
 }
-fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+fs.writeFileSync(output, JSON.stringify({ samples, records, profile, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), fixture: hash(fixture), runner: hash(__filename), log: hash(logFile), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('ROOT_FACTORY_VERIFIED', output);
