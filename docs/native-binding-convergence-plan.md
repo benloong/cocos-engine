@@ -580,6 +580,14 @@ Native Director 驱动的播放器把平台鼠标、触摸和鼠标进出窗口�
 
 Windows Release 使用真实 Win32 鼠标消息和实窗尺寸变化，并在同一纯内置场景从 C++ 平台事件总线注入触摸开始、移动、结束、重新开始和取消。每个操作的过渡和稳态均通过帧内及帧间零引擎 JS、零 VM API 入口检查。C++ 指针派发、运行时事件、指针数据包及 Button 输入四个专项通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，3 项两端无入口。触摸验收覆盖引擎的平台事件入口，下层触摸硬件驱动另验。脚本事件监听和交付按总计划留到 ScriptComponent 完成后接入。[批次复验](acceptance/native-r7-20261205/platform-pointer-native.json)
 
+### R7 指针直派后的 JSB 清理
+
+删除平台事件桥中无调用方的 `accessCacheArgObj`。当前 SDK 成功安装公开 `Touch` 构造后移除 `_installNativeTouch`。Node、变换和触摸元数据交给当前指针门面后，分别移除 `_installNodePointerMethods`、`_installPointerTransformMethods` 和 `_installPointerTouchMethods`。`_installPointerDispatcher` 和 `_installInputPointerRoute` 沿用初始化后退役的时点，清理仅匹配原生登记的函数，并保留脚本替换的描述符。元数据登记和退役在 VM 重建后重新运行。
+
+旧版两参数 Touch 初始化和函数参数形式的指针登记仍保留原入口。显式脚本数据包、缓存视图、输入帧兼容入口及鼠标和触摸状态绑定仍有调用方。沿用现有 se 和 SWIG，生成绑定、Web 实现和纯内置平台事件直派规则均保持原样。
+
+Windows Release 39 项纯内置主表中 36 项与冻结 Web 基线一致，3 项两端无测试入口。真实鼠标、实窗调整及从 C++ 平台事件总线注入的触摸在过渡和稳态均通过帧内、帧间零引擎 JS 和零 VM API 入口检查。非空 Graphics 场景的 Native 池从 40 收缩到 16，采样区间同样通过零入口检查。四项指针专项通过。另用当前资源束的副本切到旧初始化分支，验证两参数 Touch、旧指针登记和实窗门禁。[批次复验](acceptance/native-r7-20261206/pointer-adapter-retirement.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。
