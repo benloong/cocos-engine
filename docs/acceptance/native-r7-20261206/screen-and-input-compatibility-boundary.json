@@ -1,0 +1,238 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "sources": [
+    "4b945e9eb3",
+    "31c8b2f9cf6cadf19dce487e297196210ada5055"
+  ],
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "584eb275b07791b62311efc0ffda692f542ca21e076e04cd6a7bfa4d30f2f1e9",
+  "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+  "webImplementationChanged": false,
+  "seApiChanged": false,
+  "swigInterfacesChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "lifecycle": {
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ],
+    "report": "r7-screen-input-boundary-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json"
+  },
+  "desktop": {
+    "report": "r7-screen-input-boundary-desktop.json",
+    "rawLog": "frame-baseline-q3mDaV/player.log",
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "resize": {
+        "client": [
+          644,
+          461
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-start": {
+        "client": [
+          644,
+          461
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-move": {
+        "client": [
+          644,
+          461
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-end": {
+        "client": [
+          644,
+          461
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-restart": {
+        "client": [
+          644,
+          461
+        ],
+        "frames": 25,
+        "gaps": 26
+      },
+      "touch-cancel": {
+        "client": [
+          644,
+          461
+        ],
+        "frames": 26,
+        "gaps": 27
+      }
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0,
+    "jsbEvents": []
+  },
+  "nonemptyScene": {
+    "report": "r7-screen-input-boundary-shrink.json",
+    "rawLog": "frame-baseline-oEcGjC/player.log",
+    "completedFrames": 262,
+    "measuredFrames": 261,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "specialized": [
+    {
+      "report": "r7-screen-input-boundary-view-adapt.json",
+      "rawLog": "view-adapt-suMXwc/player.log",
+      "samples": 2,
+      "records": 110,
+      "command": "node run-view-adapt.cjs <player> <fixture> <report> ON"
+    },
+    {
+      "report": "r7-screen-input-boundary-view-policy.json",
+      "rawLog": "view-policy-auKiHu/player.log",
+      "samples": 2,
+      "records": 182,
+      "command": "node run-view-policy.cjs <player> <fixture> <report> ON"
+    },
+    {
+      "report": "r7-screen-input-boundary-input-frame.json",
+      "rawLog": "input-frame-b0QwZB/player.log",
+      "samples": 2,
+      "records": 26,
+      "command": "node run-input-frame.cjs <player> <fixture> <report> ON"
+    },
+    {
+      "report": "r7-screen-input-boundary-pointer-cache.json",
+      "rawLog": "pointer-cache-P9umUE/player.log",
+      "samples": 2,
+      "records": 28,
+      "command": "node run-pointer-cache.cjs <player> <fixture> <report> ON"
+    },
+    {
+      "report": "r7-screen-input-boundary-input-dispatch.json",
+      "rawLog": "input-dispatch-rNCSly/player.log",
+      "samples": 2,
+      "records": 24,
+      "command": "node run-input-dispatch.cjs <player> <fixture> <report> ON"
+    },
+    {
+      "report": "r7-screen-input-boundary-view-prototype-getter.json",
+      "rawLog": "view-adapt-bMAdQD/player.log",
+      "samples": 2,
+      "records": 108,
+      "command": "node run-view-adapt.cjs <player> <fixture> <report> ON --prototype-getter"
+    }
+  ],
+  "swig": {
+    "reference": "docs/acceptance/native-r7-20261205/installer-and-public-surface.json",
+    "unchangedGeneratedFiles": [
+      {
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "jsb_scene_auto.cpp",
+        "sha256": "a16d584cd553885d49c9e37c47bf0c6fb35e43f5b87e73627b329beb29b54547"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+      },
+      {
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ]
+  },
+  "remainingCompatibilityDependencies": {
+    "NativeScreenAdapter": [
+      "side-effect-free descriptor and bound target inspection",
+      "accessor replacement and nonconstructible method creation",
+      "strict call receiver and exception preservation"
+    ],
+    "input": [
+      "single property reads on proxy objects",
+      "original exception identity and recovery",
+      "outer microtask checkpoint",
+      "raw calls for values that do not round-trip through se"
+    ]
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "fixture": "build/r5-closeout-data",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1",
+    "commands": [
+      "node run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> <fixture> --no-script-components",
+      "node run-frame-baseline.cjs <player> <fixture> <report> --native-desktop-input",
+      "node run-frame-baseline.cjs <player> <fixture> <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
