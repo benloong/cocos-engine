@@ -30,7 +30,10 @@ import { API, ClearFlagBit, Format, FormatFeatureBit, LoadOp, StoreOp, TextureTy
 import { PipelineEventType } from './pipeline-event';
 import { Layers } from '../scene-graph/layers';
 import { assert, warn } from '../core/platform/debug';
+import { AABB, Sphere, intersect } from '../core/geometry';
+import { Mat3, Vec3 } from '../core/math';
 
+jsb._registerGeometry?.(Sphere, AABB, Vec3, intersect, Mat3);
 const nativePipelineNamespace = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { renderPipelineNamespace: { source: legacyPipeline, events: PipelineEventType,
         types: { format: Format, features: FormatFeatureBit, api: API, layers: Layers, texture: TextureType, clear: ClearFlagBit, load: LoadOp, store: StoreOp }, camera: true, render: true, forward: true, geometry: true, assert, warn,

@@ -1,7 +1,31 @@
 function installBuiltinGeometryObserver(variant) {
     const original = jsb.Node._installNativeShell, state = globalThis.__builtinGeometry = { lookupCalls: 0, sqrtCalls: 0, sqrtGetterCalls: 0, sqrtProbeCalls: 0, sourceProbeCalls: 0 };
+    if (variant.startsWith('registered')) {
+        state.views = {};
+        const register = jsb._registerGeometry;
+        jsb._registerGeometry = function (...args) {
+            if (args.length === 5) {
+                const [sphere, box, vector, intersect] = args;
+                const owners = { sphere, spherePrototype: sphere.prototype, box, boxPrototype: box.prototype, vector, vectorPrototype: vector.prototype, intersect };
+                state.geometry = Object.fromEntries(Object.entries(owners).map(([name, owner]) => [name, Object.getOwnPropertyDescriptors(owner)]));
+            }
+            const before = state.sqrtGetterCalls;
+            const result = Reflect.apply(register, this, args);
+            state.sqrtProbeCalls += state.sqrtGetterCalls - before;
+            if (args.length === 3) {
+                const [owner, property, kind] = args;
+                const descriptor = Object.getOwnPropertyDescriptor(owner, property);
+                const methods = kind === 'buffer' ? [descriptor.value] : [descriptor.get, descriptor.set];
+                if (!methods.every(method => Function.prototype.toString.call(method).includes('[native code]'))) {
+                    throw Error('geometry view is not a Native binding: ' + property);
+                }
+                state.views[kind] = (state.views[kind] || 0) + 1;
+            }
+            return result;
+        };
+    }
     if (variant === 'intrinsics') { const sqrt = Math.sqrt; Math.sqrt = function sqrtOverride(value) { ++state.sqrtCalls; return Reflect.apply(sqrt, undefined, [value]); }; Math.sqrt.toString = function () { ++state.sourceProbeCalls; throw Error('custom toString must not be called'); }; }
-    if (variant === 'getter') { const sqrt = Math.sqrt; Object.defineProperty(Math, 'sqrt', { configurable: true, get() { ++state.sqrtGetterCalls; return sqrt; } }); }
+    if (variant.endsWith('getter')) { const sqrt = Math.sqrt; Object.defineProperty(Math, 'sqrt', { configurable: true, get() { ++state.sqrtGetterCalls; return sqrt; } }); }
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
         const result = Reflect.apply(original, this, args);
@@ -17,7 +41,7 @@ function installBuiltinGeometryObserver(variant) {
                     state.lighting = Object.getOwnPropertyDescriptors(Object.getPrototypeOf(values[1]._forwardPass.forwardLighting));
                     state.post = Object.fromEntries(['_toneMappingPass', '_fxaaPass', '_fsrPass'].map(name => [name, Object.getOwnPropertyDescriptors(Object.getPrototypeOf(values[1][name]))]));
                     const geometry = state.legacy.geometry;
-                    state.geometry = { sphere: Object.getOwnPropertyDescriptors(geometry.Sphere), spherePrototype: Object.getOwnPropertyDescriptors(geometry.Sphere.prototype), box: Object.getOwnPropertyDescriptors(geometry.AABB), boxPrototype: Object.getOwnPropertyDescriptors(geometry.AABB.prototype), vector: Object.getOwnPropertyDescriptors(state.legacy.Vec3), vectorPrototype: Object.getOwnPropertyDescriptors(state.legacy.Vec3.prototype), intersect: Object.getOwnPropertyDescriptors(geometry.intersect) };
+                    state.geometry ||= { sphere: Object.getOwnPropertyDescriptors(geometry.Sphere), spherePrototype: Object.getOwnPropertyDescriptors(geometry.Sphere.prototype), box: Object.getOwnPropertyDescriptors(geometry.AABB), boxPrototype: Object.getOwnPropertyDescriptors(geometry.AABB.prototype), vector: Object.getOwnPropertyDescriptors(state.legacy.Vec3), vectorPrototype: Object.getOwnPropertyDescriptors(state.legacy.Vec3.prototype), intersect: Object.getOwnPropertyDescriptors(geometry.intersect) };
                 }
                 if (values[0] !== 'Builtin' || variant !== 'loader') { const before = state.sqrtGetterCalls; try { return Reflect.apply(target, receiver, values); } finally { state.sqrtProbeCalls += state.sqrtGetterCalls - before; } }
                 const descriptor = Object.getOwnPropertyDescriptor(System, 'get'), get = System.get;
@@ -43,9 +67,9 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
         const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
         const state = globalThis.__builtinGeometry; state.done = true;
         const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
-        const native = ['ON', 'BEFORE', 'OLD'].includes(mode) && variant !== 'unknown', cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
+        const native = ['ON', 'BEFORE', 'OLD'].includes(mode) && variant !== 'unknown' && !variant.startsWith('registered'), cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
         const previousNative = ['ON', 'BEFORE', 'OLD'].includes(mode);
-        check(['simple', 'forward', 'ui'].every(name => cases[name] === (previousNative && variant !== 'unknown')) && cases.bridge === previousNative, 'render implementation selection');
+        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === previousNative, 'render implementation selection');
         check(state.lookupCalls === 0, 'unknown loader lookup executed');
         const raw = Symbol('render'), observations = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
         const forwardPass = builder._forwardPass, lighting = forwardPass.forwardLighting;
@@ -55,12 +79,17 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
         const forwardCases = { setup: nativeSource(forwardPass.setup), radiance: nativeSource(forwardPass._addForwardRadiancePasses), main: nativeSource(forwardPass._buildForwardMainLightPass), single: nativeSource(forwardPass._addForwardSingleRadiancePass), multiple: nativeSource(forwardPass._addForwardMultipleRadiancePasses), planar: nativeSource(forwardPass._addPlanarShadowQueue), probes: nativeSource(forwardPass._tryAddReflectionProbePasses), lighting: Object.keys(originalLighting).filter(name => name !== 'constructor').map(name => [name, nativeSource(lighting[name])]), post: Object.keys(originalPost).map(name => [name, nativeSource(builder[name].setup)]) };
         check(Object.values(forwardCases).slice(0, 7).every(value => value === native) && forwardCases.lighting.every(([, value]) => value === native) && forwardCases.post.every(([, value]) => value === native), 'Forward/light/post implementation selection: ' + JSON.stringify(forwardCases));
         const lightTypes = [cc.renderer.scene.LightType.SPHERE, cc.renderer.scene.LightType.SPOT, cc.renderer.scene.LightType.POINT, cc.renderer.scene.LightType.RANGED_DIRECTIONAL, -1];
-        const geometryNative = mode === 'ON' && !['unknown', 'sdk', 'intrinsics', 'getter'].includes(variant), geometry = cc.geometry;
+        const geometryNative = mode === 'ON' && !['unknown', 'sdk', 'intrinsics', 'getter', 'registered-getter'].includes(variant), geometry = cc.geometry;
         const geometryOwners = { sphere: geometry.Sphere, spherePrototype: geometry.Sphere.prototype, box: geometry.AABB, boxPrototype: geometry.AABB.prototype, vector: cc.Vec3, vectorPrototype: cc.Vec3.prototype, intersect: geometry.intersect };
         const originalGeometry = state.geometry || Object.fromEntries(Object.entries(geometryOwners).map(([name, value]) => [name, Object.getOwnPropertyDescriptors(value)]));
         const geometryMethods = [['sphere', 'set'], ['spherePrototype', 'center', 'get'], ['spherePrototype', 'center', 'set'], ['spherePrototype', 'radius', 'get'], ['spherePrototype', 'radius', 'set'], ['vector', 'dot'], ['vector', 'squaredDistance'], ['vector', 'transformMat4'], ['vector', 'transformMat3'], ['vectorPrototype', 'length'], ['box', 'transform'], ['boxPrototype', 'transform'], ['intersect', 'aabbPlane'], ['intersect', 'spherePlane'], ['intersect', 'aabbFrustum'], ['intersect', 'sphereFrustum']];
         const geometryCases = Object.fromEntries(geometryMethods.map(([owner, name, slot = 'value']) => [owner + '.' + name + '.' + slot, nativeSource(Object.getOwnPropertyDescriptor(geometryOwners[owner], name)[slot])]));
-        check(Object.values(geometryCases).every(value => value === geometryNative), 'geometry implementation selection: ' + JSON.stringify(geometryCases));
+        for (const [owner, name, slot = 'value'] of geometryMethods) {
+            const alreadyNative = owner === 'vector' && name === 'dot' && nativeSource(originalGeometry[owner][name][slot]);
+            check(geometryCases[owner + '.' + name + '.' + slot] === (geometryNative || alreadyNative),
+                'geometry implementation selection: ' + owner + '.' + name + '.' + slot);
+        }
+        if (variant.startsWith('registered')) equal(state.views, { reference: 17, buffer: 6, float: 4, int: 1 }, 'registered view coverage');
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
         const sceneGetter = Object.getOwnPropertyDescriptor(jsb.RenderScene.prototype, 'mainLight').get;
@@ -368,7 +397,9 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
         } finally { cc.macro.CUSTOM_PIPELINE_NAME = previousName; cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', {}); canvasNode.destroy(); cameraNode.destroy(); await nextFrame(); target.destroy(); }
         check(variant !== 'intrinsics' || state.sqrtCalls > 0, 'custom sqrt was not called');
         check(state.sqrtProbeCalls === 0 && state.sourceProbeCalls === 0, 'geometry selection called user getter/toString');
-        const result = { mode, variant, cases, forwardCases, geometryCases, geometryValidation, observations, rendering, boundaries, intrinsicOverride: variant === 'intrinsics', intrinsicObserved: state.sqrtCalls > 0, intrinsicGetter: variant === 'getter', getterObserved: state.sqrtGetterCalls > 0, sqrtProbeCalls: state.sqrtProbeCalls, sourceProbeCalls: state.sourceProbeCalls, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false }; state.original = state.ui = state.forward = state.lighting = state.post = state.geometry = state.legacy = null;
+        const result = { mode, variant, cases, forwardCases, geometryCases, geometryValidation, observations, rendering, boundaries, intrinsicOverride: variant === 'intrinsics', intrinsicObserved: state.sqrtCalls > 0, intrinsicGetter: variant.endsWith('getter'), getterObserved: state.sqrtGetterCalls > 0, sqrtProbeCalls: state.sqrtProbeCalls, sourceProbeCalls: state.sourceProbeCalls, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false };
+        if (state.views) result.registeredViews = state.views;
+        state.original = state.ui = state.forward = state.lighting = state.post = state.geometry = state.legacy = null;
         const marker = jsb.fileUtils.getWritablePath() + 'builtin-geometry-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
         jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('BUILTIN_GEOMETRY ' + JSON.stringify({ id }));
         if (mode === 'ON' && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(cc.DirectorEvent.END_FRAME, () => __restartVM()); } else cc.game.end();
