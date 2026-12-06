@@ -11899,9 +11899,19 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "renderSceneView", setup)) return false;
     if (setup->IsObject()) {
         initialize();
-        Value descriptor, getter;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(descriptors, "mainLight", descriptor) || !get(descriptor, "get", getter)) return false;
-        if (functionSource(getter, "get(){returnthis.getMainLight();}", true) && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "mainLight", RENDER_SCENE_MAIN_GET, 0, true, NO_SETTER, {}, true, true, false, "get")) return false;
+        Value descriptor, getter, registration = undefined();
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() ||
+            !get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||
+            !get(descriptors, "mainLight", descriptor) || !get(descriptor, "get", getter)) return false;
+        if (!setup->IsProxy() &&
+            !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("mainLightDefault")).ToLocal(&registration)) return false;
+        Value registeredGetter;
+        const bool isDefault = registration->IsUndefined()
+                                   ? functionSource(getter, "get(){returnthis.getMainLight();}", true)
+                                   : registration->IsObject() && own(registration.As<v8::Object>(), "value", registeredGetter) &&
+                                         registeredGetter->IsFunction() && !registeredGetter->IsProxy() && getter->StrictEquals(registeredGetter);
+        if (isDefault && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "mainLight",
+                                        RENDER_SCENE_MAIN_GET, 0, true, NO_SETTER, {}, true, true, false, "get")) return false;
     }
     if (!get(metadata, "mathViews", setup)) return false;
     if (setup->IsObject()) {

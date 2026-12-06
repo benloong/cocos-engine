@@ -2,8 +2,9 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
-assert.ok(profile === undefined || ['--unknown-module', '--unknown-loader', '--registered-forwarder', '--registered-forwarder-override'].includes(profile));
-const variant = profile === '--unknown-module' ? 'unknown' : profile === '--unknown-loader' ? 'loader' : profile?.startsWith('--registered-forwarder') ? profile.slice(2) : 'normal';
+assert.ok(profile === undefined || ['--unknown-module', '--unknown-loader', '--registered-forwarder', '--registered-forwarder-override',
+    '--registered-main-light', '--registered-main-light-override', '--legacy-main-light'].includes(profile));
+const variant = profile === '--unknown-module' ? 'unknown' : profile === '--unknown-loader' ? 'loader' : profile?.slice(2) ?? 'normal';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = mode === 'ON';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/builtin-render-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });

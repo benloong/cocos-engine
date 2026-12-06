@@ -2,6 +2,26 @@ function installBuiltinRenderObserver(variant) {
     const original = jsb.Node._installNativeShell, state = globalThis.__builtinRender = { lookupCalls: 0 };
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
+        const scene = args[1]?.renderSceneView;
+        if (scene && variant.includes('main-light')) {
+            const originalDescriptor = scene.descriptors.mainLight;
+            if (variant === 'legacy-main-light') {
+                if (Object.hasOwn(scene, 'mainLightDefault')) throw Error('expected an old RenderScene packet');
+                Object.setPrototypeOf(scene, Object.create(Object.getPrototypeOf(scene), {
+                    mainLightDefault: { get() { throw Error('inherited mainLight registration getter ran'); } },
+                }));
+            } else {
+                if (scene.mainLightDefault !== originalDescriptor.get ||
+                    !Function.prototype.toString.call(scene.mainLightDefault).includes('Reflect.apply')) throw Error('expected rewritten RenderScene registration');
+                if (variant === 'registered-main-light-override') {
+                    const replacement = { get() { return this.getMainLight(); } }.get;
+                    Object.defineProperty(scene.prototype, 'mainLight', { ...originalDescriptor, get: replacement });
+                    scene.descriptors.mainLight = Object.getOwnPropertyDescriptor(scene.prototype, 'mainLight');
+                    state.mainLightOverride = replacement;
+                }
+            }
+            state.mainLightDescriptor = originalDescriptor;
+        }
         const root = args[1]?.rootAssetView;
         if (root?.pipelineBuildDefault && variant.startsWith('registered-forwarder')) {
             if (root.pipelineBuildDefault.name !== 'pipelineForwarderFixture' ||
@@ -60,7 +80,7 @@ function installBuiltinRenderFixture(cc, mode, variant) {
         const state = globalThis.__builtinRender; state.done = true;
         const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
         const registered = variant.startsWith('registered-forwarder'), customForwarder = variant === 'registered-forwarder-override';
-        const native = mode === 'ON' && variant !== 'unknown' && !registered;
+        const native = mode === 'ON' && variant !== 'unknown' && !registered && !variant.startsWith('registered-main-light');
         const cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
         check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === (mode === 'ON' && !customForwarder), 'render implementation selection');
         if (registered) {
@@ -72,6 +92,31 @@ function installBuiltinRenderFixture(cc, mode, variant) {
         const raw = Symbol('render'), observations = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        if (state.mainLightDescriptor) {
+            const getter = Object.getOwnPropertyDescriptor(jsb.RenderScene.prototype, 'mainLight');
+            const originalDescriptor = state.mainLightDescriptor;
+            cases.mainLightNative = nativeSource(getter.get);
+            cases.mainLightOverridePreserved = getter.get === state.mainLightOverride;
+            check(cases.mainLightNative === !state.mainLightOverride, 'RenderScene getter selection');
+            if (state.mainLightOverride) check(cases.mainLightOverridePreserved, 'project mainLight getter survives installation');
+            check(getter.enumerable === originalDescriptor.enumerable && getter.configurable === originalDescriptor.configurable &&
+                getter.set === originalDescriptor.set && getter.get.name === originalDescriptor.get.name &&
+                getter.get.length === originalDescriptor.get.length, 'mainLight descriptor contract');
+            check(call('main-light-render-scene', () => scene.renderScene.mainLight === scene.renderScene.getMainLight()), 'native RenderScene getter result');
+            const trace = [];
+            const receiver = { get getMainLight() {
+                trace.push('get');
+                return function (...args) {
+                    check(this === receiver && args.length === 0, 'mainLight receiver and argument count');
+                    trace.push('call');
+                    return raw;
+                };
+            } };
+            check(call('main-light-borrowed', () => Reflect.apply(getter.get, receiver, [])) === raw, 'mainLight raw return');
+            equal(trace, ['get', 'call'], 'mainLight dynamic lookup');
+            const failure = attempt('main-light-error', () => Reflect.apply(getter.get, { get getMainLight() { throw raw; } }, []));
+            check(failure.threw && failure.error === raw, 'mainLight raw getter failure');
+        }
         const buildDescriptor = Object.getOwnPropertyDescriptor(director, 'buildRenderPipeline'), bridgeOrder = [];
         try {
             Object.defineProperty(director, 'buildRenderPipeline', { configurable: true, get() { bridgeOrder.push('get'); return function (...args) { check(this === director && args.length === 0, 'actual Director callback receiver/arguments'); bridgeOrder.push('call'); return raw; }; } });
