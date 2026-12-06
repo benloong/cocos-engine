@@ -936,6 +936,9 @@ bool invoke_native_callback_target(Object owner, Value method, int count, Value*
 }
 Value native_callback_purge_method() { return function(PURGE); }
 Value native_callback_emit_method() { return function(EMIT); }
+bool is_native_callback_emit_method(se::Object *method) {
+    return functions[EMIT].isObject() && method->strictEquals(functions[EMIT].toObject());
+}
 bool purge_private_native_callback_list(Object list) {
     Value ignored;
     return run(PURGE, list, {}, ignored);

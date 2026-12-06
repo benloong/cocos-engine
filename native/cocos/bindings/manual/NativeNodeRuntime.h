@@ -15,6 +15,7 @@ class Component;
 // Binding-private setup and dispatch. These functions are not script exports.
 cc::Component* get_native_bound_component(se::Object* receiver);
 void observe_native_pipeline_script(int scriptId, const char* source, size_t length);
+bool register_native_builtin_2d_binding(se::Object *jsb);
 void remember_native_geometry_view(se::Object* prototype, se::Object* fields);
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
 bool remember_native_root_factories();
