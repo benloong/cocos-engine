@@ -68,15 +68,6 @@ void setPointerField(se::Object* owner, const char* field, const se::Value& valu
     owner->setProperty(field, value);
 }
 
-// attach the argument object to the function
-void accessCacheArgObj(se::Object *func, se::Value *argObj, const char *cacheKey = "__reusedArgumentObject") {
-    func->getProperty(cacheKey, argObj);
-    if (argObj->isUndefined()) {
-        se::HandleObject argumentObj(se::Object::createPlainObject());
-        argObj->setObject(argumentObj);
-    }
-}
-
 } // namespace
 namespace cc {
 
@@ -288,7 +279,6 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
 
     setPointerField(jsMouseEventObj, "windowId", se::Value(mouseEvent.windowId));
 
-    const char *eventName = nullptr;
     const char *jsFunctionName = nullptr;
     switch (type) {
         case MouseEvent::Type::DOWN:

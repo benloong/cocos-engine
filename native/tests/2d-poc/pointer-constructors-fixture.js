@@ -65,7 +65,8 @@ function installPointerConstructorsFixture(cc, mode) {
         for (const name of ['NO_TYPE', 'NONE', 'CAPTURING_PHASE', 'AT_TARGET', 'BUBBLING_PHASE']) check(EventMouse[name] === Event[name] && EventTouch[name] === Event[name], 'static inheritance ' + name);
         check(EventMouse.length === 4 && EventTouch.length === 3 && Touch.length === 2 && Event.length === 2, 'constructor arity'); cases.statics = true;
         check(Event.EventMouse === EventMouse && Event.EventTouch === EventTouch && EventMouse.prototype.constructor === EventMouse && EventTouch.prototype.constructor === EventTouch, 'public constructor aliases'); cases.aliases = true;
-        const hidden = !('_TouchPoint' in jsb.Director) && (!native || !('_Touch' in jsb.Director));
+        const hidden = !('_TouchPoint' in jsb.Director) && (!native ||
+            (!('_Touch' in jsb.Director) && !('_installNativeTouch' in jsb.Director)));
         if (native) {
             check(Event === jsb.Event && EventMouse === jsb.EventMouse && EventTouch === jsb.EventTouch && Touch === jsb.Touch, 'public binding identity');
             check(hidden && touch._point.constructor === Vec2 && Object.getPrototypeOf(Touch.prototype) === Object.prototype, 'internal constructor/prototype visibility');

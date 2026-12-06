@@ -16,7 +16,7 @@ namespace {
 se::Class* touchClass{nullptr};
 se::Class* pointClass{nullptr};
 se::Value touchPrototype, idMethod, locationMethod;
-se::Value pointNamespace;
+se::Value pointNamespace, touchInstaller;
 bool publicConstructor{false};
 se::Value pointMethod, previousMethod, infoMethod, currentGetter, modifiedGetter, publicModifiedGetter, pointGetters[2];
 void (*peerObserver)(cc::input::Touch*, se::Object*){nullptr};
@@ -251,7 +251,13 @@ bool install(se::State& state) {
     if (publicConstructor) {
         se::Value ns, director;
         if (!se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns) || !ns.isObject() || !ns.toObject()->getProperty("Director", &director) || !director.isObject()) return false;
-        if (!director.toObject()->_getJSObject()->Delete(context, v8::String::NewFromUtf8Literal(isolate, "_Touch")).FromMaybe(false)) return false;
+        auto *owner = director.toObject();
+        if (!owner->deleteProperty("_Touch")) return false;
+        se::Value selected;
+        if (touchInstaller.isObject() && owner->getProperty("_installNativeTouch", &selected) && selected.isObject() &&
+            selected.toObject()->strictEquals(touchInstaller.toObject()) && owner->deleteProperty("_installNativeTouch")) {
+            touchInstaller.setUndefined();
+        }
     }
     return true;
 }
@@ -329,11 +335,13 @@ bool register_native_touch(se::Object* directorClass) {
     pointClass->defineFinalizeFunction(_SE(finalizePoint));
     pointClass->defineProperty("x", _SE(getX), _SE(setX));
     pointClass->defineProperty("y", _SE(getY), _SE(setY));
-    if (!pointClass->install() || !directorClass->defineFunction("_installNativeTouch", _SE(install))) return false;
+    if (!pointClass->install() || !directorClass->defineFunction("_installNativeTouch", _SE(install)) ||
+        !directorClass->getProperty("_installNativeTouch", &touchInstaller)) return false;
     if (!capturePart(pointClass->getProto(), "x", pointGetters[0], true) || !capturePart(pointClass->getProto(), "y", pointGetters[1], true)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         peerObserver = nullptr;
         publicConstructor = false;
+        touchInstaller.setUndefined();
         pointNamespace.setUndefined();
         for (auto* value : {&touchPrototype, &idMethod, &locationMethod, &pointMethod, &previousMethod, &infoMethod, &currentGetter,
                             &modifiedGetter, &publicModifiedGetter, &pointGetters[0], &pointGetters[1]}) value->setUndefined();

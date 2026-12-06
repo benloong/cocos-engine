@@ -1,7 +1,7 @@
 function installTouchStateFixture(cc, native) {
     const { Touch, Vec2, director } = cc;
     const check = (value, message) => { if (!value) throw Error(message); };
-    check(native === (typeof jsb.Director._installNativeTouch === 'function'), 'touch state configuration');
+    check(native === (typeof jsb.Director._installNativeTouch === 'function' || Touch === jsb.Touch), 'touch state configuration');
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Touch state'), unloaded, launched);
