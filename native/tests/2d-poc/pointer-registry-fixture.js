@@ -2,7 +2,10 @@ function installPointerRegistryFixture(cc, native) {
     const { director, input, Node, UITransform, EventMouse, EventTouch, Touch } = cc;
     const check = (value, message) => { if (!value) throw Error(message); };
     check(native === (typeof jsb.Director._pointerDispatcher === 'function'), 'pointer registry configuration');
-    check(!('_installPointerDispatcher' in jsb.Director) && !('_installInputPointerRoute' in jsb.Director), 'pointer installation is retired');
+    for (const name of ['_installPointerDispatcher', '_installInputPointerRoute', '_installNodePointerMethods',
+        '_installPointerTransformMethods', '_installPointerTouchMethods']) {
+        check(!(name in jsb.Director), 'pointer installation is retired: ' + name);
+    }
     const source = input._eventDispatcherList.find(value => 'addPointerEventProcessor' in value);
     check(source, 'pointer dispatcher missing');
     const load = director.loadScene;

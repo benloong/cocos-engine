@@ -29,8 +29,11 @@ using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 se::Value callbacks, facade, commandBuiltin, callBuiltin, getBuiltin;
 se::Value facadeInstaller, routeInstaller;
+se::Value nodeInstaller, transformInstaller, touchMethodsInstaller;
 v8::Global<v8::Private> facadeMethodKey;
 bool nativeCallbacks{false};
+bool metadataFacadeInstalled{false};
+void retirePointerMetadata(se::Object *director);
 bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result);
 bool installFacade(Object metadata);
 bool executePointerCommand(const se::ValueArray& arguments, se::Value& returned);
@@ -174,6 +177,7 @@ bool installNodeMethods(se::State& state) {
         mouseGetters[i].toObject()->root();
         mouseSetters[i].toObject()->root();
     }
+    retirePointerMetadata(state.thisObject());
     return true;
 }
 SE_BIND_FUNC(installNodeMethods)
@@ -206,12 +210,14 @@ SE_BIND_FUNC(bindMouseState)
 bool installTransformMethods(se::State& state) {
     if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
     transformMethods.setObject(state.args()[0].toObject(), true);
+    retirePointerMetadata(state.thisObject());
     return true;
 }
 SE_BIND_FUNC(installTransformMethods)
 bool installTouchMethods(se::State& state) {
     if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
     touchMethods.setObject(state.args()[0].toObject(), true);
+    retirePointerMetadata(state.thisObject());
     return true;
 }
 SE_BIND_FUNC(installTouchMethods)
@@ -816,11 +822,22 @@ bool makeFacadeMethod(unsigned operation, const char* name, int length, Value& r
     return true;
 }
 void retirePointerInstaller(se::Object *director, const char *name, se::Value &builtin) {
+    Value raw;
+    if (!builtin.isObject() || !dataField(director->_getJSObject(), name, raw) || !raw->IsObject()) return;
     se::Value selected;
-    if (builtin.isObject() && director->getProperty(name, &selected) && selected.isObject() &&
-        selected.toObject()->strictEquals(builtin.toObject()) && director->deleteProperty(name)) {
+    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), raw, &selected);
+    if (selected.toObject()->strictEquals(builtin.toObject()) && director->deleteProperty(name)) {
         builtin.setUndefined();
     }
+}
+
+void retirePointerMetadata(se::Object *director) {
+    // The old function-form bootstrap can still probe these installers. In
+    // the metadata path, wait for the EventTouch reader before retiring them.
+    if (!director || !metadataFacadeInstalled || !touchMethods.isObject()) return;
+    if (nodeMethods.isObject()) retirePointerInstaller(director, "_installNodePointerMethods", nodeInstaller);
+    if (transformMethods.isObject()) retirePointerInstaller(director, "_installPointerTransformMethods", transformInstaller);
+    retirePointerInstaller(director, "_installPointerTouchMethods", touchMethodsInstaller);
 }
 
 bool installFacade(Object metadata) {
@@ -907,8 +924,10 @@ bool installFacade(Object metadata) {
     se::Value host;
     se::internal::jsToSeValue(isolate, director, &host);
     if (host.isObject()) {
+        metadataFacadeInstalled = true;
         retirePointerInstaller(host.toObject(), "_installInputPointerRoute", routeInstaller);
         retirePointerInstaller(host.toObject(), "_installPointerDispatcher", facadeInstaller);
+        retirePointerMetadata(host.toObject());
     }
     return true;
 }
@@ -1030,10 +1049,14 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
         commandBuiltin.setUndefined();
         facadeInstaller.setUndefined();
         routeInstaller.setUndefined();
+        nodeInstaller.setUndefined();
+        transformInstaller.setUndefined();
+        touchMethodsInstaller.setUndefined();
         callBuiltin.setUndefined();
         getBuiltin.setUndefined();
         facadeMethodKey.Reset();
         nativeCallbacks = false;
+        metadataFacadeInstalled = false;
         nodeMethods.setUndefined();
         transformMethods.setUndefined();
         touchMethods.setUndefined();
@@ -1049,6 +1072,9 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     if (!register_native_node_runtime_method(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
     return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
            directorClass->getProperty("_installInputPointerRoute", &routeInstaller) &&
+           directorClass->getProperty("_installNodePointerMethods", &nodeInstaller) &&
+           directorClass->getProperty("_installPointerTransformMethods", &transformInstaller) &&
+           directorClass->getProperty("_installPointerTouchMethods", &touchMethodsInstaller) &&
            directorClass->getProperty("_installPointerDispatcher", &facadeInstaller) && facadeInstaller.isObject() &&
            facadeInstaller.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }

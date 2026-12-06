@@ -1,7 +1,7 @@
 function installNodeMouseFixture(cc, native) {
     const { director, input, Node, UITransform, Camera, EventMouse, Vec3 } = cc;
     const check = (value, message) => { if (!value) throw Error(message); };
-    check(native === (typeof jsb.Director._installNodePointerMethods === 'function'), 'node mouse configuration');
+    check(native === (typeof jsb.Director._bindPointerMouseState === 'function'), 'node mouse configuration');
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
