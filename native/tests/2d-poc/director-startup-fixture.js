@@ -1,10 +1,11 @@
-function installDirectorStartupObserver(override, unknownCanvas) {
+function installDirectorStartupObserver(override, unknownCanvas, widthOverride) {
     const original = jsb.Node._installNativeShell, state = globalThis.__directorStartup = { observations: [], reads: 0, canvasReads: 0, toStringReads: 0, probed: false };
     const canvasProto = globalThis.HTMLCanvasElement.prototype;
     // A player override installed before engine module evaluation must survive.
-    if (override) for (const name of ['width', 'height']) {
+    if (override || widthOverride) for (const name of (widthOverride ? ['width'] : ['width', 'height'])) {
         const descriptor = Object.getOwnPropertyDescriptor(canvasProto, name), getter = function () { ++state.canvasReads; return this['_' + name]; };
         Object.defineProperty(canvasProto, name, { ...descriptor, get: getter });
+        if (widthOverride) state.widthGetter = getter;
     }
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
@@ -60,7 +61,7 @@ function installDirectorStartupObserver(override, unknownCanvas) {
     }
     Object.defineProperty(wrapped, 'length', { value: original.length }); jsb.Node._installNativeShell = wrapped;
 }
-function installDirectorStartupFixture(cc, mode, override, unknownCanvas) {
+function installDirectorStartupFixture(cc, mode, override, unknownCanvas, widthOverride) {
     const { director, DirectorEvent: E } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Director startup'), unloaded, launched);
@@ -71,7 +72,12 @@ function installDirectorStartupFixture(cc, mode, override, unknownCanvas) {
         const state = globalThis.__directorStartup, source = value => Function.prototype.toString.call(value).includes('[native code]');
         const native = mode === 'ON', atlas = cc.DynamicAtlasManager.instance, atlasProto = Object.getPrototypeOf(atlas), canvasProto = globalThis.HTMLCanvasElement.prototype;
         const cases = { native: source(atlasProto.init), setterNative: source(Object.getOwnPropertyDescriptor(atlasProto, 'enabled').set), canvasNative: ['width', 'height'].every(name => source(Object.getOwnPropertyDescriptor(canvasProto, name).get)) };
-        check(cases.native === native && cases.setterNative === native && cases.canvasNative === (native && !override && !unknownCanvas), 'selected startup implementations');
+        check(cases.native === native && cases.setterNative === native && cases.canvasNative === (native && !override && !unknownCanvas && !widthOverride), 'selected startup implementations');
+        if (widthOverride) {
+            cases.widthOverridePreserved = Object.getOwnPropertyDescriptor(canvasProto, 'width').get === state.widthGetter;
+            cases.heightNative = source(Object.getOwnPropertyDescriptor(canvasProto, 'height').get);
+            check(cases.widthOverridePreserved && cases.heightNative, 'independent Canvas getter selection');
+        }
         check(!state.probed && state.toStringReads === 0, 'no eager metadata reads or user toString');
         const observed = mode === 'ON' || mode === 'BEFORE' || mode === 'OLD';
         equal(state.observations, observed ? ['actualDirectorInit', 'actualSetRenderPipeline'] : [], 'actual startup order');

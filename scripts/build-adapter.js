@@ -8,6 +8,7 @@ const buffer = require('vinyl-buffer');
 const { magenta, green } = require('chalk');
 const uglify = require('gulp-uglify');
 const rename = require('gulp-rename');
+const addNativeCanvasSizeRegistration = require('./native-canvas-size-registration.cjs');
 
 const prefix = ''.padStart(20, '=');
 console.log(magenta(`${prefix} Build adapter ${prefix}`));
@@ -46,6 +47,9 @@ async function bundleNativeAdapter () {
     const webAdapterEntry = normalizePath(ps.join(engineRoot, 'platforms/native/builtin/index.js'));
     const webAdapterOutput = normalizePath(ps.join(engineRoot, 'bin/adapter/native/web-adapter.js'));
     await bundle(webAdapterEntry, webAdapterOutput, true, 'chrome 80');
+    for (const output of [webAdapterOutput, webAdapterOutput.replace(/\.js$/, '.min.js')]) {
+        fs.writeFileSync(output, addNativeCanvasSizeRegistration(fs.readFileSync(output, 'utf8')));
+    }
 }
 
 async function bundleMinigameAdapter () {

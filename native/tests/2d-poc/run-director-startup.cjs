@@ -2,14 +2,19 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
-assert.ok(profile === undefined || ['--prototype-getter', '--unknown-canvas'].includes(profile)); const getterOverride = profile === '--prototype-getter', unknownCanvas = profile === '--unknown-canvas';
+assert.ok(profile === undefined || ['--prototype-getter', '--unknown-canvas', '--registered-rewritten', '--registered-width-getter'].includes(profile));
+const getterOverride = profile === '--prototype-getter';
+const rewritten = profile === '--registered-rewritten';
+const widthOverride = profile === '--registered-width-getter';
+const unknownCanvas = profile === '--unknown-canvas';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = mode === 'ON';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/director-startup-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
 for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll') || name === path.basename(player)) fs.copyFileSync(path.join(path.dirname(player), name), path.join(run, name));
 const bundle=path.join(resources,'src/cocos-js/cc.js'),source=fs.readFileSync(bundle,'utf8');
 const adapter = path.join(resources, 'jsb-adapter/web-adapter.js');
-if (unknownCanvas) {
+let canvasAdapter = adapter;
+if (unknownCanvas || rewritten) {
     let adapterSource = fs.readFileSync(adapter, 'utf8');
     for (const name of ['width', 'height']) {
         const original = "get['" + name + "'](){return this['_" + name + "'];}";
@@ -18,14 +23,18 @@ if (unknownCanvas) {
         const index = adapterSource.lastIndexOf(original, adapterSource.indexOf(anchor)); assert.ok(index >= 0);
         adapterSource = adapterSource.slice(0, index) + "get['" + name + "'](){return Reflect.get(this,'_" + name + "');}" + adapterSource.slice(index + original.length);
     }
-    fs.writeFileSync(adapter, adapterSource);
+    if (rewritten) {
+        canvasAdapter = path.join(resources, 'jsb-adapter/canvas-registration-fixture.js');
+        fs.writeFileSync(adapter, 'require("jsb-adapter/canvas-registration-fixture.js");\n');
+    }
+    fs.writeFileSync(canvasAdapter, adapterSource);
 }
 const fixture = path.join(__dirname, 'director-startup-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);'; let main = fs.readFileSync(entry, 'utf8');
 const early = "return System.import('cc').then((cc) => {"; assert.equal(main.split(early).length, 2);
-main = main.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'installDirectorStartupObserver(' + getterOverride + ', ' + unknownCanvas + ');', early].join('\n'));
+main = main.replace(early, () => [fs.readFileSync(fixture, 'utf8'), 'installDirectorStartupObserver(' + getterOverride + ', ' + unknownCanvas + ', ' + widthOverride + ');', early].join('\n'));
 assert.equal(main.split(hook).length, 2); const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 fs.writeFileSync(entry, main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
-    'application.showFPS = false;', 'installDirectorStartupFixture(cc, ' + JSON.stringify(mode) + ', ' + getterOverride + ', ' + unknownCanvas + ');', hook].join('\n')));
+    'application.showFPS = false;', 'installDirectorStartupFixture(cc, ' + JSON.stringify(mode) + ', ' + getterOverride + ', ' + unknownCanvas + ', ' + widthOverride + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('DirectorStartup logs:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true,
     timeout: 120000, env: { ...process.env, CC_NATIVE_FRAME_BASELINE: '1' } }); } finally { fs.closeSync(fd); }
@@ -44,7 +53,7 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     for (const [index, record] of records.entries()) record.operation = names[index % names.length];
 }
 fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), observedEngineJS: hash(bundle), fixture: hash(fixture),
-    runner: hash(__filename), getterOverride, unknownCanvas, adapter: hash(path.join(data, 'jsb-adapter/web-adapter.js')), observedAdapter: hash(adapter), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+    runner: hash(__filename), getterOverride, unknownCanvas, profile, adapter: hash(path.join(data, 'jsb-adapter/web-adapter.js')), observedAdapter: hash(adapter), observedCanvasAdapter: hash(canvasAdapter), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('Verified DirectorStartup', output);
 
 

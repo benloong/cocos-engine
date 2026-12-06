@@ -632,6 +632,9 @@ struct BuiltinScriptRange {
 std::vector<BuiltinScriptRange> builtinPipelineScripts;
 std::vector<int> geometryScripts;
 bool geometryRegistered{false};
+se::Value canvasDimensionType, canvasDimensionPrototype;
+std::array<se::Value, 2> canvasDimensionGetters;
+constexpr std::array CANVAS_DIMENSION_FIELDS{"width", "height"};
 struct NativeGeometryView {
     se::Value prototype;
     se::Value constructor;
@@ -2331,6 +2334,66 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     if (installedGetter) *installedGetter = replacement;
     return true;
 }
+bool installCanvasDimension(Object prototype, const char *field, Value descriptor) {
+    const auto snapshot = v8::Object::New(isolate());
+    const auto storage = std::string("_") + field;
+    return snapshot->CreateDataProperty(context(), key(field), descriptor).FromMaybe(false) &&
+           installMember(prototype, snapshot, field, SYSTEM_GET, 0, true, NO_SETTER, {key(storage.c_str())}, true, true);
+}
+
+bool installLegacyCanvasDimensions(Value canvasType) {
+    Value canvas;
+    bool builtinCanvas = false;
+    if (canvasType->IsFunction() && !canvasType->IsProxy()) {
+        const auto origin = canvasType.As<v8::Function>()->GetScriptOrigin().ResourceName();
+        builtinCanvas = !origin.IsEmpty() && origin->IsString() && origin->StrictEquals(key("jsb-adapter/web-adapter.js"));
+    }
+    if (builtinCanvas && !get(canvasType, "prototype", canvas)) return false;
+    if (builtinCanvas && canvas->IsObject() && !canvas->IsProxy()) {
+        for (const auto *field : CANVAS_DIMENSION_FIELDS) {
+            Value descriptor, getter;
+            if (!canvas.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
+            if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter) || !getter->IsFunction() || getter->IsProxy()) continue;
+            const auto function = getter.As<v8::Function>();
+            const auto origin = function->GetScriptOrigin().ResourceName();
+            if (origin.IsEmpty() || !origin->IsString() || !origin->StrictEquals(key("jsb-adapter/web-adapter.js"))) continue;
+            v8::Local<v8::String> source;
+            if (!function->FunctionProtoToString(context()).ToLocal(&source)) return false;
+            const v8::String::Utf8Value bytes(isolate(), source);
+            if (!*bytes) continue;
+            std::string normalized;
+            for (int i = 0; i < bytes.length(); ++i)
+                if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
+            const std::string name(field);
+            const auto plain = "get" + name + "(){returnthis._" + name + ";}";
+            const auto quoted = "get['" + name + "'](){returnthis['_" + name + "'];}";
+            const auto doubleQuoted = "get[\"" + name + "\"](){returnthis[\"_" + name + "\"];}";
+            // Unknown adapter versions and user overrides keep their actual
+            // getter. Inspect source through V8, never user toString hooks.
+            if (normalized != plain && normalized != quoted && normalized != doubleQuoted) continue;
+            if (!installCanvasDimension(canvas.As<v8::Object>(), field, descriptor)) return false;
+        }
+    }
+    return true;
+}
+
+bool installCanvasDimensions(Value canvasType) {
+    if (!canvasDimensionType.isObject()) return installLegacyCanvasDimensions(canvasType);
+    if (!canvasType->StrictEquals(js(canvasDimensionType))) return true;
+
+    const auto prototype = js(canvasDimensionPrototype).As<v8::Object>();
+    for (size_t i = 0; i < CANVAS_DIMENSION_FIELDS.size(); ++i) {
+        if (!canvasDimensionGetters[i].isObject()) continue;
+        const auto *field = CANVAS_DIMENSION_FIELDS[i];
+        Value descriptor, getter;
+        if (!prototype->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
+        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter) &&
+            getter->StrictEquals(js(canvasDimensionGetters[i])) &&
+            !installCanvasDimension(prototype, field, descriptor)) return false;
+    }
+    return true;
+}
+
 void retainDirectorRootView(cc::Root* root) {
     se::AutoHandleScope scope;
     se::Value wrapper;
@@ -11298,6 +11361,31 @@ bool registerGeometry(se::State &state) {
     return true;
 }
 SE_BIND_FUNC(registerGeometry)
+
+bool registerCanvasDimensions(se::State &state) {
+    const auto &args = state.args();
+    if (canvasDimensionType.isObject()) return true;
+    if (args.size() != 4 || !args[0].isObject() || !args[0].toObject()->isFunction() ||
+        args[0].toObject()->isProxy() || !args[1].isObject() || args[1].toObject()->isProxy()) return false;
+    for (size_t i = 0; i < canvasDimensionGetters.size(); ++i) {
+        const auto &getter = args[i + 2];
+        if (!getter.isUndefined() && (!getter.isObject() || !getter.toObject()->isFunction() || getter.toObject()->isProxy())) return false;
+    }
+    canvasDimensionType.setObject(args[0].toObject(), true);
+    canvasDimensionPrototype.setObject(args[1].toObject(), true);
+    for (size_t i = 0; i < canvasDimensionGetters.size(); ++i) {
+        if (args[i + 2].isObject()) canvasDimensionGetters[i].setObject(args[i + 2].toObject(), true);
+    }
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        canvasDimensionType.setUndefined();
+        canvasDimensionPrototype.setUndefined();
+        for (auto &getter : canvasDimensionGetters) {
+            getter.setUndefined();
+        }
+    });
+    return true;
+}
+SE_BIND_FUNC(registerCanvasDimensions)
 } // namespace
 
 bool register_native_builtin_2d_binding(se::Object *jsb) {
@@ -11306,6 +11394,10 @@ bool register_native_builtin_2d_binding(se::Object *jsb) {
 
 bool register_native_geometry_binding(se::Object *jsb) {
     return jsb->defineFunction("_registerGeometry", _SE(registerGeometry));
+}
+
+bool register_native_canvas_dimensions_binding(se::Object *jsb) {
+    return jsb->defineFunction("_registerCanvasDimensions", _SE(registerCanvasDimensions));
 }
 
 bool remember_native_render_frame_methods(se::Object*) {
@@ -12491,40 +12583,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!installMember(device.As<v8::Object>(), deviceDescriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
             if (!installMember(settings.As<v8::Object>(), settingsDescriptors.As<v8::Object>(), "querySettings", SETTINGS_QUERY, 2, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "on", ROOT_PIPELINE_ON, 4, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "once", ROOT_PIPELINE_ONCE, 3, false, NO_SETTER, {}, true, true)) return false;
         }
-        Value canvasType, canvas;
-        if (!get(setup, "canvasType", canvasType)) return false;
-        bool builtinCanvas = false;
-        if (canvasType->IsFunction() && !canvasType->IsProxy()) {
-            const auto origin = canvasType.As<v8::Function>()->GetScriptOrigin().ResourceName();
-            builtinCanvas = !origin.IsEmpty() && origin->IsString() && origin->StrictEquals(key("jsb-adapter/web-adapter.js"));
-        }
-        if (builtinCanvas && !get(canvasType, "prototype", canvas)) return false;
-        if (builtinCanvas && canvas->IsObject() && !canvas->IsProxy()) {
-            const auto canvasDescriptors = v8::Object::New(isolate());
-            for (const auto* field : {"width", "height"}) {
-                Value descriptor, getter;
-                if (!canvas.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
-                if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter) || !getter->IsFunction() || getter->IsProxy()) continue;
-                const auto function = getter.As<v8::Function>();
-                const auto origin = function->GetScriptOrigin().ResourceName();
-                if (origin.IsEmpty() || !origin->IsString() || !origin->StrictEquals(key("jsb-adapter/web-adapter.js"))) continue;
-                v8::Local<v8::String> source;
-                if (!function->FunctionProtoToString(context()).ToLocal(&source)) return false;
-                const v8::String::Utf8Value bytes(isolate(), source);
-                if (!*bytes) continue;
-                std::string normalized;
-                for (int i = 0; i < bytes.length(); ++i)
-                    if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
-                const std::string name(field);
-                const auto plain = "get" + name + "(){returnthis._" + name + ";}";
-                const auto quoted = "get['" + name + "'](){returnthis['_" + name + "'];}";
-                const auto doubleQuoted = "get[\"" + name + "\"](){returnthis[\"_" + name + "\"];}";
-                // Unknown adapter versions and user overrides keep their actual
-                // getter. Inspect source through V8, never user toString hooks.
-                if (normalized != plain && normalized != quoted && normalized != doubleQuoted) continue;
-                if (!canvasDescriptors->CreateDataProperty(context(), key(field), descriptor).FromMaybe(false) || !installMember(canvas.As<v8::Object>(), canvasDescriptors, field, SYSTEM_GET, 0, true, NO_SETTER, {key(("_" + name).c_str())}, true, true)) return false;
-            }
-        }
+        Value canvasType;
+        if (!get(setup, "canvasType", canvasType) || !installCanvasDimensions(canvasType)) return false;
     }
     if (!get(metadata, "widget", setup)) return false;
     if (setup->IsObject()) {

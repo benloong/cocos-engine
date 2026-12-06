@@ -10,6 +10,7 @@
 //   保留 engineRoot 已存在的 bin/adapter，避免阻断 postinstall。发布并加入 dependencies 后必然能找到。
 const fs = require('fs');
 const path = require('path');
+const addNativeCanvasSizeRegistration = require('./native-canvas-size-registration.cjs');
 
 const engineRoot = path.join(__dirname, '..');
 const src = path.join(engineRoot, 'node_modules', '@cocos', 'engine-platforms', 'bin', 'adapter');
@@ -28,7 +29,15 @@ function copyDir(s, d) {
         const sp = path.join(s, name);
         const dp = path.join(d, name);
         if (fs.statSync(sp).isDirectory()) copyDir(sp, dp);
-        else { fs.copyFileSync(sp, dp); count++; }
+        else {
+            const relative = path.relative(src, sp).split(path.sep).join('/');
+            if (relative === 'native/web-adapter.js' || relative === 'native/web-adapter.min.js') {
+                fs.writeFileSync(dp, addNativeCanvasSizeRegistration(fs.readFileSync(sp, 'utf8')));
+            } else {
+                fs.copyFileSync(sp, dp);
+            }
+            count++;
+        }
     }
 }
 
