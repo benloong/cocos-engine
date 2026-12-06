@@ -1,0 +1,291 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "source": "18fd7e1a7b69503b8d7aaccceb165e0e5d432907",
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "d6ad9f3434e0a340e70433381d486f5d1c01993187c2e647872454265d09761d",
+  "engineJSSHA256": "9324dacafd4af31206f1c4a19c14017aa97421777e3e358eb7acd62b3f8c3769",
+  "webImplementationChanged": false,
+  "seApiChanged": false,
+  "swigInterfacesChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "fixture": {
+    "registeredBase": "r7-geometry-registration-data",
+    "registeredScope": "Native export copy containing the source-level registration in compiled Pool and Director modules. Both TypeScript sources also transpiled. A fresh editor export was not reproduced.",
+    "legacySDKBytes": 2622390,
+    "legacySDKFingerprint": "1fd36f6383bcdaed",
+    "registeredSDKFingerprint": "a267f7247199a678"
+  },
+  "lifecycle": {
+    "report": "r7-container-registration-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ]
+  },
+  "desktop": {
+    "report": "r7-container-registration-desktop.json",
+    "rawLog": "frame-baseline-p2Ksbu/player.log",
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "resize": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-start": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-move": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-end": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          624
+        ],
+        "frames": 27,
+        "gaps": 28
+      }
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0,
+    "jsbEvents": []
+  },
+  "nonemptyScene": {
+    "report": "r7-container-registration-shrink.json",
+    "rawLog": "frame-baseline-DTcTZT/player.log",
+    "measuredFrames": 264,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "maintenance": {
+    "commonCasesAndCountsMatch": true,
+    "specialized": [
+      {
+        "report": "r7-container-registration-maintenance.json",
+        "rawLog": "frame-maintenance-wFnth6/player.log",
+        "fixture": "r7-container-registration-data",
+        "engineJSSHA256": "9324dacafd4af31206f1c4a19c14017aa97421777e3e358eb7acd62b3f8c3769",
+        "vmRuns": 2,
+        "coverageRecords": 32,
+        "zeroScriptOps": [
+          "emptyDue",
+          "boundary",
+          "builtinsDue",
+          "notDue",
+          "largeDelta",
+          "gcShrink"
+        ],
+        "registration": {
+          "protocol": "_registerFrameMaintenance",
+          "methods": [
+            "alloc",
+            "free",
+            "freeArray",
+            "tryShrink",
+            "destroy"
+          ],
+          "managerMethods": [
+            "addContainer",
+            "removeContainer",
+            "update",
+            "tryShrink"
+          ]
+        },
+        "observedVMEntries": {
+          "emptyDue": 0,
+          "boundary": 0,
+          "builtinsDue": 4,
+          "notDue": 0,
+          "largeDelta": 4,
+          "minimumCapacity": 0,
+          "minimumCapacityProxy": 1,
+          "poolDestructor": 6,
+          "recycleDestructor": 14,
+          "destructorMutation": 6,
+          "customMutation": 8,
+          "updateOverride": 2,
+          "shrinkOverride": 2,
+          "updateGetter": 0,
+          "reentry": 3,
+          "gcShrink": 1
+        },
+        "command": "node run-frame-maintenance.cjs <player> build/r7-container-registration-data <report> ON --registered"
+      },
+      {
+        "report": "r7-container-registration-legacy.json",
+        "rawLog": "frame-maintenance-xPE0AE/player.log",
+        "fixture": "r7-geometry-registration-legacy-data",
+        "engineJSSHA256": "9ac82f8ebd2c962b85c045511a4cf90d2bc851d5e730b7950e73223fad6ca70e",
+        "vmRuns": 2,
+        "coverageRecords": 32,
+        "zeroScriptOps": [
+          "emptyDue",
+          "boundary",
+          "builtinsDue",
+          "notDue",
+          "largeDelta",
+          "gcShrink"
+        ],
+        "registration": {
+          "protocol": "_installFrameMaintenance",
+          "methods": [
+            "alloc",
+            "free",
+            "freeArray",
+            "tryShrink",
+            "destroy"
+          ],
+          "managerMethods": [
+            "addContainer",
+            "removeContainer",
+            "update",
+            "tryShrink"
+          ]
+        },
+        "observedVMEntries": {
+          "emptyDue": 0,
+          "boundary": 0,
+          "builtinsDue": 4,
+          "notDue": 0,
+          "largeDelta": 4,
+          "minimumCapacity": 0,
+          "minimumCapacityProxy": 1,
+          "poolDestructor": 6,
+          "recycleDestructor": 14,
+          "destructorMutation": 6,
+          "customMutation": 8,
+          "updateOverride": 2,
+          "shrinkOverride": 2,
+          "updateGetter": 0,
+          "reentry": 3,
+          "gcShrink": 1
+        },
+        "command": "node run-frame-maintenance.cjs <player> build/r7-geometry-registration-legacy-data <report> ON --legacy-sdk"
+      }
+    ]
+  },
+  "swig": {
+    "reference": "docs/acceptance/native-r7-20261205/installer-and-public-surface.json",
+    "unchangedGeneratedFiles": [
+      {
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "jsb_scene_auto.cpp",
+        "sha256": "a16d584cd553885d49c9e37c47bf0c6fb35e43f5b87e73627b329beb29b54547"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+      },
+      {
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ]
+  },
+  "reproduction": {
+    "workingDirectory": "native/tests/2d-poc",
+    "player": "build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1",
+    "commands": [
+      "node prepare-container-registration-fixture.cjs build/r7-geometry-registration-data build/r7-container-registration-data",
+      "node run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> build/r7-container-registration-data --no-script-components",
+      "node run-frame-baseline.cjs <player> build/r7-container-registration-data <report> --native-desktop-input",
+      "node run-frame-baseline.cjs <player> build/r7-container-registration-data <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
