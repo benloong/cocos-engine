@@ -596,6 +596,14 @@ Screen、View 和 Widget 兼容安装器通过现有 `se::Object::defineOwnPrope
 
 Windows Release 复跑 39 项纯内置主表，36 项与冻结 Web 基线一致，3 项两端无测试入口。实窗鼠标、调整窗口和平台事件总线注入触摸的 8 个操作，以及非空 Graphics 场景容器收缩，均通过帧内和帧间零引擎 JS、零 VM API 入口检查。View 与输入的六项兼容专项通过。八份 SWIG 产物哈希一致。[批次复验](acceptance/native-r7-20261206/screen-and-input-compatibility-boundary.json)
 
+### R7 默认 2D 构建器登记
+
+内置构建器在 JSB 构造时向 Native 登记实例和两种相机渲染事件，材质初始化成功后再报告就绪。C++ 仅在正式构建器表的当前条目仍为该实例、材质已就绪且相机、显式 resize 和回调状态允许时直接构图。用 `setCustomPipeline` 替换同名构建器后继续使用其自己的实现，恢复原实例后可以重新进入 C++ 路径。相机渲染回调仍在兼容构图路径按原顺序触发。登记通过既有 se 对象和内部 JSB 入口交接，公开 API 和 SWIG 接口保持原样。
+
+脚本 ID、源码指纹与行列坐标已退出默认 2D Native 帧的准入条件。未带登记协议的旧资源束继续走原有安装与渲染兼容路径。该路径及几何适配仍有源码观察调用方，R7 整体后端无关门禁继续开放。
+
+Windows Release 使用带显式登记的 Native 资源副本，特意改变内置模块的字节和行号。39 项纯内置主表中，36 项与冻结 Web 基线一致，3 项两端无测试入口。实窗 8 项操作及非空 Graphics 场景的 260 个采样帧和校准后 10 帧，帧内及帧间均为零引擎 JS、零 VM API 入口。新旧资源的渲染专项分别通过初次 VM 和重建 VM，覆盖自定义与同名替换构建器、相机回调顺序及 viewport 像素。8 份 SWIG 产物哈希一致。运行验证使用导出资源副本，资产源文件另外通过 TypeScript 转译。[批次复验](acceptance/native-r7-20261206/builtin-2d-registration.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。
