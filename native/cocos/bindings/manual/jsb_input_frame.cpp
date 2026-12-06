@@ -72,8 +72,9 @@ bool reset(Object storage, const char* name) {
         if (!writable->IsTrue()) return fail("Cannot clear readonly input queue");
         Value enumerable, configurable;
         if (!get(descriptor.As<v8::Object>(), "enumerable", enumerable) || !get(descriptor.As<v8::Object>(), "configurable", configurable)) return false;
-        const auto flags = static_cast<v8::PropertyAttribute>((enumerable->IsTrue() ? 0 : v8::DontEnum) | (configurable->IsTrue() ? 0 : v8::DontDelete));
-        return storage->DefineOwnProperty(context, key(name), v8::Integer::New(v8::Isolate::GetCurrent(), 0), flags).FromMaybe(false);
+        se::Value receiver;
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), storage, &receiver);
+        return receiver.toObject()->defineOwnProperty(name, se::Value(0), true, enumerable->IsTrue(), configurable->IsTrue());
     }
     const auto result = storage->Set(context, key(name), v8::Integer::New(v8::Isolate::GetCurrent(), 0));
     if (result.IsNothing()) return false;
