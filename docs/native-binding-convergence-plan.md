@@ -636,6 +636,14 @@ Native Model 壳显式登记生成绑定的构造器、默认 `_ctor` 和设备�
 
 Windows Release 五组 Root 工厂专项均通过首次 VM 与重建 VM，覆盖默认直接构造、项目覆盖模型构造、设备 getter 和构造缓存、自定义子类与异常重试、旧资源包。356 个专项观测区间均无引擎 JS。39 项纯内置主表中 36 项与冻结 Web 基线一致，3 项两端无测试入口。实窗 8 项操作和非空场景 252 个采样帧及校准后 10 帧，均通过帧内、帧间零引擎 JS 和零 VM API 入口检查。8 份 SWIG 生成文件哈希一致。运行使用改写默认构造函数体并显式登记的 Native 导出副本，Model 壳源码另通过 TypeScript 转译。[批次复验](acceptance/native-r7-20261206/model-factory-registration.json)
 
+### R7 渲染管线转发登记
+
+Native Root 薄壳将它定义的 `jsb.buildRenderPipeline` 默认函数和属性描述符一并登记。安装时核对登记函数、描述符快照和当前属性的身份，保留项目替换的转发函数。转发仍读取实际 Director 及其 `buildRenderPipeline`，保留接收者、回调顺序和原异常。Native 默认 2D 构图、自定义构建器及正式渲染回调沿用原有路径。
+
+显式登记路径无需比较函数源码。不含登记信息的已发布资源包继续使用原识别入口。登记读取沿用 NativeNodeRuntime 安装阶段的 V8 自有属性描述符操作，避免触发访问器及 Proxy trap。现有 se 和 SWIG 接口保持原样，Web 实现保持原样。
+
+Windows x64 Release 复跑五组渲染专项，每组覆盖首次启动和 VM 重建。用例覆盖等价函数体改写、项目自定义转发及构建器、旧包回退、相机渲染回调顺序和原异常透传。39 项纯内置主表逐项对照冻结 Web 基线，36 项可观测结果一致，三个资产类型在两端均不可用。实窗八项操作覆盖鼠标、触摸和尺寸变化，其中触摸从 C++ 平台事件入口注入。非空场景采样覆盖 256 帧及校准后 10 帧。两组采样的帧内和帧间均为零引擎 JS、零 VM API 入口。八个 SWIG 生成文件与上批逐字节一致。当前包夹具基于已有 Native 导出的副本，另对 Root 薄壳源码执行 TypeScript 转译。[批次复验](acceptance/native-r7-20261206/pipeline-forwarder-registration.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。
