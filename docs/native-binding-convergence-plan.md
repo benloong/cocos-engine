@@ -644,6 +644,20 @@ Native Root 薄壳将它定义的 `jsb.buildRenderPipeline` 默认函数和属�
 
 Windows x64 Release 复跑五组渲染专项，每组覆盖首次启动和 VM 重建。用例覆盖等价函数体改写、项目自定义转发及构建器、旧包回退、相机渲染回调顺序和原异常透传。39 项纯内置主表逐项对照冻结 Web 基线，36 项可观测结果一致，三个资产类型在两端均不可用。实窗八项操作覆盖鼠标、触摸和尺寸变化，其中触摸从 C++ 平台事件入口注入。非空场景采样覆盖 256 帧及校准后 10 帧。两组采样的帧内和帧间均为零引擎 JS、零 VM API 入口。八个 SWIG 生成文件与上批逐字节一致。当前包夹具基于已有 Native 导出的副本，另对 Root 薄壳源码执行 TypeScript 转译。[批次复验](acceptance/native-r7-20261206/pipeline-forwarder-registration.json)
 
+### R7 RenderScene 主光源登记及剩余入口复核
+
+`RenderScene.mainLight` 由 Native 薄壳登记默认 getter。安装时匹配登记身份、描述符快照和原型当前属性；项目自定义 getter 即使源码相同也保留。默认 getter 继续以实际接收者动态调用 `getMainLight()`，保留描述符、返回原值及异常。本节点沿用 SWIG 的 `getMainLight`，当前包无需函数源码识别。无登记的已发布包继续使用旧检查，登记读取沿用现有 V8 自有属性描述符操作。
+
+| 剩余入口 | 真实调用方及处置 |
+| --- | --- |
+| SDK 和项目内置管线模块指纹 | [V8 脚本编译](../native/cocos/bindings/jswrapper/v8/ScriptEngine.cpp#L821)仍通知 NativeNodeRuntime 记下匹配的 script ID。`setCustomPipeline` 注册名为 `Builtin` 的构建器时，已登记默认 2D 与旧包兼容安装分开。旧版 Forward、反射、Bloom、后处理及几何缓存仍有指纹、源码或 script ID 调用。保留旧包入口，未扩展名单。 |
+| 管线布局解码 | `PIPELINE_INIT` 处理压缩布局时，`decodeLayout` 识别 SDK 的 Inflate 构造器、decompress 和内建类型，未匹配时执行原用户可覆盖的路径。构造器和解压方法可从 Native 薄壳显式交付，内建 TypedArray、Symbol species 和属性布局仍需保留原值检查。 |
+| Prefab 和诊断函数 | `configurePrefabExpansion` 检查组装工具的源码及 script ID，涵盖目标表、覆盖及 JIT/非 JIT 创建。渲染诊断断言和格式化仍识别 SDK 实现及其内建依赖。后续可给引擎自有闭包显式登记，分别保留可覆盖路径。Prefab 的加载、组装和序列化职责仍在 JSB。 |
+| 现有兼容登记 | Root 转发、Model、Canvas 尺寸、容器与已登记的几何路径仍留缺少登记的旧包入口。旧帧回调经 `jsb_frame_maintenance` 调用 `is_native_frame_callback_bridge` 识别旧桥；新包已显式交付。用户脚本事件回桥仍归 ScriptComponent 最终验收。 |
+| 直接 V8 手写边界 | `NativeNodeRuntime` 的描述符、函数身份与异常处理仍直接使用 V8，`NativeScreenAdapter` 保留窗口与 View 兼容分派，`NativeCallbackStorage` 仍在识别 Array.push 内建项，输入、事件与 Prefab 兼容模块仍有原始值及异常边界。现有 se 缺少被动自有描述符查询，无法直接代换后维持 getter、Proxy 和失败合同。R7 后端无关整体验收继续开放。 |
+
+Windows x64 Release 的登记、项目覆盖及旧包专项各通过两个 VM。验证实际 RenderScene、借用 getter、动态方法读取、原异常以及渲染和相机回调顺序。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均不可用。八项实窗操作与非空场景 260 帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口，触摸由 C++ 平台事件入口注入。八份 SWIG 生成文件逐字节一致。当前包使用已有 Native 导出的副本，另对 RenderScene 薄壳做了 TypeScript 转译。[验收记录](acceptance/native-r7-20261206/render-scene-main-light-registration.json)
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。
