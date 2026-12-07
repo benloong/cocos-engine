@@ -551,7 +551,7 @@ std::vector<StrictMethod> strictMethods;
 std::array<se::Value, 10> runtimeGetters;
 se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
-se::Value legacy, nodeCtorFunction, classRegistry, serializationState, uiWarning, applyBuiltin;
+se::Value legacy, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype, directorAllocator, directorServices;
 se::Value componentColor, componentRect, componentValueType;
@@ -1852,13 +1852,6 @@ bool runtimeViews(Value receiver) {
     se::Value owner;
     root(receiver, owner);
     return owner.isObject() && initializeScriptNodeViews(owner.toObject());
-}
-
-void prepareScriptNodeShell(se::Object* object) {
-    if (object->getPrivateData() && (object->_getClass() == __jsb_cc_Node_class || object->_getClass() == __jsb_cc_Scene_class)) {
-        auto* node = static_cast<cc::Node*>(object->getPrivateData());
-        node->ensureRuntimeChildSignals();
-    }
 }
 
 bool loopLength(Value list, uint32_t index, bool& inside);
@@ -11167,7 +11160,7 @@ void initialize() {
         nativeMethods.clear();
         strictMethods.clear();
         for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
@@ -11653,7 +11646,7 @@ bool register_native_node_runtime_method(se::Object* owner, const char* name, bo
     nativeMethods.push_back({se::Value(method.toObject(), true), function, instance, receiverCheck});
     return true;
 }
-bool configure_native_node_runtime(Object metadata, Value& constructor) {
+bool configure_native_node_runtime(Object metadata, Value& result, se::Value& nodeNamespace) {
     initialize();
     Value value;
     for (const auto& entry : {std::pair<const char*, se::Value*>{"processor", &sharedProcessor}, {"ui", &uiProperties}, {"vec3", &vec3}, {"quat", &quat}, {"valueType", &valueType}}) {
@@ -11662,6 +11655,7 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     }
     if (!get(metadata, "legacy", value) || !value->IsObject()) return fail("Invalid Node legacy namespace");
     root(value, legacy);
+    nodeNamespace = legacy;
     se::Value processorPrototype;
     if (!cc::bindings::createNodeProcessorConstructor(sharedProcessor, processorTarget, processorPrototype,
                                                      processorConstructor, fail)) return false;
@@ -11686,42 +11680,17 @@ bool configure_native_node_runtime(Object metadata, Value& constructor) {
     for (size_t i = 0; i < runtimeGetters.size(); ++i) getters->CreateDataProperty(context(), key(fields[i]), js(runtimeGetters[i])).Check();
     runtime->CreateDataProperty(context(), key("getters"), getters).Check();
     runtime->CreateDataProperty(context(), key("processor"), js(processorConstructor)).Check();
-    const cc::bindings::ScriptNodeShellOperations nodeOperations{
-        prepareScriptNodeShell, initializeScriptNodeViews, cc::bindings::resolveNativeNodeShellScene, fail};
-    if (!cc::bindings::createScriptNodeShellConstructor(legacy, nodeOperations, nodeCtorFunction) ||
-        !runtime->CreateDataProperty(context(), key("ctor"), js(nodeCtorFunction)).FromMaybe(false)) return false;
-    constructor = runtime;
+    result = runtime;
     return true;
 }
-bool configure_native_node_runtime_accessors(Object metadata) {
-    if (!processorConstructor.isObject()) return true;
-    const auto prototype = __jsb_cc_Node_proto->_getJSObject();
-    for (const auto& entry : {std::pair<const char*, const char*>{"nodeCtor", "_ctor"}, {"children", "_children"}}) {
-        Value expected, current, original, selected, configurable, enumerable, writable, method;
-        if (!get(metadata, entry.first, expected)) return false;
-        if (!expected->IsObject()) continue;
-        if (!prototype->GetOwnPropertyDescriptor(context(), key(entry.second)).ToLocal(&current)) return false;
-        if (!current->IsObject() || !get(current, "configurable", configurable) || !configurable->IsTrue()) continue;
-        const bool ctor = std::string(entry.first) == "nodeCtor";
-        if (!own(expected.As<v8::Object>(), ctor ? "value" : "get", original) || !own(current.As<v8::Object>(), ctor ? "value" : "get", selected) || !original->StrictEquals(selected)) continue;
-        if (!get(current, "enumerable", enumerable)) return false;
-        if (ctor) {
-            method = js(nodeCtorFunction);
-            if (!get(current, "writable", writable)) return false;
-            v8::PropertyDescriptor descriptor(method, truth(writable));
-            descriptor.set_configurable(true);
-            descriptor.set_enumerable(truth(enumerable));
-            if (!prototype->DefineProperty(context(), key(entry.second), descriptor).FromMaybe(false)) return false;
-        } else {
-            Value setter, expectedSetter;
-            if (!own(expected.As<v8::Object>(), "set", expectedSetter) || !own(current.As<v8::Object>(), "set", setter) || !setter->StrictEquals(expectedSetter)) continue;
-            if (!make(CHILDREN_GET, "get", 0, {}, method) || !make(CHILDREN_SET, "set", 1, {}, setter)) return false;
-            v8::PropertyDescriptor descriptor(method, setter);
-            descriptor.set_configurable(true);
-            descriptor.set_enumerable(truth(enumerable));
-            if (!prototype->DefineProperty(context(), key(entry.second), descriptor).FromMaybe(false)) return false;
-        }
-    }
+bool initialize_native_node_runtime_views(se::Object *owner) {
+    return initializeScriptNodeViews(owner);
+}
+bool create_native_node_children_accessors(se::Value &getter, se::Value &setter) {
+    Value getChildren, setChildren;
+    if (!make(CHILDREN_GET, "get", 0, {}, getChildren) || !make(CHILDREN_SET, "set", 1, {}, setChildren)) return false;
+    root(getChildren, getter);
+    root(setChildren, setter);
     return true;
 }
 bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
@@ -13369,24 +13338,14 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!installMember(proto, snapshot, entry.name, entry.get, 0, true, entry.set, {}, true)) return false;
         if (!installMember(proto, snapshot, "setOpacity", UI_OPACITY_SET, 1, false, NO_SETTER, {}, true)) return false;
     }
-    if (!get(metadata, "scene", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "node", value) || !value->IsObject()) return false;
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        se::Value host, members, nodeClass;
-        root(proto, host);
-        root(snapshot, members);
-        root(value, nodeClass);
-        if (!cc::bindings::installScriptSceneShellConstructor(host, members, nodeClass, fail) ||
-            !cc::bindings::installScriptSceneViewAccessors(host, members, fail)) return false;
-        Value loading;
-        if (!get(setup, "loading", loading)) return false;
-        if (loading->IsObject()) {
-            root(loading, sceneLoading);
-            if (!installMember(proto, snapshot, "_load", SCENE_LOAD, 0, false, NO_SETTER, {loading}, false, true) || !installMember(proto, snapshot, "_onBatchCreated", SCENE_BATCH, 1, false, NO_SETTER, {loading}, false, true)) return false;
-        }
-    }
     return true;
+}
+bool install_legacy_native_scene_loading(const se::Value &prototype, const se::Value &descriptors, const se::Value &loading) {
+    sceneLoading = loading;
+    auto owner = js(prototype).As<v8::Object>();
+    auto snapshot = js(descriptors).As<v8::Object>();
+    return installMember(owner, snapshot, "_load", SCENE_LOAD, 0, false, NO_SETTER, {js(loading)}, false, true) &&
+           installMember(owner, snapshot, "_onBatchCreated", SCENE_BATCH, 1, false, NO_SETTER, {js(loading)}, false, true);
 }
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
     // Older bundles supply no asset service identities and keep their adapter.
@@ -13495,12 +13454,6 @@ bool get_native_node_runtime_field(Value receiver, const char* name, Value& resu
     if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
     if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter)) return true;
     return invoke_native_node_runtime_method(receiver, getter, {}, result, handled);
-}
-bool read_native_node_data_property(se::Object* owner, const char* name, se::Value& result) {
-    Value value;
-    if (!passiveProperty(owner->_getJSObject(), key(name), "value", value)) return false;
-    se::internal::jsToSeValue(isolate(), value, &result);
-    return true;
 }
 bool is_native_component_hierarchy_getter(Value method) {
     se::Value getter;

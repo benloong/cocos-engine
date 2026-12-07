@@ -13,6 +13,7 @@
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
+    #include "bindings/manual/jsb_scene_manual.h"
     #include "core/Director.h"
     #include "core/scene-graph/Node.h"
     #include "core/scene-graph/NodeEventProcessor.h"
@@ -24,6 +25,7 @@ const char* const runtimeFields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot
                                   "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 std::vector<se::Value> runtimeGetters;
 se::Value runtimeAccessorDescriptors;
+se::Value nodeConstructor;
 se::Value defaultOrderMethod;
 se::Value orderCallback;
 se::Value runtimeSceneMethod;
@@ -41,6 +43,8 @@ struct NodeShellState {
     se::Value create;
     se::Value reflectGet;
     se::Value descriptor;
+    se::Value getPrototype;
+    se::Value defineProperty;
     se::Value defineProperties;
     se::Value assign;
     se::Value isExtensible;
@@ -52,7 +56,9 @@ struct NodeShellState {
             !global->getProperty("Object", &object) || !object.isObject() ||
             !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
             !reflect.toObject()->getProperty("get", &reflectGet) || !reflectGet.isObject() ||
+            !reflect.toObject()->getProperty("defineProperty", &defineProperty) || !defineProperty.isObject() ||
             !object.toObject()->getProperty("getOwnPropertyDescriptor", &descriptor) || !descriptor.isObject() ||
+            !object.toObject()->getProperty("getPrototypeOf", &getPrototype) || !getPrototype.isObject() ||
             !object.toObject()->getProperty("defineProperties", &defineProperties) || !defineProperties.isObject() ||
             !object.toObject()->getProperty("assign", &assign) || !assign.isObject() ||
             !object.toObject()->getProperty("isExtensible", &isExtensible) || !isExtensible.isObject() ||
@@ -90,6 +96,28 @@ struct NodeShellState {
     }
 };
 NodeShellState shell;
+
+bool readOwnData(const se::Value &owner, const char *name, se::Value &value) {
+    se::Value descriptor;
+    return shell.descriptor.toObject()->call({owner, se::Value(name)}, nullptr, &descriptor) &&
+           descriptor.isObject() && descriptor.toObject()->getProperty("value", &value);
+}
+
+// Inspect only ordinary objects. A compatibility getter or Proxy is handled by
+// the existing dynamic call path.
+bool readShellData(se::Object *owner, const char *name, se::Value &value) {
+    se::Value current(owner);
+    const se::Value field(name);
+    while (current.isObject() && !current.toObject()->isProxy()) {
+        se::Value descriptor;
+        if (!shell.descriptor.toObject()->call({current, field}, nullptr, &descriptor)) return false;
+        if (descriptor.isObject()) return readOwnData(descriptor, "value", value);
+        se::Value parent;
+        if (!shell.getPrototype.toObject()->call({current}, nullptr, &parent)) return false;
+        current = std::move(parent);
+    }
+    return false;
+}
 
 v8::Local<v8::String> key(const char* name) {
     return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), name, v8::NewStringType::kInternalized).ToLocalChecked();
@@ -318,6 +346,54 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
     descriptors.setObject(views.toObject(), true);
     return true;
 }
+
+bool installNodeConstructor(const se::Value &runtime, const se::Value &legacy) {
+    const ScriptNodeShellOperations operations{
+        [](se::Object *owner) {
+            const auto *type = owner->_getClass();
+            if (owner->getPrivateData() && (type == __jsb_cc_Node_class || type == __jsb_cc_Scene_class)) {
+                static_cast<Node *>(owner->getPrivateData())->ensureRuntimeChildSignals();
+            }
+        },
+        initialize_native_node_runtime_views,
+        resolveNativeNodeShellScene,
+        raiseComponentTypeError,
+    };
+    return createScriptNodeShellConstructor(legacy, operations, nodeConstructor) &&
+           runtime.toObject()->defineOwnProperty("ctor", nodeConstructor);
+}
+
+bool installNodeAccessors(const se::Value &metadata) {
+    if (!nodeConstructor.isObject()) return true;
+    const se::Value prototype(__jsb_cc_Node_proto);
+    for (const bool constructor : {true, false}) {
+        const se::Value key(constructor ? "_ctor" : "_children");
+        const char *member = constructor ? "value" : "get";
+        se::Value expected, current, configurable, original, selected;
+        if (!shell.reflectGet.toObject()->call({metadata, se::Value(constructor ? "nodeCtor" : "children")}, nullptr, &expected)) return false;
+        if (!expected.isObject()) continue;
+        if (!shell.descriptor.toObject()->call({prototype, key}, nullptr, &current)) return false;
+        if (!current.isObject()) continue;
+        auto *descriptor = current.toObject();
+        if (!descriptor->getProperty("configurable", &configurable) || !configurable.toBoolean() ||
+            !readOwnData(expected, member, original) || !readOwnData(current, member, selected) ||
+            !matchesShellMethod(selected, original)) continue;
+        if (constructor) {
+            if (!descriptor->defineOwnProperty("value", nodeConstructor)) return false;
+        } else {
+            se::Value originalSetter, selectedSetter, getter, setter;
+            if (!readOwnData(expected, "set", originalSetter) || !readOwnData(current, "set", selectedSetter) ||
+                !matchesShellMethod(selectedSetter, originalSetter)) continue;
+            if (!create_native_node_children_accessors(getter, setter) ||
+                !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
+        }
+        se::Value installed;
+        if (!shell.defineProperty.toObject()->call({prototype, key, current}, nullptr, &installed) ||
+            !installed.isBoolean() || !installed.toBoolean()) return false;
+    }
+    return true;
+}
+
 bool installShell(se::State& state) {
     if (state.args().size() == 2) {
         if (state.args()[1].isObject()) {
@@ -325,18 +401,21 @@ bool installShell(se::State& state) {
             auto* isolate = v8::Isolate::GetCurrent();
             if (!state.args()[1].toObject()->_getJSObject()->Get(isolate->GetCurrentContext(), key("runtime")).ToLocal(&runtime)) return false;
             if (runtime->IsObject()) {
-                v8::Local<v8::Value> constructor;
-                if (!configure_native_node_runtime(runtime.As<v8::Object>(), constructor)) return false;
-                se::internal::jsToSeValue(v8::Isolate::GetCurrent(), constructor, &state.rval());
-                return true;
+                v8::Local<v8::Value> configured;
+                se::Value legacy;
+                if (!configure_native_node_runtime(runtime.As<v8::Object>(), configured, legacy)) return false;
+                se::internal::jsToSeValue(isolate, configured, &state.rval());
+                return installNodeConstructor(state.rval(), legacy);
             }
         }
         v8::Local<v8::Value> response;
         if (!state.args()[1].isObject()) return false;
         auto* metadata = state.args()[1].toObject();
         bool generatedFirst = false;
-        if (!install_native_node_event_apis(metadata->_getJSObject()) || !configure_native_node_runtime_accessors(metadata->_getJSObject()) ||
-            !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) || !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst)) return false;
+        if (!install_native_node_event_apis(metadata->_getJSObject()) || !installNodeAccessors(se::Value(metadata)) ||
+            !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) ||
+            !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst) ||
+            !installNativeSceneShell(se::Value(metadata), shell.reflectGet)) return false;
         se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
         if (state.args()[0].isUndefined()) {
             return true;
@@ -408,7 +487,7 @@ bool getNativeNodeProcessor(Node* node, se::Value& value) {
     if (!processor || processor->getScriptViewIdentity() == 0) return true;
     se::Value candidate;
     uint64_t identity = 0;
-    if (read_native_node_data_property(owner, "_eventProcessor", candidate) && candidate.isObject() &&
+    if (readShellData(owner, "_eventProcessor", candidate) && candidate.isObject() &&
         native_event_identity(candidate.toObject()->_getJSObject(), identity) && identity == processor->getScriptViewIdentity()) {
         value = std::move(candidate);
         return true;
@@ -526,7 +605,7 @@ bool destroyNativeNodeInput(Node* node) {
             return reportCaught(catcher);
         }
         if (view.isObject()) {
-            if (!read_native_node_data_property(view.toObject(), "destroy", method) || !matchesShellMethod(method, processorDestructMethod)) {
+            if (!readShellData(view.toObject(), "destroy", method) || !matchesShellMethod(method, processorDestructMethod)) {
                 if (!shell.reflectGet.toObject()->call({view, se::Value("destroy")}, nullptr, &method)) return reportCaught(catcher);
                 if (!matchesShellMethod(method, processorDestructMethod)) {
                     const bool completed = invokeHook(view, method);
@@ -589,6 +668,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         Director::getInstance()->getPointerEvents().setHoverObserver(nullptr);
         runtimeGetters.clear();
         runtimeAccessorDescriptors.setUndefined();
+        nodeConstructor.setUndefined();
         defaultOrderMethod.setUndefined();
         orderCallback.setUndefined();
         runtimeSceneMethod.setUndefined();

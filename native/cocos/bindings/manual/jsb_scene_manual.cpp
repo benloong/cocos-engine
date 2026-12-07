@@ -1126,6 +1126,29 @@ bool cc::bindings::getComponentBindingInfo(const se::Value &receiver, se::Value 
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    #if defined(CC_NATIVE_DIRECTOR)
+bool cc::bindings::installNativeSceneShell(const se::Value &metadata, const se::Value &reflectGet) {
+    const auto read = [&reflectGet](const se::Value &owner, const char *name, se::Value &result) {
+        return reflectGet.toObject()->call({owner, se::Value(name)}, nullptr, &result);
+    };
+    se::Value setup;
+    if (!read(metadata, "scene", setup)) return false;
+    if (!setup.isObject()) return true;
+
+    se::Value prototype, descriptors, nodeClass;
+    if (!read(setup, "prototype", prototype) || !prototype.isObject() ||
+        !read(setup, "descriptors", descriptors) || !descriptors.isObject() ||
+        !read(setup, "node", nodeClass) || !nodeClass.isObject() ||
+        !installScriptSceneShellConstructor(prototype, descriptors, nodeClass, raiseComponentTypeError) ||
+        !installScriptSceneViewAccessors(prototype, descriptors, raiseComponentTypeError)) return false;
+
+    // Current SDKs assemble before the generated _commitPreparedScene call.
+    se::Value loading;
+    return read(setup, "loading", loading) &&
+           (!loading.isObject() || install_legacy_native_scene_loading(prototype, descriptors, loading));
+}
+    #endif
+
 namespace {
 using cc::bindings::boundComponent;
 
