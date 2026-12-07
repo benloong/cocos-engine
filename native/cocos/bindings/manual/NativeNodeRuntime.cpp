@@ -182,7 +182,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               CONTROL_HANDLER_ID_NAME,
               CONTROL_CLASS_NAME,
               PUBLIC_CLASS_QUERY,
-              PUBLIC_VALIDITY,
               PUBLIC_UTILITY_APPLY,
               PUBLIC_UTILITY_CONSTRUCT,
               EVENT_HANDLER_CONSTRUCT,
@@ -257,11 +256,9 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ROOT_PIPELINE_ON,
               ROOT_PIPELINE_ONCE,
               SETTINGS_QUERY,
-              WIDGET_BOOTSTRAP,
               WIDGET_PUBLIC_GET,
               WIDGET_PUBLIC_SET,
               WIDGET_PUBLIC_CALL,
-              DYNAMIC_ATLAS_INIT,
               CONSTANT_GET,
               ROOT_SET_PIPELINE,
               ROOT_CREATE_BATCHER,
@@ -8386,7 +8383,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::Null(isolate());
         return true;
     }
-    if (kind == WIDGET_BOOTSTRAP) return capture(1, value) && dynamic(value, "init", {}, ignored);
     if (kind == WIDGET_PUBLIC_GET || kind == WIDGET_PUBLIC_SET || kind == WIDGET_PUBLIC_CALL) {
         Value native, method;
         if (!capture(1, name) || !get(receiver, "_native", native) || !get(native, name, method)) return false;
@@ -8399,7 +8395,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return call(method, native, values, kind == WIDGET_PUBLIC_GET ? result : ignored);
     }
-    if (kind == DYNAMIC_ATLAS_INIT) return capture(1, value) && get(value, "CLEANUP_IMAGE_CACHE", value) && set(receiver, "enabled", v8::Boolean::New(isolate(), !truth(value)));
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == ROOT_SET_PIPELINE) {
         Value runtime, setup, legacy, pipeline;
@@ -9148,12 +9143,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         if (!call(body, kind == PUBLIC_UTILITY_APPLY ? arg(1) : target, passed, result)) return false;
         if (kind == PUBLIC_UTILITY_CONSTRUCT && !result->IsObject()) result = target;
-        return true;
-    }
-    if (kind == PUBLIC_VALIDITY) {
-        bool valid;
-        if (!controlValid(arg(0), valid, truth(arg(1)))) return false;
-        result = v8::Boolean::New(isolate(), valid);
         return true;
     }
     if (kind == PUBLIC_CLASS_QUERY) {
@@ -10115,20 +10104,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         response = packet;
     }
-    if (!get(metadata, "validityExport", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value owner, expected, descriptor, current, actual, writable, enumerable, configurable;
-        if (!get(setup, "legacy", owner) || !owner->IsObject() || !get(setup, "method", expected) || !get(setup, "descriptor", descriptor) || !descriptor->IsObject() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("isValid")).ToLocal(&current) || !make(PUBLIC_VALIDITY, "isValid", 2, {}, value, true) || !publicUtilityProxy(expected, value, value)) return false;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", actual) && actual->StrictEquals(expected)) {
-            if (!get(descriptor, "writable", writable) || !get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
-            v8::PropertyDescriptor property(value, truth(writable));
-            property.set_enumerable(truth(enumerable));
-            property.set_configurable(truth(configurable));
-            if (!owner.As<v8::Object>()->DefineProperty(context(), key("isValid"), property).FromMaybe(false)) return false;
-        }
-        response = value;
-    }
     if (!get(metadata, "vector3", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -10454,47 +10429,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "widget", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installWidgetPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>())) return false;
-    }
-    if (!get(metadata, "widgetBootstrap", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        const auto packet = v8::Object::New(isolate());
-        Value listener;
-        if (!get(setup, "manager", value) || !make(WIDGET_BOOTSTRAP, "", 0, {value}, listener) || !packet->CreateDataProperty(context(), key("listener"), listener).FromMaybe(false)) return false;
-        response = packet;
-    }
-    if (!get(metadata, "dynamicAtlasStartup", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "macro", value)) return false;
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DYNAMIC_ATLAS_INIT, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabled", FIELD_GET, 0, true, EMPTY_METHOD, {key("_enabled")}, true, true)) return false;
-    }
-    if (!get(metadata, "renderingExports", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value owner, descriptor, current, expected, getter;
-        if (!get(setup, "owner", owner) || !get(setup, "descriptor", descriptor) || !get(setup, "forceResize", value)) return false;
-        if (owner->IsObject() && !owner->IsProxy() && descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", expected)) {
-            if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("forceResizeAllWindows")).ToLocal(&current)) return false;
-            if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
-        }
-        if (!get(setup, "pipelineDescriptor", descriptor) || !get(setup, "createPipeline", value)) return false;
-        if (owner->IsObject() && !owner->IsProxy() && descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", expected)) {
-            if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("createCustomPipeline")).ToLocal(&current)) return false;
-            if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
-        }
-        Value services, service;
-        if (!get(setup, "services", services)) return false;
-        if (services->IsObject() && owner->IsObject() && !owner->IsProxy()) {
-            for (const auto* name : {"init", "destroy", "setCustomPipeline", "getCustomPipeline", "getPassID", "getSubpassID", "getPhaseID", "completePhaseName", "setEditorPipelineSettings", "getEditorPipelineSettings", "defaultWindowResize", "dispatchResizeEvents"}) {
-                if (!get(services, name, service)) return false;
-                if (!service->IsObject()) continue;
-                if (!get(service, "descriptor", descriptor) || !get(service, "value", value)) return false;
-                if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", expected)) continue;
-                if (!owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
-                if (current->IsObject() && own(current.As<v8::Object>(), "get", getter) && getter->StrictEquals(expected) && !tagAssetMethod(getter, CONSTANT_GET, {value})) return false;
-            }
-        }
     }
     if (!get(metadata, "renderPipelineFactory", setup)) return false;
     if (setup->IsObject()) {
