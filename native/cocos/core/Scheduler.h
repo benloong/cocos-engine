@@ -8,6 +8,10 @@
 #include <vector>
 #include "core/System.h"
 
+namespace se {
+class Object;
+}
+
 namespace cc::core {
 
 // Script-facing scheduler semantics differ from base/Scheduler's float timers:
@@ -49,6 +53,11 @@ public:
         return phase != Phase::UPDATE || tick(dt);
     }
     void clear();
+    // The generated binding releases script targets even if Director is still
+    // holding the native scheduler when its script wrapper is collected.
+    void setScriptObject(se::Object *object) {
+        if (!object) clear();
+    }
 
 private:
     struct Timer : RefCounted {

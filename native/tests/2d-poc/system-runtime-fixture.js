@@ -9,6 +9,7 @@ function installSystemRuntimeObserver(override, generatedSystems, generatedSched
     if (generatedScheduler) {
         jsb._installScheduler = () => { throw Error('legacy Scheduler binding invoked by the current SDK'); };
         jsb.Director.prototype._setScheduler = () => { throw Error('legacy Scheduler replacement invoked by the current SDK'); };
+        jsb._Scheduler.prototype._dispatch = () => { throw Error('legacy Scheduler dispatch invoked by the current SDK'); };
     }
     const wrapped = function (...args) {
         if (args[1]?.schedulerRuntime?.system && generatedSystems) throw Error('legacy System metadata installed');
@@ -53,6 +54,8 @@ function installSystemRuntimeFixture(cc, mode, override, generatedSystems, gener
         }
         if (generatedScheduler) {
             check(source(jsb.Director._registerScheduler) && source(jsb.Director.getInstance()._bindScheduler), 'generated Scheduler binding');
+            check(source(jsb._Scheduler) && source(jsb._Scheduler.prototype._scheduleTimer) &&
+                source(jsb._Scheduler.prototype._step) && source(jsb._Scheduler.prototype.isScheduled), 'generated Scheduler controller operations');
             check(!source(director.tick) && !source(director.setScheduler), 'Director uses the generated tick and Scheduler entry points');
         }
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };

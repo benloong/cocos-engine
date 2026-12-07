@@ -961,10 +961,16 @@ public:
 };
 }
 #ifdef CC_SWIG_NATIVE_DIRECTOR
+%insert(header_file) %{
+#include "core/Scheduler.h"
+%}
 %{
 #include "bindings/manual/jsb_scene_manual.h"
 #include "bindings/manual/jsb_scheduler.h"
 #include "bindings/manual/jsb_systems.h"
+static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
+    return scheduler->tick(dt);
+}
 %}
 %exception cc::Director::_commitPreparedScene {
     return cc::bindings::commitPreparedDirectorScene(s);
@@ -996,6 +1002,49 @@ public:
     void _getSystems();
     static void _registerScheduler(const se::Value &update);
     void _bindScheduler(const se::Value &controller);
+}
+
+%rename(_Scheduler) cc::core::Scheduler;
+namespace cc {
+namespace core {
+class Scheduler {
+public:
+    Scheduler();
+    void unschedule(const std::string &key, uint64_t callback);
+    void unscheduleUpdate(const std::string &key);
+    void unscheduleAllForTarget(std::string key);
+    void unscheduleAllWithMinPriority(double priority);
+    void setPaused(const std::string &key, bool paused);
+    bool isTargetPaused(const std::string &key) const;
+    bool isScheduled(const std::string &key, uint64_t callback) const;
+    void setTimeScale(double value);
+    double getTimeScale() const;
+};
+}
+}
+%exception cc::core::Scheduler::_scheduleTimer {
+    return cc::bindings::scheduleScriptTimer(s);
+}
+%exception cc::core::Scheduler::_scheduleUpdate {
+    return cc::bindings::scheduleScriptUpdate(s);
+}
+%exception cc::core::Scheduler::_pauseAllTargetsWithMinPriority {
+    return cc::bindings::pauseScriptTargets(s);
+}
+%exception cc::core::Scheduler::_dispatch {
+    return cc::bindings::dispatchLegacyScheduler(s);
+}
+%extend cc::core::Scheduler {
+    void _scheduleTimer(const se::Value &key, const se::Value &target, const se::Value &identity,
+                        const se::Value &callback, double interval, double repeat, double delay, bool paused);
+    void _scheduleUpdate(const se::Value &key, const se::Value &target, double priority, bool paused);
+    void _pauseAllTargetsWithMinPriority(double priority);
+    bool _step(double dt);
+    void _dispatch(const se::Value &operation, const se::Value &arg1 = se::Value::Undefined,
+                   const se::Value &arg2 = se::Value::Undefined, const se::Value &arg3 = se::Value::Undefined,
+                   const se::Value &arg4 = se::Value::Undefined, const se::Value &arg5 = se::Value::Undefined,
+                   const se::Value &arg6 = se::Value::Undefined, const se::Value &arg7 = se::Value::Undefined,
+                   const se::Value &arg8 = se::Value::Undefined);
 }
 #endif
 // %include "core/animation/SkeletalAnimationUtils.h"

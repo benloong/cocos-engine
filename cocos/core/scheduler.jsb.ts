@@ -14,6 +14,7 @@ export { PublicScheduler as Scheduler };
 declare const jsb: any;
 
 const generatedScheduler = typeof jsb.Director?._registerScheduler === 'function';
+const generatedController = typeof jsb._Scheduler?.prototype?._scheduleTimer === 'function';
 const enabled = generatedScheduler || typeof jsb._installScheduler === 'function';
 const controllers = new WeakMap<Scheduler, any>();
 
@@ -25,9 +26,12 @@ export function ensureNativeScheduler (scheduler: unknown): any {
 }
 
 if (enabled) {
-    const dispatch = (scheduler: Scheduler, operation: number, ...args: unknown[]): any => {
+    const dispatch = (scheduler: Scheduler, method: string, legacyOperation: number, ...args: unknown[]): any => {
         let result: any;
-        callNativeEvent(() => { result = ensureNativeScheduler(scheduler)._dispatch(operation, ...args); });
+        callNativeEvent(() => {
+            const controller = ensureNativeScheduler(scheduler);
+            result = generatedController ? controller[method](...args) : controller._dispatch(legacyOperation, ...args);
+        });
         return result;
     };
     const key = (target: ISchedulable): string | undefined => {
@@ -36,9 +40,9 @@ if (enabled) {
         return String(id);
     };
     const proto = PublicScheduler.prototype;
-    proto.setTimeScale = function (value): void { dispatch(this, 10, value); };
-    proto.getTimeScale = function (): number { return dispatch(this, 11); };
-    proto.update = function (dt): void { dispatch(this, 12, dt); };
+    proto.setTimeScale = function (value): void { dispatch(this, 'setTimeScale', 10, value); };
+    proto.getTimeScale = function (): number { return dispatch(this, 'getTimeScale', 11); };
+    proto.update = function (dt): void { dispatch(this, '_step', 12, dt); };
     proto.schedule = function (callbackTmp, targetTmp, interval, repeat?, delay?, paused?): void {
         let callback = callbackTmp as (...args: any[]) => void;
         let target = targetTmp as ISchedulable;
@@ -46,43 +50,43 @@ if (enabled) {
         if (arguments.length >= 3 && arguments.length <= 5) { paused = !!repeat; repeat = legacyCC.macro.REPEAT_FOREVER; delay = 0; }
         assertID(Boolean(target), 1502);
         const id = key(target); if (id === undefined) return;
-        const result = dispatch(this, 0, id, target, eventIdentity(callback), callback, interval, repeat ?? 0, delay ?? 0, Boolean(paused));
+        const result = dispatch(this, '_scheduleTimer', 0, id, target, eventIdentity(callback), callback, interval, repeat ?? 0, delay ?? 0, Boolean(paused));
         if (result[2]) warnID(1511);
         if (result[0]) logID(1507, result[1], interval);
     };
     proto.scheduleUpdate = function (target, priority, paused): void {
         const id = key(target); if (id === undefined) return;
-        if (dispatch(this, 1, id, target, priority, Boolean(paused))) logID(1506);
+        if (dispatch(this, '_scheduleUpdate', 1, id, target, priority, Boolean(paused))) logID(1506);
     };
     proto.unschedule = function (callback, target): void {
         if (!target || !callback) return;
-        const id = key(target); if (id !== undefined) dispatch(this, 2, id, eventIdentity(callback));
+        const id = key(target); if (id !== undefined) dispatch(this, 'unschedule', 2, id, eventIdentity(callback));
     };
     proto.unscheduleUpdate = function (target): void {
         if (!target) return;
-        const id = key(target); if (id !== undefined) dispatch(this, 3, id);
+        const id = key(target); if (id !== undefined) dispatch(this, 'unscheduleUpdate', 3, id);
     };
     proto.unscheduleAllForTarget = function (target): void {
         if (!target) return;
-        const id = key(target); if (id !== undefined) dispatch(this, 4, id);
+        const id = key(target); if (id !== undefined) dispatch(this, 'unscheduleAllForTarget', 4, id);
     };
-    proto.unscheduleAllWithMinPriority = function (priority): void { dispatch(this, 5, priority); };
-    proto.pauseAllTargetsWithMinPriority = function (priority): ISchedulable[] { return dispatch(this, 6, priority); };
+    proto.unscheduleAllWithMinPriority = function (priority): void { dispatch(this, 'unscheduleAllWithMinPriority', 5, priority); };
+    proto.pauseAllTargetsWithMinPriority = function (priority): ISchedulable[] { return dispatch(this, '_pauseAllTargetsWithMinPriority', 6, priority); };
     proto.pauseTarget = function (target): void {
         assertID(Boolean(target), 1503);
-        const id = key(target); if (id !== undefined) dispatch(this, 7, id, true);
+        const id = key(target); if (id !== undefined) dispatch(this, 'setPaused', 7, id, true);
     };
     proto.resumeTarget = function (target): void {
         assertID(Boolean(target), 1504);
-        const id = key(target); if (id !== undefined) dispatch(this, 7, id, false);
+        const id = key(target); if (id !== undefined) dispatch(this, 'setPaused', 7, id, false);
     };
     proto.isTargetPaused = function (target): boolean {
         assertID(Boolean(target), 1505);
-        const id = key(target); return id !== undefined && dispatch(this, 8, id);
+        const id = key(target); return id !== undefined && dispatch(this, 'isTargetPaused', 8, id);
     };
     proto.isScheduled = function (callback, target): boolean {
         assertID(Boolean(callback), 1508); assertID(Boolean(target), 1509);
-        const id = key(target); return id !== undefined && dispatch(this, 9, id, eventIdentity(callback));
+        const id = key(target); return id !== undefined && dispatch(this, 'isScheduled', 9, id, eventIdentity(callback));
     };
     if (generatedScheduler) {
         jsb.Director._registerScheduler(proto.update);
