@@ -1,0 +1,56 @@
+{
+  "implementation": "a936fc9ea0966369dd4d3a9333dc7cde6589dbbd",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "materialAPI",
+    "Native proxy for public material array views"
+  ],
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-material-api-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "material": "native/tests/2d-poc/build/r7-material-api-retirement-special/results.json",
+    "assets": "native/tests/2d-poc/build/r7-material-api-retirement-assets/results.json",
+    "assetsBaseline": "native/tests/2d-poc/build/r4-final-render-assets/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-material-api-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-material-api-retirement-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "assets": {
+    "equal": 4
+  },
+  "material": {
+    "sharedIdentity": true,
+    "nativeSlotWrite": true,
+    "instanceOwner": true,
+    "ownerCleared": true
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 361,
+    "end": 212,
+    "gap": 211,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "7fc5a44ab059eed74acce1b1efddc7953f6b2beaa5f52e4574a68b9f3467037c"
+}

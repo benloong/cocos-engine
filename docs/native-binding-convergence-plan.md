@@ -836,6 +836,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `3a6e81bbd8` 删除 `assetManagement` 安装角色及其资源缓存、依赖和释放方法替换。Native Director 在原有切换、常驻节点交接和清理时点使用资产管理器，沿用现有原始异常传播边界。11 项场景切换、2 项 SceneAsset 交接、4 项共享渲染资源与既有基线一致，39 项主表与实窗通过。正式包 211 个非空帧和 210 个帧间区间均为零引擎 JS、零 VM API 入口。[场景资源安装清理验收](acceptance/native-r7-20261207/asset-manager-retirement.json)
 
+`a936fc9ea0` 删除公开材质 API 的描述符替换及其 C++ 数组代理。脚本显式访问材质数组时沿用 JSB 视图，存储、槽位同步及资源销毁仍由 Native 持有和执行。材质专项覆盖数组身份、槽位写入、MaterialInstance 归属和清理，4 项渲染资源、39 项主表与实窗通过。正式包 212 个非空帧和 211 个帧间区间均为零引擎 JS、零 VM API 入口。[材质 API 验收](acceptance/native-r7-20261207/material-api-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
