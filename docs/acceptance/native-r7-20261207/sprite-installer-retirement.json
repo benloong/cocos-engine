@@ -1,0 +1,126 @@
+{
+  "implementation": "e6e07af018327d469647c92086faea31d6e4f77c",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "Sprite installer role, duplicate wrapper constructors and accessors, and _dispatchSpriteShell SWIG entry",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-sprite-installer-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "focused": [
+      "native/tests/2d-poc/build/r7-sprite-installer-retirement-projection-0/results.json",
+      "native/tests/2d-poc/build/r7-sprite-installer-retirement-projection-1/results.json",
+      "native/tests/2d-poc/build/r7-sprite-installer-retirement-projection-2/results.json",
+      "native/tests/2d-poc/build/r7-sprite-installer-retirement-projection-3/results.json",
+      "native/tests/2d-poc/build/r7-sprite-installer-retirement-projection-4/results.json"
+    ],
+    "richText": "native/tests/2d-poc/build/r7-sprite-installer-retirement-richtext.json",
+    "defaults": "native/tests/2d-poc/build/r7-sprite-installer-retirement-defaults.json",
+    "defaultsBaseline": "native/tests/2d-poc/build/r7-field-cleanup-retirement-defaults.json",
+    "prefab": "native/tests/2d-poc/build/r7-sprite-installer-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-sprite-installer-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-sprite-installer-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-sprite-installer-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-sprite-installer-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": [
+    {
+      "name": "r7-sprite-atlas-binding",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-sprite-backend",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-sprite-cleanup",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-material-slot-destruction",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-native-component-class",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        [
+          true,
+          true
+        ],
+        true
+      ],
+      "states": {}
+    }
+  ],
+  "richText": {
+    "equalVMs": 2,
+    "operations": 32
+  },
+  "defaults": {
+    "equalVMs": 2,
+    "operations": 34
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 371,
+    "end": 222,
+    "gap": 221,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "2d553a9a0e9dc87a29892123b8a5189635bda559db859de7eca92de7da4a6084"
+}
