@@ -32,7 +32,8 @@ module.exports = function verifyNativeDesktopInput(log, observeResizeNotificatio
             actions.get(match[1]).last = current - 1;
         }
     }
-    const result = JSON.parse(/R6_DESKTOP_RESULT (\{.*\})/.exec(log)?.[1] || 'null');
+    const parts = Array.from(log.matchAll(/R6_DESKTOP_RESULT_PART ([^\r\n]*)/g), match => match[1]);
+    const result = JSON.parse(parts.join('') || /R6_DESKTOP_RESULT (\{.*\})/.exec(log)?.[1] || 'null');
     assert.ok(result, /R6_DESKTOP_FAILED [^\r\n]+/.exec(log)?.[0] || 'missing desktop observations');
     const touchActions = ['touch-start', 'touch-move', 'touch-end', 'touch-restart', 'touch-cancel'];
     const keyboardActions = observeKeyboard ? ['key-press', 'key-repeat', 'key-release'] : [];

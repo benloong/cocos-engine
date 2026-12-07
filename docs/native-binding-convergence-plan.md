@@ -828,6 +828,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `37ddbf2380` 删除 Widget 与 Camera 属性的安装角色。纯内置 Widget 专项覆盖 `target`、`left`、`setDirty()` 和 `updateAlignment()`，子节点横坐标由 -78 更新为 -66。Camera 属性与坐标专项均通过两次 VM，39 项主表与冻结 Web 基线一致。实窗通过，正式包的 202 个非空帧和 201 个帧间区间均为零引擎 JS、零 VM API 入口。[Widget 和 Camera 验收](acceptance/native-r7-20261207/widget-camera-view-retirement.json)
 
+`dafca305a6` 删除 EventHandler 构造代理，以及 Button、Toggle 和 ToggleContainer 从 Native 向 JSB 派发的组件事件。JSB 继续序列化 `cc.ClickEvent`，普通脚本仍可显式调用 `EventHandler.emit()` 或 `emitEvents()`。Toggle 专项验证 Native 状态切换和显式脚本调用，39 项主表、实窗及正式包通过。实窗夹具改为分段输出以解决 Windows 日志截断。正式包的 222 个非空帧和 221 个帧间区间均为零引擎 JS、零 VM API 入口。[控件事件验收](acceptance/native-r7-20261207/control-event-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

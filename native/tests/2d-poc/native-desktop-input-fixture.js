@@ -138,7 +138,10 @@ function installNativeDesktopInput(cc, observeResizeNotification, _activation, _
                             const finish = () => {
                                 const name = remaining.shift();
                                 if (name) return next(name, finish);
-                                console.log('R6_DESKTOP_RESULT ' + JSON.stringify(result));
+                                const serialized = JSON.stringify(result);
+                                for (let offset = 0; offset < serialized.length; offset += 1024) {
+                                    console.log('R6_DESKTOP_RESULT_PART ' + serialized.slice(offset, offset + 1024));
+                                }
                                 cc.game.end();
                             };
                             finish();

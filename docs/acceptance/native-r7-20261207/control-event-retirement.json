@@ -1,0 +1,50 @@
+{
+  "implementation": "dafca305a67cd6189ea9a96fe692f70d8e2058ad",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "eventHandlerConstructor",
+    "Native control dispatch to JSB clickEvents and checkEvents"
+  ],
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-control-event-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "controls": "native/tests/2d-poc/build/r7-control-event-retirement-special/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-control-event-retirement-desktop-final.json",
+    "package": "native/tests/2d-poc/build/r7-control-event-retirement-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "controls": {
+    "nativeToggleDidNotInvokeScript": true,
+    "explicitEmitOnDeserializedHandler": true
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "desktopFixture": "Windows console truncates a long JSON line. The fixture emits the same observation in bounded parts and the verifier reassembles them.",
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 371,
+    "end": 222,
+    "gap": 221,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "c780d6bd1f84dabbbbc6c3c394824fa56e4106f6ebfd80c9a19b026f3326a62a"
+}
