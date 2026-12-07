@@ -3,6 +3,9 @@
 ****************************************************************************/
 #include "core/ViewLayout.h"
 #include <cmath>
+#if defined(CC_NATIVE_DIRECTOR)
+    #include "core/Director.h"
+#endif
 
 namespace cc {
 
@@ -36,5 +39,22 @@ ViewResize calculateViewResize(ViewScaleMode mode, double width, double height, 
         contentWidth, contentHeight, contentWidth / layout.scaleX, contentHeight / layout.scaleY, height / layout.scaleY,
     };
 }
+
+#if defined(CC_NATIVE_DIRECTOR)
+View *View::getInstance() {
+    static View instance;
+    return &instance;
+}
+
+void View::setDesignResolutionSize(double width, double height, int32_t resolutionPolicy) {
+    auto *director = Director::getInstance();
+    if (resolutionPolicy < static_cast<int32_t>(ViewScaleMode::EXACT_FIT) ||
+        resolutionPolicy > static_cast<int32_t>(ViewScaleMode::FIXED_WIDTH)) {
+        director->setViewResizePolicy(ViewScaleMode::SHOW_ALL, 0, 0);
+        return;
+    }
+    director->setViewResizePolicy(static_cast<ViewScaleMode>(resolutionPolicy), width, height);
+}
+#endif
 
 } // namespace cc

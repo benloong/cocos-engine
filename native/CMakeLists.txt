@@ -2273,8 +2273,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
     cocos/bindings/manual/jsb_input_frame.h
     cocos/bindings/manual/jsb_input_frame.cpp
-    cocos/bindings/manual/jsb_pointer_source.h
-    cocos/bindings/manual/jsb_pointer_source.cpp
     cocos/bindings/manual/NativeEventScope.h
     cocos/bindings/manual/NativeLegacyBinding.cpp
     cocos/bindings/manual/NativeEventScope.cpp
@@ -2284,8 +2282,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeCallbackStorage.cpp
     cocos/bindings/manual/NativePrefabPlan.cpp
     cocos/bindings/manual/NativePrefabPlan.h
-    cocos/bindings/manual/NativeScreenAdapter.h
-    cocos/bindings/manual/NativeScreenAdapter.cpp
     cocos/bindings/manual/NativeScreenProjection.h
     cocos/bindings/manual/NativeScreenProjection.cpp
     cocos/bindings/manual/NativePointerMethods.h
@@ -3544,6 +3540,7 @@ if(CC_NATIVE_DIRECTOR AND (NOT USE_SE_V8 OR USE_SE_JSVM OR USE_SE_NAPI OR USE_SE
 endif()
 if(CC_NATIVE_DIRECTOR)
     set_property(SOURCE ${CWD}/cocos/base/RefCounted.cpp
+                        ${CWD}/cocos/core/ViewLayout.cpp
                         ${CWD}/cocos/core/component/Component.cpp
                         ${CWD}/cocos/core/scene-graph/Node.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
@@ -3561,7 +3558,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
                         ${CWD}/cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_frame.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_pointer_source.cpp
                         ${CWD}/cocos/bindings/manual/NativeLegacyBinding.cpp
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
@@ -3570,7 +3566,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeComponentCleanup.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentMount.cpp
                         ${CWD}/cocos/bindings/manual/NativePrefabPlan.cpp
-                        ${CWD}/cocos/bindings/manual/NativeScreenAdapter.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenProjection.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeRichTextInput.cpp

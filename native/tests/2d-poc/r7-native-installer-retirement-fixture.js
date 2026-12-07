@@ -36,6 +36,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_touchManager'],
             [jsb.Director, '_installPointerDispatcher'],
             [jsb.Director, '_pointerDispatcher'],
+            [jsb.Director, '_installPointerSources'],
             [jsb.Director, '_installNativeWidgets'],
             [jsb.Director, '_widgetManager'],
             [jsb.Node, '_installUITransformSignals'],

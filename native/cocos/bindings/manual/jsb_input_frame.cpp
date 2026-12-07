@@ -11,7 +11,6 @@
 #include <initializer_list>
 #include "core/Director.h"
 #include "bindings/manual/jsb_input_dispatch.h"
-#include "bindings/manual/jsb_pointer_source.h"
 #include "bindings/manual/NativeEventScope.h"
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
@@ -165,7 +164,7 @@ bool bind_input_frame(se::Object *owner) {
     return true;
 }
 bool register_input_frame(se::Object* directorClass) {
-    if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass)) return false;
+    if (!register_input_dispatch(directorClass)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
         input.setUndefined();

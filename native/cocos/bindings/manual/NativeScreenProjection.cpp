@@ -4,13 +4,10 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include <cmath>
-    #include <limits>
-    #include <utility>
-    #include "bindings/auto/jsb_scene_auto.h"
+    #include <array>
+    #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "core/Director.h"
-    #include "core/Root.h"
     #include "core/ViewLayout.h"
 
 namespace {
@@ -39,65 +36,40 @@ void writeSize(const se::Value &target, double width, double height) {
 }
 } // namespace
 
-void bind_native_screen_projection(const se::Value &jsb, const se::Value &view, const se::Value &visibleRect,
-                                   const se::Value &winSize, ScreenDataReader read) {
-    projection.view = view;
-    projection.visibleRect = visibleRect;
-    projection.winSize = winSize;
-    if (!read(jsb, "window", projection.window)) return;
+void prepare_native_screen_projection() {
+    if (projection.view.isObject()) return;
+    se::AutoHandleScope scope;
+    const se::Value global(se::ScriptEngine::getInstance()->getGlobalObject());
+    const auto read = [](const se::Value &owner, const char *name, se::Value &target) {
+        se::Value value;
+        if (owner.isObject() && !owner.toObject()->isProxy() &&
+            owner.toObject()->getProperty(name, &value) && value.isObject() && !value.toObject()->isProxy()) {
+            target.setObject(value.toObject(), true);
+        }
+    };
+    se::Value ns;
+    se::Value engine;
+    read(global, "jsb", ns);
+    read(global, "cc", engine);
+    read(engine, "view", projection.view);
+    if (!projection.view.isObject()) return;
+    read(engine, "visibleRect", projection.visibleRect);
+    read(engine, "winSize", projection.winSize);
+    read(projection.view, "_viewportRect", projection.viewport);
+    read(projection.view, "_visibleRect", projection.visible);
+    read(ns, "window", projection.window);
     read(projection.window, "screen", projection.screen);
     read(projection.window, "__canvas", projection.canvas);
     constexpr const char *names[]{"bottomLeft", "bottom", "bottomRight", "left", "center", "right", "topLeft", "top", "topRight"};
     for (size_t i = 0; i < projection.points.size(); ++i) {
-        read(visibleRect, names[i], projection.points[i]);
+        read(projection.visibleRect, names[i], projection.points[i]);
     }
-}
-
-void capture_native_view_resize(const se::Value &view, ScreenDataReader read) {
-    if (!view.isObject() || !projection.view.isObject() || !view.toObject()->strictEquals(projection.view.toObject())) return;
-
-    auto *director = cc::Director::getInstance();
-    director->setViewResizePolicy(cc::ViewScaleMode::SHOW_ALL, 0, 0);
-    se::Value selected, design, width, height;
-    if (!read(view, "_resolutionPolicy", selected) || !selected.isObject() ||
-        !read(view, "_designResolutionSize", design) ||
-        !read(design, "width", width) || !width.isNumber() ||
-        !read(design, "height", height) || !height.isNumber() ||
-        !read(view, "_viewportRect", projection.viewport) || !read(view, "_visibleRect", projection.visible)) return;
-
-    constexpr std::pair<const char *, cc::ViewScaleMode> modes[]{
-        {"_rpExactFit", cc::ViewScaleMode::EXACT_FIT}, {"_rpNoBorder", cc::ViewScaleMode::NO_BORDER},
-        {"_rpShowAll", cc::ViewScaleMode::SHOW_ALL}, {"_rpFixedHeight", cc::ViewScaleMode::FIXED_HEIGHT},
-        {"_rpFixedWidth", cc::ViewScaleMode::FIXED_WIDTH},
-    };
-    for (const auto &[name, mode] : modes) {
-        se::Value policy;
-        if (read(view, name, policy) && policy.isObject() && selected.toObject()->strictEquals(policy.toObject())) {
-            director->setViewResizePolicy(mode, width.toDouble(), height.toDouble());
-            return;
-        }
-    }
+    configure_native_pointer_view(projection.view.toObject());
 }
 
 void clear_native_screen_projection() {
     projection = {};
     cc::Director::getInstance()->setViewResizePolicy(cc::ViewScaleMode::SHOW_ALL, 0, 0);
-}
-
-bool resize_native_screen_root(const se::Value &owner, const se::Value &method, const se::Value &builtin,
-                               const std::array<double, 3> &dimensions) {
-    if (!builtin.isObject() || !method.toObject()->strictEquals(builtin.toObject())) return false;
-    auto *wrapper = owner.toObject();
-    if (wrapper->_getClass() != __jsb_cc_Root_class || !wrapper->getPrivateData()) return false;
-
-    std::array<uint32_t, 3> sizes{};
-    for (size_t i = 0; i < dimensions.size(); ++i) {
-        const double size = dimensions[i];
-        if (!(size >= 0 && size <= std::numeric_limits<uint32_t>::max() && std::trunc(size) == size)) return false;
-        sizes[i] = static_cast<uint32_t>(size);
-    }
-    static_cast<cc::Root *>(wrapper->getPrivateData())->resize(sizes[0], sizes[1], sizes[2]);
-    return true;
 }
 
 void project_native_window_resize(double cssWidth, double cssHeight, const cc::ViewResize *layout) {

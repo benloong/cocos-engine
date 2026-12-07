@@ -122,6 +122,7 @@ private:
     Director() = default;
     ~Director();
     bool stage(Stage event, double dt);
+    ViewResize getWindowLayout(double width, double height, double ratio) const;
     Scene *_scene{nullptr};
     Root *_root{nullptr};
     void (*_rootOwnership)(Root *){nullptr};

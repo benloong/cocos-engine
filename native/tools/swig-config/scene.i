@@ -1025,7 +1025,17 @@ public:
 #ifdef CC_SWIG_NATIVE_DIRECTOR
 %insert(header_file) %{
 #include "core/Scheduler.h"
+#include "core/ViewLayout.h"
 %}
+%nodefaultctor cc::View;
+%nodefaultdtor cc::View;
+namespace cc {
+class View {
+public:
+    static View *getInstance();
+    void setDesignResolutionSize(double width, double height, int32_t resolutionPolicy);
+};
+}
 %{
 #include "bindings/manual/jsb_scene_manual.h"
 #include "bindings/manual/jsb_scheduler.h"

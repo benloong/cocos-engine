@@ -29,9 +29,13 @@ namespace cc {
 namespace {
 using PointerInput = input::PointerInput;
 
-bool readPlatformPointerEnvironment(uint32_t windowId, PointerInput::Environment &environment) {
+ISystemWindow *getPlatformWindow(uint32_t windowId) {
     auto *manager = BasePlatform::getPlatform()->getInterface<ISystemWindowManager>();
-    auto *window = manager ? manager->getWindow(windowId == 0 ? ISystemWindow::mainWindowId : windowId) : nullptr;
+    return manager ? manager->getWindow(windowId == 0 ? ISystemWindow::mainWindowId : windowId) : nullptr;
+}
+
+bool readPlatformPointerEnvironment(uint32_t windowId, PointerInput::Environment &environment) {
+    auto *window = getPlatformWindow(windowId);
     if (!window) return false;
     environment.height = window->getViewSize().height;
     const auto ratio = Device::getDevicePixelRatio();
@@ -130,16 +134,30 @@ void Director::setViewResizePolicy(ViewScaleMode mode, double width, double heig
     _designWidth = width;
     _designHeight = height;
     _viewScaleMode = mode;
+    if (!(width > 0 && height > 0)) return;
+
+    auto *window = getPlatformWindow(ISystemWindow::mainWindowId);
+    if (!window) return;
+    const auto size = window->getViewSize();
+    const double pixelRatio = Device::getDevicePixelRatio();
+    const double ratio = pixelRatio > 0 ? pixelRatio : 1;
+    const auto layout = getWindowLayout(size.width, size.height, ratio);
+    _widgets.setVisibleRect(0, 0, layout.visibleWidth, layout.visibleHeight);
+    _widgets.onResized(_scene);
+}
+
+ViewResize Director::getWindowLayout(double width, double height, double ratio) const {
+    // The public Native screen reports rounded CSS pixels scaled by DPR.
+    const double frameWidth = std::floor(width / ratio + 0.5) * ratio;
+    const double frameHeight = std::floor(height / ratio + 0.5) * ratio;
+    return calculateViewResize(_viewScaleMode, frameWidth, frameHeight, _designWidth, _designHeight);
 }
 
 bool Director::resizeWindow(uint32_t width, uint32_t height, uint32_t windowId, double ratio, ViewResize &layout) {
     if (_root) _root->resize(width, height, windowId == 0 ? 1 : windowId);
     if (windowId > 1 || !(_designWidth > 0 && _designHeight > 0)) return false;
 
-    // The public Native screen reports rounded CSS pixels scaled by DPR.
-    const double frameWidth = std::floor(width / ratio + 0.5) * ratio;
-    const double frameHeight = std::floor(height / ratio + 0.5) * ratio;
-    layout = calculateViewResize(_viewScaleMode, frameWidth, frameHeight, _designWidth, _designHeight);
+    layout = getWindowLayout(width, height, ratio);
     _widgets.setVisibleRect(0, 0, layout.visibleWidth, layout.visibleHeight);
     _widgets.onResized(_scene);
     if (_scene) resizeCanvases(_scene, layout);

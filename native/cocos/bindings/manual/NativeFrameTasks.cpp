@@ -12,6 +12,7 @@
 #include "base/RefCounted.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/jswrapper/v8/Utils.h"
+#include "bindings/manual/NativeScreenProjection.h"
 #include "core/Director.h"
 
 namespace cc::frameTasks {
@@ -166,11 +167,13 @@ bool pump(double timestamp) {
 bool adoptAnimationFrame(uint64_t handle) {
     auto found = animationFrames.find(handle);
     if (found == animationFrames.end()) return false;
+    prepare_native_screen_projection();
     found->second->nativeFrame = true;
     found->second->callback.setUndefined();
     return true;
 }
 uint64_t requestNativeFrame() {
+    prepare_native_screen_projection();
     auto *task = new Task();
     task->addRef();
     task->nativeFrame = true;
@@ -179,6 +182,7 @@ uint64_t requestNativeFrame() {
 }
 void cancelAnimationFrame(uint64_t handle) { cancel(animationFrames, handle); }
 void shutdown() {
+    clear_native_screen_projection();
     for (auto *queue : {&timers, &animationFrames}) {
         for (const auto &entry : *queue) entry.second->release();
         queue->clear();

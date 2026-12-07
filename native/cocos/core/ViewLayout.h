@@ -3,14 +3,16 @@
 ****************************************************************************/
 #pragma once
 
+#include <cstdint>
+
 namespace cc {
 
 enum class ViewScaleMode {
-    EXACT_FIT,
-    NO_BORDER,
-    SHOW_ALL,
-    FIXED_HEIGHT,
-    FIXED_WIDTH,
+    EXACT_FIT = 0,
+    NO_BORDER = 1,
+    SHOW_ALL = 2,
+    FIXED_HEIGHT = 3,
+    FIXED_WIDTH = 4,
 };
 
 struct ViewLayout {
@@ -37,5 +39,14 @@ struct ViewResize {
 };
 
 ViewResize calculateViewResize(ViewScaleMode mode, double width, double height, double designWidth, double designHeight);
+
+class View final {
+public:
+    static View *getInstance();
+    void setDesignResolutionSize(double width, double height, int32_t resolutionPolicy);
+
+private:
+    View() = default;
+};
 
 } // namespace cc
