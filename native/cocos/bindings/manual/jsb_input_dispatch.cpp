@@ -865,11 +865,6 @@ bool install(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(install)
-bool installPointer(se::State& state) {
-    if (state.args().size() != 3) return false;
-    return configure_input_pointer_route(state.args()[0], state.args()[1], state.args()[2]);
-}
-SE_BIND_FUNC(installPointer)
 } // namespace
 bool configure_input_pointer_route(const se::Value& source, const se::Value& dispatch, const se::Value& onThrow) {
     if (!source.isObject() || !dispatch.isObject() || !onThrow.isObject()) return false;
@@ -919,7 +914,7 @@ bool register_input_dispatch(se::Object* directorClass) {
         for (auto& value : apiFunctions) value.setUndefined();
         for (auto* value : {&input, &target, &methods, &pointer, &pointerDispatch, &pointerThrow, &systemPrototype}) value->setUndefined();
     });
-    return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_installInputPointerRoute", _SE(installPointer)) && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command)) && directorClass->defineFunction("_inputForward", _SE(installForward));
+    return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command)) && directorClass->defineFunction("_inputForward", _SE(installForward));
 }
 #else
 bool register_input_dispatch(se::Object*) { return true; }

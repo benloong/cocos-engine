@@ -27,11 +27,10 @@ namespace {
 using Registry = cc::PointerEventDispatcher;
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
-se::Value callbacks, facade, commandBuiltin, callBuiltin, getBuiltin;
-se::Value facadeInstaller, routeInstaller;
+se::Value facade, commandBuiltin, callBuiltin, getBuiltin;
+se::Value facadeInstaller;
 se::Value nodeInstaller, transformInstaller, touchMethodsInstaller;
 v8::Global<v8::Private> facadeMethodKey;
-bool nativeCallbacks{false};
 bool metadataFacadeInstalled{false};
 void retirePointerMetadata(se::Object *director);
 bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result);
@@ -97,34 +96,25 @@ bool standard(Object object, const char* field, const se::Value& methods, const 
     return false;
 }
 bool call(unsigned operation, Object receiver, const se::Value& event, se::Value& result) {
-    if (nativeCallbacks) {
-        auto* isolate = v8::Isolate::GetCurrent();
-        v8::TryCatch catcher(isolate);
-        Value raw, returned;
-        se::internal::seToJsValue(isolate, event, &raw);
-        if (runFacadeOperation(operation, receiver, raw, returned)) {
-            se::internal::jsToSeValue(isolate, returned, &result);
-            return true;
-        }
-        if (catcher.HasCaught()) {
-            const auto error = catcher.Exception();
-            catcher.Reset();
-            se::HandleObject envelope(se::Object::createPlainObject());
-            envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
-            capture_native_event_error(envelope.get());
-            if (catcher.HasCaught()) catcher.ReThrow();
-        }
-        if (activeFailure) activeFailure->reported = true;
-        return false;
+    if (!facade.isObject()) return false;
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::TryCatch catcher(isolate);
+    Value raw, returned;
+    se::internal::seToJsValue(isolate, event, &raw);
+    if (runFacadeOperation(operation, receiver, raw, returned)) {
+        se::internal::jsToSeValue(isolate, returned, &result);
+        return true;
     }
-    se::Value target;
-    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), receiver, &target);
-    se::Value returned;
-    if (!callbacks.toObject()->call({se::Value(operation), target, event}, nullptr, &returned) || !returned.isObject()) return false;
-    se::Value ok;
-    const bool success = returned.toObject()->getArrayElement(0, &ok) && ok.isBoolean() && ok.toBoolean() && returned.toObject()->getArrayElement(1, &result);
-    if (!success && ok.isBoolean() && !ok.toBoolean() && activeFailure) activeFailure->reported = true;
-    return success;
+    if (catcher.HasCaught()) {
+        const auto error = catcher.Exception();
+        catcher.Reset();
+        se::HandleObject envelope(se::Object::createPlainObject());
+        envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
+        capture_native_event_error(envelope.get());
+        if (catcher.HasCaught()) catcher.ReThrow();
+    }
+    if (activeFailure) activeFailure->reported = true;
+    return false;
 }
 struct ScriptEvent {
     se::Value value, touch;
@@ -589,20 +579,15 @@ cc::Node* owner(const se::Value& processor) {
     return value;
 }
 bool install(se::State& state) {
-    if (state.args().size() == 1 && state.args()[0].isObject() && !state.args()[0].toObject()->isFunction()) {
-        v8::TryCatch catcher(v8::Isolate::GetCurrent());
-        const bool result = installFacade(state.args()[0].toObject()->_getJSObject());
-        if (!result && catcher.HasCaught()) {
-            catcher.ReThrow();
-            return true;
-        }
-        state.rval().setBoolean(result);
-        return result;
+    if (state.args().size() != 1 || !state.args()[0].isObject() || state.args()[0].toObject()->isFunction()) return false;
+    v8::TryCatch catcher(v8::Isolate::GetCurrent());
+    const bool result = installFacade(state.args()[0].toObject()->_getJSObject());
+    if (!result && catcher.HasCaught()) {
+        catcher.ReThrow();
+        return true;
     }
-    if (state.args().size() != 1 || !state.args()[0].isObject() || !state.args()[0].toObject()->isFunction()) return false;
-    callbacks.setObject(state.args()[0].toObject(), true);
-    nativeCallbacks = false;
-    return true;
+    state.rval().setBoolean(result);
+    return result;
 }
 SE_BIND_FUNC(install)
 bool dispatchScriptPointer(const se::Value& value, bool& next) {
@@ -689,24 +674,15 @@ bool executePointerCommand(const se::ValueArray& arguments, se::Value& returned)
     };
     const bool result = run();
     if (!result && catcher.HasCaught()) {
-        if (nativeCallbacks) {
-            const auto error = catcher.Exception();
-            catcher.Reset();
-            se::HandleObject envelope(se::Object::createPlainObject());
-            envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
-            capture_native_event_error(envelope.get());
-            if (catcher.HasCaught()) {
-                catcher.ReThrow();
-                return false;
-            }
-            return true;
-        }
-        se::Value error, ignored;
-        se::internal::jsToSeValue(isolate, catcher.Exception(), &error);
+        const auto error = catcher.Exception();
         catcher.Reset();
-        // Use the shared exception bridge to preserve identity for a JS caller
-        // and avoid dropping a raw getter exception in native dispatch.
-        call(5, v8::Object::New(isolate), error, ignored);
+        se::HandleObject envelope(se::Object::createPlainObject());
+        envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
+        capture_native_event_error(envelope.get());
+        if (catcher.HasCaught()) {
+            catcher.ReThrow();
+            return false;
+        }
     } else if (!result && !failure.reported) {
         se::Value error, ignored;
         se::internal::jsToSeValue(isolate, v8::Exception::TypeError(key("Native pointer dispatch failed")), &error);
@@ -832,8 +808,7 @@ void retirePointerInstaller(se::Object *director, const char *name, se::Value &b
 }
 
 void retirePointerMetadata(se::Object *director) {
-    // The old function-form bootstrap can still probe these installers. In
-    // the metadata path, wait for the EventTouch reader before retiring them.
+    // The EventTouch reader must be available before retiring the metadata entry points.
     if (!director || !metadataFacadeInstalled || !touchMethods.isObject()) return;
     if (nodeMethods.isObject()) retirePointerInstaller(director, "_installNodePointerMethods", nodeInstaller);
     if (transformMethods.isObject()) retirePointerInstaller(director, "_installPointerTransformMethods", transformInstaller);
@@ -852,27 +827,17 @@ bool installFacade(Object metadata) {
         Value callback;
         if (!rawGet(invoker, "off", method) || !rawGet(source, names[i], callback) || !rawCall(method, invoker, {v8::Integer::NewFromUnsigned(isolate, i), callback, source}, ignored)) return false;
     }
-    nativeCallbacks = true;
     for (unsigned i = 0; i < 7; ++i) {
         if (!makeFacadeMethod(operations[i], "", i < 2 || i == 6 ? 1 : 0, method) || !write(source.As<v8::Object>(), names[i], method)) return false;
     }
-    Value ns, director, install;
-    if (!context->Global()->Get(context, key("jsb")).ToLocal(&ns) || !rawGet(ns, "Director", director) || !rawGet(director, "_installInputPointerRoute", install)) return false;
-    if (!install->IsNullOrUndefined()) {
-        Value dispatch, onThrow;
-        if (!rawGet(source, "dispatchEvent", dispatch) || !rawGet(source, "onThrowException", onThrow)) return false;
-        se::Value route;
-        se::internal::jsToSeValue(isolate, install, &route);
-        if (route.isObject() && routeInstaller.isObject() && route.toObject()->strictEquals(routeInstaller.toObject())) {
-            se::Value receiver, dispatchValue, throwValue;
-            se::internal::jsToSeValue(isolate, source, &receiver);
-            se::internal::jsToSeValue(isolate, dispatch, &dispatchValue);
-            se::internal::jsToSeValue(isolate, onThrow, &throwValue);
-            if (!configure_input_pointer_route(receiver, dispatchValue, throwValue)) return false;
-        } else if (!rawCall(install, director, {source, dispatch, onThrow}, ignored)) {
-            return false;
-        }
-    }
+    Value ns, director, dispatch, onThrow;
+    if (!context->Global()->Get(context, key("jsb")).ToLocal(&ns) || !rawGet(ns, "Director", director) ||
+        !rawGet(source, "dispatchEvent", dispatch) || !rawGet(source, "onThrowException", onThrow)) return false;
+    se::Value receiver, dispatchValue, throwValue;
+    se::internal::jsToSeValue(isolate, source, &receiver);
+    se::internal::jsToSeValue(isolate, dispatch, &dispatchValue);
+    se::internal::jsToSeValue(isolate, onThrow, &throwValue);
+    if (!configure_input_pointer_route(receiver, dispatchValue, throwValue)) return false;
     const char* fields[]{"_inDispatchCount", "_isListDirty", "_pointerEventProcessorList", "_processorListToAdd", "_processorListToRemove"};
     for (unsigned i = 0; i < 5; ++i) {
         if (!makeFacadeMethod(i == 0 ? 4 : i == 1 ? 5
@@ -925,7 +890,6 @@ bool installFacade(Object metadata) {
     se::internal::jsToSeValue(isolate, director, &host);
     if (host.isObject()) {
         metadataFacadeInstalled = true;
-        retirePointerInstaller(host.toObject(), "_installInputPointerRoute", routeInstaller);
         retirePointerInstaller(host.toObject(), "_installPointerDispatcher", facadeInstaller);
         retirePointerMetadata(host.toObject());
     }
@@ -1044,18 +1008,15 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::NodeEventProcessor::setPointerDelivery(nullptr);
         registry().clear();
-        callbacks.setUndefined();
         facade.setUndefined();
         commandBuiltin.setUndefined();
         facadeInstaller.setUndefined();
-        routeInstaller.setUndefined();
         nodeInstaller.setUndefined();
         transformInstaller.setUndefined();
         touchMethodsInstaller.setUndefined();
         callBuiltin.setUndefined();
         getBuiltin.setUndefined();
         facadeMethodKey.Reset();
-        nativeCallbacks = false;
         metadataFacadeInstalled = false;
         nodeMethods.setUndefined();
         transformMethods.setUndefined();
@@ -1071,7 +1032,6 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_installPointerTransformMethods", _SE(installTransformMethods)) || !directorClass->defineFunction("_installPointerTouchMethods", _SE(installTouchMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
     if (!cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
     return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
-           directorClass->getProperty("_installInputPointerRoute", &routeInstaller) &&
            directorClass->getProperty("_installNodePointerMethods", &nodeInstaller) &&
            directorClass->getProperty("_installPointerTransformMethods", &transformInstaller) &&
            directorClass->getProperty("_installPointerTouchMethods", &touchMethodsInstaller) &&

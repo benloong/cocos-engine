@@ -8,6 +8,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installFrameMaintenance'],
             [jsb.Director, '_installSceneAdapter'],
             [jsb.Director, '_installUISiblingOrder'],
+            [jsb.Director, '_installInputPointerRoute'],
         ];
         const exposed = names.filter(([owner, name]) => name in owner || name in owner.prototype);
         if (exposed.length) throw new Error('Unexpected Native installers: ' + exposed.map(([, name]) => name).join(', '));
