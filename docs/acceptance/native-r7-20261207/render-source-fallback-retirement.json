@@ -1,0 +1,57 @@
+{
+  "implementation": "9d42211f3b76f09daebaf70af187b287ee709b22",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "Root buildRenderPipeline callback installer and source matching",
+    "legacy Inflate and decompress source detection"
+  ],
+  "specialties": [
+    "native/tests/2d-poc/build/r7-render-source-fallback-retirement-decode.json",
+    "native/tests/2d-poc/build/r7-render-source-fallback-retirement-decode-getter.json",
+    "native/tests/2d-poc/build/r7-render-source-fallback-retirement-build.json",
+    "native/tests/2d-poc/build/r7-render-source-fallback-retirement-root.json"
+  ],
+  "layoutCodecFixture": "native/tests/2d-poc/build/r7-render-source-fallback-retirement-codec-data/src/cocos-js/cc.js",
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-render-source-fallback-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-render-source-fallback-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 375,
+    "end": 226,
+    "gap": 225,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-render-source-fallback-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-render-source-fallback-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}

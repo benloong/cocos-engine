@@ -810,6 +810,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `fba83aa38e` 删除 Director 构造代理、`directorBootstrap`、`directorConstructor` 和 `directorServices` 角色。JSB 创建供公开 API 使用的 Director 门面，并通过现有绑定提交 JSB 已组装的场景。C++ 继续激活场景和驱动帧。专项检查单例、调度器、场景提交顺序和帧计数，纯内置主表、正式包和实窗均已复验。[Director 构造协议验收](acceptance/native-r7-20261207/director-bootstrap-retirement.json)
 
+`9d42211f3b` 删除 Root 构图回调的旧描述符替换与源码识别，构图沿 Director 的现行入口。布局解码仅按明确登记的 Inflate 构造器和 `decompress` 身份选择 C++ 路径，自定义解压继续走原有调用。布局解码、构图、Root、纯内置主表、正式包和实窗均已复验。[构图与布局解码验收](acceptance/native-r7-20261207/render-source-fallback-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
