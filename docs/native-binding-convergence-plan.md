@@ -672,6 +672,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 4. **清除用户组件运行路径。** Native 用户组件的构造、注册、挂载和反序列化入口已关闭。生产配置已移除该路径的生命周期 hook、包装保活、帧批处理及激活事件回桥。内置对象操作和仍支持的公开 API 已复验。
 5. **移除空壳及失效入口。** 每个节点先验证替代路径，再单独提交。按剩余调用方决定删除范围。源码移动、宏屏蔽和同名转发均须继续按 R7 门禁核对实际依赖与执行路径。
 
+**当前包接线门禁。** 对每个入口记录当前 SDK 到 Native 宿主的实际调用链。常规绑定须从 SWIG 生成，确需脚本对象、回调或异常原值的边界复用现有 se 服务。通过禁用对应旧安装入口或计数验证当前 SDK 已绕开旧协议。只迁移 C++ 实现、方法标签或描述符的归属，记录为兼容代码归位。该记录不关闭当前包直连门禁。帧内零 VM 入口单独验收。
+
 #### C++ 文件
 
 `.*` 在本表指同名 `.h/.cpp`。除特别注明的文件外，路径相对于 `native/cocos/bindings/manual/`。
@@ -804,6 +806,12 @@ Windows Release 在当前包、getter 覆写和旧包的首次及重建 VM 对�
 测试提交 `5332de0f15` 将 System 帧探针故意触发的两次 `Director.tick` 错误日志限定在各自的异常用例内。两个用例继续断言异常原值，其余错误诊断仍由运行器检查。
 
 Windows Release 在当前包、getter 覆写和旧包的首次及重建 VM 对照 162 个 System 观测区间。帧专项覆盖同优先级顺序、update／postUpdate、重复登记、运行中增删和回调／getter 异常。八项实窗及 Native 触摸操作、非空场景 199 个采样帧及校准后 10 帧，均达到帧内、帧间零引擎 JS、零 VM API 入口。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无测试入口。44 份 SWIG 生成文件逐字节一致。[验收记录](acceptance/native-r7-20261207/system-binding-migration.json)
+
+#### 2026-12-07 当前 SDK 改用生成的 System 登记
+
+产品提交 `79b68bd64f` 在 `scene.i` 声明四个内部入口。`_registerSystems`、`_addSystem`、`_unregisterSystem` 和 `_getSystems` 由 SWIG 生成，直接调用处理 `se::State` 的 System 绑定。当前 SDK 使用原有 TS System 构造及公开属性，省去 Node 壳构造代理、System 方法安装和 Director 系统登记的标签分派。Director 的公开查找读生成绑定提供的列表。旧包继续使用其原安装协议，System 兼容方法及共享分派仍受该协议约束。
+
+从当前源码重新构建 Windows Native SDK。专项在首次及重建 VM 主动拒绝旧 System 安装、旧登记及 System 元数据，且对照了原优先级、回调顺序和原始异常。旧包、System 和 Scheduler 帧专项均通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型两端均无测试入口。实窗八项及非空场景 278 帧和校准后 10 帧均通过帧内、帧间零入口。变动的生成文件为 `jsb_scene_auto.cpp` 及生成中间副本，其余 42 份一致。[验收记录](acceptance/native-r7-20261207/system-generated-registration.json)
 
 ### R8 纯内置发布验收
 

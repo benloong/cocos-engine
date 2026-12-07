@@ -1,0 +1,119 @@
+{
+  "status": "passed",
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "79b68bd64fa21858e4a4b6b35c4f85e8bf23e957",
+  "playerSHA256": "d93d8f9c6c7b88a0a0b97b64a6332410fdb674aa1bee3119bd31a99cef299edd",
+  "engineJSSHA256": "3f9e3d33a552232798fd2460bc6804a143146941bf06d2b1368db9d5bc9b8fdd",
+  "webImplementationChanged": false,
+  "currentSDK": {
+    "realSourceBuild": true,
+    "buildLog": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-engine-build.log",
+      "sha256": "6d775b172c53f21b4d2f73583de9b090a561df4d6593c502c94d5590faca9b76"
+    },
+    "routes": [
+      "_registerSystems",
+      "_addSystem",
+      "_unregisterSystem",
+      "_getSystems"
+    ],
+    "legacyRouteRejectionProbe": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-runtime.json",
+      "sha256": "858db6cfe942d94f448b14075e9e7a30e9f1c693083a0fd5deeb2e0a49586037"
+    },
+    "vmRuns": 2,
+    "coveredOperations": 54
+  },
+  "legacySDK": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-system-direct-legacy.json",
+      "sha256": "dea9f2f88ba10933a9878af55677362bb4c7dc6ccf979f24dcfc8ff24278406f"
+    },
+    "baseline": {
+      "path": "native/tests/2d-poc/build/r7-system-migration-legacy.json",
+      "sha256": "163d27abba496b0605a8347e47bc6575cf6c53b6671a2e6b3a1adeaf758cfbb6"
+    },
+    "vmRuns": 2,
+    "coveredOperations": 54
+  },
+  "frames": {
+    "system": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-frame.json",
+      "sha256": "e79be315b8cc152b2629043a74dfafa7bdaf1fef3a6782b2a690ae9bc0651fb4"
+    },
+    "scheduler": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-scheduler.json",
+      "sha256": "8f5e48e865a6a0b5166a139030b941cfa5c687576e4ad5d80b751efa4d75ddec"
+    },
+    "desktop": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-desktop.json",
+      "sha256": "897ab8546e7422cce20be61ca1b5159decbd6becac5b6e8315563ccbdb8422cd"
+    },
+    "desktopActions": [
+      "press",
+      "release",
+      "resize",
+      "touch-start",
+      "touch-move",
+      "touch-end",
+      "touch-restart",
+      "touch-cancel"
+    ],
+    "nonempty": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-shrink.json",
+      "sha256": "ab3dfe214c3cd070c0bafed1999c9fcdc886f2bf022c175667434d9be4d6b1eb"
+    },
+    "measuredFrames": 278,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    }
+  },
+  "main": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-system-swig-main/results.json",
+      "sha256": "9f2b8376c4e787b28b83bf13dd5c87d5e8b39c8cf219a7244a588b5d9b899de9"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "swig": {
+    "source": {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+      "sha256": "9e729c8da42077b3324a1b9341dcece13975830d5c82a15cd0ebc58dee9238fa"
+    },
+    "unchanged": 42,
+    "changed": [
+      {
+        "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "9e729c8da42077b3324a1b9341dcece13975830d5c82a15cd0ebc58dee9238fa"
+      },
+      {
+        "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/temp/jsb_scene_auto.cpp",
+        "sha256": "9e729c8da42077b3324a1b9341dcece13975830d5c82a15cd0ebc58dee9238fa"
+      }
+    ]
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-system-swig-data",
+    "legacyData": "native/tests/2d-poc/build/r7-geometry-registration-legacy-data",
+    "commands": [
+      "node native/tests/2d-poc/build-graphics-gpu-engine.cjs WINDOWS graphics --release-out native/tests/2d-poc/build/r7-system-swig-engine",
+      "node native/tests/2d-poc/prepare-native-only-data.cjs native/tests/2d-poc/build/r7-retire-user-data native/tests/2d-poc/build/r7-system-swig-engine native/tests/2d-poc/build/r7-system-swig-data",
+      "node native/tests/2d-poc/run-system-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-system-swig-data <report> ON --generated-systems",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-system-swig-data --no-script-components"
+    ]
+  }
+}
