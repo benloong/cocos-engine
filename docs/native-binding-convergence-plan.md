@@ -866,6 +866,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `dd3051b69c` 删除 `materialSlots` 安装角色和三个间接调用，`fcf91ade00` 修正 Native Sprite 绑定翻译单元的编译开关。实窗、39 项主表、3 项 Prefab 和材质公开 API 通过。新专项覆盖材质实例别名迁移、销毁解绑与保留视图，前后版本逐项一致。旧夹具除 16 个已删安装入口的探针外，其余两次 VM 每次 116 个操作一致。正式包 209 个非空帧和 208 个帧间区间均为零引擎 JS、零 VM API 入口。[材质槽验收](acceptance/native-r7-20261207/material-slot-retirement.json)
 
+`fcf80f5a9f` 将 UITransform、UIOpacity、Widget、RenderRoot2D 和 Canvas 从构造安装协议中移除。SWIG 生成对象，薄壳建立序列化所需的值视图。布局信号、销毁后保留的视图、Widget 对齐、Canvas 窗口视图、3 项 Prefab、39 项主表与实窗通过。正式包 222 个非空帧和 222 个帧间区间均为零引擎 JS、零 VM API 入口。[内置组件构造验收](acceptance/native-r7-20261207/ui-constructors-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

@@ -1,0 +1,81 @@
+{
+  "implementation": "fcf80f5a9fea9f364d5b556c12fd969155f3cad7",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "UITransform, UIOpacity, Widget, RenderRoot2D, and Canvas constructor payloads and anchor value proxy",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-ui-constructors-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "signals": "native/tests/2d-poc/build/r7-ui-constructors-retirement-special-0/results.json",
+    "destruction": "native/tests/2d-poc/build/r7-ui-constructors-retirement-special-1/results.json",
+    "widget": "native/tests/2d-poc/build/r7-ui-constructors-retirement-special-2/results.json",
+    "canvas": "native/tests/2d-poc/build/r7-ui-constructors-retirement-special-3/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-ui-constructors-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-ui-constructors-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-ui-constructors-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-ui-constructors-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-ui-constructors-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "projections": {
+    "signals": [
+      [
+        "size",
+        30,
+        45
+      ],
+      [
+        "anchor",
+        true,
+        0.25,
+        0.75
+      ]
+    ],
+    "destruction": [
+      true,
+      true,
+      true
+    ],
+    "widget": [
+      -78,
+      -66
+    ],
+    "canvas": [
+      true,
+      true
+    ]
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 371,
+    "end": 222,
+    "gap": 222,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "4cb9c9d71c5db0f244940bcc0e317d183aebce499a6f8988534d400f139ba8e2"
+}
