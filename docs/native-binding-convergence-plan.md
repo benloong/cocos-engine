@@ -804,6 +804,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `4c7b95ad4b` 将平台键盘事件直接复制进 Native 队列。C++ 保留按下、连按、松开的顺序，在输入阶段派发给 Native 监听方。`f484092475` 保留没有输入适配器时的原 Director 阶段回调。尚有显式脚本输入及其他设备的队列由现有入口接入。[键盘验收](acceptance/native-r7-20261207/keyboard-ingress.json)
 
+`3b8ec5ff75` 删除 `_installNativeShell` 的渲染工厂角色及内置构图的旧源码识别、替换和分派。公开 `createCustomPipeline()` 直接调用生成绑定的 `Factory.createPipeline()`。默认构图仍由 C++ 执行，自定义构图和布局解压沿现有接口执行。[渲染工厂验收](acceptance/native-r7-20261207/render-factory-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

@@ -1,0 +1,78 @@
+{
+  "implementation": "3b8ec5ff75ff74a667863d31778237065c783dd6",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "renderPipelineFactory installer role",
+    "pre-registration built-in pipeline source recognition and forwarding"
+  ],
+  "publicFactory": {
+    "api": [
+      "native/tests/2d-poc/build/r7-render-factory-retirement-setup.json"
+    ],
+    "reference": "native/tests/2d-poc/build/r7-render-factory-retirement-api-before.json",
+    "vmInstances": 2
+  },
+  "pipelineChecks": [
+    "native/tests/2d-poc/build/r7-render-factory-retirement-pipeline-services.json",
+    "native/tests/2d-poc/build/r7-render-factory-retirement-pipeline-build.json",
+    "native/tests/2d-poc/build/r7-render-factory-retirement-pipeline-decode.json"
+  ],
+  "historicalDiagnostics": [
+    {
+      "suite": "pipeline-setup",
+      "before": "native/tests/2d-poc/build/pipeline-setup-GFqHFx/player.log",
+      "beforeError": "PIPELINE_SETUP_FAILED Error: startup order",
+      "after": "native/tests/2d-poc/build/pipeline-setup-XHBoJm/player.log",
+      "afterError": "PIPELINE_SETUP_FAILED Error: selected pipeline/diagnostic implementation"
+    },
+    {
+      "suite": "builtin-control",
+      "before": "native/tests/2d-poc/build/builtin-control-dQmPDw/player.log",
+      "beforeError": "BUILTIN_CONTROL_FAILED Error: selection",
+      "after": "native/tests/2d-poc/build/builtin-control-kIFz2w/player.log",
+      "afterError": "BUILTIN_CONTROL_FAILED Error: selection"
+    }
+  ],
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-render-factory-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-render-factory-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 376,
+    "end": 227,
+    "gap": 227,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-render-factory-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-render-factory-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}
