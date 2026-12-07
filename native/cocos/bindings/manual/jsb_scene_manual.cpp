@@ -2136,14 +2136,9 @@ void cc::bindings::configureScriptFrameHooks(const se::Value &dispatcher, const 
 }
     #endif
 
-bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &attached) {
+bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t /*hooks*/, bool &attached) {
     auto *component = boundComponent(receiver);
     attached = node->attachComponent(component);
-    if (attached) {
-        if (auto *script = cc::Component::cast<cc::ScriptComponent>(component); script && hooks >= 0) {
-            script->setLifecycleHooks(static_cast<uint8_t>(hooks));
-        }
-    }
     return true;
 }
 

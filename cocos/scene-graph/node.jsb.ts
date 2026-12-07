@@ -25,7 +25,7 @@ import { cclegacy, VERSION } from '../core/global-exports';
 import debugInfos from '../../DebugInfos';
 import { errorID, getError, warnID } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, retainDetachedNode, assertScriptComponentBase } from './component.jsb';
-import { componentMatchIntrinsics, directUIComponentName, registerNativeDeclaration } from '../core/utils/component-class.jsb';
+import { componentMatchIntrinsics, directUIComponentName, isUnsupportedNativeComponent, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
 import { bindWidget } from '../ui/widget.jsb';
@@ -266,7 +266,12 @@ nodeProto.addComponent = function (typeOrClassName) {
     if (typeof constructor !== 'function') {
         throw TypeError(getError(3809));
     }
-    if (nativeComponentAPI) assertScriptComponentBase(constructor);
+    if (nativeComponentAPI) {
+        assertScriptComponentBase(constructor);
+        if (isUnsupportedNativeComponent(constructor)) {
+            throw new TypeError('User-defined or unsupported components cannot be attached on this native runtime');
+        }
+    }
     if (!isChildClassOf(constructor, Component)) {
         throw TypeError(getError(3810));
     }

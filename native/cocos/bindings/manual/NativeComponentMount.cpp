@@ -1201,11 +1201,12 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup,
         case Match::SCRIPT_ERROR: return false;
         case Match::MATCH: break;
     }
-    if ((editor && !checkEditorComponentType(ops, type)) || !addRequiredComponents(ops, type)) return false;
     const char *direct = nullptr;
     if (!resolveDirectComponent(operations, ops.adapters.classes, type, direct)) return false;
+    if (!direct) return ops.adapters.raiseTypeError("User-defined or unsupported components cannot be attached on this native runtime");
+    if ((editor && !checkEditorComponentType(ops, type)) || !addRequiredComponents(ops, type)) return false;
     Value instanceSlot, instance, intrinsics;
-    if (direct) {
+    {
         const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
         Value binding, bindingSlot, owner, ownerSlot, method, methodSlot;
         se::HandleObject args(se::Object::createArrayObject(1));
@@ -1215,10 +1216,6 @@ bool addNodeComponent(const ComponentAddition &ops, const Value &setup,
             !ops.member(owner, ownerSlot, "_createUIComponent", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
             !ops.invokeWithSlots(method, owner, ownerSlot, Value(args), "capture", instanceSlot) ||
             !instanceSlot.toObject()->getArrayElement(0, &instance)) return false;
-    } else {
-        se::HandleObject created(se::Object::createObjectWithConstructor(type.toObject()));
-        if (!created) return false;
-        instance.setObject(created, true);
     }
     if (!ops.read(setup, "queryIntrinsics", intrinsics) ||
         (!instanceSlot.isObject() && !makeArgumentArray({instance}, instanceSlot))) return false;

@@ -27,7 +27,7 @@ import './deprecated-3.6.0';
 import * as publicJS from './js';
 import * as misc from './misc';
 import * as path from './path';
-import { assertScriptComponentBase } from './component-class.jsb';
+import { assertNativeComponentRegistration, assertScriptComponentBase } from './component-class.jsb';
 import { DEV, EDITOR } from 'internal:constants';
 
 declare const jsb: any;
@@ -36,14 +36,17 @@ function nativeClassRegistry (): typeof publicJS {
     const registry = {
         setClassName (name, ctor) {
             assertScriptComponentBase(ctor);
+            assertNativeComponentRegistration(ctor, name);
             publicJS.setClassName(name, ctor);
         },
         setClassAlias (ctor, alias) {
             assertScriptComponentBase(ctor);
+            assertNativeComponentRegistration(ctor, publicJS.getClassName(ctor));
             publicJS.setClassAlias(ctor, alias);
         },
         _setClassId (id, ctor) {
             assertScriptComponentBase(ctor);
+            assertNativeComponentRegistration(ctor, publicJS.getClassName(ctor));
             publicJS._setClassId(id, ctor);
         },
     };

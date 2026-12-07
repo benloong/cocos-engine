@@ -23,7 +23,6 @@
  THE SOFTWARE.
 */
 
-import { EDITOR, NODEJS } from 'internal:constants';
 import { Component as SharedComponent } from './component';
 import NodeActivator from './node-activator';
 import { ComponentScheduler } from './component-scheduler';
@@ -31,10 +30,8 @@ import { NodeEventType } from './node-event';
 import { legacyCC } from '../core/global-exports';
 import type { Node } from './node';
 import { CCObject } from '../core/data/object';
-import { getClassId, _idToClass, _nameToClass } from '../core/utils/js-typed';
 import { Scheduler } from '../core/scheduler.jsb';
 import { assertNativeComponentConstruction } from '../core/utils/component-class.jsb';
-import { editorExtrasTag } from '../core/data/editor-extras-tag';
 
 declare const jsb: any;
 declare const n2d: any;
@@ -235,41 +232,19 @@ if (nativeActivation) {
 
 export const nativeDestruction = typeof jsb.Node._installDestruction === 'function';
 
-const anonymousClasses = new WeakMap<Function, string>();
-let nextAnonymousClass = 0;
-
 if (nativeComponentAPI) {
-    // Only the native realm changes the super-constructor. Existing Component
-    // imports, class IDs, decorators and user prototypes keep their identity.
-    class ScriptInstance extends CCObject {
-        constructor () {
-            super();
-            const ctor = new.target as unknown as typeof Component;
-            assertNativeComponentConstruction(ctor);
-            let id = getClassId(ctor) || anonymousClasses.get(ctor);
-            if (!id) {
-                id = 'UnregisteredScript.' + ++nextAnonymousClass;
-                anonymousClasses.set(ctor, id);
-            }
-            const instance = jsb.Node._createScriptComponent(id, ctor._executionOrder || 0);
-            Object.setPrototypeOf(instance, ctor.prototype);
-            Object.assign(instance, this);
-            installBoundState(instance);
-            const nativeId = jsb.Node._componentBindingInfo(instance).id;
-            // Component's field initializer runs immediately after super returns.
-            Object.defineProperty(instance, '_id', {
-                configurable: true,
-                set () { Object.defineProperty(this, '_id', { configurable: true, enumerable: true, writable: true, value: nativeId }); },
-            });
-            return instance;
-        }
-    }
-    Object.setPrototypeOf(Component, ScriptInstance);
+    // Retain the shared Component prototype as the public type for queries.
+    // Actual built-in instances are created through their native bindings.
+    const unsupportedComponent = function (this: unknown): never {
+        if (new.target) assertNativeComponentConstruction(new.target);
+        throw new TypeError('User-defined components are not supported on this native runtime');
+    };
+    Object.setPrototypeOf(unsupportedComponent, CCObject);
+    Object.setPrototypeOf(Component, unsupportedComponent);
 }
 
 // References assigned by the deserializer remain accessible until Node commits its list.
 const restoredNodes = new WeakMap<Component, Component['node']>();
-const constructorSeed = Object.freeze({ 0: undefined, length: 1 });
 const nativeComponentState = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
@@ -277,20 +252,6 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
         dispatch: activationDispatch, frames: nativeFrames, frameDispatch, frameBatchDispatch, legacy: legacyCC,
         prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
         activation: { prototype: NodeActivator.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeActivator.prototype) },
-        construction: {
-            type: Component, base: Object.getPrototypeOf(Component), anonymousClasses,
-            ids: _idToClass, names: _nameToClass,
-            extras: EDITOR || NODEJS ? editorExtrasTag : undefined,
-            operations: {
-                get: Reflect.get, set: Reflect.set, apply: Reflect.apply, construct: Reflect.construct,
-                bind: Function.prototype.bind, boolean: Boolean, isUndefined: Object.is.bind(null, undefined),
-                capture: Array.prototype.map.bind(constructorSeed), truth: Array.prototype.some.bind(constructorSeed),
-                descriptor: Object.getOwnPropertyDescriptor, define: Object.defineProperty, defineData: Reflect.defineProperty,
-                reject: (message: string, type?: Function) => { throw new TypeError(type ? type.name + message : message); },
-                primitiveMethodTruthy: ([value], key, arg) => !!value[key](arg),
-                primitiveProperty: ([value], key) => [value[key]],
-            },
-        },
     } }) : undefined;
 export function installBoundState (instance: Component): void {
     const enabled = instance._enabled;

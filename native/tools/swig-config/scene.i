@@ -75,11 +75,6 @@ using namespace cc;
 #include "bindings/manual/jsb_scene_manual.h"
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentFlags.h"
-#include "bindings/manual/NativeScriptComponentConstructor.h"
-#include "core/component/ScriptComponent.h"
-static cc::ScriptComponent *cc_Node__createScriptComponent(const ccstd::string &classId, int32_t order) {
-    return cc::Component::create<cc::ScriptComponent>(classId, 0, order);
-}
 static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver) {
     return node->removeComponent(cc::bindings::boundComponent(receiver));
 }
@@ -811,9 +806,10 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %exception cc::Node::_destroyNode {
     return cc::bindings::destroyNode(s);
 }
-%exception cc::Node::_createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget) {
-    return cc::bindings::constructScriptComponent(s.args()[0], s.args()[1], s.args()[2],
-                                                  s.args()[3], s.args()[4], s.args()[5], s.rval());
+%exception cc::Node::_createScriptComponent {
+    // Older JSB bundles also use this entry to detect the native component array.
+    SE_REPORT_ERROR("User-defined components are not supported on this native runtime");
+    return false;
 }
 %define CC_NODE_QUERY(Method, Implementation)
 %exception cc::Node::Method {
@@ -858,11 +854,6 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     static void _dispatchActiveSetter(const se::Value &operations, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
 }
 #endif
-%typemap(out, func_only=1) cc::ScriptComponent * {
-    const bool wrapped = native_ptr_to_seval($1, __jsb_cc_Component_class, &s.rval());
-    $1->release();
-    if (!wrapped) return false;
-}
 // Keep Node ownership alive while conversion runs wrapper constructors. A
 // constructor may reenter the same Node and replace its component array.
 %exception cc::Node::_readComponents {
@@ -879,7 +870,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     return components->setProperty("version", se::Value(version)) && cc::bindings::rememberComponentView(s.rval());
 }
 %extend cc::Node {
-    static cc::ScriptComponent *_createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
+    static void _createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
     static void _createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
     static void _componentBindingInfo(const se::Value &receiver);
     static void _componentFlags(const se::Value &receiver, const se::Value &value = se::Value::Undefined);

@@ -649,8 +649,10 @@ bool Node::attachComponent(Component *component) {
     }
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!component->isManagedComponent()) return false;
-#endif
     if (component->getKind() == Component::Kind::Script && static_cast<ScriptComponent *>(component)->getScriptClassId().empty()) return false;
+#else
+    if (component->getKind() == Component::Kind::Script) return false;
+#endif
     auto *root = Component::cast<RenderRoot2D>(component);
     auto *implicitRoot = root ? getComponent<RenderRoot2D>() : nullptr;
     IntrusivePtr<Component> lifetime(component);
@@ -727,9 +729,15 @@ bool Node::removeComponent(Component *component) {
     return true;
 }
 
+#if defined(CC_NATIVE_COMPONENT_API)
+ScriptComponent *Node::addScriptComponent(const ccstd::string & /*classId*/, uint8_t /*hooks*/, int32_t /*order*/) {
+    return nullptr;
+}
+#else
 ScriptComponent *Node::addScriptComponent(const ccstd::string &classId, uint8_t hooks, int32_t order) {
     return classId.empty() ? nullptr : addComponent<ScriptComponent>(classId, hooks, order);
 }
+#endif
 
 ScriptComponent *Node::getScriptComponent(const ccstd::string &classId) const {
     for (Component *component : _components) {

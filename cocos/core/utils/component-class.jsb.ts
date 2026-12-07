@@ -26,6 +26,8 @@
 declare const n2d: any;
 declare const jsb: any;
 
+import { legacyCC } from '../global-exports';
+
 type Adapter = (declaration: any) => any;
 const adapters = new Map<string, Adapter>();
 const excludedDeclarations = new WeakSet<Function>();
@@ -53,6 +55,29 @@ export function takeNativeDeclaration (name: string): Adapter | undefined {
 }
 
 const directTypes = ['Sprite', 'UITransform', 'UIOpacity', 'Label', 'Graphics', 'Mask', 'RichText', 'RenderRoot2D', 'Camera', 'Canvas', 'UIRenderer', 'Widget', 'Button', 'Toggle', 'ToggleContainer'] as const;
+
+export function isNativeComponentType (ctor: Function): boolean {
+    return typeof n2d !== 'undefined' && directTypes.some(name => ctor === (name === 'Camera' ? jsb.CameraComponent : n2d[name]));
+}
+
+export function isUnsupportedNativeComponent (ctor: Function): boolean {
+    const base = legacyCC.Component;
+    return typeof jsb.Node._createScriptComponent === 'function' && !!base
+        && (ctor === base || Object.prototype.isPrototypeOf.call(base.prototype, ctor.prototype))
+        && !isNativeComponentType(ctor);
+}
+
+export function assertNativeComponentRegistration (ctor: Function, name?: string): void {
+    if (!isUnsupportedNativeComponent(ctor)) return;
+    // Some engine modules still register declarations for serialization during
+    // bootstrap. Project scripts carry a requiring frame, including before init.
+    const applicationFrame = legacyCC._RF?.peek();
+    const engineDeclaration = !legacyCC.game?.inited && (name?.startsWith('cc.') || name === 'FeedStatusController');
+    const pipelineSettingsDeclaration = name === 'BuiltinPipelineSettings' && !legacyCC.js?.getClassByName(name);
+    if (applicationFrame || (!engineDeclaration && !pipelineSettingsDeclaration)) {
+        throw new TypeError('Cannot register a user-defined component on this native runtime: ' + (name || ctor.name));
+    }
+}
 
 export function directUIComponentName (ctor: Function): string | undefined {
     if (!jsb.Node._createUIComponent) return undefined;

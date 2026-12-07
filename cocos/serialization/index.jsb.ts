@@ -24,19 +24,37 @@
 
 import { Prefab } from '../scene-graph/prefab/prefab';
 import { cclegacy } from '../core/global-exports';
-import { deserialize as deserializeObjects } from './deserialize';
+import { deserialize as deserializeObjects, prepareNativeSerializedGraph } from './deserialize.jsb';
 import { nativeComponentAPI } from '../scene-graph/component.jsb';
+import parser from '../asset/asset-manager/parser';
 declare const jsb: any;
 export { Details } from './deserialize';
 export { instantiate } from './instantiate';
 
-// Preserve deserialize.Details and the existing missing-class reporter.
-export const deserialize: typeof deserializeObjects = nativeComponentAPI
-    ? Object.assign((...args: Parameters<typeof deserializeObjects>) => cclegacy.Node._withComponentRestore(
-        () => deserializeObjects(...args),
-    ), deserializeObjects)
-    : deserializeObjects;
+export const deserialize = deserializeObjects;
 cclegacy.deserialize = deserialize;
+
+if (nativeComponentAPI) {
+    const parse = parser.parseImport;
+    const parseImport: typeof parse = function (file, options, done) {
+        let asset: Parameters<typeof done>[1];
+        try {
+            cclegacy.Node._withComponentRestore(() => {
+                prepareNativeSerializedGraph(file);
+                parse.call(this, file, options, (error, value) => {
+                    if (error) throw error;
+                    asset = value;
+                });
+            });
+        } catch (error) {
+            done(error as Error, null);
+            return;
+        }
+        done(null, asset);
+    };
+    parser.parseImport = parseImport;
+    parser.register({ import: parseImport, '.ccon': parseImport, '.cconb': parseImport });
+}
 
 if (nativeComponentAPI && Prefab !== jsb.Prefab) {
     const onLoaded = Prefab.prototype.onLoaded;
