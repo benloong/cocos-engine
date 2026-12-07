@@ -34,14 +34,9 @@ import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
 import { macro } from '../core/platform/macro';
 import { Root } from '../root';
 
-import * as js from '../core/utils/js';
-import { ComponentScheduler, LifeCycleInvoker, OneOffInvoker } from '../scene-graph/component-scheduler';
-import NodeActivator from '../scene-graph/node-activator';
-import { MutableForwardIterator } from '../core/utils/array';
-
 export * from './director.legacy';
 type Director = SharedDirector;
-let Director: typeof SharedDirector = SharedDirector;
+const Director: typeof SharedDirector = SharedDirector;
 declare namespace Director {
     type OnBeforeLoadScene = SharedDirector.OnBeforeLoadScene;
     type OnUnload = SharedDirector.OnUnload;
@@ -54,18 +49,6 @@ declare const jsb: any;
 
 /** @engineInternal */
 export function installNativeDirector (): void {
-    if (typeof jsb !== 'undefined' && typeof jsb.Director?._registerScheduler !== 'function' && jsb.Node._installNativeShell?.length === 5) {
-        const native = jsb.Node._installNativeShell(undefined, { directorConstructor: {
-            type: SharedDirector, scheduler: Scheduler, component: ComponentScheduler, activator: NodeActivator,
-            oneOff: OneOffInvoker, lifecycle: LifeCycleInvoker, iterator: MutableForwardIterator, utilities: js,
-            componentReset: Object.getOwnPropertyDescriptor(ComponentScheduler.prototype, 'unscheduleAll'),
-            activatorReset: Object.getOwnPropertyDescriptor(NodeActivator.prototype, 'reset'),
-            template: director._compScheduler,
-        } });
-        Director = native?.director || Director;
-        cclegacy.Director = Director;
-    }
-
     const NativeDirector = jsb.Director;
     if (typeof NativeDirector?._registerRenderPipeline === 'function') {
         const root = Object.getOwnPropertyDescriptor(director, '_root');

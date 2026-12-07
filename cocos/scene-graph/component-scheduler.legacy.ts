@@ -591,12 +591,3 @@ if (EDITOR || NODEJS) {
         }
     };
 }
-
-// Native-only identity handoff for Director bootstrap; no extra export.
-declare const jsb: any;
-if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { directorServices: {
-        oneOff: OneOffInvoker, lifecycle: LifeCycleInvoker, reusable: ReusableInvoker,
-        iterator: js.array.MutableForwardIterator, start: invokeStart, update: invokeUpdate, late: invokeLateUpdate,
-    } });
-}

@@ -1,6 +1,6 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
-    'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit',
+    'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -53,6 +53,33 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-director-bootstrap') {
+        const native = jsb.Director.getInstance();
+        if (cc.Director.instance !== director || !(director instanceof cc.Director) || !director.getScheduler()) {
+            throw new Error('Director singleton or scheduler is unavailable');
+        }
+        const first = new Scene('First Native scene');
+        const second = new Scene('Second Native scene');
+        const node = new Node('Built-in component');
+        const transform = node.addComponent(UITransform);
+        second.addChild(node);
+        director.runSceneImmediate(first);
+        const trace = [];
+        director.runSceneImmediate(second, () => trace.push('before'), (error, scene) => {
+            if (error || scene !== second) throw new Error('Scene launch callback received the wrong scene');
+            trace.push('launched');
+        });
+        if (native.getScene() !== second || director.getScene() !== second || !transform.enabledInHierarchy ||
+            JSON.stringify(trace) !== '["before","launched"]') {
+            throw new Error('Director did not commit and activate the prepared scene in order');
+        }
+        const frame = native.getTotalFrames();
+        director.tick(1 / 60);
+        if (native.getTotalFrames() !== frame + 1 || director.getTotalFrames() !== native.getTotalFrames()) {
+            throw new Error('Director did not advance the Native frame');
+        }
+        return { case: caseName, status: 'observed', trace, states: { nativeScene: true, nativeFrame: true } };
+    }
     if (caseName === 'r7-native-transform-hit') {
         const { Camera, Vec2, Vec3 } = cc;
         const scene = new Scene('Native hit test');

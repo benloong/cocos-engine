@@ -353,8 +353,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               GEOMETRY_PLANE,
               GEOMETRY_FRUSTUM,
               BASE_CONSTRUCTOR_CALL,
-              DIRECTOR_CONSTRUCT,
-              DIRECTOR_CONSTRUCTOR_CALL,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -380,7 +378,7 @@ se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
-se::Value reflectPrototype, directorAllocator, directorServices;
+se::Value reflectPrototype, directorAllocator;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
@@ -431,7 +429,7 @@ bool nativeWindowResizeReady{false};
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
 bool nativeCanvasView = false;
-v8::Global<v8::Private> methodKey, directorConstructorKey, diagnosticFormattingKey;
+v8::Global<v8::Private> methodKey, diagnosticFormattingKey;
 v8::Global<v8::Private> rootPoolViewKey;
 v8::Global<v8::Private> rootFactoryViewKey;
 struct RootFactoryType {
@@ -697,42 +695,6 @@ bool allocate(Value constructor, Value& result) {
     if (!object->SetPrototype(context(), prototype->IsObject() ? prototype : js(objectPrototype)).FromMaybe(false)) return false;
     result = object;
     return true;
-}
-bool directorIterator(Value setup, Value type, Value& result) {
-    Value expected;
-    const auto array = v8::Array::New(isolate());
-    if (!get(setup, "iterator", expected)) return false;
-    if (!type->StrictEquals(expected)) return construct(type, {array}, type, result);
-    return allocate(type, result) && set(result, "i", v8::Integer::New(isolate(), 0)) && set(result, "array", array);
-}
-bool directorInvoker(Value setup, const char* typeName, const char* invokeName, Value& result) {
-    Value type, parent, expected, invoke, utilities, iterator, value;
-    if (!get(setup, typeName, type) || !get(setup, invokeName, invoke) || !call(js(reflectPrototype), undefined(), {type}, parent) || !get(setup, "lifecycle", expected)) return false;
-    if (!parent->StrictEquals(expected)) return construct(parent, {invoke}, type, result);
-    // Refresh V8's derived initial map after a host replaced the super constructor.
-    // A plain SetPrototype allocation leaves its old constructor/context alive.
-    if (!construct(js(directorAllocator), {}, type, result) || !get(setup, "utilities", utilities) || !get(utilities, "array", utilities) || !get(utilities, "MutableForwardIterator", iterator)) return false;
-    for (const auto* field : {"_zero", "_neg", "_pos"})
-        if (!directorIterator(setup, iterator, value) || !set(result, field, value)) return false;
-    return set(result, "_invoke", invoke);
-}
-bool directorComponentScheduler(Value setup, Value& result) {
-    Value type, method, expected, value, ignored;
-    if (!get(setup, "component", type) || !allocate(type, result) || !set(result, "_deferredComps", v8::Array::New(isolate())) || !get(result, "unscheduleAll", method) || !get(setup, "unschedule", expected)) return false;
-    if (!method->StrictEquals(expected)) return call(method, result, {}, ignored);
-    // The existing frame adapter calls the original reset via Function.call.
-    // Preserve a host override without eagerly invoking an inherited getter.
-    Value descriptor, invoker;
-    const auto functionPrototype = expected.As<v8::Object>()->GetPrototype();
-    if (!functionPrototype->IsObject() || !functionPrototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("call")).ToLocal(&descriptor)) return false;
-    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", invoker) || !invoker->StrictEquals(js(callBuiltin))) return call(method, result, {}, ignored);
-    if (!directorInvoker(setup, "oneOff", "start", value) || !set(result, "startInvoker", value) || !directorInvoker(setup, "reusable", "update", value) || !set(result, "updateInvoker", value) || !directorInvoker(setup, "reusable", "late", value) || !set(result, "lateUpdateInvoker", value)) return false;
-    return set(result, "_updating", v8::False(isolate()));
-}
-bool directorActivator(Value setup, Value& result) {
-    Value type, method, expected, ignored;
-    if (!get(setup, "activator", type) || !allocate(type, result) || !get(result, "reset", method) || !get(setup, "reset", expected)) return false;
-    return method->StrictEquals(expected) ? set(result, "_activatingStack", v8::Array::New(isolate())) : call(method, result, {}, ignored);
 }
 bool math(bool rotation, bool scale, Value& result) {
     se::Value view;
@@ -5916,14 +5878,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == EMPTY_METHOD) return true;
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == VIEW_MEMBER_GET) return capture(1, name) && get(receiver, name, value) && capture(2, name) && get(value, name, result);
-    if (kind == DIRECTOR_CONSTRUCTOR_CALL) return fail("Class constructor Director cannot be invoked without 'new'");
-    if (kind == DIRECTOR_CONSTRUCT) {
-        Value setup, parent, value, scheduler;
-        if (!capture(1, setup) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent) || !construct(parent, {}, arg(2), result)) return false;
-        if (!directorComponentScheduler(setup, value) || !set(result, "_compScheduler", value) || !directorActivator(setup, value) || !set(result, "_nodeActivator", value)) return false;
-        if (!set(result, "_invalid", v8::False(isolate())) || !set(result, "_paused", v8::False(isolate())) || !set(result, "_root", v8::Null(isolate())) || !set(result, "_loadingScene", key("")) || !set(result, "_scene", v8::Null(isolate())) || !set(result, "_totalFrames", v8::Integer::New(isolate(), 0))) return false;
-        return get(setup, "scheduler", scheduler) && construct(scheduler, {}, scheduler, value) && set(result, "_scheduler", value) && set(result, "_systems", v8::Array::New(isolate())) && set(result, "_persistRootNodes", v8::Object::New(isolate()));
-    }
     if (kind == BASE_CONSTRUCTOR_CALL) {
         if (!capture(1, value)) return false;
         v8::String::Utf8Value name(isolate(), value);
@@ -7139,7 +7093,6 @@ void initialize() {
     if (!methodKey.IsEmpty()) return;
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
     diagnosticFormattingKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.diagnostic.formatting")));
-    directorConstructorKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.director.constructor")));
     rootPoolViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.pool.views")));
     rootFactoryViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.factory.views")));
     Value object, method, prototype;
@@ -7190,7 +7143,6 @@ void initialize() {
         cloneUIClass.setUndefined();
         cloneUIFactories.setUndefined();
         cloneComponentFactories.setUndefined();
-        directorServices.setUndefined();
         registeredBuiltin2DBuilder.setUndefined();
         registeredBuiltin2DReady = false;
         geometryRegistered = false;
@@ -7201,7 +7153,6 @@ void initialize() {
         diagnosticState.setUndefined();
         diagnosticErrorMapURL.Reset();
         spriteWarningURL.setUndefined();
-        directorConstructorKey.Reset();
         rootPoolViewKey.Reset();
         rootFactoryViewKey.Reset();
         registeredModelCtor.setUndefined();
@@ -7667,68 +7618,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                     return installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), *field, MATH_FIELD_GET, 0, true, MATH_FIELD_SET, {v8::Integer::NewFromUnsigned(isolate(), index++)}, false, true);
                 });
             })) return false;
-    }
-    if (!get(metadata, "directorServices", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        const auto services = v8::Object::New(isolate());
-        for (const auto* name : {"oneOff", "lifecycle", "reusable", "iterator", "start", "update", "late"}) {
-            if (!get(setup, name, value) || !services->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-        }
-        root(services, directorServices);
-    }
-    if (!get(metadata, "directorConstructor", setup)) return false;
-    if (!setup->IsObject() && !get(metadata, "directorBootstrap", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value cached;
-        if (!get(setup, "type", type) || !type->IsFunction() || !type.As<v8::Object>()->GetPrivate(context(), directorConstructorKey.Get(isolate())).ToLocal(&cached)) return false;
-        if (cached->IsProxy()) {
-            const auto packet = v8::Object::New(isolate());
-            if (!packet->CreateDataProperty(context(), key("director"), cached).FromMaybe(false)) return false;
-            response = packet;
-        } else {
-            const auto construction = v8::Object::New(isolate());
-            for (const auto* name : {"component", "activator", "utilities", "scheduler"}) {
-                if (!get(setup, name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-            }
-            Value owner, templateValue, invoker, method, current;
-            if (!get(setup, "componentReset", owner) || !owner->IsObject() || !own(owner.As<v8::Object>(), "value", method) || !construction->CreateDataProperty(context(), key("unschedule"), method).FromMaybe(false)) return false;
-            if (!get(setup, "activatorReset", owner) || !owner->IsObject() || !own(owner.As<v8::Object>(), "value", method) || !construction->CreateDataProperty(context(), key("reset"), method).FromMaybe(false) || !get(setup, "template", templateValue)) return false;
-            if (templateValue->IsObject()) {
-                for (const auto* name : {"oneOff", "lifecycle", "iterator"}) {
-                    if (!get(setup, name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-                }
-                for (const auto& entry : {std::pair<const char*, const char*>{"startInvoker", "start"}, {"updateInvoker", "update"}, {"lateUpdateInvoker", "late"}}) {
-                    if (!get(templateValue, entry.first, invoker) || !get(invoker, "_invoke", method) || !construction->CreateDataProperty(context(), key(entry.second), method).FromMaybe(false)) return false;
-                    if (std::string(entry.second) == "update") {
-                        if (!call(js(reflectPrototype), undefined(), {invoker}, owner) || !get(owner, "constructor", value) || !construction->CreateDataProperty(context(), key("reusable"), value).FromMaybe(false)) return false;
-                    }
-                }
-            } else {
-                if (!directorServices.isObject()) return fail("Director bootstrap services are unavailable");
-                for (const auto* name : {"oneOff", "lifecycle", "reusable", "iterator", "start", "update", "late"}) {
-                    if (!get(js(directorServices), name, value) || !construction->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-                }
-            }
-            if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
-            const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-            Value constructTrap, applyTrap;
-            v8::Local<v8::Proxy> proxy;
-            if (!make(DIRECTOR_CONSTRUCT, "construct", 3, {construction}, constructTrap) || !make(DIRECTOR_CONSTRUCTOR_CALL, "apply", 3, {}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-            if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-            Value original, writable, enumerable, configurable;
-            if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-                if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-                v8::PropertyDescriptor descriptor(proxy, truth(writable));
-                descriptor.set_enumerable(truth(enumerable));
-                descriptor.set_configurable(truth(configurable));
-                if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-            }
-            if (!packet->CreateDataProperty(context(), key("director"), proxy).FromMaybe(false)) return false;
-            if (!type.As<v8::Object>()->SetPrivate(context(), directorConstructorKey.Get(isolate()), proxy).FromMaybe(false)) return false;
-            response = packet;
-        }
     }
     if (!get(metadata, "poolConstructor", setup) || !cc::bindings::frame_maintenance_compat::configurePool(setup, response)) return false;
     if (!get(metadata, "instantiateRuntime", setup)) return false;
