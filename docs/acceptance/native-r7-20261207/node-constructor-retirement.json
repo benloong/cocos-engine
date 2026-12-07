@@ -1,0 +1,97 @@
+{
+  "implementation": "f0c8af9fe2af1ea8862279440fa3e559927f85b0",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "Node constructor proxy and nodeCtor and runtimeScene installer fields",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-node-constructor-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "vm": "native/tests/2d-poc/build/r7-node-constructor-retirement-vm/results.json",
+    "transition": "native/tests/2d-poc/build/r7-node-constructor-retirement-transition/results.json",
+    "transitionBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-transition/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-node-constructor-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-node-constructor-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-node-constructor-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-node-constructor-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-node-constructor-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "transition": {
+    "equal": 11,
+    "unavailableOnBoth": 0
+  },
+  "vm": [
+    {
+      "name": "r5-closeout-vm-rebuild",
+      "status": "observed",
+      "trace": [
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        },
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        }
+      ],
+      "states": {
+        "restarted": true
+      }
+    }
+  ],
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 349,
+    "end": 200,
+    "gap": 199,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "cd049491cbd2dba8594cb9bc89d510ff592d18c2b07c3b18ae5a0deb1109ae4a"
+}

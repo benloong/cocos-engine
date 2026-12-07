@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `e487af0edd`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 18 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `f0c8af9fe2`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 18 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -869,6 +869,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `4d4a2fbbab` 移除 `_installNativeEventContext`。显式调用在各自的错误作用域传递原始值，Native 用现有 se 写入和恢复作用域。嵌套事件、一次监听、Scheduler 的 Symbol，以及 BigInt 和 `undefined` 原值均通过。Node 事件、Root 自定义工厂、11 项场景切换、39 项主表和实窗通过。正式包 224 个非空帧与 223 个帧间区间均为零引擎 JS、零 VM API 入口。旧 Scheduler 源码签名检查在前后版本均失败。[事件上下文验收](acceptance/native-r7-20261207/event-context-retirement.json)
 
 `e487af0edd` 删除 `componentClasses` 安装角色和返回的注册表查询代理。脚本薄壳使用内置类注册表，Native 从生成绑定解析内置组件并沿用恢复操作。内置类型判定、名称与基类查询、用户派生类拒绝、激活和停用、3 项 Prefab、39 项主表和实窗通过。正式包 220 个非空帧及 219 个帧间区间均为零引擎 JS、零 VM API 入口。[内置组件类验收](acceptance/native-r7-20261207/component-classes-retirement.json)
+
+`f0c8af9fe2` 将 Node 包装的 JSB 字段初始化移回 Node 的薄壳，移除构造代理与 `nodeCtor`、`runtimeScene` 安装字段，场景查询使用 SWIG 生成方法。VM 重建、11 项场景切换、3 项 Prefab、39 项主表与实窗通过。正式包 200 个非空帧与 199 个帧间区间均为零引擎 JS、零 VM API 入口。[Node 构造验收](acceptance/native-r7-20261207/node-constructor-retirement.json)
 
 #### R7 历史检查点
 
