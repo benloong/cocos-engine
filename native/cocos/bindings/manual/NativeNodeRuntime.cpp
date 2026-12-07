@@ -11118,9 +11118,8 @@ bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handl
     Value ignored;
     return dynamic(receiver->_getJSObject(), "_syncCanvasView", {v8::Integer::NewFromUnsigned(isolate(), phase)}, ignored);
 }
-bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
-    const std::string name(stage);
-    handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed"));
+bool finish_native_component_wrapper(se::Object* receiver, cc::bindings::WrapperCleanup stage, se::Object* owner, bool& handled) {
+    handled = stage == cc::bindings::WrapperCleanup::IMMEDIATE ? nativeObjectCleanup : nativeComponentCleanup;
     if (!handled) return true;
     return cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, cc::bindings::raiseComponentTypeError);
 }

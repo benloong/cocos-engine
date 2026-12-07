@@ -1,6 +1,6 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
-    'r7-native-activation-timers',
+    'r7-native-activation-timers', 'r7-native-destruction-retry',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -20,6 +20,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const names = [
             [jsb.Node, '_installComponentFrames'],
             [jsb.Node, '_installComponentActivation'],
+            [jsb.Node, '_installDestruction'],
             [jsb.Director, '_installFrameStages'],
             [jsb.Director, '_installFrameMaintenance'],
             [jsb.Director, '_installSceneAdapter'],
@@ -33,6 +34,34 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-destruction-retry') {
+        const { CCObject, Sprite, isValid } = cc;
+        const scene = new Scene('Native destruction retry');
+        const node = new Node('queued Sprite');
+        scene.addChild(node);
+        const sprite = node.addComponent(Sprite);
+        director.runSceneImmediate(scene);
+        const failure = new Error('Intentional pre-destroy failure');
+        const original = sprite._onPreDestroy;
+        let calls = 0;
+        sprite._onPreDestroy = function () {
+            calls += 1;
+            if (calls === 1) throw failure;
+            original.call(this);
+        };
+        sprite.destroy();
+        let error;
+        try {
+            CCObject._deferredDestroy();
+        } catch (caught) {
+            error = caught;
+        }
+        const pending = error === failure && isValid(sprite) && node.getComponent(Sprite) === sprite;
+        CCObject._deferredDestroy();
+        const committed = calls === 2 && !isValid(sprite) && node.getComponent(Sprite) === null;
+        if (!pending || !committed) throw new Error('Native destruction did not preserve the failing request and retry');
+        return { case: caseName, status: 'observed', trace: [pending, committed], states: { calls } };
+    }
     if (caseName === 'r7-native-activation-timers') {
         const scene = new Scene('Native activation timers');
         const node = new Node('timer target');

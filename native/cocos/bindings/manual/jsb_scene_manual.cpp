@@ -1961,19 +1961,41 @@ bool cc::bindings::componentActivation(se::State &s) {
 
 namespace {
 
-se::Value destructionCallback;
 ccstd::unordered_map<cc::Node *, se::Value> pendingNodes;
+using cc::bindings::WrapperCleanup;
 
-bool notifyDestruction(const se::Value &receiver, const char *event, se::Object *owner = nullptr) {
-    se::AutoHandleScope scope;
+bool callCleanupMethod(se::Object *receiver, const char *name, const se::ValueArray &arguments = se::EmptyValueArray) {
+    se::Value function;
+    return receiver->getProperty(name, &function) && function.isObject() &&
+           function.toObject()->call(arguments, receiver);
+}
+
+bool finishDestruction(const se::Value &receiver, WrapperCleanup phase, se::Object *owner = nullptr) {
     #if defined(CC_NATIVE_DIRECTOR)
     bool handled;
-    bool completed = cc::bindings::dispatchComponentCleanup(receiver.toObject(), event, owner, handled);
+    bool completed = cc::bindings::dispatchComponentCleanup(receiver.toObject(), phase, owner, handled);
     if (handled) return completed;
-    completed = finish_native_component_wrapper(receiver.toObject(), event, owner, handled);
+    completed = finish_native_component_wrapper(receiver.toObject(), phase, owner, handled);
     if (handled) return completed;
     #endif
-    return destructionCallback.isObject() && destructionCallback.toObject()->call({receiver, se::Value(event), owner ? se::Value(owner) : se::Value::Null}, nullptr);
+    auto *wrapper = receiver.toObject();
+    if (phase == WrapperCleanup::TIMERS) return callCleanupMethod(wrapper, "unscheduleAllCallbacks");
+    if (phase == WrapperCleanup::PRE_DESTROY) return callCleanupMethod(wrapper, "_onPreDestroy");
+    se::Value flags;
+    if (phase == WrapperCleanup::IMMEDIATE) {
+        return wrapper->getProperty("_objFlags", &flags) &&
+               ((flags.toUint32() & static_cast<uint32_t>(cc::CCObject::Flags::DESTROYED)) ||
+                callCleanupMethod(wrapper, "_destroyImmediate"));
+    }
+    if (owner) {
+        se::Value clearSnapshot;
+        if (owner->getProperty("_shellState", &clearSnapshot) && clearSnapshot.isObject() &&
+            !clearSnapshot.toObject()->call({se::Value(1), se::Value::Undefined}, owner)) return false;
+        if (!wrapper->setProperty("node", se::Value(owner)) || !owner->getProperty("_objFlags", &flags)) return false;
+        if (!(flags.toUint32() & static_cast<uint32_t>(cc::CCObject::Flags::DESTROYING)) &&
+            !callCleanupMethod(owner, "emit", {se::Value("component-removed"), receiver})) return false;
+    }
+    return phase == WrapperCleanup::REMOVED || callCleanupMethod(wrapper, "_destruct");
 }
 
 bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
@@ -1987,14 +2009,13 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
     if (stage == cc::deferred::Cleanup::TIMERS && cc::Director::getInstance()->getScheduler()) return true;
     auto *wrapper = findComponentReceiver(component);
     if (!wrapper) return true;
+    se::AutoHandleScope scope;
     se::Value receiver(wrapper, true);
     switch (stage) {
-        case cc::deferred::Cleanup::TIMERS: return notifyDestruction(receiver, "timers");
-        case cc::deferred::Cleanup::PRE_DESTROY: return notifyDestruction(receiver, "preDestroy");
-        case cc::deferred::Cleanup::REMOVED: return notifyDestruction(receiver, "removed", owner ? findLiveNodeWrapper(owner) : nullptr);
-        case cc::deferred::Cleanup::RELEASE:
-            if (!notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
-            break;
+        case cc::deferred::Cleanup::TIMERS: return finishDestruction(receiver, WrapperCleanup::TIMERS);
+        case cc::deferred::Cleanup::PRE_DESTROY: return finishDestruction(receiver, WrapperCleanup::PRE_DESTROY);
+        case cc::deferred::Cleanup::REMOVED: return finishDestruction(receiver, WrapperCleanup::REMOVED, owner ? findLiveNodeWrapper(owner) : nullptr);
+        case cc::deferred::Cleanup::RELEASE: return finishDestruction(receiver, WrapperCleanup::RELEASE, owner ? findLiveNodeWrapper(owner) : nullptr);
     }
     return true;
 }
@@ -2004,8 +2025,14 @@ cc::deferred::Callbacks destruction{
     [](cc::Node *node) {
         if (cc::bindings::hasNativeNodeCleanup())
             return cc::bindings::destroyNativeNodeInput(node);
-        else if (auto *wrapper = findLiveNodeWrapper(node))
-            return notifyDestruction(se::Value(wrapper), "node");
+        if (auto *wrapper = findLiveNodeWrapper(node)) {
+            se::AutoHandleScope scope;
+            const se::Value retained(wrapper, true);
+            const bool emitted = callCleanupMethod(wrapper, "emit", {se::Value("node-destroyed"), retained});
+            se::Value processor;
+            return wrapper->getProperty("_eventProcessor", &processor) && processor.isObject() &&
+                   callCleanupMethod(processor.toObject(), "destroy") && emitted;
+        }
         return true;
     },
     [](cc::Node *node) {
@@ -2013,7 +2040,12 @@ cc::deferred::Callbacks destruction{
             if (!cc::bindings::destructNativeNodeShell(node)) return false;
         } else {
             if (auto *wrapper = findLiveNodeWrapper(node)) {
-                if (!notifyDestruction(se::Value(wrapper), "releaseNode")) return false;
+                se::AutoHandleScope scope;
+                const se::Value retained(wrapper, true);
+                se::Value destruct;
+                if (wrapper->getProperty("destruct", &destruct) && !destruct.isNullOrUndefined() &&
+                    (!destruct.isObject() || !destruct.toObject()->call(se::EmptyValueArray, wrapper))) return false;
+                if (!callCleanupMethod(wrapper, "_destruct")) return false;
             }
             cc::bindings::releaseNativeNodeShell(node);
         }
@@ -2023,22 +2055,19 @@ cc::deferred::Callbacks destruction{
     [] { return cc::bindings::hasNativeNodeCleanup(); },
     [] {
         se::AutoHandleScope scope;
-        // The Web loop reads _objFlags on the missing slot. The script-side
-        // immediate handler performs that same read with the VM's undefined.
-        destructionCallback.toObject()->call({se::Value::Undefined, se::Value("immediate")}, nullptr);
+    #if defined(CC_NATIVE_DIRECTOR)
+        cc::bindings::raiseComponentTypeError("Cannot read properties of undefined (reading '_objFlags')");
+    #else
+        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+        se::Value reflect;
+        if (global->getProperty("Reflect", &reflect) && reflect.isObject()) {
+            callCleanupMethod(reflect.toObject(), "get", {se::Value::Undefined, se::Value("_objFlags")});
+        }
+    #endif
     },
 };
 
 } // namespace
-
-bool cc::bindings::installDestruction(se::State &s) {
-    const auto &args = s.args();
-    if (args.empty() || args.size() > 2 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
-    if (args.size() == 2 && !args[1].isBoolean()) return false;
-    destructionCallback.setObject(args[0].toObject(), true);
-    cc::deferred::install(&destruction);
-    return true;
-}
 
 namespace {
 
@@ -2113,7 +2142,10 @@ bool cc::bindings::requestNodeDestruction(se::State &s) {
     } else {
         if (args[1].toBoolean()) return false;
         se::Value receiver(args[0].toObject(), true);
-        cc::deferred::enqueueScript([receiver]() { return notifyDestruction(receiver, "immediate"); });
+        cc::deferred::enqueueScript([receiver]() {
+            se::AutoHandleScope scope;
+            return finishDestruction(receiver, WrapperCleanup::IMMEDIATE);
+        });
     }
     return true;
 }
@@ -2229,7 +2261,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction",
                              "_componentActivation",
-                             "_componentFramePhase", "_trackComponentTimers", "_installDestruction",
+                             "_componentFramePhase", "_trackComponentTimers",
                              "_createUIComponent", "_createSpriteComponent"}) {
         se::Value method;
         if (!nodeVal.toObject()->getProperty(name, &method) || !method.isObject() ||
@@ -2316,9 +2348,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     });
     #endif
     configureComponentActivation();
+    cc::deferred::install(&destruction);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
         cc::deferred::install(nullptr);
-        destructionCallback.setUndefined();
         pendingNodes.clear();
         cc::Node::setComponentAddedCallback(nullptr);
         cc::UITransform::setChangeListener(nullptr);

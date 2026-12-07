@@ -3,7 +3,6 @@
 
 #if defined(CC_NATIVE_DIRECTOR)
     #include <limits>
-    #include <string_view>
     #include "bindings/manual/NativeComponentFlags.h"
     #include "bindings/manual/ScriptValueSlots.h"
     #include "bindings/manual/jsb_scene_manual.h"
@@ -56,10 +55,10 @@ struct Cleanup : ScriptValueSlots {
         return true;
     }
 
-    bool finish(const Value &receiver, std::string_view stage, const Value &owner, const Value &restored) const {
-        if (stage == "timers") return invoke(receiver, "unscheduleAllCallbacks");
-        if (stage == "preDestroy") return invoke(receiver, "_onPreDestroy");
-        if (stage == "immediate") {
+    bool finish(const Value &receiver, WrapperCleanup stage, const Value &owner, const Value &restored) const {
+        if (stage == WrapperCleanup::TIMERS) return invoke(receiver, "unscheduleAllCallbacks");
+        if (stage == WrapperCleanup::PRE_DESTROY) return invoke(receiver, "_onPreDestroy");
+        if (stage == WrapperCleanup::IMMEDIATE) {
             bool destroyed = false;
             return hasFlag(receiver, CCObject::Flags::DESTROYED, destroyed) && (destroyed || invoke(receiver, "_destroyImmediate"));
         }
@@ -72,7 +71,7 @@ struct Cleanup : ScriptValueSlots {
             if (!hasFlag(owner, CCObject::Flags::DESTROYING, destroying) ||
                 (!destroying && !invoke(owner, "emit", {Value("component-removed"), receiver}))) return false;
         }
-        return stage == "removed" || invoke(receiver, "_destruct");
+        return stage == WrapperCleanup::REMOVED || invoke(receiver, "_destruct");
     }
 
 private:
@@ -105,16 +104,14 @@ bool installComponentCleanup(const Value &intrinsics, const Value &state) {
     return true;
 }
 
-bool dispatchComponentCleanup(se::Object *receiver, const char *stage, se::Object *owner, bool &handled) {
-    const std::string_view name(stage);
-    handled = operations.isObject() && ((name == "immediate" && immediateEnabled) || name == "timers" || name == "preDestroy" ||
-                                        name == "removed" || name == "release");
+bool dispatchComponentCleanup(se::Object *receiver, WrapperCleanup stage, se::Object *owner, bool &handled) {
+    handled = operations.isObject() && (stage != WrapperCleanup::IMMEDIATE || immediateEnabled);
     if (!handled) return true;
     Cleanup cleanup(operations.toObject());
-    return cleanup.initialize() && cleanup.finish(Value(receiver), name, owner ? Value(owner) : Value::Null, restoredNodes);
+    return cleanup.initialize() && cleanup.finish(Value(receiver), stage, owner ? Value(owner) : Value::Null, restoredNodes);
 }
 
-bool dispatchLegacyComponentCleanup(se::Object *receiver, const char *stage, se::Object *owner,
+bool dispatchLegacyComponentCleanup(se::Object *receiver, WrapperCleanup stage, se::Object *owner,
                                     const Value &state, bool (*raiseTypeError)(const char *)) {
     if (!legacyOperations.isObject() && !createComponentCleanupIntrinsics(legacyOperations)) return false;
     Cleanup cleanup(legacyOperations.toObject(), raiseTypeError);

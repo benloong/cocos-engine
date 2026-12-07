@@ -124,7 +124,7 @@ if (nativeActivation) {
     ComponentScheduler.prototype.disableComp = function (component) { activate(component, false); };
 }
 
-export const nativeDestruction = typeof jsb.Node._installDestruction === 'function';
+export const nativeDestruction = typeof jsb.Node._requestDestruction === 'function';
 
 if (nativeComponentAPI) {
     // Retain the shared Component prototype as the public type for queries.
@@ -185,10 +185,6 @@ export function installBoundState (instance: Component): void {
         });
     }
     if (enabled === false) instance._enabled = false;
-}
-
-export function retainDetachedNode (component: Component, owner: Component['node']): void {
-    restoredNodes.set(component, owner);
 }
 
 export function clearRestoredNode (component: Component): void {

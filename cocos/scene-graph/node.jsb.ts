@@ -24,7 +24,7 @@ import { EDITOR, EDITOR_NOT_IN_PREVIEW, SUPPORT_JIT, DEBUG } from 'internal:cons
 import { cclegacy, VERSION } from '../core/global-exports';
 import debugInfos from '../../DebugInfos';
 import { errorID, getError, warnID } from '../core/platform/debug';
-import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, retainDetachedNode, assertScriptComponentBase } from './component.jsb';
+import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { componentMatchIntrinsics, directUIComponentName, isUnsupportedNativeComponent, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
 import { bindCanvas } from '../2d/framework/canvas.jsb';
@@ -381,38 +381,6 @@ const legacyObjectDestroy = CCObject.prototype.destroy;
 const nativePreDestroy = nativeDestruction && n2d.Component?.prototype._onPreDestroy;
 
 if (nativeDestruction) {
-    const dispatch = (receiver, event: string, owner): void => {
-        switch (event) {
-        case 'immediate':
-            if (!(receiver._objFlags & CCObjectFlags.Destroyed)) receiver._destroyImmediate();
-            break;
-        case 'node':
-            try { receiver.emit(NodeEventType.NODE_DESTROYED, receiver); }
-            finally { receiver._eventProcessor.destroy(); }
-            break;
-        case 'releaseNode':
-            pendingComponents.delete(receiver);
-            componentSnapshots.delete(receiver);
-            receiver.destruct?.();
-            receiver._destruct();
-            break;
-        case 'timers': receiver.unscheduleAllCallbacks(); break;
-        case 'preDestroy': receiver._onPreDestroy(); break;
-        case 'removed':
-        case 'release':
-            if (owner) {
-                componentSnapshots.delete(owner);
-                retainDetachedNode(receiver, owner);
-                if (!(owner._objFlags & Destroying)) owner.emit(NodeEventType.COMPONENT_REMOVED, receiver);
-            }
-            if (event === 'release') {
-                receiver._destruct();
-            }
-            break;
-        }
-    };
-    if (nativePreDestroy) jsb.Node._installDestruction(dispatch, true);
-    else jsb.Node._installDestruction(dispatch);
     nodeProto.destroy = function () { return this._destroyNode(false); };
     nodeProto._destroyImmediate = function () { this._destroyNode(true); };
     CCObject._deferredDestroy = () => { jsb.Node._requestDestruction(); };

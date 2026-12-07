@@ -35,6 +35,7 @@ bool remember_native_pipeline_math(se::Object* global);
 bool remember_native_render_frame_methods(se::Object* global);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 namespace cc::bindings {
+enum class WrapperCleanup;
 // Shared backend operations for legacy runtime calls with raw script values.
 struct NativeNodeViewCompatibility {
     using Value = v8::Local<v8::Value>;
@@ -58,7 +59,7 @@ enum class DirectorAssetOperation { PERSISTENT_SCENE_CHANGED,
                                     SET_PERSISTENT_REFERENCE,
                                     PURGE };
 bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second);
-bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled);
+bool finish_native_component_wrapper(se::Object* receiver, cc::bindings::WrapperCleanup stage, se::Object* owner, bool& handled);
 bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handled);
 bool is_native_component_hierarchy_getter(v8::Local<v8::Value> method);
 bool get_native_vec2_constructor_target(v8::Local<v8::Value> constructor, v8::Local<v8::Value>& target);
