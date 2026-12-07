@@ -786,12 +786,14 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `2960fbb8a7` 删除 `_installNativeTouchManager`、Director 的数字分派和用于同步脚本 Map 的桥。公开的 `input.getTouch`、`input.getAllTouches` 与 `input.getTouchCount` 由 SWIG 转发到 Native 活动触点，沿用 se 已有的 Touch 包装。实窗设备输入继续由 C++ 处理。`d4a481ab0d` 恢复现行指针源初始化对本地触点服务的依赖，后续随 `_installPointerSources` 收口。[触点查询验收](acceptance/native-r7-20261207/touch-manager-installer-retirement.json)
 
-当前生产源码仍有 5 个不同的 `_install*` 名称。按实际调用方归并如下。
+`cdb277f906` 删除 `_installPointerDispatcher`、Director 的 `_pointerDispatcher` 分派和私有脚本派发器的描述符替换。Node 事件绑定直接登记 C++ 指针处理器，C++ Input 在原 UI 优先级处理显式输入，并保留传播、原始异常和失败恢复。真实设备输入沿用 Native Director。[指针派发验收](acceptance/native-r7-20261207/pointer-dispatcher-installer-retirement.json)
+
+当前生产源码仍有 4 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
 | --- | --- |
 | Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
-| 输入、指针和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`、`_installPointerDispatcher`、`_installPointerSources`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
+| 输入、指针和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`、`_installPointerSources`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
 
 #### R7 历史检查点
 

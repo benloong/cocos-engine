@@ -1,0 +1,56 @@
+{
+  "implementation": "cdb277f906b7715a8854e9143ddbb8e76ea84811",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installPointerDispatcher",
+  "removedNativeCommand": "_pointerDispatcher",
+  "equivalentPointerInput": {
+    "previous": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-pointer-input-previous.json",
+    "candidate": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-pointer-input.json",
+    "vmRuns": 2,
+    "cases": [
+      "priority",
+      "swallow",
+      "listener removal",
+      "original exception",
+      "recovery"
+    ]
+  },
+  "topics": [
+    "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-pointer-input.json",
+    "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-node-events-api.json",
+    "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-touch-state.json"
+  ],
+  "platformTouchQueries": [
+    "touch-start",
+    "touch-move",
+    "touch-end",
+    "touch-restart",
+    "touch-cancel"
+  ],
+  "lifecycle": {
+    "native": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-main39\\results.json",
+    "frozenWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "retiredSurface": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-special\\results.json",
+  "desktop": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 300,
+    "end": 151,
+    "gap": 150,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-direct\\stdout.log",
+    "cli": "native\\tests\\2d-poc\\build\\r7-pointer-route-installer-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installPointerSources"
+  ]
+}
