@@ -30,14 +30,15 @@ using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 se::Value facade, commandBuiltin, callBuiltin, getBuiltin;
 se::Value facadeInstaller;
-se::Value nodeInstaller, transformInstaller;
+se::Value nodeInstaller;
 v8::Global<v8::Private> facadeMethodKey;
 bool metadataFacadeInstalled{false};
 void retirePointerMetadata(se::Object *director);
 bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result);
 bool installFacade(Object metadata);
 bool executePointerCommand(const se::ValueArray& arguments, se::Value& returned);
-se::Value nodeMethods, transformMethods;
+se::Value nodeMethods;
+se::Value transformHitTest, transformCameraPriority;
 se::Value touchEventPrototype, touchLocation, processorDispatch;
 std::map<Registry::Event*, std::vector<se::Value>> touchEndValues;
 se::Value mouseGetters[2], mouseSetters[2];
@@ -205,13 +206,6 @@ bool bindMouseState(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(bindMouseState)
-bool installTransformMethods(se::State& state) {
-    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
-    transformMethods.setObject(state.args()[0].toObject(), true);
-    retirePointerMetadata(state.thisObject());
-    return true;
-}
-SE_BIND_FUNC(installTransformMethods)
 bool nativeMouseFields(Object receiver) {
     if (!mouseGetters[0].isObject()) return false;
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
@@ -232,7 +226,9 @@ bool nativeTransform(cc::Node* node, bool priority) {
     if (!transform) return false;
     auto* wrapper = transform ? se::NativePtrToObjectMap::findFirst(transform) : nullptr;
     const auto object = wrapper ? wrapper->_getJSObject() : __jsb_cc_UITransform_proto->_getJSObject();
-    return standard(object, priority ? "cameraPriority" : "hitTest", transformMethods, priority ? "camera" : "hit", priority);
+    const auto &expected = priority ? transformCameraPriority : transformHitTest;
+    return expected.isObject() && standard(object, priority ? "cameraPriority" : "hitTest",
+                                           expected.toObject()->_getJSObject(), priority);
 }
 bool publishMouse(Registry::Event& event, const se::Value& value) {
     auto* isolate = v8::Isolate::GetCurrent();
@@ -813,7 +809,6 @@ void retirePointerMetadata(se::Object *director) {
     // The EventTouch reader must be available before retiring the metadata entry points.
     if (!director || !metadataFacadeInstalled || !touchEventPrototype.isObject()) return;
     if (nodeMethods.isObject()) retirePointerInstaller(director, "_installNodePointerMethods", nodeInstaller);
-    if (transformMethods.isObject()) retirePointerInstaller(director, "_installPointerTransformMethods", transformInstaller);
 }
 
 bool installFacade(Object metadata) {
@@ -947,6 +942,18 @@ bool bind_pointer_touch_views(se::Object* eventTouchPrototype, se::Object* proce
     retirePointerMetadata(director.toObject());
     return true;
 }
+bool remember_native_pointer_transform_methods(se::Object* global) {
+    se::Value object, describe, descriptor, hitTest, priority;
+    auto* prototype = __jsb_cc_UITransform_proto;
+    if (!prototype || !prototype->getProperty("hitTest", &hitTest) || !hitTest.isObject() ||
+        !global->getProperty("Object", &object) || !object.isObject() ||
+        !object.toObject()->getProperty("getOwnPropertyDescriptor", &describe) || !describe.isObject() ||
+        !describe.toObject()->call({se::Value(prototype), se::Value("cameraPriority")}, object.toObject(), &descriptor) ||
+        !descriptor.isObject() || !descriptor.toObject()->getProperty("get", &priority) || !priority.isObject()) return false;
+    transformHitTest.setObject(hitTest.toObject(), true);
+    transformCameraPriority.setObject(priority.toObject(), true);
+    return true;
+}
 bool dispatch_script_pointer_event(const se::Value& value, bool& next) {
     se::AutoHandleScope scope;
     auto* isolate = v8::Isolate::GetCurrent();
@@ -1033,13 +1040,13 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
         commandBuiltin.setUndefined();
         facadeInstaller.setUndefined();
         nodeInstaller.setUndefined();
-        transformInstaller.setUndefined();
         callBuiltin.setUndefined();
         getBuiltin.setUndefined();
         facadeMethodKey.Reset();
         metadataFacadeInstalled = false;
         nodeMethods.setUndefined();
-        transformMethods.setUndefined();
+        transformHitTest.setUndefined();
+        transformCameraPriority.setUndefined();
         touchEventPrototype.setUndefined();
         touchLocation.setUndefined();
         processorDispatch.setUndefined();
@@ -1051,17 +1058,17 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
             mouseSetters[i].setUndefined();
         }
     });
-    if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_installPointerTransformMethods", _SE(installTransformMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
+    if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
     if (!cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
     return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
            directorClass->getProperty("_installNodePointerMethods", &nodeInstaller) &&
-           directorClass->getProperty("_installPointerTransformMethods", &transformInstaller) &&
            directorClass->getProperty("_installPointerDispatcher", &facadeInstaller) && facadeInstaller.isObject() &&
            facadeInstaller.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool native_pointer_needs_script_route(cc::Node*) { return false; }
 bool register_pointer_dispatcher(se::Object*) { return false; }
+bool remember_native_pointer_transform_methods(se::Object*) { return false; }
 bool bind_pointer_touch_views(se::Object*, se::Object*) { return false; }
 bool clean_native_pointer_processor(cc::Node*, se::Object*, bool& handled) {
     handled = false;

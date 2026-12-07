@@ -328,6 +328,15 @@ class UITransform extends Component {
 }
 
 type PublicUITransform = UITransform;
+if (directUIComponents) {
+    const shell = UITransform.prototype;
+    const binding = n2d.UITransform.prototype;
+    const cameraPriority = Object.getOwnPropertyDescriptor(binding, 'cameraPriority')!.get;
+    const hitTest = binding.hitTest;
+    Object.defineProperty(hitTest, 'length', { value: 1 });
+    Object.defineProperty(shell, 'hitTest', { ...Object.getOwnPropertyDescriptor(shell, 'hitTest'), value: hitTest });
+    Object.defineProperty(shell, 'cameraPriority', { ...Object.getOwnPropertyDescriptor(shell, 'cameraPriority'), get: cameraPriority });
+}
 const PublicUITransform = registerUIComponent('UITransform', UITransform, (instance) => {
     // Size/Vec2 keep their public identity. In-place Prefab restoration can
     // write their scalar fields without invoking the component property setter.
@@ -376,11 +385,4 @@ if (directUIComponents && jsb.Node._installNativeShell?.length === 5) {
         prototype: PublicUITransform.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicUITransform.prototype),
         size: Size, vec2: Vec2, vector: Vec3, valueType: ValueType,
     } });
-}
-if (typeof jsb.Director?._installPointerTransformMethods === 'function') {
-    const proto = PublicUITransform.prototype as any;
-    let current = proto;
-    let camera: PropertyDescriptor | undefined;
-    while (current && !camera) { camera = Object.getOwnPropertyDescriptor(current, 'cameraPriority'); current = Object.getPrototypeOf(current); }
-    jsb.Director._installPointerTransformMethods({ hit: proto.hitTest, camera: camera?.get });
 }

@@ -98,6 +98,7 @@ public:
 
     int32_t getPriority() const { return _priority; }
     void setPriority(int32_t priority);
+    uint32_t getCameraPriority() const;
 
     /**
      * Bounding box in the parent coordinate space (self only).

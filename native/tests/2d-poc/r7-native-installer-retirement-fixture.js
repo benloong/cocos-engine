@@ -1,6 +1,6 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
-    'r7-native-activation-timers', 'r7-native-destruction-retry',
+    'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -28,6 +28,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installInputPointerRoute'],
             [jsb.Director, '_installInputFrame'],
             [jsb.Director, '_installPointerTouchMethods'],
+            [jsb.Director, '_installPointerTransformMethods'],
             [jsb.Node, '_installUITransformSignals'],
         ];
         const exposed = names.filter(([owner, name]) => name in owner || name in owner.prototype);
@@ -36,6 +37,37 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-transform-hit') {
+        const { Camera, Vec2, Vec3 } = cc;
+        const scene = new Scene('Native hit test');
+        const target = new Node('target');
+        const cameraNode = new Node('camera');
+        cameraNode.setPosition(0, 0, 1000);
+        scene.addChild(cameraNode);
+        scene.addChild(target);
+        const camera = cameraNode.addComponent(Camera);
+        camera.projection = Camera.ProjectionType.ORTHO;
+        camera.orthoHeight = 100;
+        camera.priority = 17;
+        camera.visibility = target.layer;
+        const transform = target.addComponent(UITransform);
+        transform.setContentSize(80, 60);
+        director.runSceneImmediate(scene);
+        const windowId = camera.camera.systemWindowId;
+        const screen = camera.worldToScreen(new Vec3(0, 0, 0));
+        const inside = new Vec2(screen.x, screen.y);
+        const outsideScreen = camera.worldToScreen(new Vec3(100, 100, 0));
+        const outside = new Vec2(outsideScreen.x, outsideScreen.y);
+        const world = new Vec2(5, 7);
+        const hit = transform.hitTest(inside, windowId);
+        const writeback = transform.hitTest(inside, windowId, world) && Math.abs(world.x) < 0.001 && Math.abs(world.y) < 0.001;
+        world.set(5, 7);
+        const miss = !transform.hitTest(outside, windowId, world) && world.x === 5 && world.y === 7;
+        if (!hit || !writeback || !miss || transform.cameraPriority !== 17 || transform.hitTest.length !== 1) {
+            throw new Error(JSON.stringify({ hit, writeback, miss, priority: transform.cameraPriority, arity: transform.hitTest.length }));
+        }
+        return { case: caseName, status: 'observed', trace: [hit, writeback, miss, transform.cameraPriority], states: {} };
+    }
     if (caseName === 'r7-native-destruction-retry') {
         const { CCObject, Sprite, isValid } = cc;
         const scene = new Scene('Native destruction retry');

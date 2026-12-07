@@ -46,6 +46,7 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_assets_auto.h"
+#include <cmath>
 
 template <class T>
 static bool constructManagedComponent(se::State &s) {
@@ -167,6 +168,7 @@ static bool constructManagedComponent(se::State &s) {
 %ignore cc::UITransform::convertToWorldSpaceAR;
 %ignore cc::UITransform::containsWorldPoint;
 %ignore cc::UITransform::hitTestWorldXY;
+%ignore cc::UITransform::getCameraPriority;
 
 // ----- Rename Section ------
 // Brief: Classes, methods or attributes needs to be renamed
@@ -238,6 +240,7 @@ static bool constructManagedComponent(se::State &s) {
 %attribute(cc::RenderEntity, cc::Node*, renderTransform, getRenderTransform, setRenderTransform);
 %attribute(cc::RenderEntity, uint32_t, staticDrawInfoSize, getStaticDrawInfoSize, setStaticDrawInfoSize);
 %attribute(cc::RenderEntity, uint32_t, stencilStage, getStencilStage, setStencilStage);
+%attribute(cc::UITransform, uint32_t, cameraPriority, getCameraPriority);
 
 // ----- Import Section ------
 // Brief: Import header files which are depended by 'Include Section'
@@ -337,6 +340,42 @@ static bool constructManagedComponent(se::State &s) {
 %exception cc::UITransform::UITransform() {
     if (constructManagedComponent<cc::UITransform>(s)) return true;
     $action
+}
+%exception cc::UITransform::hitTest {
+    auto *transform = SE_THIS_OBJECT<cc::UITransform>(s);
+    const auto &args = s.args();
+    if (!transform || args.empty() || !args[0].isObject()) return false;
+    cc::Vec2 screen;
+    se::Value value;
+    uint32_t windowId = 0;
+    if (!args[0].toObject()->getProperty("x", &value) || !sevalue_to_native(value, &screen.x, s.thisObject()) ||
+        !args[0].toObject()->getProperty("y", &value) || !sevalue_to_native(value, &screen.y, s.thisObject()) ||
+        (args.size() > 1 && !args[1].isUndefined() && !sevalue_to_native(args[1], &windowId, s.thisObject()))) return false;
+    if (args.size() < 3 || !args[2].toBoolean()) {
+        s.rval().setBoolean(transform->hitTestXY(screen.x, screen.y, windowId));
+        return true;
+    }
+    const auto world = transform->getHitTestWorldPointXY(screen.x, screen.y, windowId);
+    if (!std::isfinite(world.x) || !std::isfinite(world.y)) {
+        s.rval().setBoolean(false);
+        return true;
+    }
+    if (!args[2].isObject()) return false;
+    auto *out = args[2].toObject();
+    se::Value set;
+    se::Value point;
+    auto *position = ccnew cc::Vec2(world);
+    if (!nativevalue_to_se(position, point, s.thisObject())) {
+        delete position;
+        return false;
+    }
+    point.toObject()->getPrivateObject()->tryAllowDestroyInGC();
+    if (!out->getProperty("set", &set) || !set.isObject() || !set.toObject()->call({point}, out)) return false;
+    s.rval().setBoolean(true);
+    return true;
+}
+%extend cc::UITransform {
+    bool hitTest(const se::Value &screenPoint, const se::Value &windowId = se::Value::Undefined, const se::Value &worldPoint = se::Value::Undefined);
 }
 %exception cc::UIOpacity::UIOpacity() {
     if (constructManagedComponent<cc::UIOpacity>(s)) return true;

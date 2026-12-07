@@ -28,6 +28,8 @@
 #include "2d/framework/UITransformMath.h"
 #include "2d/components/Mask.h"
 #include "2d/framework/RenderRoot2D.h"
+#include "2d/renderer/Batcher2d.h"
+#include "core/Root.h"
 #include "core/event/RuntimeEventTarget.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/Node.h"
@@ -347,6 +349,13 @@ bool UITransform::hitTestWorldXY(float worldX, float worldY) const {
 
 bool UITransform::hitTestXY(float screenX, float screenY, uint32_t windowId) const {
     return tryHitTestXY(screenX, screenY, windowId, nullptr);
+}
+
+uint32_t UITransform::getCameraPriority() const {
+    const auto *root = Root::getInstance();
+    const auto *batcher = root ? root->getBatcher2D() : nullptr;
+    const auto *camera = _node && batcher ? batcher->getFirstRenderCamera(_node) : nullptr;
+    return camera ? camera->getPriority() : 0;
 }
 
 Vec2 UITransform::getHitTestWorldPointXY(float screenX, float screenY, uint32_t windowId) const {
