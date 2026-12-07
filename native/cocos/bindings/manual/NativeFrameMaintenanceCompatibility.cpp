@@ -57,56 +57,39 @@ bool dynamic(Value receiver, const char* name, const Arguments& arguments, Value
     return get(receiver, name, method) && call(method, receiver, arguments, result);
 }
 
-bool installPoolMethods(Object owner, Value manager, bool registered) {
+bool installPoolMethods(Object owner, Value manager) {
     Value descriptor, original;
     const struct {
         const char* name;
         Method kind;
         int length;
-        const char* source;
     } operations[]{
-        {"alloc", POOL_ALLOC, 0, "alloc(){if(this._nextAvail<0){this._freePool.length=this._elementsPerBatch;for(leti=0;i<this._elementsPerBatch;i++){this._freePool[i]=this._ctor();}this._nextAvail=this._elementsPerBatch-1;}returnthis._freePool[this._nextAvail--];}"},
-        {"free", POOL_FREE, 1, "free(obj){this._freePool[++this._nextAvail]=obj;}"},
-        {"freeArray", POOL_FREE_ARRAY, 1, "freeArray(objs){this._freePool.length=this._nextAvail+1;Array.prototype.push.apply(this._freePool,objs);this._nextAvail+=objs.length;}"},
-        {"tryShrink", POOL_SHRINK, 0, "tryShrink(){constfreeObjectNumber=this._nextAvail+1;if(freeObjectNumber<=this._shrinkThreshold){return;}letobjectNumberToShrink=0;if(freeObjectNumber>>1>=this._shrinkThreshold){objectNumberToShrink=freeObjectNumber>>1;}else{objectNumberToShrink=Math.floor((freeObjectNumber-this._shrinkThreshold+1)/2);}if(this._dtor){for(leti=this._nextAvail-objectNumberToShrink+1;i<=this._nextAvail;++i){this._dtor(this._freePool[i]);}}this._nextAvail-=objectNumberToShrink;this._freePool.length=this._nextAvail+1;}"},
+        {"alloc", POOL_ALLOC, 0},
+        {"free", POOL_FREE, 1},
+        {"freeArray", POOL_FREE_ARRAY, 1},
+        {"tryShrink", POOL_SHRINK, 0},
     };
     for (const auto& operation : operations) {
         if (!owner->GetOwnPropertyDescriptor(context(), key(operation.name)).ToLocal(&descriptor)) return false;
-        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || (!registered && !services().sourceMatches(original, operation.source))) continue;
+        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original)) continue;
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key(operation.name), descriptor).FromMaybe(false) || !services().install(owner, snapshot, operation.name, operation.kind, operation.length, {}, true)) return false;
     }
     if (!owner->GetOwnPropertyDescriptor(context(), key("destroy")).ToLocal(&descriptor)) return false;
-    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || (!registered && !services().sourceMatches(original, "destroy(){constdtor=arguments.length>0?arguments[0]:null;if(dtor){warnID(14100);}constreadDtor=dtor||this._dtor;if(readDtor){for(leti=0;i<=this._nextAvail;i++){readDtor(this._freePool[i]);}}this._freePool.length=0;this._nextAvail=-1;super.destroy();}"))) return true;
+    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original)) return true;
     const auto snapshot = v8::Object::New(isolate());
     if (!snapshot->CreateDataProperty(context(), key("destroy"), descriptor).FromMaybe(false) || !services().install(owner, snapshot, "destroy", POOL_DESTROY, 0, {owner}, true)) return false;
     Value parent = owner->GetPrototype();
     if (!parent->IsObject() || parent->IsProxy()) return true;
     const auto base = parent.As<v8::Object>();
     if (!base->GetOwnPropertyDescriptor(context(), key("destroy")).ToLocal(&descriptor)) return false;
-    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) || (!registered && !services().sourceMatches(original, "destroy(){scalableContainerManager.removeContainer(this);}"))) return true;
+    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original)) return true;
     const auto baseSnapshot = v8::Object::New(isolate());
     return baseSnapshot->CreateDataProperty(context(), key("destroy"), descriptor).FromMaybe(false) && services().install(base, baseSnapshot, "destroy", SCALABLE_DESTROY, 0, {manager}, true);
 }
-bool installPoolDestroy(Value manager, Value instance, Value shrink) {
-    if (!instance->IsObject() || instance->IsProxy()) return true;
-    Value method;
-    if (!services().passiveProperty(instance, key("tryShrink"), "value", method) || !method->StrictEquals(shrink)) return true;
-    Value prototype = instance.As<v8::Object>()->GetPrototype();
-    while (prototype->IsObject() && !prototype->IsProxy()) {
-        Value descriptor;
-        const auto owner = prototype.As<v8::Object>();
-        if (!owner->GetOwnPropertyDescriptor(context(), key("tryShrink")).ToLocal(&descriptor)) return false;
-        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", method) && method->StrictEquals(shrink)) {
-            return installPoolMethods(owner, manager, false);
-        }
-        prototype = owner->GetPrototype();
-    }
-    return true;
-}
 bool poolConstructorCall(Object data, const Arguments& arguments, Value& result) {
-    Value setup, registration, expected, manager, parent, ctor, batch, destructor, threshold, value, method, storage, ignored;
-    if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&registration) ||
+    Value setup, expected, manager, parent, ctor, batch, destructor, threshold, value, method, storage, ignored;
+    if (!data->Get(context(), 1).ToLocal(&setup) ||
         !get(setup, "parent", expected) || !get(setup, "manager", manager)) return false;
     const auto target = arguments[0], inputs = arguments[1], newTarget = arguments[2];
     const auto input = [&](uint32_t index, Value& output) {
@@ -127,19 +110,15 @@ bool poolConstructorCall(Object data, const Arguments& arguments, Value& result)
     const auto one = v8::Integer::New(isolate(), 1);
     if (!services().readGlobal("Math", math) || !get(math, "max", method) || !call(method, math, {batch, one}, value) || !set(result, "_elementsPerBatch", value)) return false;
     if (truth(threshold)) {
-        if (!get(setup, "max", method)) return false;
-        if (registration->IsTrue() || services().sourceMatches(method, "functionmax$9(x,y){returnx^(x^y)&-(x<y);}")) {
-            const auto integer = [&](Value input, int32_t& output) {
-                Value number;
-                return subtract_native_pointer_values(input, v8::Integer::New(isolate(), 0), number) && number->Int32Value(context()).To(&output);
-            };
-            int32_t inner, outer;
-            int order;
-            bool unordered;
-            if (!integer(threshold, inner) || !compare_native_pointer_values(threshold, one, order, unordered) || !integer(threshold, outer)) return false;
-            value = v8::Integer::New(isolate(), outer ^ ((inner ^ 1) & (!unordered && order < 0 ? -1 : 0)));
-        } else if (!call(method, undefined(), {threshold, one}, value))
-            return false;
+        const auto integer = [&](Value input, int32_t& output) {
+            Value number;
+            return subtract_native_pointer_values(input, v8::Integer::New(isolate(), 0), number) && number->Int32Value(context()).To(&output);
+        };
+        int32_t inner, outer;
+        int order;
+        bool unordered;
+        if (!integer(threshold, inner) || !compare_native_pointer_values(threshold, one, order, unordered) || !integer(threshold, outer)) return false;
+        value = v8::Integer::New(isolate(), outer ^ ((inner ^ 1) & (!unordered && order < 0 ? -1 : 0)));
     } else if (!get(result, "_elementsPerBatch", value))
         return false;
     if (!set(result, "_shrinkThreshold", value) || !get(result, "_elementsPerBatch", value) || !subtract_native_pointer_values(value, one, value) || !set(result, "_nextAvail", value)) return false;
@@ -243,7 +222,7 @@ bool poolOperationCall(Method kind, Value receiver, const Arguments& arguments, 
 
 } // namespace
 
-bool installPoolLifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager, bool registered) {
+bool installPoolLifecycle(se::Object *manager, se::Value *update, se::Value *shrinkManager) {
     services().initialize();
     const auto instance = manager->_getJSObject();
     const auto prototype = instance->GetPrototype();
@@ -252,49 +231,35 @@ bool installPoolLifecycle(se::Object* manager, se::Object* shrink, se::Value* up
     const struct {
         const char* name;
         Method kind;
-        const char* source;
     } entries[]{
-        {"addContainer", CONTAINER_ADD, "addContainer(pool){if(pool._poolHandle!==-1)return;pool._poolHandle=this._pools.length;this._pools.push(pool);}"},
-        {"removeContainer", CONTAINER_REMOVE, "removeContainer(pool){if(pool._poolHandle===-1)return;this._pools[this._pools.length-1]._poolHandle=pool._poolHandle;fastRemoveAt$2(this._pools,pool._poolHandle);pool._poolHandle=-1;}"},
+        {"addContainer", CONTAINER_ADD},
+        {"removeContainer", CONTAINER_REMOVE},
     };
     for (const auto& entry : entries) {
         Value descriptor, original;
         if (!owner->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return false;
         if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original) ||
-            !original->IsFunction() || original->IsProxy() || (!registered && !services().sourceMatches(original, entry.source))) continue;
+            !original->IsFunction() || original->IsProxy()) continue;
         if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false) ||
             !services().install(owner, snapshot, entry.name, entry.kind, 1,
-                                {instance, shrink->_getJSObject(), v8::Boolean::New(isolate(), registered)}, true)) return false;
+                                {}, true)) return false;
     }
     const struct {
         const char* name;
         Method kind;
         int length;
-        const char* source;
         se::Value* selected;
     } adapters[]{
-        {"update", FRAME_MAINTENANCE_UPDATE, 1, "dt=>callNativeEvent(()=>jsb.Director._frameMaintenance(0,dt))", update},
-        {"tryShrink", FRAME_MAINTENANCE_SHRINK, 0, "()=>callNativeEvent(()=>jsb.Director._frameMaintenance(1))", shrinkManager},
+        {"update", FRAME_MAINTENANCE_UPDATE, 1, update},
+        {"tryShrink", FRAME_MAINTENANCE_SHRINK, 0, shrinkManager},
     };
     for (const auto& adapter : adapters) {
         Value descriptor, original, selected;
         if (!instance->GetOwnPropertyDescriptor(context(), key(adapter.name)).ToLocal(&descriptor)) return false;
         if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "value", original)) continue;
-        if (registered) {
-            if (!adapter.selected || !adapter.selected->isObject() || !original->StrictEquals(js(*adapter.selected))) continue;
-        } else if (!services().sourceMatches(original, adapter.source)) {
-            continue;
-        }
+        if (!adapter.selected || !adapter.selected->isObject() || !original->StrictEquals(js(*adapter.selected))) continue;
         if (!snapshot->CreateDataProperty(context(), key(adapter.name), descriptor).FromMaybe(false) || !services().install(instance, snapshot, adapter.name, adapter.kind, adapter.length, {}, false)) return false;
         if (adapter.selected && adapter.selected->isObject() && original->StrictEquals(js(*adapter.selected)) && services().passiveProperty(instance, key(adapter.name), "value", selected) && !selected->StrictEquals(original)) root(selected, *adapter.selected);
-    }
-    if (registered) return true;
-    Value pools;
-    if (!services().passiveProperty(instance, key("_pools"), "value", pools) || !pools->IsArray()) return true;
-    const auto list = pools.As<v8::Array>();
-    for (uint32_t index = 0; index < list->Length(); ++index) {
-        Value pool;
-        if (!list->Get(context(), index).ToLocal(&pool) || !installPoolDestroy(instance, pool, shrink->_getJSObject())) return false;
     }
     return true;
 }
@@ -310,14 +275,11 @@ bool configurePool(Value setup, Value& response) {
                                   parent->IsFunction() && !parent->IsProxy() && manager->IsObject() && !manager->IsProxy() &&
                                   services().passiveProperty(setup, key("max"), "value", max) && max->IsFunction() && !max->IsProxy() &&
                                   type.As<v8::Object>()->GetPrototype()->StrictEquals(parent);
-        constexpr const char* POOL_CONSTRUCTOR_SOURCE = R"JS(classPoolextendsScalableContainer{constructor(ctor,elementsPerBatch,dtor,shrinkThreshold){super();this._freePool=[];this._ctor=ctor;this._dtor=dtor||null;this._elementsPerBatch=Math.max(elementsPerBatch,1);this._shrinkThreshold=shrinkThreshold?max$9(shrinkThreshold,1):this._elementsPerBatch;this._nextAvail=this._elementsPerBatch-1;for(leti=0;i<this._elementsPerBatch;++i){this._freePool.push(ctor());}}alloc(){if(this._nextAvail<0){this._freePool.length=this._elementsPerBatch;for(leti=0;i<this._elementsPerBatch;i++){this._freePool[i]=this._ctor();}this._nextAvail=this._elementsPerBatch-1;}returnthis._freePool[this._nextAvail--];}free(obj){this._freePool[++this._nextAvail]=obj;}freeArray(objs){this._freePool.length=this._nextAvail+1;Array.prototype.push.apply(this._freePool,objs);this._nextAvail+=objs.length;}tryShrink(){constfreeObjectNumber=this._nextAvail+1;if(freeObjectNumber<=this._shrinkThreshold){return;}letobjectNumberToShrink=0;if(freeObjectNumber>>1>=this._shrinkThreshold){objectNumberToShrink=freeObjectNumber>>1;}else{objectNumberToShrink=Math.floor((freeObjectNumber-this._shrinkThreshold+1)/2);}if(this._dtor){for(leti=this._nextAvail-objectNumberToShrink+1;i<=this._nextAvail;++i){this._dtor(this._freePool[i]);}}this._nextAvail-=objectNumberToShrink;this._freePool.length=this._nextAvail+1;}destroy(){constdtor=arguments.length>0?arguments[0]:null;if(dtor){warnID(14100);}constreadDtor=dtor||this._dtor;if(readDtor){for(leti=0;i<=this._nextAvail;i++){readDtor(this._freePool[i]);}}this._freePool.length=0;this._nextAvail=-1;super.destroy();}})JS";
-        constexpr const char* CONTAINER_SOURCE = "classScalableContainer{constructor(){this._poolHandle=-1;scalableContainerManager.addContainer(this);}destroy(){scalableContainerManager.removeContainer(this);}}";
-        if ((registered ? declaredPool : services().sourceMatches(type, POOL_CONSTRUCTOR_SOURCE) && services().sourceMatches(parent, CONTAINER_SOURCE)) &&
-            services().passiveProperty(type, key("prototype"), "value", prototype) && prototype->IsObject() && !prototype->IsProxy()) {
-            Value constructTrap, applyTrap, descriptor, original, writable, enumerable, configurable, shrink;
+        if (declaredPool && services().passiveProperty(type, key("prototype"), "value", prototype) && prototype->IsObject() && !prototype->IsProxy()) {
+            Value constructTrap, applyTrap, descriptor, original, writable, enumerable, configurable;
             const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
             v8::Local<v8::Proxy> proxy;
-            if (!services().makePoolConstructor(setup, registered, constructTrap, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
+            if (!services().makePoolConstructor(setup, constructTrap, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
             if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&descriptor)) return false;
             if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
                 if (!get(descriptor, "writable", writable) || !get(descriptor, "enumerable", enumerable) || !get(descriptor, "configurable", configurable)) return false;
@@ -326,16 +288,7 @@ bool configurePool(Value setup, Value& response) {
                 replacement.set_configurable(truth(configurable));
                 if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), replacement).FromMaybe(false)) return false;
             }
-            if (registered) {
-                if (!installPoolMethods(prototype.As<v8::Object>(), manager, true)) return false;
-            } else {
-                if (!get(prototype, "tryShrink", shrink)) return false;
-                se::Value managerView, shrinkView;
-                se::internal::jsToSeValue(isolate(), manager, &managerView);
-                se::internal::jsToSeValue(isolate(), shrink, &shrinkView);
-                if (!managerView.isObject() || !shrinkView.isObject() ||
-                    !installPoolLifecycle(managerView.toObject(), shrinkView.toObject(), nullptr, nullptr, false)) return false;
-            }
+            if (!installPoolMethods(prototype.As<v8::Object>(), manager)) return false;
             if (!packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
             response = packet;
         }
@@ -349,9 +302,7 @@ bool dispatch(Method kind, Object data, Value receiver, const Arguments& argumen
     Value value, ignored;
     if (kind == CONTAINER_ADD || kind == CONTAINER_REMOVE) {
         flush_retired_root_pool_views();
-        Value manager, shrink, registered, pools, length, handle, last;
-        if (!capture(1, manager) || !capture(2, shrink) || !capture(3, registered)) return false;
-        if (kind == CONTAINER_ADD && !registered->IsTrue() && !installPoolDestroy(manager, arg(0), shrink)) return false;
+        Value pools, length, handle, last;
         if (!get(arg(0), "_poolHandle", handle)) return false;
         const bool absent = handle->StrictEquals(v8::Integer::New(isolate(), -1));
         if ((kind == CONTAINER_ADD && !absent) || (kind == CONTAINER_REMOVE && absent)) return true;

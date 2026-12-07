@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
-assert.ok(profile === undefined || ['--unknown-module', '--unknown-loader', '--unknown-sdk', '--unknown-intrinsics', '--intrinsic-getter', '--registered', '--registered-getter'].includes(profile)); const variant = profile === '--unknown-module' ? 'unknown' : profile === '--unknown-loader' ? 'loader' : profile === '--unknown-sdk' ? 'sdk' : profile === '--unknown-intrinsics' ? 'intrinsics' : profile === '--intrinsic-getter' ? 'getter' : profile?.startsWith('--registered') ? profile.slice(2) : 'normal';
+assert.ok(profile === undefined || ['--unknown-module', '--unknown-loader', '--unknown-sdk', '--unknown-intrinsics', '--intrinsic-getter', '--registered', '--registered-getter', '--registered-only', '--registered-only-getter'].includes(profile)); const variant = profile === '--unknown-module' ? 'unknown' : profile === '--unknown-loader' ? 'loader' : profile === '--unknown-sdk' ? 'sdk' : profile === '--unknown-intrinsics' ? 'intrinsics' : profile === '--intrinsic-getter' ? 'getter' : profile?.startsWith('--registered') ? profile.slice(2) : 'normal';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = mode === 'ON';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/builtin-geometry-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
@@ -15,13 +15,15 @@ main = main.replace(early, () => [fixtureSource, 'installBuiltinGeometryObserver
 assert.equal(main.split(hook).length, 2); const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 fs.writeFileSync(entry, main.replace(hook, () => [fixtureSource, 'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
     'application.showFPS = false;', 'installBuiltinGeometryFixture(cc, ' + JSON.stringify(mode) + ', ' + JSON.stringify(variant) + ');', hook].join('\n')));
-const chunk = path.join(resources, 'src/chunks/bundle.js'); let projectSource = fs.readFileSync(chunk, 'utf8');
-const ts = require('typescript'), ast = ts.createSourceFile('bundle.js', projectSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS); let builtin;
-function visit(node) { if (ts.isClassDeclaration(node) && node.name?.text === 'BuiltinPipelineBuilder') builtin = node; ts.forEachChild(node, visit); } visit(ast); assert.ok(builtin);
-const methods = builtin.members.filter(node => ['setup', '_initMaterials'].includes(node.name?.getText(ast))).map(node => node.getText(ast)); assert.equal(methods.length, 2);
-projectSource += '\nglobalThis.__sameScriptBuiltin = new (class {' + methods.join('\n') + '})();\n';
-if (variant === 'unknown') { const token = '// Setup camera configs'; assert.ok(projectSource.includes(token)); projectSource = projectSource.replace(token, token + ' changed module'); }
-fs.writeFileSync(chunk, projectSource);
+if (!variant.startsWith('registered-only')) {
+    const chunk = path.join(resources, 'src/chunks/bundle.js'); let projectSource = fs.readFileSync(chunk, 'utf8');
+    const ts = require('typescript'), ast = ts.createSourceFile('bundle.js', projectSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS); let builtin;
+    function visit(node) { if (ts.isClassDeclaration(node) && node.name?.text === 'BuiltinPipelineBuilder') builtin = node; ts.forEachChild(node, visit); } visit(ast); assert.ok(builtin);
+    const methods = builtin.members.filter(node => ['setup', '_initMaterials'].includes(node.name?.getText(ast))).map(node => node.getText(ast)); assert.equal(methods.length, 2);
+    projectSource += '\nglobalThis.__sameScriptBuiltin = new (class {' + methods.join('\n') + '})();\n';
+    if (variant === 'unknown') { const token = '// Setup camera configs'; assert.ok(projectSource.includes(token)); projectSource = projectSource.replace(token, token + ' changed module'); }
+    fs.writeFileSync(chunk, projectSource);
+}
 if (variant === 'sdk') fs.appendFileSync(bundle, '\n// geometry SDK identity calibration\n');
 const logFile = path.join(run, 'player.log'); console.log('PipelineServices logs:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
 try { result = spawnSync(path.join(run, path.basename(player)), [], { cwd: run, stdio: ['ignore', fd, fd], windowsHide: true,

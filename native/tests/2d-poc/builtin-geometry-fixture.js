@@ -26,7 +26,7 @@ function installBuiltinGeometryObserver(variant) {
     }
     if (variant === 'intrinsics') { const sqrt = Math.sqrt; Math.sqrt = function sqrtOverride(value) { ++state.sqrtCalls; return Reflect.apply(sqrt, undefined, [value]); }; Math.sqrt.toString = function () { ++state.sourceProbeCalls; throw Error('custom toString must not be called'); }; }
     if (variant.endsWith('getter')) { const sqrt = Math.sqrt; Object.defineProperty(Math, 'sqrt', { configurable: true, get() { ++state.sqrtGetterCalls; return sqrt; } }); }
-    if (original?.length !== 5) return;
+    if (variant.startsWith('registered-only') || original?.length !== 5) return;
     const wrapped = function (...args) {
         const result = Reflect.apply(original, this, args);
         if (args[1]?.rootAssetView) state.legacy = args[1].rootAssetView.legacy;
@@ -66,20 +66,10 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
         const check = (value, message) => { if (!value) throw Error(message); }, equal = (a, b, message) => check(JSON.stringify(a) === JSON.stringify(b), message + ': ' + JSON.stringify(a));
         const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
         const state = globalThis.__builtinGeometry; state.done = true;
-        const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
-        const native = ['ON', 'BEFORE', 'OLD'].includes(mode) && variant !== 'unknown' && !variant.startsWith('registered'), cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
-        const previousNative = ['ON', 'BEFORE', 'OLD'].includes(mode);
-        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === previousNative, 'render implementation selection');
-        check(state.lookupCalls === 0, 'unknown loader lookup executed');
         const raw = Symbol('render'), observations = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
-        const forwardPass = builder._forwardPass, lighting = forwardPass.forwardLighting;
-        const originalForward = state.forward || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(forwardPass));
-        const originalLighting = state.lighting || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(lighting));
-        const originalPost = state.post || Object.fromEntries(['_toneMappingPass', '_fxaaPass', '_fsrPass'].map(name => [name, Object.getOwnPropertyDescriptors(Object.getPrototypeOf(builder[name]))]));
-        const forwardCases = { setup: nativeSource(forwardPass.setup), radiance: nativeSource(forwardPass._addForwardRadiancePasses), main: nativeSource(forwardPass._buildForwardMainLightPass), single: nativeSource(forwardPass._addForwardSingleRadiancePass), multiple: nativeSource(forwardPass._addForwardMultipleRadiancePasses), planar: nativeSource(forwardPass._addPlanarShadowQueue), probes: nativeSource(forwardPass._tryAddReflectionProbePasses), lighting: Object.keys(originalLighting).filter(name => name !== 'constructor').map(name => [name, nativeSource(lighting[name])]), post: Object.keys(originalPost).map(name => [name, nativeSource(builder[name].setup)]) };
-        check(Object.values(forwardCases).slice(0, 7).every(value => value === native) && forwardCases.lighting.every(([, value]) => value === native) && forwardCases.post.every(([, value]) => value === native), 'Forward/light/post implementation selection: ' + JSON.stringify(forwardCases));
-        const lightTypes = [cc.renderer.scene.LightType.SPHERE, cc.renderer.scene.LightType.SPOT, cc.renderer.scene.LightType.POINT, cc.renderer.scene.LightType.RANGED_DIRECTIONAL, -1];
-        const geometryNative = mode === 'ON' && !['unknown', 'sdk', 'intrinsics', 'getter', 'registered-getter'].includes(variant), geometry = cc.geometry;
+        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
+        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        const geometryNative = mode === 'ON' && !['unknown', 'sdk', 'intrinsics', 'getter', 'registered-getter', 'registered-only-getter'].includes(variant), geometry = cc.geometry;
         const geometryOwners = { sphere: geometry.Sphere, spherePrototype: geometry.Sphere.prototype, box: geometry.AABB, boxPrototype: geometry.AABB.prototype, vector: cc.Vec3, vectorPrototype: cc.Vec3.prototype, intersect: geometry.intersect };
         const originalGeometry = state.geometry || Object.fromEntries(Object.entries(geometryOwners).map(([name, value]) => [name, Object.getOwnPropertyDescriptors(value)]));
         const geometryMethods = [['sphere', 'set'], ['spherePrototype', 'center', 'get'], ['spherePrototype', 'center', 'set'], ['spherePrototype', 'radius', 'get'], ['spherePrototype', 'radius', 'set'], ['vector', 'dot'], ['vector', 'squaredDistance'], ['vector', 'transformMat4'], ['vector', 'transformMat3'], ['vectorPrototype', 'length'], ['box', 'transform'], ['boxPrototype', 'transform'], ['intersect', 'aabbPlane'], ['intersect', 'spherePlane'], ['intersect', 'aabbFrustum'], ['intersect', 'sphereFrustum']];
@@ -90,8 +80,24 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
                 'geometry implementation selection: ' + owner + '.' + name + '.' + slot);
         }
         if (variant.startsWith('registered')) equal(state.views, { reference: 17, buffer: 6, float: 4, int: 1 }, 'registered view coverage');
-        const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
-        const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
+        if (variant.startsWith('registered-only')) {
+            const geometryValidation = validateGeometry();
+            check(state.sqrtProbeCalls === 0, 'registration invoked the Math.sqrt getter');
+            writeResult({ mode, variant, geometryCases, geometryValidation, observations, registeredViews: state.views, sqrtProbeCalls: state.sqrtProbeCalls });
+            return;
+        }
+        const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
+        const native = ['ON', 'BEFORE', 'OLD'].includes(mode) && variant !== 'unknown' && !variant.startsWith('registered'), cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
+        const previousNative = ['ON', 'BEFORE', 'OLD'].includes(mode);
+        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === previousNative, 'render implementation selection');
+        check(state.lookupCalls === 0, 'unknown loader lookup executed');
+        const forwardPass = builder._forwardPass, lighting = forwardPass.forwardLighting;
+        const originalForward = state.forward || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(forwardPass));
+        const originalLighting = state.lighting || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(lighting));
+        const originalPost = state.post || Object.fromEntries(['_toneMappingPass', '_fxaaPass', '_fsrPass'].map(name => [name, Object.getOwnPropertyDescriptors(Object.getPrototypeOf(builder[name]))]));
+        const forwardCases = { setup: nativeSource(forwardPass.setup), radiance: nativeSource(forwardPass._addForwardRadiancePasses), main: nativeSource(forwardPass._buildForwardMainLightPass), single: nativeSource(forwardPass._addForwardSingleRadiancePass), multiple: nativeSource(forwardPass._addForwardMultipleRadiancePasses), planar: nativeSource(forwardPass._addPlanarShadowQueue), probes: nativeSource(forwardPass._tryAddReflectionProbePasses), lighting: Object.keys(originalLighting).filter(name => name !== 'constructor').map(name => [name, nativeSource(lighting[name])]), post: Object.keys(originalPost).map(name => [name, nativeSource(builder[name].setup)]) };
+        check(Object.values(forwardCases).slice(0, 7).every(value => value === native) && forwardCases.lighting.every(([, value]) => value === native) && forwardCases.post.every(([, value]) => value === native), 'Forward/light/post implementation selection: ' + JSON.stringify(forwardCases));
+        const lightTypes = [cc.renderer.scene.LightType.SPHERE, cc.renderer.scene.LightType.SPOT, cc.renderer.scene.LightType.POINT, cc.renderer.scene.LightType.RANGED_DIRECTIONAL, -1];
         const sceneGetter = Object.getOwnPropertyDescriptor(jsb.RenderScene.prototype, 'mainLight').get;
         check(nativeSource(sceneGetter) === previousNative, 'RenderScene getter selection');
         function sceneRead(getter, fail) {
@@ -291,73 +297,7 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
         }
         for (const [index, values] of [[false, false], [true, false], [true, true]].entries()) equal(call('probes-' + index, () => probeTrace(forwardPass._tryAddReflectionProbePasses, ...values)), probeTrace(originalForward._tryAddReflectionProbePasses.value, ...values), 'reflection resources/limit/IteratorClose/raw error');
         const nextFrame = () => new Promise(resolve => director.once(cc.DirectorEvent.END_FRAME, resolve));
-        const originalMethod = (owner, name, slot = 'value') => originalGeometry[owner][name][slot];
-        const exact = (a, b, message) => {
-            if (typeof a === 'number' || typeof a === 'bigint' || typeof a === 'symbol' || a === null || typeof a !== 'object') { check(Object.is(a, b), message); return; }
-            check(b && typeof b === 'object', message); equal(Reflect.ownKeys(a), Reflect.ownKeys(b), message + ' keys');
-            for (const key of Reflect.ownKeys(a)) exact(a[key], b[key], message + '.' + String(key));
-        };
-        let seed = 0x61c88647;
-        const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return seed / 0x10000000; };
-        const vectors = Array.from({ length: 96 }, () => ({ a: { x: random(), y: random(), z: random() }, b: { x: random(), y: random(), z: random() }, matrix: Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['m' + String(i).padStart(2, '0'), random()])) }));
-        vectors.push(...[0, -0, Infinity, -Infinity, NaN, 1e-300, 1e300, '2', null, undefined, 2n].map(value => ({ a: { x: value, y: value, z: value }, b: { x: value, y: value, z: value }, matrix: Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['m' + String(i).padStart(2, '0'), i % 5 === 0 ? 1 : 0])) })));
-        function numericResult(action) { try { return { value: action() }; } catch (error) { return { error: error === raw ? 'raw' : error.constructor.name }; } }
-        const vectorSweep = native => vectors.map(({ a, b, matrix }) => {
-            const selected = (owner, name) => native ? geometryOwners[owner][name] : originalMethod(owner, name);
-            return [numericResult(() => selected('vector', 'dot')(a, b)), numericResult(() => selected('vector', 'squaredDistance')(a, b)), numericResult(() => selected('vectorPrototype', 'length').call(a)), ...[3, 4].map(size => numericResult(() => { const out = {}; check(selected('vector', 'transformMat' + size)(out, a, matrix) === out, 'vector transform identity'); return out; }))];
-        });
-        const referenceVectors = vectorSweep(false); exact(call('geometry-vector-sweep', () => vectorSweep(true)), referenceVectors, 'vector exact arithmetic/nonfinite/raw errors');
-        function matrixTrace(method, size, failed) {
-            const trace = [], values = {}, input = {}, matrix = {}, out = {}, selected = {};
-            for (const [index, axis] of ['x', 'y', 'z'].entries()) {
-                const value = { [Symbol.toPrimitive](hint) { trace.push(['number', axis, hint]); return index + 0.25; } };
-                Object.defineProperty(input, axis, { get() { trace.push(['get', axis]); return value; } });
-                Object.defineProperty(out, axis, { set(value) { trace.push(['set', axis]); values[axis] = value; if (failed && axis === 'y') throw raw; } });
-            }
-            for (let i = 0; i < (size === 4 ? 16 : 9); ++i) Object.defineProperty(matrix, 'm' + String(i).padStart(2, '0'), { get() { trace.push(['matrix', i]); return i + 0.5; } });
-            const returned = numericResult(() => method(out, input, matrix));
-            return { trace, values, error: returned.error, identity: returned.value === out };
-        }
-        for (const size of [3, 4]) for (const failed of [false, true]) exact(call('geometry-matrix-' + size + '-' + failed, () => matrixTrace(cc.Vec3['transformMat' + size], size, failed)), matrixTrace(originalMethod('vector', 'transformMat' + size), size, failed), 'matrix getter/coercion/partial-write order');
-        const shapeCases = vectors.slice(0, 96).map(({ a, b }) => ({ sphere: { _center: a, _radius: Math.abs(b.x) }, box: { center: a, halfExtents: { x: Math.abs(b.x), y: Math.abs(b.y), z: Math.abs(b.z) } }, plane: { n: new cc.Vec3(b.x, b.y, b.z), d: b.x - b.z } }));
-        function shapeSweep(native) {
-            const selected = (owner, name) => native ? geometryOwners[owner][name] : originalMethod(owner, name);
-            return shapeCases.map(({ sphere, box, plane }) => {
-                const s = Object.create(geometry.Sphere.prototype); s._center = sphere._center; s._radius = sphere._radius;
-                return ['spherePlane', 'aabbPlane', 'sphereFrustum', 'aabbFrustum'].map(name => selected('intersect', name)(name.startsWith('sphere') ? s : box, name.endsWith('Frustum') ? { planes: [plane, { n: plane.n, d: -plane.d }] } : plane));
-            });
-        }
-        const referenceShapes = shapeSweep(false); exact(call('geometry-shape-sweep', () => shapeSweep(true)), referenceShapes, 'sphere/AABB/frustum classification');
-        function boxSweep(native) {
-            return vectors.slice(0, 96).map(({ a, b, matrix }) => {
-                const box = { center: { ...a }, halfExtents: { ...b } }, output = { center: {}, halfExtents: {} }, second = { center: {}, halfExtents: {} };
-                const method = native ? geometry.AABB.transform : originalMethod('box', 'transform'); check(method(output, box, matrix) === output, 'AABB static return identity');
-                const member = native ? geometry.AABB.prototype.transform : originalMethod('boxPrototype', 'transform'); check(member.call(box, matrix, {}, {}, {}, second) === undefined, 'AABB member return');
-                return { output, second };
-            });
-        }
-        const referenceBoxes = boxSweep(false); exact(call('geometry-box-sweep', () => boxSweep(true)), referenceBoxes, 'AABB transformed centers/extents');
-        const geometryValidation = { vectorCases: vectors.length, matrixOrderCases: 4, shapeCases: shapeCases.length, boxCases: 96 };
-        function sphereTrace(method) {
-            const trace = [], values = {}, center = {};
-            for (const axis of ['x', 'y', 'z']) Object.defineProperty(center, axis, { set(value) { trace.push(['set', axis, value]); values[axis] = value; } });
-            const owner = { get center() { trace.push(['center']); return center; }, set radius(value) { trace.push(['radius', value]); values.radius = value; } };
-            check(method(owner, 1, 2, 3, 4) === owner, 'Sphere.set return identity'); return { trace, values };
-        }
-        exact(call('geometry-sphere-write-order', () => sphereTrace(geometry.Sphere.set)), sphereTrace(originalMethod('sphere', 'set')), 'Sphere getter/write order');
-        for (const name of ['aabb', 'sphere']) {
-            const privateName = name + 'Plane', original = Object.getOwnPropertyDescriptor(geometry.intersect, privateName), method = geometry.intersect[name + 'Frustum'];
-            const sphere = new geometry.Sphere(0, 0, 0, 1), box = new geometry.AABB(0, 0, 0, 1, 1, 1), shape = name === 'aabb' ? box : sphere, frustum = { planes: [{ n: new cc.Vec3(1, 0, 0), d: 0 }] };
-            try { Object.defineProperty(geometry.intersect, privateName, { ...original, value() { throw raw; } }); check(call('geometry-private-' + name, () => method(shape, frustum)) === originalMethod('intersect', name + 'Frustum')(shape, frustum), 'frustum uses original lexical plane function'); }
-            finally { Object.defineProperty(geometry.intersect, privateName, original); }
-        }
-        function frustumTrace(method) {
-            const trace = [], shape = { center: { x: 0, y: 0, z: 0 }, halfExtents: { x: 1, y: 1, z: 1 } }, plane = { n: { x: 1, y: 0, z: 0 }, d: 100 }, planes = {};
-            Object.defineProperty(planes, 'length', { get() { trace.push('length'); return { [Symbol.toPrimitive](hint) { trace.push(hint); return 3; } }; } });
-            Object.defineProperty(planes, '0', { get() { trace.push('plane'); return plane; } }); Object.defineProperty(planes, '1', { get() { throw raw; } });
-            return { returned: method(shape, { planes }), trace };
-        }
-        exact(call('geometry-frustum-early-return', () => frustumTrace(geometry.intersect.aabbFrustum)), frustumTrace(originalMethod('intersect', 'aabbFrustum')), 'frustum length conversion and early return');
+        const geometryValidation = validateGeometry();
         const prefab = await new Promise((resolve, reject) => cc.resources.load('M6StaticAtlas/AtlasSprite', cc.Prefab, (error, value) => error ? reject(error) : resolve(value)));
         const canvasNode = new cc.Node('Render canvas'); canvasNode.layer = cc.Layers.Enum.UI_2D; canvasNode.parent = scene; canvasNode.addComponent(cc.UITransform).setContentSize(64, 64);
         const canvas = canvasNode.addComponent(cc.Canvas); canvas.alignCanvasWithScreen = false;
@@ -400,8 +340,83 @@ function installBuiltinGeometryFixture(cc, mode, variant) {
         const result = { mode, variant, cases, forwardCases, geometryCases, geometryValidation, observations, rendering, boundaries, intrinsicOverride: variant === 'intrinsics', intrinsicObserved: state.sqrtCalls > 0, intrinsicGetter: variant.endsWith('getter'), getterObserved: state.sqrtGetterCalls > 0, sqrtProbeCalls: state.sqrtProbeCalls, sourceProbeCalls: state.sourceProbeCalls, lookupCalls: state.lookupCalls, fullForwardPassesAccepted: false };
         if (state.views) result.registeredViews = state.views;
         state.original = state.ui = state.forward = state.lighting = state.post = state.geometry = state.legacy = null;
-        const marker = jsb.fileUtils.getWritablePath() + 'builtin-geometry-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
-        jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('BUILTIN_GEOMETRY ' + JSON.stringify({ id }));
-        if (mode === 'ON' && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(cc.DirectorEvent.END_FRAME, () => __restartVM()); } else cc.game.end();
+        writeResult(result);
+
+        function validateGeometry() {
+            const originalMethod = (owner, name, slot = 'value') => originalGeometry[owner][name][slot];
+            const exact = (a, b, message) => {
+                if (typeof a === 'number' || typeof a === 'bigint' || typeof a === 'symbol' || a === null || typeof a !== 'object') { check(Object.is(a, b), `${message}: ${String(a)} !== ${String(b)}`); return; }
+                check(b && typeof b === 'object', message); equal(Reflect.ownKeys(a), Reflect.ownKeys(b), message + ' keys');
+                for (const key of Reflect.ownKeys(a)) exact(a[key], b[key], message + '.' + String(key));
+            };
+            let seed = 0x61c88647;
+            const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return seed / 0x10000000; };
+            const vectors = Array.from({ length: 96 }, () => ({ a: { x: random(), y: random(), z: random() }, b: { x: random(), y: random(), z: random() }, matrix: Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['m' + String(i).padStart(2, '0'), random()])) }));
+            vectors.push(...[0, -0, Infinity, -Infinity, NaN, 1e-300, 1e300, '2', null, undefined, 2n].map(value => ({ a: { x: value, y: value, z: value }, b: { x: value, y: value, z: value }, matrix: Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['m' + String(i).padStart(2, '0'), i % 5 === 0 ? 1 : 0])) })));
+            function numericResult(action) { try { return { value: action() }; } catch (error) { return { error: error === raw ? 'raw' : error.constructor.name }; } }
+            const vectorSweep = native => vectors.map(({ a, b, matrix }) => {
+                const selected = (owner, name) => native ? geometryOwners[owner][name] : originalMethod(owner, name);
+                return [numericResult(() => selected('vector', 'dot')(a, b)), numericResult(() => selected('vector', 'squaredDistance')(a, b)), numericResult(() => selected('vectorPrototype', 'length').call(a)), ...[3, 4].map(size => numericResult(() => { const out = {}; check(selected('vector', 'transformMat' + size)(out, a, matrix) === out, 'vector transform identity'); return out; }))];
+            });
+            const referenceVectors = vectorSweep(false); exact(call('geometry-vector-sweep', () => vectorSweep(true)), referenceVectors, 'vector exact arithmetic/nonfinite/raw errors');
+            function matrixTrace(method, size, failed) {
+                const trace = [], values = {}, input = {}, matrix = {}, out = {}, selected = {};
+                for (const [index, axis] of ['x', 'y', 'z'].entries()) {
+                    const value = { [Symbol.toPrimitive](hint) { trace.push(['number', axis, hint]); return index + 0.25; } };
+                    Object.defineProperty(input, axis, { get() { trace.push(['get', axis]); return value; } });
+                    Object.defineProperty(out, axis, { set(value) { trace.push(['set', axis]); values[axis] = value; if (failed && axis === 'y') throw raw; } });
+                }
+                for (let i = 0; i < (size === 4 ? 16 : 9); ++i) Object.defineProperty(matrix, 'm' + String(i).padStart(2, '0'), { get() { trace.push(['matrix', i]); return i + 0.5; } });
+                const returned = numericResult(() => method(out, input, matrix));
+                return { trace, values, error: returned.error, identity: returned.value === out };
+            }
+            for (const size of [3, 4]) for (const failed of [false, true]) exact(call('geometry-matrix-' + size + '-' + failed, () => matrixTrace(cc.Vec3['transformMat' + size], size, failed)), matrixTrace(originalMethod('vector', 'transformMat' + size), size, failed), 'matrix getter/coercion/partial-write order');
+            const shapeCases = vectors.slice(0, 96).map(({ a, b }) => ({ sphere: { _center: a, _radius: Math.abs(b.x) }, box: { center: a, halfExtents: { x: Math.abs(b.x), y: Math.abs(b.y), z: Math.abs(b.z) } }, plane: { n: new cc.Vec3(b.x, b.y, b.z), d: b.x - b.z } }));
+            function shapeSweep(native) {
+                const selected = (owner, name) => native ? geometryOwners[owner][name] : originalMethod(owner, name);
+                return shapeCases.map(({ sphere, box, plane }) => {
+                    const s = Object.create(geometry.Sphere.prototype); s._center = sphere._center; s._radius = sphere._radius;
+                    return ['spherePlane', 'aabbPlane', 'sphereFrustum', 'aabbFrustum'].map(name => selected('intersect', name)(name.startsWith('sphere') ? s : box, name.endsWith('Frustum') ? { planes: [plane, { n: plane.n, d: -plane.d }] } : plane));
+                });
+            }
+            const referenceShapes = shapeSweep(false); exact(call('geometry-shape-sweep', () => shapeSweep(true)), referenceShapes, 'sphere/AABB/frustum classification');
+            function boxSweep(native) {
+                return vectors.slice(0, 96).map(({ a, b, matrix }) => {
+                    const box = { center: { ...a }, halfExtents: { ...b } }, output = { center: {}, halfExtents: {} }, second = { center: {}, halfExtents: {} };
+                    const method = native ? geometry.AABB.transform : originalMethod('box', 'transform'); check(method(output, box, matrix) === output, 'AABB static return identity');
+                    const member = native ? geometry.AABB.prototype.transform : originalMethod('boxPrototype', 'transform'); check(member.call(box, matrix, {}, {}, {}, second) === undefined, 'AABB member return');
+                    return { output, second };
+                });
+            }
+            const referenceBoxes = boxSweep(false); exact(call('geometry-box-sweep', () => boxSweep(true)), referenceBoxes, 'AABB transformed centers/extents');
+            const geometryValidation = { vectorCases: vectors.length, matrixOrderCases: 4, shapeCases: shapeCases.length, boxCases: 96 };
+            function sphereTrace(method) {
+                const trace = [], values = {}, center = {};
+                for (const axis of ['x', 'y', 'z']) Object.defineProperty(center, axis, { set(value) { trace.push(['set', axis, value]); values[axis] = value; } });
+                const owner = { get center() { trace.push(['center']); return center; }, set radius(value) { trace.push(['radius', value]); values.radius = value; } };
+                check(method(owner, 1, 2, 3, 4) === owner, 'Sphere.set return identity'); return { trace, values };
+            }
+            exact(call('geometry-sphere-write-order', () => sphereTrace(geometry.Sphere.set)), sphereTrace(originalMethod('sphere', 'set')), 'Sphere getter/write order');
+            for (const name of ['aabb', 'sphere']) {
+                const privateName = name + 'Plane', original = Object.getOwnPropertyDescriptor(geometry.intersect, privateName), method = geometry.intersect[name + 'Frustum'];
+                const sphere = new geometry.Sphere(0, 0, 0, 1), box = new geometry.AABB(0, 0, 0, 1, 1, 1), shape = name === 'aabb' ? box : sphere, frustum = { planes: [{ n: new cc.Vec3(1, 0, 0), d: 0 }] };
+                try { Object.defineProperty(geometry.intersect, privateName, { ...original, value() { throw raw; } }); check(call('geometry-private-' + name, () => method(shape, frustum)) === originalMethod('intersect', name + 'Frustum')(shape, frustum), 'frustum uses original lexical plane function'); }
+                finally { Object.defineProperty(geometry.intersect, privateName, original); }
+            }
+            function frustumTrace(method) {
+                const trace = [], shape = { center: { x: 0, y: 0, z: 0 }, halfExtents: { x: 1, y: 1, z: 1 } }, plane = { n: { x: 1, y: 0, z: 0 }, d: 100 }, planes = {};
+                Object.defineProperty(planes, 'length', { get() { trace.push('length'); return { [Symbol.toPrimitive](hint) { trace.push(hint); return 3; } }; } });
+                Object.defineProperty(planes, '0', { get() { trace.push('plane'); return plane; } }); Object.defineProperty(planes, '1', { get() { throw raw; } });
+                return { returned: method(shape, { planes }), trace };
+            }
+            exact(call('geometry-frustum-early-return', () => frustumTrace(geometry.intersect.aabbFrustum)), frustumTrace(originalMethod('intersect', 'aabbFrustum')), 'frustum length conversion and early return');
+            return geometryValidation;
+        }
+
+        function writeResult(result) {
+            const marker = jsb.fileUtils.getWritablePath() + 'builtin-geometry-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
+            jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('BUILTIN_GEOMETRY ' + JSON.stringify({ id }));
+            if (mode === 'ON' && !restarted) { jsb.fileUtils.writeStringToFile('1', marker); director.once(cc.DirectorEvent.END_FRAME, () => __restartVM()); } else cc.game.end();
+        }
     }
 }

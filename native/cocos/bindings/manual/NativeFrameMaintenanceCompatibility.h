@@ -37,9 +37,8 @@ struct Services {
     bool (*invoke)(Value, Value, const Arguments &, Value &);
     bool (*readGlobal)(const char *, Value &);
     bool (*passiveProperty)(Value, Value, const char *, Value &);
-    bool (*sourceMatches)(Value, const char *);
     bool (*install)(Object, Object, const char *, Method, int, Arguments, bool);
-    bool (*makePoolConstructor)(Value, bool, Value &, Value &);
+    bool (*makePoolConstructor)(Value, Value &, Value &);
     bool (*construct)(Value, const Arguments &, Value, Value &);
     bool (*allocate)(Value, Value &);
     bool (*readParentDestroy)(Value, Value, Value &);
@@ -49,7 +48,7 @@ struct Services {
 };
 
 const Services &services();
-bool installPoolLifecycle(se::Object *manager, se::Object *shrink, se::Value *update, se::Value *shrinkManager, bool registered);
+bool installPoolLifecycle(se::Object *manager, se::Value *update, se::Value *shrinkManager);
 bool configurePool(Value setup, Value &response);
 bool dispatch(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result);
 } // namespace cc::bindings::frame_maintenance_compat

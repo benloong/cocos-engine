@@ -276,7 +276,7 @@ bool registerMaintenance(se::State &s) {
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
     nativeCallbacks = args[9].toBoolean();
-    if (!cc::bindings::frame_maintenance_compat::installPoolLifecycle(args[0].toObject(), args[3].toObject(), &methods[0], &methods[1], true)) return false;
+    if (!cc::bindings::frame_maintenance_compat::installPoolLifecycle(args[0].toObject(), &methods[0], &methods[1])) return false;
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;

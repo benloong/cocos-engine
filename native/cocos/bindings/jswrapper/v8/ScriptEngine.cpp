@@ -32,9 +32,6 @@
     #include "Class.h"
     #include "Object.h"
     #include "Utils.h"
-    #if defined(CC_NATIVE_DIRECTOR)
-        #include "bindings/manual/NativeNodeRuntime.h"
-    #endif
     #include "base/Log.h"
     #include "base/std/container/unordered_map.h"
     #include "platform/FileUtils.h"
@@ -817,9 +814,6 @@ bool ScriptEngine::evalString(const char *script, uint32_t length /* = 0 */, Val
         reportException(_isolate, tryCatch);
     } else {
         v8::Local<v8::Script> const v8Script = maybeScript.ToLocalChecked();
-    #if defined(CC_NATIVE_DIRECTOR)
-        observe_native_pipeline_script(v8Script->GetUnboundScript()->GetId(), scriptStr.data(), scriptStr.size());
-    #endif
         v8::MaybeLocal<v8::Value> maybeResult = v8Script->Run(_context.Get(_isolate));
 
         if (!maybeResult.IsEmpty()) {
