@@ -1,0 +1,74 @@
+{
+  "profile": "Windows Release, Native Component API and Director ON",
+  "reports": [
+    {
+      "commit": "3b89157cc9",
+      "installer": "_installDestruction",
+      "lifecycle": "native\\tests\\2d-poc\\build\\r7-destruction-installer-main39\\results.json",
+      "specialized": "native\\tests\\2d-poc\\build\\r7-destruction-installer-special\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-destruction-installer-desktop.json",
+      "formalPackage": {
+        "files": 27,
+        "firstFrame": 150,
+        "lastFrame": 282,
+        "end": 133,
+        "gap": 132,
+        "engineJS": 0,
+        "vmAPI": 0,
+        "log": "native\\tests\\2d-poc\\build\\r7-destruction-installer-direct\\stdout.log",
+        "cli": "native\\tests\\2d-poc\\build\\r7-destruction-installer-cli.log",
+        "prefabCacheWrite": 3
+      }
+    },
+    {
+      "commit": "af2bf8d2e4",
+      "installer": "_installPointerTouchMethods",
+      "lifecycle": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-main39\\results.json",
+      "specialized": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-special\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-desktop.json",
+      "formalPackage": {
+        "files": 27,
+        "firstFrame": 150,
+        "lastFrame": 299,
+        "end": 150,
+        "gap": 149,
+        "engineJS": 0,
+        "vmAPI": 0,
+        "log": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-direct\\stdout.log",
+        "cli": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-cli.log",
+        "prefabCacheWrite": 3
+      }
+    }
+  ],
+  "baseline": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+  "pureLifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "facadeSpecialized": [
+    {
+      "mode": "facade",
+      "vms": 2,
+      "report": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-facade.json"
+    },
+    {
+      "mode": "getter",
+      "vms": 2,
+      "report": "native\\tests\\2d-poc\\build\\r7-pointer-touch-installer-getter.json"
+    }
+  ],
+  "remaining": [
+    "_installEventPrototype",
+    "_installInputDispatch",
+    "_installInputFrame",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installNativeTouch",
+    "_installNativeTouchManager",
+    "_installNativeWidgets",
+    "_installNodePointerMethods",
+    "_installPointerDispatcher",
+    "_installPointerSources",
+    "_installPointerTransformMethods"
+  ]
+}
