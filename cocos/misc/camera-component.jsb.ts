@@ -7,11 +7,6 @@ import { Color as DefaultColor } from '../core/math/color.jsb';
 import { Rect as DefaultRect } from '../core/math/rect.jsb';
 import { ValueType } from '../core/value-types/value-type';
 import { registerUIComponent } from '../2d/framework/native-ui-component.jsb';
-import { Vec3 } from '../core/math/vec3';
-import * as geometry from '../core/geometry';
-import { ShapeType } from '../core/geometry/enums';
-import { cclegacy } from '../core/global-exports';
-
 declare const jsb: any;
 
 // Reuse the declared class's field metadata, enums and public coordinate conversions.
@@ -109,12 +104,5 @@ export function bindCamera (declaration: any): any {
         this._renderCamera.postProcess = this._postProcess;
         this._renderCamera.usePostProcess = this._usePostProcess;
     };
-    if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { cameraMethods: {
-            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), declaration, color: Color,
-            vector: Vec3, geometry, rayType: ShapeType.SHAPE_RAY, legacy: cclegacy,
-            rayDescriptors: Object.getOwnPropertyDescriptors(geometry.Ray), rayPrototypeDescriptors: Object.getOwnPropertyDescriptors(geometry.Ray.prototype),
-        } });
-    }
     return type;
 }
