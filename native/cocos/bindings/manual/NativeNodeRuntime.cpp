@@ -74,7 +74,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               BIT_GET,
               BIT_SET,
               COMPONENT_PUBLIC_VIEW,
-              NODE_INSTANTIATE,
               NODE_WORLD_POSITION,
               CONTROL_CLASS_NAME,
               CLONE_NESTED,
@@ -114,11 +113,11 @@ struct StrictMethod {
 std::vector<StrictMethod> strictMethods;
 se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
-se::Value legacy, classRegistry, serializationState, applyBuiltin;
+se::Value legacy, classRegistry, applyBuiltin;
 se::Value componentState, uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value cloneCleanup, cloneNestedCallback;
-se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
+se::Value componentClasses, componentClassOperations;
 constexpr std::array GEOMETRY_MATH_NAMES{"abs", "sqrt"};
 std::array<se::Value, GEOMETRY_MATH_NAMES.size()> geometryMathMethods;
 se::Value renderBeginSetup;
@@ -564,20 +563,6 @@ bool colorValue(const Arguments &arguments, Value &result) {
     return legacy.isObject() && get(js(legacy), "Color", type) && construct(type, arguments, type, result);
 }
 bool loopLength(Value list, uint32_t index, bool& inside);
-const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
-    static const cc::bindings::ComponentRestoreAdapters adapters{
-        componentClassOperations, componentClasses, componentRestore, callBuiltin, componentState,
-        cc::bindings::raiseComponentTypeError,
-    };
-    return adapters;
-}
-bool packRestoreValue(Value value, se::Value& slot);
-bool prepareRestoreNode(Value node, se::Value& owner, se::Value& nodeSlot) {
-    if (!node->IsObject()) return packRestoreValue(node, nodeSlot) && nodeSlot.toObject()->getArrayElement(0, &owner);
-    root(node, owner);
-    return true;
-}
-
 bool restoreSlotValue(const se::Value& slot, Value& value) {
     return get(js(slot), v8::Integer::New(isolate(), 0), value);
 }
@@ -587,40 +572,10 @@ bool packRestoreValue(Value value, se::Value& slot) {
     root(array, slot);
     return true;
 }
-const cc::bindings::ComponentReplacementAdapters& componentReplacementAdapters() {
-    static const cc::bindings::ComponentReplacementAdapters adapters{
-        componentRestoreAdapters(), reflectConstruct, cc::bindings::visitComponentIteratorValue,
-    };
-    return adapters;
-}
-bool restoreCommitThroughSe(const se::Value& node, const se::Value* stagedSlot = nullptr,
-                            const se::Value& nodeSlot = se::Value::Undefined) {
-    return cc::bindings::replaceRestoredComponents(node, componentReplacementAdapters(), stagedSlot, nodeSlot);
-}
 bool restoreCommit(Value node) {
-    se::Value owner, nodeSlot;
-    return prepareRestoreNode(node, owner, nodeSlot) && restoreCommitThroughSe(owner, nullptr, nodeSlot);
-}
-bool restoreCommitFromSlot(const se::Value& slot) {
-    se::Value node;
-    return slot.toObject()->getArrayElement(0, &node) && restoreCommitThroughSe(node, nullptr, slot);
-}
-const cc::bindings::ComponentSnapshotAdapters& componentSnapshotAdapters() {
-    static const cc::bindings::ComponentSnapshotAdapters adapters{
-        componentClassOperations, componentRestoreScope, legacy, serializationState, componentRestore,
-        [](const se::Value& node, const se::Value& stagedSlot, const se::Value& nodeSlot) {
-            return restoreCommitThroughSe(node, &stagedSlot, nodeSlot);
-        }, cc::bindings::raiseComponentTypeError,
-    };
-    return adapters;
-}
-bool restoreTransactionThroughSe(const se::Value& restore, se::Value& returned) {
-    const cc::bindings::ComponentRestoreScopeAdapters adapters{
-        componentClassOperations, reflectConstruct, legacy, componentRestoreScope, cc::bindings::visitComponentIteratorValue,
-        restoreCommitFromSlot,
-        cc::bindings::raiseComponentTypeError,
-    };
-    return cc::bindings::runComponentRestoreScope(restore, adapters, returned);
+    Value internal, commit, ignored;
+    return legacy.isObject() && get(js(legacy), "internal", internal) &&
+           get(internal, "commitNativeComponentAssembly", commit) && call(commit, undefined(), {node}, ignored);
 }
 bool loopLength(Value list, uint32_t index, bool& inside) {
     Value length;
@@ -1746,54 +1701,6 @@ bool getNodeWorldPosition(Object data, Value receiver, const Arguments& argument
     }
     return call(method, out, coordinates, result);
 }
-const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
-    static const cc::bindings::WritableComponentAdapters adapters{
-        componentClassOperations, callBuiltin,
-        restoreCommitFromSlot,
-        cc::bindings::visitComponentIteratorValue, cc::bindings::raiseComponentTypeError,
-    };
-    return adapters;
-}
-
-bool installWritableComponentView(Object prototype, Object descriptors) {
-    se::Value owner, snapshot;
-    root(prototype, owner);
-    root(descriptors, snapshot);
-    return cc::bindings::installWritableComponentList(owner, snapshot, writableComponentAdapters());
-}
-
-bool installRestoreScope(Object type, Object descriptors) {
-    se::Value owner, snapshot;
-    root(type, owner);
-    root(descriptors, snapshot);
-    return cc::bindings::installComponentRestoreScope(owner, snapshot, restoreTransactionThroughSe);
-}
-
-bool componentRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
-    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
-    Value value, other, name, method, ignored;
-    result = undefined();
-    if (kind == NODE_INSTANTIATE) {
-        Value clone = arg(0), prefab, editor, api;
-        if (!truth(clone)) {
-            if (!cloneNativeNode(receiver, clone)) return false;
-        }
-        if (!get(clone, "_prefab", prefab) || !get(js(componentRestore), "editor", editor)) return false;
-        if (truth(editor) && truth(prefab)) {
-            if (!get(prefab, "root", value)) return false;
-            if (clone->StrictEquals(value)) {
-                if (!get(js(componentRestore), "editorAPI", api) || !get(api, "PrefabUtils", api) || !get(api, "addPrefabInstance", method)) return false;
-                if (!method->IsNullOrUndefined() && !call(method, api, {clone}, ignored)) return false;
-            }
-        }
-        if (!set(clone, "_parent", v8::Null(isolate()))) return false;
-        if (!dynamic(clone, "_onBatchCreated", {arg(1)}, ignored)) return false;
-        result = clone;
-        return true;
-    }
-    return fail("Invalid component restoration operation");
-}
 cc::Node* prefabNode(Value value) {
     auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
     return wrapper && (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node*>(wrapper->getPrivateData()) : nullptr;
@@ -1955,22 +1862,6 @@ bool synchronizeCloneFields(cc::Node* node) {
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     return syncNativeNodeValues(nativeCloneSource(node));
 }
-bool installNodeAddition(Value prototype, Value descriptors, Value setup) {
-    static const cc::bindings::NodeAdditionAdapters adapters{
-        componentClasses, componentClassOperations, classRegistry, legacy,
-        cc::bindings::raiseComponentScriptValue,
-        [](const se::Value& node, const se::Value& nodeSlot, const se::Value& componentSlot) {
-            return restoreCommitThroughSe(node, nullptr, nodeSlot) &&
-                   cc::bindings::mountRestoredComponent(node, componentSlot, componentRestoreAdapters(), nodeSlot);
-        },
-        cc::bindings::raiseComponentTypeError,
-    };
-    se::Value owner, snapshot, metadata;
-    root(prototype, owner);
-    root(descriptors, snapshot);
-    root(setup, metadata);
-    return cc::bindings::installNodeComponentAddition(owner, snapshot, metadata, adapters);
-}
 bool runBody(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value kindValue;
@@ -1998,10 +1889,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (truth(value)) {
                 if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, value)) return false;
                 if (truth(value)) {
-                    if (componentRestore.isObject()) {
-                        if (!restoreCommit(receiver)) return false;
-                    } else if (!get(setup, "commit", method) || !call(method, undefined(), {receiver}, ignored))
-                        return false;
+                    if (!restoreCommit(receiver)) return false;
                 }
             }
             Value mask;
@@ -2056,7 +1944,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
-    if (kind == NODE_INSTANTIATE) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind == NODE_WORLD_POSITION) return getNodeWorldPosition(data, receiver, arguments, result);
     if (kind == COMPONENT_PUBLIC_VIEW) return componentPublicView(data, receiver, result);
     return runBody(data, receiver, arguments, result);
@@ -2088,8 +1975,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
-        for (auto* value : {&componentRestore, &componentRestoreScope}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
         nativeComponentCleanup = false;
         geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
@@ -2475,15 +2361,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
         if (!get(setup, "classRegistry", value) || !value->IsObject()) return false;
         root(value, classRegistry);
-        if (!get(setup, "serialization", value) || !value->IsObject()) return false;
-        root(value, serializationState);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        Value addition, components;
-        if (!get(setup, "addition", addition)) return false;
-        if (addition->IsObject()) {
-            if (!get(addition, "components", components)) return false;
-            if (truth(components) && !installNodeAddition(prototype, descriptors, addition)) return false;
-        }
         if (!get(setup, "nativeDestruction", value)) return false;
         Value runtimeViews;
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
@@ -2550,25 +2428,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         se::Value querySetup;
         root(setup, querySetup);
         if (!cc::bindings::installLegacyDirectorQueries(querySetup, generatedFirst)) return false;
-        Value restore;
-        if (!get(setup, "restore", restore)) return false;
-        if (restore->IsObject()) {
-            root(restore, componentRestore);
-            se::Value methods;
-            if (!cc::bindings::installRestoredComponentMethods(componentRestore, componentSnapshotAdapters(),
-                                                               componentReplacementAdapters(), methods)) return false;
-            const auto packet = v8::Object::New(isolate());
-            if (!packet->CreateDataProperty(context(), key("restore"), js(methods)).FromMaybe(false) ||
-                !installRestoreScope(type.As<v8::Object>(), statics.As<v8::Object>()) ||
-                !installWritableComponentView(proto, snapshot) ||
-                !installMember(proto, snapshot, "_instantiate", NODE_INSTANTIATE, 2, false, NO_SETTER, {}, false, true)) return false;
-            response = packet;
-        }
-        se::Value componentView, componentDescriptors;
-        root(proto, componentView);
-        root(snapshot, componentDescriptors);
-        if (!cc::bindings::installComponentSnapshotView(componentView, componentDescriptors, componentSnapshotAdapters(),
-                                                         componentRestore.isObject())) return false;
         const struct {
             const char* name;
             const char* field;
@@ -2688,7 +2547,8 @@ bool cc::bindings::instantiate(const se::Value &source, const se::Value &parent,
     se::internal::seToJsValue(isolate(), parent, &arguments[1]);
     v8::Local<v8::Value> clone, failure;
     v8::TryCatch catcher(isolate());
-    const bool success = cloneDoInstantiate(arguments[0], arguments[1], clone);
+    const bool nativeNode = arguments[0]->StrictEquals(arguments[1]) && prefabNode(arguments[0]);
+    const bool success = nativeNode ? cloneNativeNode(arguments[0], clone) : cloneDoInstantiate(arguments[0], arguments[1], clone);
     if (catcher.HasCaught()) {
         failure = catcher.Exception();
         catcher.Reset();

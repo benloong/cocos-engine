@@ -20,9 +20,8 @@
  THE SOFTWARE.
 */
 
-import { EDITOR, EDITOR_NOT_IN_PREVIEW, DEBUG } from 'internal:constants';
-import { cclegacy, VERSION } from '../core/global-exports';
-import debugInfos from '../../DebugInfos';
+import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
+import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { componentMatchIntrinsics, directUIComponentName, isUnsupportedNativeComponent, registerNativeDeclaration } from '../core/utils/component-class.jsb';
@@ -444,6 +443,7 @@ function commitComponents (node): void {
 }
 
 if (nativeComponentAPI) {
+    cclegacy.internal.commitNativeComponentAssembly = commitComponents;
     // Each deserialize call owns its scope, including reentrant asset loads.
     NodeCls._withComponentRestore = function (restore) {
         const outer = restoringNodes;
@@ -1870,30 +1870,19 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     else nodeRuntime.installGetters(getters, runtimeFields);
     if (nativeNodeRuntime) {
         const BuiltinTypeError = TypeError;
-        const native = jsb.Node._installNativeShell(getters, {
+        jsb.Node._installNativeShell(getters, {
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
             nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
                 findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,
                 runtimeViews: true,
                 componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
                 worldPosition: { vector: Vec3, buffer: _tempFloatArray },
-                restore: { component: Component, namespace: n2d, binding: jsb, legacy: cclegacy,
-                    read: readComponents, mount: mountComponent, commit: commitComponents, direct: directUIComponentName, assert: assertScriptComponentBase,
-                    editor: EDITOR, editorAPI: EDITOR ? EditorExtends : undefined },
-                addition: { components: nativeComponentAPI, component: Component, queryIntrinsics, editor: EDITOR, editorNotInPreview: EDITOR_NOT_IN_PREVIEW,
-                    editorAPI: EDITOR ? EditorExtends : undefined, debug: DEBUG, debugInfos: DEBUG ? debugInfos : undefined,
-                    version: VERSION, errorID, format: js.formatStr },
                 batch: typeof jsb.Director?.prototype?._commitPreparedScene === 'function' ? undefined
                     : { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
-                staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass, serialization: serializationState },
+                staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass },
             componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy,
                 operations: { ...componentMatchIntrinsics, int32: Int32Array.of.bind(Int32Array),
                     invalidMethod: () => { throw new BuiltinTypeError('Node runtime method is not callable'); } } },
         });
-        if (native?.restore) {
-            readComponents = native.restore.read;
-            mountComponent = native.restore.mount;
-            commitComponents = native.restore.commit;
-        }
     } else jsb.Node._installNativeShell(getters);
 }
