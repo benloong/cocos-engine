@@ -1,6 +1,6 @@
 # 2D 渲染对象与依赖范围
 
-范围初列于 2026-11-19。以下 Component、ScriptComponent、Sprite 的状态已按 2026-11-25 Windows/V8 P2 提交 `52f799d64d` 校正。[实施状态与验收批次](native-2d-implementation-matrix.md)
+范围初列于 2026-11-19。当前发布按[纯内置 Native 总计划](native-binding-convergence-plan.md)执行。P2 的实际验收状态保留为历史记录。
 
 ## 1. 范围规则
 
@@ -8,20 +8,19 @@
 
 本期排除已废弃组件、兼容组件及别名，以及组件本身被标为实验性或专用于概念验证（PoC）的类。当前 2D 模块的 `NativeUITransformPoc` 和 `NativeSpritePoc` 属于 M0 验证组件，均排除在 C++ 迁移、JSB 薄壳和验收清单之外。正式的 `UITransform`、`Sprite` 按第 3 节实施。可选特性按组件自身的发布状态判断。[M0 组件定义](../cocos/2d/poc/native-2d-poc.ts) · [实验性 API 命名规范](contribution/experimental.zh-CN.md)
 
-Native 实现的目标类直接适配绑定类型的原型并导出，例如 P2 开启后的 `n2d.Sprite`；不再定义继承 JS Component 的独立 Sprite 包装类。C++ 不增加 NativeComponent 分类基类。脚本实现的组件通过 Component 薄壳对应 ScriptComponent，用户脚本无需各自生成引擎 `.jsb.ts`。
+目标类直接适配并导出实际 Native 绑定类型，例如 `n2d.Sprite`。普通脚本使用公开 API 操作内置对象。Native 组件只接受已登记的 C++ 类型。
 
 本文按当前 TS 源码继承关系识别依赖；它不意味着目标 C++ 必须逐层复制 TS 的所有渲染基类。生命周期方案仍以 [设计文档](native-component-lifecycle-design.md) 为准。
 
 “已有文件”仅表示同源 `.jsb.ts` 存在，不表示其已采用直接导出绑定类型的目标方式。薄壳文件存在、C++ 实现存在、构建替换已接入和目标行为验收完成需要分别检查。
 
-上述原生类的序列化与反序列化均由对应的 `.jsb.ts` 接入 TS 序列化系统。普通属性复用装饰器元数据，有自定义数据格式的类在薄壳中补齐读写钩子。C++ 组件和资源只暴露运行时字段与引用，不实现 `serialize` 或 `deserialize`。用户脚本组件的字段继续沿用 TS 装饰器。
+原生类经各自的 `.jsb.ts` 接入 TS 序列化系统。普通属性复用元数据，自定义格式在薄壳补齐。JSB 负责组装，C++ 组件只暴露运行时字段和引用。
 
 ## 2. 基础对象与渲染公共基类
 
 | 类 | 当前继承 | 与 2D 的关系 | 薄壳范围 |
 | --- | --- | --- | --- |
-| Component | CCObject | 生命周期、enabled、Node 关联 | 已有 [component.jsb.ts](../cocos/scene-graph/component.jsb.ts)，P2 复用公共 Component 构造器 |
-| ScriptComponent（P1 已实现） | Component | 运行用户脚本及过渡期 TS 组件回调 | 复用公共 Component 薄壳，不要求向用户导出 ScriptComponent 类型 |
+| Component | CCObject | 生命周期、enabled、Node 关联 | [component.jsb.ts](../cocos/scene-graph/component.jsb.ts) 提供内置组件的公共基类视图 |
 | Node | CCObject | 层级、变换、组件集合、事件 | 必需；已有 node.jsb.ts |
 | Scene | Node | 场景根和激活入口 | 必需；已有 scene.jsb.ts |
 | Renderer | Component | 当前 TS UIRenderer 的公共基类，材质接口 | 需要公共 API/原型兼容；缺少同源薄壳 |
@@ -112,7 +111,7 @@ Camera、Widget、Sorting2D、Sorting 当前缺少同源 `.jsb.ts`。`SortingLay
 - 滚动与分页：ViewGroup、ScrollView、ScrollBar、PageView、PageViewIndicator。
 - 平台交互：EditBox、SubContextView。
 
-上述控件当前缺少独立同源薄壳；可先保留 TS 逻辑并通过 ScriptComponent 接入统一生命周期，不要求与 Sprite 一起 Native 化。`View`、`ResolutionPolicy` 等屏幕适配对象不属于 Component 体系，不因位于 ui 目录就要求薄壳。
+上述清单中的控件随各自 C++ 实现与绑定验收进入 Native 发布。仅有 TS 实现的控件保持范围外。View、ResolutionPolicy 等屏幕适配对象沿用既有 API。
 
 ## 6. 其他 2D 可选模块
 

@@ -14,9 +14,9 @@
 
 现有 manual 中的 V8 业务分派、函数标记、原型补丁与源码/SDK 指纹选择属于待收口实现。已测区间零引擎 JS 只证明执行位置，不等于独立 Native 对象模型或后端无关性；既有 P0–P7 及分批验收不自动关闭本次 R0–R8 门禁。保留通过审查的 Component、NodeActivator、ComponentScheduler、Node 数组和复制核心，不重写已验证能力。
 
-按[总计划的顺序](native-binding-convergence-plan.md#实施顺序与阶段门禁)，R0–R2 后先用纯内置场景验收 R3 纯内置绑定及 R4–R7 Native 单元，包括 Director、输入和默认渲染。用户组件生命周期、组件定时器，以及用户组件与内置组件共存的整帧用例，全部在 [ScriptComponent 最终实现](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)中执行和签收。R8 完整发布复用该节点的证据。R3 检查绑定只通过原有 se 接口访问脚本引擎，并执行 Windows Release 行为回归。每单元验证后移除对应旧业务分支。
+按[总计划 R0–R8 顺序](native-binding-convergence-plan.md#实施顺序与阶段门禁)交付纯内置 Native。R3–R7 复验内置对象、Director、输入和渲染。R8 汇总适用阶段证据，复跑纯内置发布、回退和稳定性。用户自定义组件、组件脚本事件和混合场景退出计划。
 
-现行事件顺序以总计划为准。`ScriptComponent` 验收前，平台输入、窗口变化、Node 和 Director 的运行时事件只在 C++ 内派发。用户脚本组件的监听登记、Native 向用户脚本交付及混合回归，依次放在 [ScriptComponent 完成后](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)。下文早期阶段的脚本事件记录保留为兼容对照。
+默认平台输入、窗口变化和 Node／Director 运行时事件由 C++ 派发。JSB 保留序列化、组装、公开 API。普通脚本可以显式操作公开的内置对象，既有独立脚本回调单列验证。早期用户组件事件证据按历史保留。
 
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
@@ -407,9 +407,9 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 
 验收必须同时包含无 VM 的池/所有权验证、真实公开 API 的零引擎脚本区间、内置与用户工厂对照、实际点光/CSM/反射及后处理像素、完整 Windows 继承配置和发布回退。当前 Root 使用公开绑定启动创建、其他服务与管线状态、内部接口隐藏及整帧默认推广仍保留各自门禁。
 
-C++ Node 目标采用 `ccstd::vector<IntrusivePtr<Component>>` 按挂载顺序保有组件，数组元素负责强引用；当前原始指针数组在 R2 迁移，明确工厂、数组与临时引用交接并移除重复计数。组件反向为非 owning Node 指针。内置组件沿各自 C++ 继承链实现生命周期；Sprite、Label、Mask、Graphics 经 UIRenderer 继承 Component。ScriptComponent 直接继承 Component，由 C++ 在正确阶段通过抽象脚本边界调用用户实例。
+C++ Node 以有序 IntrusivePtr 数组强持有内置组件，组件回指为非 owning Node 指针。内置组件沿实际 C++ 继承链执行生命周期。
 
-Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问、类注册和 TS 序列化。脚本可继承公共 Component，具体 Native 组件只允许访问。面向用户的声明保留组件查询、属性和事件订阅等公开 API。工厂挂载、保活、激活批次和帧阶段推进属于绑定内部接口。平台接入采用 Native 专用 C++、JSB 和构建替换入口，Web 源实现沿用原路径。[组件设计](native-component-lifecycle-design.md) · [逐类清单与资源依赖](native-2d-implementation-matrix.md)
+Native 组件的逐类 JSB 薄壳提供公开 API、类注册和 TS 序列化。普通脚本访问已公开的内置实例。脚本派生或挂载用户组件在 Native 入口报错，Web 保持现有行为。[组件设计](native-component-lifecycle-design.md)
 
 ### 脚本公开面与 JSB 职责门禁（2026-11-27 确认）
 
@@ -420,12 +420,12 @@ Native 组件的逐类 JSB 薄壳直接适配绑定类型，提供脚本访问�
 | 对象或职责 | 最终位置与脚本可见性 |
 | --- | --- |
 | Scene、Node、Asset 和内置组件的公开类型 | 保持既有用户 API 和实例身份，脚本访问其 C++ 绑定；具体 Native 组件不允许脚本继承。 |
-| Component 与用户组件 | Component 提供用户继承入口；内部 ScriptComponent 关联用户实例，不新增面向用户的 ScriptComponent 构造器。 |
+| Component | 提供内置组件的查询与基类视图。Native 运行时只接收已登记的内置类型。 |
 | 已有公开 Director、Input、EventTarget 和事件对象 | 保留用户需要的订阅、操作和查询入口；运行时决策及状态由 C++ 实现，事件视图按需建立。 |
 | NodeActivator、组件调度器、指针处理器、监听列表、缓存池和内部管理服务 | 留在 Native，不新增脚本构造器、公开声明、类注册或逐类薄壳。公开返回值不泄露这些实现对象。 |
 | 运行时生命周期、队列、排序、派发、取消、有效性判断、池复用和清理 | 由 C++ 执行；用户覆写和运行时回调按现有绑定合同交付。加载期的准备回滚和原始异常传播由 JSB 加载入口编排。 |
 | SWIG 生成绑定 | 根据真实 C++ 类型和公开 API 清单生成类、方法、属性、枚举与常规转换；内部方法继续按需忽略，不手改生成文件。 |
-| manual 适配器 | 用户构造/回调、特殊值转换、包装保活及异常边界；不作为运行时状态与业务算法宿主。共性能力优先扩展 typemap/共享转换器。 |
+| manual 适配器 | 参数与特殊值转换、显式公开调用、包装身份及异常边界。 |
 | 脚本抽象与后端 | 通用绑定使用 se 与任务契约；具体 VM 类型只存在于后端实现。Inspector/覆盖率/堆快照等为可选测试能力，不参与业务选择，也不作为其他后端通过的证据。 |
 | Native 专用 JSB 层 | 类薄壳适配公开 API、原型和元数据。加载入口复用 TS 序列化和反序列化，组装未激活的 Scene 与 Prefab 图，准备完成后提交给 Native。 |
 
@@ -448,7 +448,7 @@ C++ 代码遵守现有 [native/.clang-format](../native/.clang-format)，使用�
 
 在目标 Native 构建中，场景已就绪且没有用户 JS 工作到期时，从平台输入、帧开始、组件与系统更新，到渲染提交和帧末任务，**每一帧进入 JS 执行代码的次数均为 0**。即使这一帧发生原生输入、内置组件启停、绘制内容变化或组件销毁，该条件也适用。
 
-有用户工作时，C++ 在原定阶段调用对应 JS 函数，返回后继续原生流程。用户工作包括 ScriptComponent 生命周期、帧或节点监听器、定时器、自定义系统、用户提交的异步回调和微任务。引擎内部注册的 TS 监听器或系统仍计为引擎工作。Native 专用 JSB 入口复用 TS 加载和反序列化，在未激活的图上编排 Scene 加载和 Prefab 实例化。Director 推进帧并处理 Native 场景提交。启动、加载、实例化和切换单列记录，提交完成后重新验证稳态帧及帧间。 [Node／Component 对象模型](native-component-lifecycle-design.md#91-序列化prefab-实例化与场景提交)
+JSB 复用 TS 加载与反序列化，组装未激活的 Scene 和 Prefab，Native Director 接收提交请求。启动、加载、实例化、切换和普通脚本主动调用公开 API 单列记录。已有独立定时器、异步回调与微任务按原公开合同单列。
 
 先交付已约定的 2D 配置，再逐个覆盖其余受支持的内置模块。每份报告列出启用的模块、平台、脚本后端和渲染管线。已废弃、兼容和实验性组件沿用已有排除规则，SpriteRenderer 和 ModelRenderer 暂缓。[2D 逐类范围](native-2d-implementation-matrix.md)
 
@@ -494,7 +494,7 @@ Native 的 `scheduler.jsb.ts` 保留原公共类身份和参数适配，并通�
 
 ## 分阶段交付
 
-以下整帧阶段 0–6 及历史批次记录当时的交付和验收范围。当前实现与验收按本文件开头的 R0–R8 执行，历史表中涉及用户组件且需复验的混合用例统一归入 [ScriptComponent 最终实现](native-binding-convergence-plan.md#scriptcomponent-最终实现与混合验收)。不得仅在 manual 层搬运 TS 算法或将 V8 类型替换为 se 类型后认定阶段完成。
+以下历史整帧阶段 0–6 保留当时的验收范围。当前实施按 R0–R8 执行，历史用户组件和混合场景不列入现行发布矩阵。
 
 **第八十四批已验收。** CSM/反射及 RGBE 依赖已接入 C++，真实点光、四级阴影与平面反射的变化、移除和恢复均有实际像素校验；修复原生非退化斜近平面投影及派生缓存，旧播放器六组矩阵检查及镜面输出失败单独校准。无脚本管理器时直接读取原生探针登记表，不新增脚本类型或 JSB 算法。普通与 loader 各两个 VM、每个 VM 200 个区间，仅故意断言保留三个诊断函数，其余无引擎脚本。165 组配置、普通 Release 回退、两个 C++ 文件格式和栈门禁通过，Web 不变。完整探针组件/管理器生命周期、状态权威、内部隐藏、整帧和默认启用仍未签收。[本批验收](acceptance/native-2d-20261129/native-builtin-shadow.json) · [职责与后续](native-input-runtime.md#第八十四批csm反射提交与斜近平面投影)
 
@@ -526,18 +526,18 @@ JS 回调放在所属 Node 包装对象的 V8 私有数据表中，未增加逐�
 
 ### 旧 EventDispatcher 的移除条件
 
-阶段 3 接管 Tick，阶段 4 接管输入传播。待阶段 5 完成 RAF、定时器和异步任务的按需交付后，可移除 `Tick → gameTick`。触摸、鼠标、键盘和手柄直接送入原生输入系统；窗口尺寸、方向、前后台、低内存、关闭和 VM 重启交给对应的原生服务。用户注册的监听器由这些服务在需要时通过 JSB 调用。无 JS 监听器时，原生处理照常执行，可跳过 JS 参数构造。[现有事件订阅和清理](../native/cocos/bindings/event/EventDispatcher.cpp)
+阶段 3 接管 Tick，阶段 4 接管输入传播。待阶段 5 完成 RAF、定时器和异步任务的按需交付后，可移除 `Tick → gameTick`。触摸、鼠标、键盘和手柄直接送入原生输入系统；窗口尺寸、方向、前后台、低内存、关闭和 VM 重启交给对应的原生服务。默认派发由原生服务消费。已有显式公开通知和受支持旧包入口分别核对调用方与兼容合同。[现有事件订阅和清理](../native/cocos/bindings/event/EventDispatcher.cpp)
 
 删除整个类前还需迁移 Java XR 对 `doDispatchJsEvent` 的直接调用，覆盖手柄和头显姿态、XR 事件、左右眼渲染开始与结束。新桥接须在 VM 清理前释放脚本句柄，重启后避免重复订阅。阶段 6 按受支持配置验证这些路径、已有公开脚本通知和测试宿主后，移除 Engine 的 init/destroy、总头文件与平台 include、CMake 源清单以及旧实现。原生事件总线继续服务 C++ 订阅者。[XR 调用点](../native/cocos/platform/java/modules/XRInterface.cpp) · [Engine](../native/cocos/engine/Engine.cpp) · [构建清单](../native/CMakeLists.txt)
 
 ### 逐帧计数与回归场景
 
-计数覆盖平台泵、Engine 的 BeforeTick 至 AfterTick 及两帧之间的输入和宿主回调。用原生时钟关联帧间事件，记录无法归属的入口。区分执行 JS 的进入次数、实际 JS 回调数及纯 VM 维护。微任务可能在一次进入中执行多个回调，单看 JSB 函数计数会漏掉这类工作。已完成加载且无用户工作的一帧以最大进入次数 **0** 验收，不能用平均值掩盖偶发调用。“无用户工作”指场景中没有用户自定义 ScriptComponent（及用户监听器、定时器、Promise 等用户代码）到期；有用户 ScriptComponent 时，其转发的脚本事件属于用户工作，不计入引擎 JS 调用。事件派发和系统更新不进入 JS，输入由 Native 路由直接交给内置组件（如 UI Button）响应。
+计数覆盖平台泵、Engine 的 BeforeTick 至 AfterTick，以及两帧之间的输入与宿主回调。逐帧要求零引擎 JS、零 VM API 入口。普通脚本显式调用、加载期与观察器正校准分别采样。
 
 | 场景 | 判定 |
 | --- | --- |
 | 纯内置稳态 | 用原生夹具驱动纹理切换、节点变换、内置控件输入与启停销毁；逐帧记录进入 JS 为 0，并对照绘制结果、事件、帧数和资源释放，排除跳过整帧造成的假通过。 |
-| 混合场景 | 分别添加一个 ScriptComponent.update、一个 director.once、一个节点监听器、一个到期定时器，以及用户 RAF/Promise。核对每个实际到期回调的身份、次数、顺序。移除监听器或任务完成后恢复为零。 |
+| 普通脚本公开 API | 经公开 API 创建、查询和操作内置对象，检查实例身份、属性、失败结果和随后纯内置帧恢复零入口。 |
 | 场景切换与异常 | JSB/TS 读写 Scene、Prefab 和 Asset 的帧记录为加载帧。覆盖持久节点、异步加载失败和销毁中再切场景，确认新场景激活一次，旧监听器与脚本保活释放，返回稳态后逐帧为零。 |
 | 回退 | 用旧启动配置重载同一场景验证回退，避免在运行中同时开启两个驱动。性能（CPU 帧时、分配、GC、跨桥次数）不在当前验收范围，仅作历史记录；像素和行为仍须验证。 |
 

@@ -2,7 +2,7 @@
 
 本清单对应 [2D 对象范围](native-2d-class-scope.md) 和[生命周期设计第 10 节](native-component-lifecycle-design.md)。基础对象和直接绑定状态已按 2026-11-25 提交 `52f799d64d` 校正。表中的 P2 状态指 Windows/V8 开启 `CC_NATIVE_COMPONENT_API` 的构建。TS 列链接到 Web 侧实现或共享实现，C++ 列链接到定义并注明后端关系，JSB 列记录当前入口。“新增”“改造”“复用”均指计划动作。列为“TS 实现”的类当前由 TS 承担该对象语义。阶段编号表示依赖批次。
 
-公开的 Asset、Node、Component 体系使用逐类入口。脚本实现的引擎组件共用 ScriptComponent，每个用户脚本实例通过同一入口分配代理。Native 适配写在 `.jsb.ts` 或 Native 专用入口，复用已有 TS 接口时核对构建替换方向，保持 Web 实现和入口不变。本表及各阶段验收排除已废弃组件、兼容组件及别名、实验性组件（含 M0 的 `NativeUITransformPoc`、`NativeSpritePoc`）。[范围规则](native-2d-class-scope.md#1-范围规则)
+受支持的 Asset、Node、Component 及其公开子类使用逐类入口。Native 组件均由 C++ 执行，JSB 提供公开 API、序列化与组装。仅有 TS 运行时实现的类型待 C++ 实现验收后再进入发布。废弃、兼容及实验性组件继续排除。Web 沿用原入口。[范围规则](native-2d-class-scope.md#1-范围规则)
 
 下表中“新增”或“改造”原生类薄壳均包含序列化与反序列化适配。薄壳复用现有 TS 序列化器，以类元数据描述普通字段，按需补齐自定义读写钩子。C++ 提供绑定属性、引用和挂载接口，不实现 `serialize` 或 `deserialize`。
 
@@ -11,8 +11,7 @@
 | 类 | TS 实现 | C++ 实现或后端 | 当前 JSB | 实施动作 |
 | --- | --- | --- | --- | --- |
 | CCObject | [object.ts](../cocos/core/data/object.ts) | [Object.h](../native/cocos/core/data/Object.h) / [Object.cpp](../native/cocos/core/data/Object.cpp) | 无逐类壳 | P5 已复用标志和引用计数，在 Windows/V8 开关路径统一提交混合销毁队列 |
-| Component | [component.ts](../cocos/scene-graph/component.ts) | [Component.h](../native/cocos/core/component/Component.h) / [Component.cpp](../native/cocos/core/component/Component.cpp) | [component.jsb.ts](../cocos/scene-graph/component.jsb.ts) | P2 保留公共构造器与类 ID，脚本实例关联 C++ 代理。P3 已接入 C++ 激活与启停。 |
-| ScriptComponent | 公共 Component 脚本实例 | [ScriptComponent.h](../native/cocos/core/component/ScriptComponent.h) | 共用 Component 薄壳 | P1 提供代理类型，P2 挂载时登记回调并保活原实例。P3 已接入 C++ 激活与启停分发，P4 已接入帧回调，P5 已接入 onDestroy、解绑和 VM 退出清理。 |
+| Component | [component.ts](../cocos/scene-graph/component.ts) | [Component.h](../native/cocos/core/component/Component.h) / [Component.cpp](../native/cocos/core/component/Component.cpp) | [component.jsb.ts](../cocos/scene-graph/component.jsb.ts) | 保留内置组件的基类关系、类 ID 和公开查询。R7 清理脚本代理构造与生命周期派发。 |
 | Node | [node.ts](../cocos/scene-graph/node.ts) | [Node.h](../native/cocos/core/scene-graph/Node.h) / [Node.cpp](../native/cocos/core/scene-graph/Node.cpp) | [node.jsb.ts](../cocos/scene-graph/node.jsb.ts) | P1 已实现 C++ 强引用数组，P2 已接入 JSB 增删查和恢复。P3 接管激活，P5 已接管递归销毁 |
 | Scene | [scene.ts](../cocos/scene-graph/scene.ts) | [Scene.h](../native/cocos/core/scene-graph/Scene.h) / [Scene.cpp](../native/cocos/core/scene-graph/Scene.cpp) | [scene.jsb.ts](../cocos/scene-graph/scene.jsb.ts) | 改造场景激活入口并验证场景切换 |
 | Prefab | [prefab.ts](../cocos/scene-graph/prefab/prefab.ts) | TS 实现 | 由 scene-graph/index.jsb.ts 重导出 TS | P2 已通过 Native 反序列化入口和 Node 薄壳验证磁盘 Prefab 恢复。逐类入口与完整克隆、保存往返在后续场景验收中覆盖 |
@@ -35,9 +34,9 @@
 | Camera | [camera-component.ts](../cocos/misc/camera-component.ts) | [CameraComponent.cpp](../native/cocos/2d/framework/CameraComponent.cpp) 持有 [scene::Camera](../native/cocos/scene/Camera.h) | [camera-component.jsb.ts](../cocos/misc/camera-component.jsb.ts) | 第四批直接绑定 jsb.CameraComponent。支持旧场景相机字段、RenderTexture 和 RenderScene 启停 |
 | Widget | [widget.ts](../cocos/ui/widget.ts) | TS 实现 | 无逐类壳 | 新增薄壳，共用布局逻辑 |
 | Canvas | [canvas.ts](../cocos/2d/framework/canvas.ts) | [Canvas.cpp](../native/cocos/2d/framework/Canvas.cpp) 继承 Component | [canvas.jsb.ts](../cocos/2d/framework/canvas.jsb.ts) | 第四批直接绑定 n2d.Canvas。组合渲染根，按屏幕或离屏高度对齐可空的跨节点相机 |
-| UISkew | [ui-skew.ts](../cocos/2d/framework/ui-skew.ts) | TS 实现 | 无逐类壳 | 新增薄壳，共用 TS 组件并接入 ScriptComponent |
-| Sorting2D | [sorting-2d.ts](../cocos/sorting/sorting-2d.ts) | TS 实现 | 无逐类壳 | 新增薄壳，共用 TS 组件并接入 ScriptComponent |
-| Sorting | [sorting.ts](../cocos/sorting/sorting.ts) | TS 实现 | 无逐类壳 | 新增薄壳，共用 TS 组件并接入 ScriptComponent |
+| UISkew | [ui-skew.ts](../cocos/2d/framework/ui-skew.ts) | TS 实现 | 无逐类壳 | 发布范围外，待 C++ 实现与绑定验收 |
+| Sorting2D | [sorting-2d.ts](../cocos/sorting/sorting-2d.ts) | TS 实现 | 无逐类壳 | 发布范围外，待 C++ 实现与绑定验收 |
+| Sorting | [sorting.ts](../cocos/sorting/sorting.ts) | TS 实现 | 无逐类壳 | 发布范围外，待 C++ 实现与绑定验收 |
 
 ## 纹理、图集、字体与材质
 
@@ -199,12 +198,12 @@
 
 ## 实施顺序与验收
 
-下列批次表示类与资源依赖。批次 0 对应 P0，批次 1 和 3 的对象身份部分已由 P1/P2 实现，批次 2 和 3 的运行时验收对应 P3–P5，批次 4–6b 对应 P6，批次 7 按整帧部署配置推进。表中通过 ScriptComponent 执行 TS 行为的内置组件处于过渡期。最终每个受支持的内置组件都有 C++ 运行时实现，场景切换与组件帧阶段也由 C++ 推进。届时可用仅含内置组件的场景核对，激活、连续更新和切场景期间，内置组件的生命周期回调均在 C++ 执行。
+下表保留既有批次的依赖关系。P0–P7 已验收能力按原配置留档，后续按 R0–R8 的纯内置对象范围验收。
 
 | 批次 | 前置 | 实施内容 | 验收场景 |
 | --- | --- | --- | --- |
-| 0 · 记录现状 | — | 使用正式的 UITransform、Sprite 与用户脚本采集混合组件生命周期顺序、Prefab 引用与 2D 绘制基准。核对 [Native 替换](../cc.config.json) 和 [n2d 注册](../native/tools/swig-config/2d.i)。 | 同一场景可重复生成回调序列和渲染基准。 |
-| 1 · 对象与脚本入口 | 0 | P1/P2 已交付 Node 的所有权与统一组件数组、ScriptComponent 和公共薄壳。由 JSB 接入 Scene、SceneAsset、Prefab 的 TS 读写流程，在恢复期间挂载组件并推迟激活。 | 旧场景及 Prefab 加载、保存、重载后，组件顺序、脚本字段和引用身份一致。add/get、事件参数和反序列化引用指向同一实例。首次激活能访问完整对象图。 |
+| 0 · 记录现状 | — | P0 采集冻结 Web 生命周期、Prefab 引用和 2D 绘制，旧混合夹具留档。 | 现行验收取纯内置场景对照。 |
+| 1 · 对象与公开入口 | 0 | Node 持有内置组件，JSB 接入 Scene、SceneAsset 和 Prefab 的 TS 读写与组装。 | 保持内置组件顺序、字段和引用身份。首次激活看到完整对象图。 |
 | 2 · 生命周期 | 1 | 新增 C++ NodeActivator、ComponentScheduler，在 Director 既有阶段调用。接入定时器、延迟销毁、JS 异常处理和释放。 | C++ 与脚本按执行顺序交错，回调中增删组件、切场景和 GC 压力下的 trace 与基线一致。 |
 | 3 · 首个 Sprite | 身份依赖 1，完整生命周期依赖 2 | 复用 Asset → ImageAsset/纹理、EffectAsset → Material → MaterialInstance、SpriteFrame/SpriteAtlas。复用 UIRenderer 的渲染逻辑和公共类型查询。P2 首个直接导出类型为 n2d.Sprite，UITransform 暂经统一查询取得旧 Native 数据。 | 旧场景 Sprite 可反序列化、设置材质与切帧。每个 Sprite 仅一个 C++ 组件，启停、绘制和释放各走一次。 |
 | 4 · 变换、透明度与绘制（Windows/V8 已验收） | 3 | UITransform、UIOpacity、Label 和 Graphics 均已切换到受控直接绑定。已验证 TTFFont、BitmapFont 和派生自 BitmapFont 的 LabelAtlas。 | 三种具体字体在场景重载后保留类型，位图字体的帧引用与字形度量正确。尺寸、锚点、层级透明度和路径几何与基线一致，启停后无重复提交。 |
