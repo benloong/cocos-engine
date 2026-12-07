@@ -40,9 +40,6 @@ bool installComponentDestructionShell(const se::Value &prototype, const se::Valu
                                       const ComponentStateOperations &operations);
 bool installNodeDestructionShell(const se::Value &prototype, const se::Value &descriptors,
                                  const ComponentStateOperations &operations);
-bool configureFieldCleanup(const se::Value &setup, const se::Value &legacy, bool (*raiseTypeError)(const char *));
-bool getFieldClassAttrs(const se::Value &ctor, se::Value &result);
-bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), se::Value &result);
 bool resetNodeShellFields(const se::Value &owner, const se::Value &runtimeViews, const char *const *runtimeNames,
                           const std::vector<se::Value> &runtimeGetters, const se::Value &hook, bool &invokedCustom);
 bool readOptionalNodeDestruct(const se::Value &owner, se::Value &method, bool &missing);
@@ -75,8 +72,6 @@ struct ScriptNodeViewOperations {
 };
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
                                       bool (*raiseTypeError)(const char *));
-bool visitFieldKeys(const se::Value &receiver, const std::function<bool(const se::Value &)> &visit);
-bool createFieldCleanupExecutor(const se::Value &plan, bool enumerate, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,
                                      const ComponentStateOperations &operations);
 bool installBorrowedComponentStateProperties(const se::Value &state, const se::Value &receiverSlot,

@@ -904,9 +904,9 @@ bool classOwn(Value ctor, const char* name, Value& result, bool optionalCall = f
     return optionalCall && method->IsNullOrUndefined() ? true : call(method, ctor, {key(name)}, result);
 }
 bool classAttrs(Value ctor, Value& result) {
-    se::Value ctorSlot, attrsSlot;
-    return captureComponentScriptValue(ctor, ctorSlot) &&
-           cc::bindings::getFieldClassAttrs(ctorSlot, attrsSlot) && restoreSlotValue(attrsSlot, result);
+    Value classes, attributes, getAttributes;
+    return legacy.isObject() && get(js(legacy), "Class", classes) && get(classes, "Attr", attributes) &&
+           get(attributes, "getClassAttrs", getAttributes) && call(getAttributes, attributes, {ctor}, result);
 }
 
 bool passive(Value receiver, const char* name, Value& value) {
@@ -3812,23 +3812,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value api;
         if (!get(setup, "api", api)) return false;
         if (api->IsObject() && !installSpritePublic(proto, snapshot, api)) return false;
-    }
-    if (!get(metadata, "fieldCleanup", setup)) return false;
-    if (setup->IsObject()) {
-        se::Value fieldMetadata;
-        root(setup, fieldMetadata);
-        if (!cc::bindings::configureFieldCleanup(fieldMetadata, legacy, fail)) return false;
-        Value expected, original, actual;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptor", expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), "value", original)) return false;
-        if (passive(prototype, "_destruct", actual) && actual->StrictEquals(original)) {
-            Value configurable, enumerable, writable;
-            se::Value destructor;
-            if (!get(expected, "configurable", configurable) || !get(expected, "enumerable", enumerable) || !get(expected, "writable", writable) ||
-                !cc::bindings::createFieldDestructor(false, fail, destructor)) return false;
-            value = js(destructor);
-            const auto attributes = static_cast<v8::PropertyAttribute>((truth(enumerable) ? 0 : v8::DontEnum) | (truth(configurable) ? 0 : v8::DontDelete) | (truth(writable) ? 0 : v8::ReadOnly));
-            if (!prototype.As<v8::Object>()->DefineOwnProperty(context(), key("_destruct"), value, attributes).FromMaybe(false)) return false;
-        }
     }
     if (!get(metadata, "componentState", setup)) return false;
     if (setup->IsObject()) {

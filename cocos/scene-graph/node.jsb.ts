@@ -20,7 +20,7 @@
  THE SOFTWARE.
 */
 
-import { EDITOR, EDITOR_NOT_IN_PREVIEW, SUPPORT_JIT, DEBUG } from 'internal:constants';
+import { EDITOR, EDITOR_NOT_IN_PREVIEW, DEBUG } from 'internal:constants';
 import { cclegacy, VERSION } from '../core/global-exports';
 import debugInfos from '../../DebugInfos';
 import { errorID, getError } from '../core/platform/debug';
@@ -48,7 +48,6 @@ import { getClassByName, isChildClassOf, _nameToClass } from '../core/utils/js-t
 import { syncNodeValues } from "../core/utils/jsb-utils";
 import { nodePolyfill } from './node-dev';
 import * as js from '../core/utils/js';
-import { CCClass } from '../core/data/class';
 import { patch_cc_Node } from '../native-binding/decorators';
 import type { Node as JsbNode } from './node';
 import { DispatcherEventType, NodeEventProcessor as SharedNodeEventProcessor } from './node-event-processor';
@@ -1893,9 +1892,6 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy,
                 operations: { ...componentMatchIntrinsics, int32: Int32Array.of.bind(Int32Array),
                     invalidMethod: () => { throw new BuiltinTypeError('Node runtime method is not callable'); } } },
-            fieldCleanup: { prototype: Component.prototype, descriptor: Object.getOwnPropertyDescriptor(CCObject.prototype, '_destruct'),
-                classes: CCClass, classTest: CCClass._isCCClass, inheritance: CCClass.getInheritanceChain,
-                attrs: cclegacy.Class.Attr, getAttrs: cclegacy.Class.Attr.getClassAttrs, helpers: js, value: js.value, jit: SUPPORT_JIT },
         });
         if (native?.restore) {
             readComponents = native.restore.read;
