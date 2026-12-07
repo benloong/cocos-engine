@@ -12,17 +12,12 @@ bool install(se::State& state) {
         state.rval().setBoolean(installed);
         return installed;
     }
-    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "screen") {
-        const bool installed = install_native_screen_adapter_methods(state.args()[0].toObject()->_getJSObject());
-        state.rval().setBoolean(installed);
-        return installed;
-    }
     return false;
 }
 SE_BIND_FUNC(install)
 } // namespace
 bool register_native_pointer_source(se::Object* directorClass) {
-    if (!register_native_screen_adapter_methods()) return false;
+    if (!register_native_view_methods()) return false;
     se::Value method;
     return directorClass->defineFunction("_installPointerSources", _SE(install)) &&
            directorClass->getProperty("_installPointerSources", &method) && method.isObject() &&

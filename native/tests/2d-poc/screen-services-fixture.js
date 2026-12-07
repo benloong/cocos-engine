@@ -21,8 +21,16 @@ function installScreenServicesObserver(getterOverride) {
     };
     Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Director._installPointerSources = wrapped;
 }
-function installScreenServicesFixture(cc, mode, getterOverride) {
+function installScreenServicesFixture(cc, mode, getterOverride, withoutInstaller) {
     const { director, Size } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode);
+    if (withoutInstaller && getterOverride) {
+        const prototype = Object.getPrototypeOf(globalThis.__screenAdapter);
+        const original = Object.getOwnPropertyDescriptor(prototype, 'devicePixelRatio').get;
+        Object.defineProperty(prototype, 'devicePixelRatio', {
+            configurable: true,
+            get() { ++globalThis.__screenServicesState.reads; return Reflect.apply(original, this, []); },
+        });
+    }
     const check = (ok, why) => { if (!ok) throw Error(why); }, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('Screen services'), unloaded, launched);
@@ -33,8 +41,8 @@ function installScreenServicesFixture(cc, mode, getterOverride) {
         const adapter = globalThis.__screenAdapter, proto = Object.getPrototypeOf(adapter), state = globalThis.__screenServicesState;
         const entries = [['supportFullScreen','get',0],['isFullScreen','get',0],['devicePixelRatio','get',0],['windowSize','get',0],['windowSize','set',1],['resolution','get',0],['resolutionScale','get',0],['resolutionScale','set',1],['orientation','get',0],['orientation','set',1],['safeAreaEdge','get',0],['isProportionalToFrame','get',0],['isProportionalToFrame','set',1],['init','value',2],['requestFullScreen','value',0],['exitFullScreen','value',0],['_ccprivate$_registerEvent','value',0]];
         const methods = entries.map(([name, part]) => Object.getOwnPropertyDescriptor(proto, name)[part]);
-        const signatures = methods.map((fn, index) => { const flag = Function.prototype.toString.call(fn).includes('[native code]'); check(flag === (native && !(getterOverride && index === 2)), 'implementation ' + index); if (!getterOverride || index !== 2) check(fn.length === entries[index][2] && fn.name === (entries[index][1] === 'value' ? entries[index][0] : entries[index][1] + ' ' + entries[index][0]), 'method metadata'); return flag; });
-        check(state.early === (native ? 1 : 0) && !state.probed, 'early metadata/getter');
+        const signatures = methods.map((fn, index) => { const flag = Function.prototype.toString.call(fn).includes('[native code]'); check(flag === (native && !withoutInstaller && !(getterOverride && index === 2)), 'implementation ' + index); if (!getterOverride || index !== 2) check(fn.length === entries[index][2] && fn.name === (entries[index][1] === 'value' ? entries[index][0] : entries[index][1] + ' ' + entries[index][0]), 'method metadata'); return flag; });
+        check(state.early === (native && !withoutInstaller ? 1 : 0) && !state.probed, 'early metadata/getter');
         const cases = {}, observations = [], sentinel = Symbol('error'), symbol = Symbol('raw'), large = (1n << 259n) + 17n, trace = []; let answer;
         const driver = { invoke() { try { answer = { value: Reflect.apply(this.method, this.owner, this.args) }; } catch (error) { answer = { threw: true, error }; } } };
         const attempt = (name, owner, method, args = []) => { Object.assign(driver, { owner, method, args }); observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return answer; };
@@ -124,7 +132,13 @@ function installScreenServicesFixture(cc, mode, getterOverride) {
         call('windowWarning', null, methods[4], [symbol]); call('orientationWarning', null, methods[9], [symbol]);
         for (const [index, method] of methods.entries()) if (!(getterOverride && index === 2)) check(attempt('nonconstructible', null, function () { return Reflect.construct(method, []); }).error instanceof TypeError, 'method construction');
         let ingress;
-        if (getterOverride) {
+        if (getterOverride && withoutInstaller) {
+            const before = state.reads;
+            const expected = Math.round(jsb.window.innerWidth) * (jsb.device.getDevicePixelRatio() || 1);
+            const { width } = cc.screen.windowSize;
+            ingress = { read: state.reads > before, x: width };
+            check(ingress.read && width === expected, 'explicit window query skipped the getter');
+        } else if (getterOverride) {
             const before = state.reads, source = cc.input._mouseInput, target = source._ccprivate$_eventTarget; let seen;
             const listen = event => { seen = event._x; }; target.on('mouse-move', listen);
             jsb.onMouseMove({ x: 3, y: 5, button: 0, windowId: 1, xDelta: 0, yDelta: 0 }); check(runNativeInputFrame(), 'preinstalled getter input'); target.off('mouse-move', listen);

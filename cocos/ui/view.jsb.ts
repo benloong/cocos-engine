@@ -2,7 +2,7 @@
 import { EDITOR } from 'internal:constants';
 import { screenAdapter } from 'pal/screen-adapter';
 import { View, view, ResolutionPolicy } from './view.legacy';
-import { visibleRect, cclegacy, errorID, screen, assert, Rect } from '../core';
+import { visibleRect, cclegacy, errorID, screen, assert, Rect, Size, ValueType } from '../core';
 import { settings } from '../core/settings';
 import { Director } from '../game/director';
 export * from './view.legacy';
@@ -22,7 +22,7 @@ if ((setup?.length === 7 || setup?.length === 8 || setup?.length === 9)) {
     setup({
         prototype: View.prototype, descriptors: Object.getOwnPropertyDescriptors(View.prototype),
         screen, adapter: screenAdapter, settings, legacyCC: cclegacy, visibleRect, localWinSize: cclegacy.winSize,
-        ResolutionPolicy, view, errorID, assert, EDITOR,
+        ResolutionPolicy, view, errorID, assert, EDITOR, Size, ValueType,
         policies: {
             Rect,
             container: { prototype: container, descriptors: Object.getOwnPropertyDescriptors(container) },
