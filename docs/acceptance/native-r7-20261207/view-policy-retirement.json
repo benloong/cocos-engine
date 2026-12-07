@@ -1,0 +1,67 @@
+{
+  "implementation": "e8df13e8c67ea2f6d6a57113e02adc3e5f71c11f",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedDescriptorGroups": [
+    "ContainerStrategy",
+    "ContentStrategy",
+    "built-in strategies",
+    "ResolutionPolicy",
+    "visibleRect",
+    "Director.root"
+  ],
+  "remainingPointerSourceRoles": [
+    "view"
+  ],
+  "viewPolicy": {
+    "api": [
+      "native/tests/2d-poc/build/r7-view-policy-retirement-api.json",
+      "native/tests/2d-poc/build/r7-view-policy-retirement-api-getter.json"
+    ],
+    "reference": "native/tests/2d-poc/build/r7-screen-adapter-retirement-view-policy.json",
+    "matchingCases": 49,
+    "vmInstancesPerProfile": 2
+  },
+  "screenServices": "native/tests/2d-poc/build/r7-view-policy-retirement-screen-services.json",
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-view-policy-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-view-policy-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 377,
+    "end": 228,
+    "gap": 227,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-view-policy-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-view-policy-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installPointerSources"
+  ]
+}

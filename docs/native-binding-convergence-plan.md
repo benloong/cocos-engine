@@ -796,6 +796,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `bb91cbeec8` 删除 Screen Adapter 的独立 Native 覆盖、描述符安装和 C++ 方法分派。显式屏幕查询沿用仓库中的 Native PAL，默认实窗调整继续由 C++ 执行。`_installPointerSources` 仅剩 View 的初始化接线，仍负责把内置分辨率策略及 View 布局状态交给 Native 窗口路径。[Screen Adapter 验收](acceptance/native-r7-20261207/screen-adapter-retirement.json)
 
+`e8df13e8c6` 删除 View 初始化中分辨率策略、可见区域和旧 Director 根对象 getter 的描述符接线。显式策略操作沿用原公开方法，实窗调整使用 C++ 内置策略。当前 View 接线仍负责发布设计分辨率及兼容布局字段，随公开 View API 和 Native 布局状态收敛后移除。[View 策略验收](acceptance/native-r7-20261207/view-policy-retirement.json)
+
 当前生产源码仍有 4 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
