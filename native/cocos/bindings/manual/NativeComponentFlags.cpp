@@ -1948,7 +1948,7 @@ bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOpe
     if (!operations.createProcessor(owner, processor) ||
         !writeNodeRuntimeProperty(receiver, "_eventProcessor", processor, raiseTypeError) ||
         !invokeNodeViewHook(receiver, "_rememberShellProcessor", "_eventProcessor", raiseTypeError) ||
-        !operations.createUIProps(ui)) return false;
+        !operations.createUIProps(owner, ui)) return false;
 
     const struct {
         const char *name;
@@ -1967,15 +1967,7 @@ bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOpe
     }
     if (!writeNodeRuntimeProperty(receiver, "_uiProps", ui, raiseTypeError)) return false;
 
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    Value binding, node, create;
-    bool hasFactory = false;
-    return captureProperty(global, "jsb", binding) &&
-           captureStrictProperty(binding, "Node", node, raiseTypeError) &&
-           captureStrictProperty(node, "_createUIComponent", create, raiseTypeError) &&
-           slotTruthy(create, hasFactory) &&
-           (!hasFactory || operations.installUIAccessor(owner)) &&
-           operations.installTransforms(owner) && publishNodeSharedViews(receiver, raiseTypeError) &&
+    return operations.installTransforms(owner) && publishNodeSharedViews(receiver, raiseTypeError) &&
            invokeNodeViewHook(receiver, "_rememberShellViews", nullptr, raiseTypeError);
 }
 

@@ -1,327 +1,155 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_node_views.h"
-#include "bindings/manual/jsb_node_events.h"
-#include "bindings/manual/jsb_pointer_dispatcher.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include <array>
     #include "bindings/jswrapper/SeApi.h"
-    #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeComponentFlags.h"
-    #include "bindings/manual/NativeNodeRuntime.h"
-    #include "bindings/manual/NativePointerMethods.h"
+    #include "bindings/manual/NativeComponentMount.h"
 
 namespace cc::bindings {
 namespace {
-using Value = v8::Local<v8::Value>;
-using Object = v8::Local<v8::Object>;
-using Arguments = std::vector<Value>;
+using se::Value;
 
-enum Method {
-    FIELD,
-    COORDINATE_GET,
-    COORDINATE_SET,
-    COORDINATE_INSTALL,
-    UI_TRANSFORM,
-};
+Value vec3, quat, valueType;
 
-se::Value vec3, quat, valueType;
-se::Value arrayForEach, arrayIncludes;
-
-v8::Isolate *isolate() { return v8::Isolate::GetCurrent(); }
-v8::Local<v8::Context> context() { return isolate()->GetCurrentContext(); }
-v8::Local<v8::String> key(const char *name) {
-    return v8::String::NewFromUtf8(isolate(), name, v8::NewStringType::kInternalized).ToLocalChecked();
-}
-Value undefined() { return v8::Undefined(isolate()); }
-bool truth(Value value) { return value->BooleanValue(isolate()); }
-Value js(const se::Value &value) { return value.toObject()->_getJSObject(); }
-void root(Value value, se::Value &stored) {
-    stored.setUndefined();
-    se::internal::jsToSeValue(isolate(), value, &stored);
-}
-bool fail(const char *message) {
-    isolate()->ThrowException(v8::Exception::TypeError(key(message)));
-    return false;
-}
-bool get(Value owner, Value name, Value &value) {
-    return nativeNodeViewCompatibility().read(owner, name, value);
-}
-bool get(Value owner, const char *name, Value &value) { return get(owner, key(name), value); }
-bool set(Value owner, Value name, Value value) {
-    return nativeNodeViewCompatibility().write(owner, name, value);
-}
-bool call(Value method, Value receiver, const Arguments &arguments, Value &result) {
-    return nativeNodeViewCompatibility().call(method, receiver, arguments, result);
-}
-bool dynamic(Value receiver, const char *name, const Arguments &arguments, Value &result) {
-    Value method;
-    return get(receiver, name, method) && call(method, receiver, arguments, result);
-}
-bool optional(Value receiver, const char *name, const Arguments &arguments, Value &result) {
-    Value method;
-    if (!get(receiver, name, method)) return false;
-    result = undefined();
-    return method->IsNullOrUndefined() || call(method, receiver, arguments, result);
-}
-bool each(Value iterable, const std::function<bool(Value)> &visit) {
-    return nativeNodeViewCompatibility().iterate(iterable, visit);
-}
-bool dataField(Value owner, const char *name, Value value) {
-    return nativeNodeViewCompatibility().dataField(owner, name, value);
+bool publishAccessor(se::Object *owner, const char *name, const Value &getter, const Value &setter) {
+    se::HandleObject arguments(se::Object::createArrayObject(3));
+    return arguments && arguments->defineOwnProperty("0", Value(owner)) &&
+           arguments->defineOwnProperty("1", Value(name)) &&
+           publishNodeTransformAccessor(Value(arguments), getter, setter, raiseComponentTypeError);
 }
 
-// These accessors retain raw receivers, keys and values on the compatible VM
-// path. The tag lets existing native callers invoke them without re-entering a binding.
-void callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
-    Arguments arguments;
-    for (int i = 0; i < args.Length(); ++i) arguments.push_back(args[i]);
-    Value result;
-    if (dispatchNativeNodeViewMethod(args.Data().As<v8::Array>(), args.This(), arguments, result)) {
-        args.GetReturnValue().Set(result);
+bool visitCoordinates(const Value &keys, const Value &mapper) {
+    Value names;
+    uint32_t count = 0;
+    if (!keys.toObject()->getArrayElement(0, &names) || !names.isObject() ||
+        !names.toObject()->getArrayLength(&count)) return false;
+    for (uint32_t index = 0; index < count; ++index) {
+        Value name;
+        se::HandleObject slot(se::Object::createArrayObject(1));
+        if (!slot || !names.toObject()->getArrayElement(index, &name) || !slot->defineOwnProperty("0", name) ||
+            !mapper.toObject()->call({Value(slot)}, nullptr)) return false;
     }
-}
-
-bool make(Method method, const char *name, int length, const Arguments &captures, Value &result) {
-    const auto data = v8::Array::New(isolate(), static_cast<int>(captures.size() + 2));
-    if (!data->CreateDataProperty(context(), 1, v8::Integer::New(isolate(), method)).FromMaybe(false)) return false;
-    for (uint32_t i = 0; i < captures.size(); ++i) {
-        if (!data->CreateDataProperty(context(), i + 2, captures[i]).FromMaybe(false)) return false;
-    }
-    v8::Local<v8::Function> function;
-    if (!v8::Function::New(context(), callback, data, length, v8::ConstructorBehavior::kThrow).ToLocal(&function)) return false;
-    function->SetName(key(name));
-    if (!tagNativeNodeViewMethod(function, data)) return false;
-    result = function;
     return true;
 }
 
-bool initializeViews(Value receiver) {
-    se::Value owner;
-    root(receiver, owner);
-    return owner.isObject() && initializeScriptNodeViews(owner.toObject());
-}
-
-bool publishTransformAccessor(Value owner, Value name, const se::Value &getter, const se::Value &setter) {
-    const auto arguments = v8::Array::New(isolate(), 3);
-    se::Value slots;
-    if (!arguments->CreateDataProperty(context(), 0, owner).FromMaybe(false) ||
-        !arguments->CreateDataProperty(context(), 1, name).FromMaybe(false)) return false;
-    root(arguments, slots);
-    return cc::bindings::publishNodeTransformAccessor(slots, getter, setter, fail);
-}
-
-bool visitNodeVectorCoordinates(const se::Value &keys, const se::Value &mapper) {
-    Value selected;
-    if (!js(keys).As<v8::Array>()->Get(context(), 0).ToLocal(&selected)) return false;
-    return each(selected, [&](Value coordinate) {
-        const auto slot = v8::Array::New(isolate(), 1);
-        se::Value raw;
-        if (!slot->CreateDataProperty(context(), 0, coordinate).FromMaybe(false)) return false;
-        root(slot, raw);
-        return mapper.toObject()->call({raw}, nullptr);
-    });
-}
-
-bool installNodeCoordinate(Value view, Value name, Value values, Value offset, Value index) {
-    se::Value buffer, get, set;
-    if (offset->IsUint32() && index->IsUint32()) {
-        root(values, buffer);
-        if (!cc::bindings::createNodeCoordinateAccessors(buffer, offset.As<v8::Uint32>()->Value(),
-                                                         index.As<v8::Uint32>()->Value(), get, set, fail)) return false;
-    } else {
+bool installCoordinates(const Value &owner, const Value &values) {
+    const char *const axes[]{"x", "y", "z", "w"};
+    const struct {
+        const char *name;
+        uint32_t offset;
+        uint32_t count;
+    } fields[]{{"_lpos", 0, 3}, {"_lrot", 3, 4}, {"_lscale", 7, 3}};
+    for (const auto &field : fields) {
+        Value view;
+        if (!owner.toObject()->getProperty(field.name, &view) || !view.isObject()) return false;
+        se::HandleObject names(se::Object::createArrayObject(field.count));
+        se::HandleObject keys(se::Object::createArrayObject(1));
+        se::HandleObject receiver(se::Object::createArrayObject(1));
+        if (!names || !keys || !receiver || !keys->defineOwnProperty("0", Value(names)) ||
+            !receiver->defineOwnProperty("0", view)) return false;
         Value getter, setter;
-        const Arguments captures{values, offset, index};
-        if (!make(COORDINATE_GET, "get", 0, captures, getter) ||
-            !make(COORDINATE_SET, "set", 1, captures, setter)) return false;
-        root(getter, get);
-        root(setter, set);
+        for (uint32_t index = 0; index < field.count; ++index) {
+            if (!names->setArrayElement(index, Value(axes[index])) ||
+                !createNodeCoordinateAccessors(values, field.offset, index, getter, setter, raiseComponentTypeError) ||
+                !publishAccessor(view.toObject(), axes[index], getter, setter)) return false;
+        }
+        if (!createNodeVectorAccessors(Value(receiver), Value(keys), getter, setter, visitCoordinates, raiseComponentTypeError) ||
+            !publishAccessor(owner.toObject(), field.name, getter, setter)) return false;
     }
-    return publishTransformAccessor(view, name, get, set);
+    return true;
 }
 
-bool coordinates(Value node, Value values) {
-    const auto entries = v8::Array::New(isolate(), 3);
-    for (int i = 0; i < 3; ++i) {
-        const auto tuple = v8::Array::New(isolate(), 3), names = v8::Array::New(isolate(), i == 1 ? 4 : 3);
-        const char *axes[]{"x", "y", "z", "w"};
-        for (int axis = 0; axis < (i == 1 ? 4 : 3); ++axis) names->CreateDataProperty(context(), axis, key(axes[axis])).Check();
-        tuple->CreateDataProperty(context(), 0, key(NODE_RUNTIME_FIELDS[i + 2])).Check();
-        tuple->CreateDataProperty(context(), 1, names).Check();
-        tuple->CreateDataProperty(context(), 2, v8::Integer::New(isolate(), i == 0 ? 0 : i == 1 ? 3
-                                                                                                : 7))
-            .Check();
-        entries->CreateDataProperty(context(), i, tuple).Check();
-    }
-    return each(entries, [&](Value tuple) {
-        std::array<Value, 3> parts;
-        Object boxed;
-        Value iteratorMethod, iterator, next;
-        if (!tuple->ToObject(context()).ToLocal(&boxed) || !boxed->Get(context(), v8::Symbol::GetIterator(isolate())).ToLocal(&iteratorMethod) || !call(iteratorMethod, tuple, {}, iterator)) return false;
-        if (!iterator->IsObject()) return fail("Invalid Node transform tuple iterator");
-        if (!get(iterator, "next", next)) return false;
-        bool done = false;
-        for (auto &part : parts) {
-            part = undefined();
-            if (done) continue;
-            Value step, finished;
-            if (!call(next, iterator, {}, step)) return false;
-            if (!step->IsObject()) return fail("Invalid Node transform tuple result");
-            if (!get(step, "done", finished)) return false;
-            done = truth(finished);
-            if (!done && !get(step, "value", part)) return false;
-        }
-        if (!done) {
-            Value closing, ignored;
-            if (!get(iterator, "return", closing)) return false;
-            if (!closing->IsNullOrUndefined()) {
-                if (!call(closing, iterator, {}, ignored)) return false;
-                if (!ignored->IsObject()) return fail("Invalid Node transform tuple close");
-            }
-        }
-        const auto name = parts[0], names = parts[1], offset = parts[2];
-        Value view, method, install, ignored;
-        if (!get(node, name, view) || !get(names, "forEach", method) || !make(COORDINATE_INSTALL, "", 2, {view, values, offset}, install)) return false;
-        if (method->StrictEquals(js(arrayForEach)) && names->IsArray()) {
-            const auto array = names.As<v8::Array>();
-            for (uint32_t i = 0; i < array->Length(); ++i) {
-                Value coordinate;
-                if (!array->Get(context(), i).ToLocal(&coordinate) ||
-                    !installNodeCoordinate(view, coordinate, values, offset, v8::Integer::NewFromUnsigned(isolate(), i))) return false;
-            }
-        } else if (!call(method, names, {install}, ignored))
-            return false;
-        return installNativeNodeVectorAccessor(node, name, view, names);
-    });
-}
-bool installNodeCoordinates(const se::Value &owner, const se::Value &values) {
-    return coordinates(js(owner), js(values));
-}
-bool callNodeViewFactory(const char *name, const se::ValueArray &args, se::Value &result) {
+bool createView(const char *name, se::Object *owner, Value &result) {
     auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-    se::Value cc, internal, factory;
+    Value cc, internal, factory;
     return global->getProperty("cc", &cc) && cc.isObject() &&
            cc.toObject()->getProperty("internal", &internal) && internal.isObject() &&
            internal.toObject()->getProperty(name, &factory) && factory.isObject() &&
-           factory.toObject()->call(args, internal.toObject(), &result) && result.isObject();
+           factory.toObject()->call({Value(owner)}, internal.toObject(), &result) && result.isObject();
 }
 
-bool createNodeProcessor(se::Object *owner, se::Value &result) {
-    return callNodeViewFactory("createNodeEventView", {se::Value(owner)}, result);
+bool createProcessor(se::Object *owner, Value &result) {
+    return createView("createNodeEventView", owner, result);
 }
 
-bool createNodeUIProps(se::Value &result) {
-    return callNodeViewFactory("createNodeUIProperties", {}, result);
+bool createUIProperties(se::Object *owner, Value &result) {
+    return createView("createNodeUIProperties", owner, result);
 }
 
-bool installNodeUIAccessor(se::Object *object) {
-    const auto owner = object->_getJSObject();
-    Value props;
-    Value getter;
-    const auto descriptor = v8::Object::New(isolate());
-    return get(owner, "_uiProps", props) && make(UI_TRANSFORM, "get", 0, {owner}, getter) &&
-           descriptor->CreateDataProperty(context(), key("get"), getter).FromMaybe(false) &&
-           nativeNodeViewCompatibility().define(props, key("uiTransformComp"), descriptor);
-}
-
-bool installNodeTransformViews(se::Object *object) {
+bool initializeTransforms(se::Object *owner, bool includeEuler) {
     if (!vec3.isObject()) {
         auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-        se::Value cc;
+        Value cc;
         if (!global->getProperty("cc", &cc) || !cc.isObject() ||
             !cc.toObject()->getProperty("Vec3", &vec3) || !vec3.isObject() ||
             !cc.toObject()->getProperty("Quat", &quat) || !quat.isObject() ||
             !cc.toObject()->getProperty("ValueType", &valueType) || !valueType.isObject()) return false;
     }
-    return cc::bindings::initializeNodeTransformViews(se::Value(object), vec3, quat, valueType, true, installNodeCoordinates, fail);
+    return initializeNodeTransformViews(Value(owner), vec3, quat, valueType, includeEuler, installCoordinates, raiseComponentTypeError);
 }
 
+bool createTransforms(se::Object *owner) {
+    return initializeTransforms(owner, true);
+}
+
+template <size_t Index>
+bool readView(se::State &state) {
+    auto *owner = state.thisObject();
+    Value released, predicate;
+    if (!owner || !owner->getProperty("_isShellReleased", &predicate) ||
+        !predicate.isObject() || !predicate.toObject()->call({}, owner, &released)) return false;
+    constexpr bool math = Index >= 2 && Index < 5;
+    if (math && released.isBoolean() && released.toBoolean()) {
+        for (size_t i = 2; i < 5; ++i) {
+            if (!owner->defineOwnProperty(NODE_RUNTIME_FIELDS[i], Value::Null)) return false;
+        }
+        if (!initializeTransforms(owner, false)) return false;
+    } else {
+        for (const auto *field : NODE_RUNTIME_FIELDS) {
+            if (!owner->defineOwnProperty(field, Value::Null)) return false;
+        }
+        const ScriptNodeViewOperations operations{createProcessor, createUIProperties, createTransforms};
+        if (!initializeScriptNodeRuntimeViews(owner, operations, raiseComponentTypeError)) return false;
+    }
+    return owner->getProperty(NODE_RUNTIME_FIELDS[Index], &state.rval());
+}
+
+#define CC_NODE_VIEW_GETTER(Index)                         \
+    bool readView##Index(se::State &state) {              \
+        return readView<Index>(state);                    \
+    }                                                     \
+    SE_BIND_FUNC(readView##Index)
+CC_NODE_VIEW_GETTER(0)
+CC_NODE_VIEW_GETTER(1)
+CC_NODE_VIEW_GETTER(2)
+CC_NODE_VIEW_GETTER(3)
+CC_NODE_VIEW_GETTER(4)
+CC_NODE_VIEW_GETTER(5)
+CC_NODE_VIEW_GETTER(6)
+CC_NODE_VIEW_GETTER(7)
+CC_NODE_VIEW_GETTER(8)
+CC_NODE_VIEW_GETTER(9)
+#undef CC_NODE_VIEW_GETTER
 } // namespace
 
-bool dispatchNativeNodeViewMethod(v8::Local<v8::Array> data, Value receiver,
-                                  const Arguments &arguments, Value &result) {
-    Value operation, name, value, method, ignored;
-    if (!data->Get(context(), 1).ToLocal(&operation)) return false;
-    const auto kind = static_cast<Method>(operation.As<v8::Int32>()->Value());
-    const auto arg = [&](size_t i) { return i < arguments.size() ? arguments[i] : undefined(); };
-    const auto capture = [&](uint32_t i, Value &target) { return data->Get(context(), i + 1).ToLocal(&target); };
-    result = undefined();
-    if (kind == FIELD) {
-        if (!capture(1, name) || !optional(receiver, "_isShellReleased", {}, value)) return false;
-        const auto names = v8::Array::New(isolate(), 3);
-        for (int i = 0; i < 3; ++i) names->CreateDataProperty(context(), i, key(NODE_RUNTIME_FIELDS[i + 2])).Check();
-        bool releasedMath = false;
-        if (truth(value)) {
-            if (!get(names, "includes", method)) return false;
-            if (method->StrictEquals(js(arrayIncludes)))
-                releasedMath = name->StrictEquals(key("_lpos")) || name->StrictEquals(key("_lrot")) || name->StrictEquals(key("_lscale"));
-            else {
-                if (!call(method, names, {name}, value)) return false;
-                releasedMath = truth(value);
-            }
-        }
-        if (releasedMath) {
-            se::Value owner;
-            if (!each(names, [&](Value field) { v8::String::Utf8Value text(isolate(), field); return dataField(receiver, *text, v8::Null(isolate())); })) return false;
-            root(receiver, owner);
-            if (!cc::bindings::initializeNodeTransformViews(owner, vec3, quat, valueType, false, installNodeCoordinates, fail)) return false;
-        } else {
-            const auto all = v8::Array::New(isolate(), 10);
-            for (int i = 0; i < 10; ++i) all->CreateDataProperty(context(), i, key(NODE_RUNTIME_FIELDS[i])).Check();
-            if (!each(all, [&](Value field) { v8::String::Utf8Value text(isolate(), field); return dataField(receiver, *text, v8::Null(isolate())); }) || !initializeViews(receiver)) return false;
-        }
-        return get(receiver, name, result);
+bool initializeNativeNodeViewFactories(std::vector<Value> &getters) {
+    se::HandleObject functions(se::Object::createPlainObject());
+    if (!functions) return false;
+    const auto callbacks = {_SE(readView0), _SE(readView1), _SE(readView2), _SE(readView3), _SE(readView4),
+                            _SE(readView5), _SE(readView6), _SE(readView7), _SE(readView8), _SE(readView9)};
+    size_t index = 0;
+    for (const auto callback : callbacks) {
+        const auto *name = NODE_RUNTIME_FIELDS[index++];
+        Value getter;
+        if (!functions->defineFunction(name, callback) || !functions->getProperty(name, &getter) || !getter.isObject()) return false;
+        getters.emplace_back(getter.toObject(), true);
     }
-    if (kind == COORDINATE_GET || kind == COORDINATE_SET) {
-        Value values, offset, index, property;
-        if (!capture(1, values) || !capture(2, offset) || !capture(3, index) || !add_native_pointer_values(offset, index, property)) return false;
-        return kind == COORDINATE_GET ? get(values, property, result) : set(values, property, arg(0));
-    }
-    if (kind == COORDINATE_INSTALL) {
-        Value view, values, offset;
-        return capture(1, view) && capture(2, values) && capture(3, offset) && installNodeCoordinate(view, arg(0), values, offset, arg(1));
-    }
-    if (kind == UI_TRANSFORM) return capture(1, value) && dynamic(value, "getComponent", {key("cc.UITransform")}, result);
-    return false;
-}
-
-bool installNativeNodeVectorAccessor(Value owner, Value name, Value view, Value keys) {
-    se::Value viewSlot, keySlot, getter, setter;
-    const auto viewArray = v8::Array::New(isolate(), 1);
-    const auto keyArray = v8::Array::New(isolate(), 1);
-    if (!viewArray->CreateDataProperty(context(), 0, view).FromMaybe(false) ||
-        !keyArray->CreateDataProperty(context(), 0, keys).FromMaybe(false)) return false;
-    root(viewArray, viewSlot);
-    root(keyArray, keySlot);
-    return cc::bindings::createNodeVectorAccessors(viewSlot, keySlot, getter, setter, visitNodeVectorCoordinates, fail) &&
-           publishTransformAccessor(owner, name, getter, setter);
-}
-
-bool initializeScriptNodeViews(se::Object *owner) {
-    const ScriptNodeViewOperations operations{
-        createNodeProcessor, createNodeUIProps, installNodeUIAccessor, installNodeTransformViews};
-    return initializeScriptNodeRuntimeViews(owner, operations, fail);
-}
-
-bool initializeNativeNodeViewFactories(std::vector<se::Value> &getters) {
-    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-    se::Value array, prototype;
-    if (!global->getProperty("Array", &array) || !array.isObject() ||
-        !array.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
-        !prototype.toObject()->getProperty("forEach", &arrayForEach) ||
-        !prototype.toObject()->getProperty("includes", &arrayIncludes)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        for (auto *value : {&vec3, &quat, &valueType, &arrayForEach, &arrayIncludes}) {
-            value->setUndefined();
-        }
+        vec3.setUndefined();
+        quat.setUndefined();
+        valueType.setUndefined();
     });
-    for (const auto *field : NODE_RUNTIME_FIELDS) {
-        Value method;
-        if (!make(FIELD, "", 0, {key(field)}, method)) return false;
-        se::Value getter;
-        root(method, getter);
-        getters.emplace_back(std::move(getter));
-    }
     return true;
 }
 

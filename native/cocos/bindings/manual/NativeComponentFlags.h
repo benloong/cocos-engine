@@ -62,8 +62,7 @@ bool publishNodeTransformAccessor(const se::Value &arguments, const se::Value &g
                                    bool (*raiseTypeError)(const char *));
 struct ScriptNodeViewOperations {
     bool (*createProcessor)(se::Object *, se::Value &);
-    bool (*createUIProps)(se::Value &);
-    bool (*installUIAccessor)(se::Object *);
+    bool (*createUIProps)(se::Object *, se::Value &);
     bool (*installTransforms)(se::Object *);
 };
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,

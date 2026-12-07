@@ -4,7 +4,6 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include <v8.h>
     #include <vector>
 
 namespace se {
@@ -27,10 +26,5 @@ inline constexpr const char *NODE_RUNTIME_FIELDS[]{
 };
 
 bool initializeNativeNodeViewFactories(std::vector<se::Value> &getters);
-bool initializeScriptNodeViews(se::Object *owner);
-bool installNativeNodeVectorAccessor(v8::Local<v8::Value> owner, v8::Local<v8::Value> key,
-                                     v8::Local<v8::Value> view, v8::Local<v8::Value> keys);
-bool dispatchNativeNodeViewMethod(v8::Local<v8::Array> data, v8::Local<v8::Value> receiver,
-                                  const std::vector<v8::Local<v8::Value>> &arguments, v8::Local<v8::Value> &result);
 } // namespace cc::bindings
 #endif

@@ -64,7 +64,7 @@ namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
-enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
+enum Method : int32_t {
               NO_SETTER,
               CONTROL_CLASS_NAME,
               CLONE_NESTED,
@@ -1734,7 +1734,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     Value value;
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
-    if (kind == NODE_VIEW_COMPATIBILITY) return cc::bindings::dispatchNativeNodeViewMethod(data.As<v8::Array>(), receiver, arguments, result);
     namespace frameMaintenance = cc::bindings::frame_maintenance_compat;
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
@@ -1899,10 +1898,6 @@ bool registerModelConstructor(se::State &state) {
 }
 SE_BIND_FUNC(registerModelConstructor)
 
-const cc::bindings::NativeNodeViewCompatibility nodeViewCalls{
-    get, set, call, input, define, dataField,
-    [](Value iterable, const std::function<bool(Value)> &visit) { return each(iterable, visit); },
-};
 } // namespace
 
 bool register_native_builtin_2d_binding(se::Object *jsb) {
@@ -2029,9 +2024,9 @@ bool remember_native_root_factories() {
 const cc::bindings::frame_maintenance_compat::Services &cc::bindings::frame_maintenance_compat::services() {
     static const Services operations{
         ::initialize,
-        nodeViewCalls.read,
-        nodeViewCalls.write,
-        nodeViewCalls.call,
+        get,
+        set,
+        call,
         [](Value owner, Value key, const char *field, Value &result) { return ::passiveProperty(owner, key, field, result); },
         [](Object owner, Object descriptors, const char *name, Method kind, int length, Arguments captures, bool classMember) {
             return ::installMember(owner, descriptors, name, static_cast<::Method>(kind), length, false, ::NO_SETTER,
@@ -2056,15 +2051,6 @@ bool register_native_node_runtime_method(se::Object* owner, const char* name, bo
     initialize();
     return cc::bindings::registerLegacyBindingMethod(owner, name, function, instance, receiverCheck);
 }
-const cc::bindings::NativeNodeViewCompatibility &cc::bindings::nativeNodeViewCompatibility() {
-    return nodeViewCalls;
-}
-
-bool cc::bindings::tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::Local<v8::Array> data) {
-    return data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), NODE_VIEW_COMPATIBILITY)).FromMaybe(false) &&
-           method->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
-}
-
 bool cc::bindings::initializeNativeNodeScriptTypes() {
     if (legacy.isObject()) return true;
     initialize();
@@ -2219,10 +2205,10 @@ bool cc::bindings::instantiate(const se::Value &source, const se::Value &parent,
 
 namespace cc::bindings::scene_asset_compat {
 
-bool read(Value receiver, Value key, Value &result) { return nodeViewCalls.read(receiver, key, result); }
-bool write(Value receiver, Value key, Value value) { return nodeViewCalls.write(receiver, key, value); }
+bool read(Value receiver, Value key, Value &result) { return get(receiver, key, result); }
+bool write(Value receiver, Value key, Value value) { return set(receiver, key, value); }
 bool invoke(Value method, Value receiver, const Arguments &arguments, Value &result) {
-    return nodeViewCalls.call(method, receiver, arguments, result);
+    return call(method, receiver, arguments, result);
 }
 bool directorScope(const std::function<bool()> &action) { return ::directorScope(action); }
 bool sceneCallback(const std::function<bool()> &action) { return ::sceneCallback(action); }

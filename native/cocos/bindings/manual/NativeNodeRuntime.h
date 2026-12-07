@@ -40,20 +40,6 @@ bool remember_native_pipeline_math(se::Object* global);
 bool remember_native_render_frame_methods(se::Object* global);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 namespace cc::bindings {
-// Shared backend operations for legacy runtime calls with raw script values.
-struct NativeNodeViewCompatibility {
-    using Value = v8::Local<v8::Value>;
-    using Arguments = std::vector<Value>;
-    bool (*read)(Value receiver, Value key, Value &result);
-    bool (*write)(Value receiver, Value key, Value value);
-    bool (*call)(Value method, Value receiver, const Arguments &arguments, Value &result);
-    bool (*input)(const char *method, Arguments arguments, Value &result);
-    bool (*define)(Value owner, Value key, v8::Local<v8::Object> descriptor);
-    bool (*dataField)(Value owner, const char *field, Value value);
-    bool (*iterate)(Value iterable, const std::function<bool(Value)> &visit);
-};
-const NativeNodeViewCompatibility &nativeNodeViewCompatibility();
-bool tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::Local<v8::Array> data);
 bool initializeNativeNodeScriptTypes();
 } // namespace cc::bindings
 enum class DirectorAssetOperation { PERSISTENT_SCENE_CHANGED,

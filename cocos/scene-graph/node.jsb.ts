@@ -1840,7 +1840,11 @@ if (typeof nodeProto._destroyShellProcessor === 'function') {
     installNativeHoverHandlers(NodeEventProcessor.prototype);
 }
 cclegacy.internal.createNodeEventView = (node: Node) => new NodeEventProcessor(node);
-cclegacy.internal.createNodeUIProperties = (node: Node) => new NodeUIProperties(node);
+cclegacy.internal.createNodeUIProperties = (node: Node) => {
+    const properties = new NodeUIProperties(node);
+    if (jsb.Node._createUIComponent) Object.defineProperty(properties, 'uiTransformComp', { get: () => node.getComponent('cc.UITransform') });
+    return properties;
+};
 cclegacy.internal.destroyNodeEventListeners = SharedNodeEventProcessor.prototype.destroy;
 nodeProto._ctor = nodeRuntime.ctor;
 
