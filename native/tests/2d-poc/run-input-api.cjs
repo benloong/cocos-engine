@@ -18,7 +18,10 @@ const capture = `if (typeof jsb.Director?._installInputDispatch === 'function') 
                 if (this !== seed.owner || arguments.length !== 5) throw Error('bootstrap receiver/arity'); ++seed.calls;
             }, seed.owner);
         }
-        const result = install(...args); globalThis.__nativeInputAPI = result?.nativeAPI === true; return result;
+        const oldOn = args[1].on;
+        const result = install(...args);
+        globalThis.__nativeInputAPI = args.length === 3 ? args[1].on !== oldOn : result?.nativeAPI === true;
+        return result;
     };
 }\n`;
 fs.writeFileSync(entry, capture + main.replace(hook, () => [fs.readFileSync(fixture, 'utf8'),

@@ -105,8 +105,7 @@ function installInputAPIFixture(cc, mode) {
         input.on(type, routed); observe('inputEmit', input, '_emitEvent', [event]); input.off(type, routed);
         observe('inputEmitEmpty', input, '_emitEvent', [event]); cases.inputEmit = true;
         if (measured) {
-            class Flags extends cc.Component {} cc._decorator.ccclass('InputAPIFlags')(Flags);
-            const host = new cc.Node('flags'), component = host.addComponent(Flags), flags = component._objFlags;
+            const host = new cc.Node('flags'), component = host.addComponent(cc.Sprite), flags = component._objFlags;
             const descriptor = Object.getOwnPropertyDescriptor(component, '_objFlags'); let reads = 0;
             Object.defineProperty(component, '_objFlags', { configurable: true, get() { ++reads; return flags; } });
             input.on(type, callback, component); check(reads === 1, 'registration must not add validity reads');
