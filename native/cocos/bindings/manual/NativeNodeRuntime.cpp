@@ -513,7 +513,6 @@ struct NativeGeometryView {
 std::vector<NativeGeometryView> nativeGeometryViews;
 bool builtinPipelineObserverCleanup{false};
 bool nativeWindowResizeReady{false};
-bool nativeUILayoutSignals = false;
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
 bool nativeCanvasView = false;
@@ -1516,7 +1515,7 @@ bool removeLegacyTextureDestroy(const se::Value &prototype, const se::Value &des
     return prototype.toObject()->deleteProperty("destroy");
 }
 bool initializeUITransform(Value receiver) {
-    Value size, anchor, ignored;
+    Value size, anchor;
     if (!uiMath(true, size) || !uiMath(false, anchor)) return false;
     auto properties = v8::Object::New(isolate());
     if (!describeAccessor(properties, "width", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getWidth"), key("setWidth")}, true) || !describeAccessor(properties, "height", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getHeight"), key("setHeight")}, true) || !defineAll(size, properties)) return false;
@@ -1528,7 +1527,10 @@ bool initializeUITransform(Value receiver) {
     native->CreateDataProperty(context(), key("value"), receiver).Check();
     properties->CreateDataProperty(context(), key("_native"), native).Check();
     if (!describeAccessor(properties, "_contentSize", UI_VIEW_GET, UI_VIEW_SET, {size, receiver, key("setContentSizeXY"), key("width"), key("height")}, false) || !describeAccessor(properties, "_anchorPoint", UI_VIEW_GET, UI_VIEW_SET, {anchor, receiver, key("setAnchorPointXY"), key("x"), key("y")}, false) || !describeAccessor(properties, "_priority", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getPriority"), key("setPriority")}, false) || !defineAll(receiver, properties)) return false;
-    return !nativeUILayoutSignals || input("_installUITransformSignals", {receiver, anchor}, ignored);
+    se::Value owner, anchorView;
+    se::internal::jsToSeValue(isolate(), receiver, &owner);
+    se::internal::jsToSeValue(isolate(), anchor, &anchorView);
+    return cache_ui_transform_anchor_view(owner.toObject(), anchorView.toObject());
 }
 bool typedArray(const char* name, Arguments arguments, Value& result);
 bool initializeWidget(Value receiver, Value info) {
@@ -9338,7 +9340,6 @@ void initialize() {
         renderResizeMarkerSet.setUndefined();
         frameResizeState.setUndefined();
         frameResizePending = false;
-        nativeUILayoutSignals = false;
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
         nativeCanvasView = false;
@@ -10935,8 +10936,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!get(setup, entry.first, value) || !value->IsFunction()) return false;
             root(value, *entry.second);
         }
-        if (!get(setup, "nativeLayoutSignals", value)) return false;
-        nativeUILayoutSignals = truth(value);
         if (!get(prototype, "constructor", value)) return false;
         root(value, cloneUIClass);
         if (!captureUICloneDefaults()) return false;

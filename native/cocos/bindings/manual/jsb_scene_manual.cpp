@@ -2330,6 +2330,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     director->initialize(&frameScheduler, nullptr);
     configureDirectorSceneOwnership(director);
     configureUISiblingOrder(director);
+    cc::UITransform::setNativeLayoutSignals(true);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->shutdown();
         uiQueuedParents.clear();

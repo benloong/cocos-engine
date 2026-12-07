@@ -34,9 +34,6 @@ import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui
 declare const n2d: any;
 declare const jsb: any;
 
-const nativeLayoutSignals = typeof jsb.Node._installUITransformSignals === 'function';
-if (nativeLayoutSignals) jsb.Node._installUITransformSignals();
-
 const _isHitWorld = new Vec2();
 const _isHitMat4 = new Mat4();
 
@@ -350,7 +347,6 @@ const PublicUITransform = registerUIComponent('UITransform', UITransform, (insta
         _anchorPoint: { configurable: true, get: () => anchor, set: (v) => { if (v) instance.setAnchorPointXY(v.x, v.y); } },
         _priority: { configurable: true, get: () => instance.getPriority(), set: (v) => instance.setPriority(v) },
     });
-    if (nativeLayoutSignals) jsb.Node._installUITransformSignals(instance, anchor);
 });
 if (directUIComponents) {
     PublicUITransform.EventType = NodeEventType;
@@ -378,7 +374,7 @@ export { PublicUITransform as UITransform };
 if (directUIComponents && jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { uiTransform: {
         prototype: PublicUITransform.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicUITransform.prototype),
-        size: Size, vec2: Vec2, vector: Vec3, valueType: ValueType, nativeLayoutSignals,
+        size: Size, vec2: Vec2, vector: Vec3, valueType: ValueType,
     } });
 }
 if (typeof jsb.Director?._installPointerTransformMethods === 'function') {

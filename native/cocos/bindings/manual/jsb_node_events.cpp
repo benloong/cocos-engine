@@ -103,19 +103,6 @@ bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &r
     return true;
 }
 
-bool installUITransformSignals(se::State &s) {
-    if (s.args().empty()) {
-        cc::UITransform::setNativeLayoutSignals(true);
-        return true;
-    }
-    if (s.args().size() != 2 || !s.args()[0].isObject() || !s.args()[1].isObject() || s.args()[0].toObject()->_getClass() != __jsb_cc_UITransform_class) return false;
-    const auto table = valueViews(s.args()[0].toObject(), true);
-    return !table.IsEmpty() && table->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), 0,
-                                          s.args()[1].toObject()->_getJSObject())
-                                   .FromMaybe(false);
-}
-SE_BIND_FUNC(installUITransformSignals)
-
 struct ScriptDispatch {
     se::Value event;
     se::Value captures;
@@ -1316,6 +1303,13 @@ bool read_pointer_event_view(cc::PointerEvent &event, const se::Value &value) {
     return true;
 }
 
+bool cache_ui_transform_anchor_view(se::Object *owner, se::Object *anchor) {
+    if (owner->_getClass() != __jsb_cc_UITransform_class) return false;
+    const auto table = valueViews(owner, true);
+    return !table.IsEmpty() &&
+           table->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), 0, anchor->_getJSObject()).FromMaybe(false);
+}
+
 bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *listeners) {
     processor_binding::initialize(nodeClass, listeners);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
@@ -1326,17 +1320,17 @@ bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *
         touchPrototype.setUndefined();
         processor_binding::cleanup();
     });
-    if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) || !nodeClass->defineFunction("_installUITransformSignals", _SE(installUITransformSignals)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
+    if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
     se::Value setup;
     auto *isolate = v8::Isolate::GetCurrent();
     if (!cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputEnabled", nodeInputEnabled) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_setInputEnabled", setNodeInputEnabled) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputOrderRevision", inputOrderRevision) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputMasks", nodeInputMasks)) return false;
-    if (!cc::bindings::registerLegacyBindingMethod(nodeClass, "_installUITransformSignals", installUITransformSignals)) return false;
     return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool ensure_bound_node_event_view(cc::NodeEvent &, se::Value &) { return false; }
 bool read_bound_node_event_view(cc::NodeEvent &, const se::Value &) { return false; }
 bool register_node_events(se::Object *, const NativeNodeEventListener *) { return false; }
+bool cache_ui_transform_anchor_view(se::Object *, se::Object *) { return false; }
 bool dispatch_bound_node_event(cc::Node *, cc::NodeEvent &, const se::Value &, bool &) { return false; }
 bool ensure_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }
 bool existing_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }

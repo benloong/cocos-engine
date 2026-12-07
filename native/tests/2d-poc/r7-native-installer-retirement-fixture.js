@@ -1,4 +1,4 @@
-ccObjectLifecycleCaseNames = () => ['r7-native-sibling-order', 'r7-retired-installers'];
+ccObjectLifecycleCaseNames = () => ['r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers'];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
     if (caseName === 'r7-retired-installers') {
@@ -9,6 +9,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installSceneAdapter'],
             [jsb.Director, '_installUISiblingOrder'],
             [jsb.Director, '_installInputPointerRoute'],
+            [jsb.Node, '_installUITransformSignals'],
         ];
         const exposed = names.filter(([owner, name]) => name in owner || name in owner.prototype);
         if (exposed.length) throw new Error('Unexpected Native installers: ' + exposed.map(([, name]) => name).join(', '));
@@ -16,6 +17,20 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-layout-signals') {
+        const node = new Node('Native layout signals');
+        const transform = node.addComponent(UITransform);
+        const anchor = transform.anchorPoint;
+        const trace = [];
+        node.on(Node.EventType.SIZE_CHANGED, () => trace.push(['size', transform.width, transform.height]));
+        node.on(Node.EventType.ANCHOR_CHANGED, value => trace.push(['anchor', value === anchor, value.x, value.y]));
+        transform.setContentSize(30, 45);
+        transform.setAnchorPoint(0.25, 0.75);
+        const expected = [['size', 30, 45], ['anchor', true, 0.25, 0.75]];
+        if (JSON.stringify(trace) !== JSON.stringify(expected)) throw new Error('Unexpected layout signals: ' + JSON.stringify(trace));
+        return { case: caseName, status: 'observed', trace, states: {} };
+    }
+
     const scene = new Scene('Native sibling order');
     const parent = new Node('parent');
     scene.addChild(parent);
