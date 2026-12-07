@@ -1,0 +1,50 @@
+{
+  "implementation": "4534844176120588166ccaf41ef99e8ccf2e395b",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "canvasView installation and its V8 implementation dispatch",
+  "behavior": "Director supplies current view metrics; Canvas aligns the Widget and sets camera ortho height in Native on preload and enable.",
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-canvas-view-retirement-final-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "canvas": {
+    "result": "native/tests/2d-poc/build/r7-canvas-view-retirement-final-special/results.json",
+    "checks": [
+      "preload sets initial orthoHeight",
+      "re-enabling resynchronizes orthoHeight"
+    ]
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-canvas-view-retirement-final-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    }
+  },
+  "directPackage": {
+    "result": "native/tests/2d-poc/build/r7-canvas-view-retirement-direct/summary.json",
+    "buildLog": "native/tests/2d-poc/build/r7-canvas-view-retirement-cli.log",
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 376,
+    "end": 227,
+    "gap": 226,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "c0b571d0b5e56a92f78e9a97c012ccf6aff0441c0cb3a05ce7ef388c8c878c91"
+}
