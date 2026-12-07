@@ -1869,16 +1869,12 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     if (nativeNodeRuntime) Object.assign(getters, runtimeViews.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
     if (nativeNodeRuntime) {
-        const BuiltinTypeError = TypeError;
         jsb.Node._installNativeShell(getters, {
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
+            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto),
                 findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,
                 runtimeViews: true,
                 staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls) },
-            componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy,
-                operations: { ...componentMatchIntrinsics, int32: Int32Array.of.bind(Int32Array),
-                    invalidMethod: () => { throw new BuiltinTypeError('Node runtime method is not callable'); } } },
         });
     } else jsb.Node._installNativeShell(getters);
 }

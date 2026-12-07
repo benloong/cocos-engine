@@ -8,9 +8,6 @@ namespace cc::bindings {
 enum class WrapperCleanup { TIMERS, PRE_DESTROY, REMOVED, RELEASE, IMMEDIATE };
 
 bool rememberComponentPreDestroy(se::Object *prototype);
-bool installComponentCleanup(const se::Value &operations, const se::Value &state);
-bool dispatchComponentCleanup(se::Object *receiver, WrapperCleanup stage, se::Object *owner, bool &handled);
-bool dispatchLegacyComponentCleanup(se::Object *receiver, WrapperCleanup stage, se::Object *owner,
-                                    const se::Value &state, bool (*raiseTypeError)(const char *));
+bool dispatchComponentCleanup(se::Object *receiver, WrapperCleanup stage, se::Object *owner);
 
 } // namespace cc::bindings

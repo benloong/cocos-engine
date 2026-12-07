@@ -29,7 +29,6 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeComponentFlags.h"
-    #include "bindings/manual/NativeComponentCleanup.h"
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeComponentQuery.h"
     #include "bindings/manual/NativeSpriteConstructor.h"
@@ -97,7 +96,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               GEOMETRY_AABB,
               GEOMETRY_PLANE,
               GEOMETRY_FRUSTUM,
-              COMPONENT_ACTIVATE,
               MASK_SHELL_DESTROY,
 };
 struct StrictMethod {
@@ -108,7 +106,7 @@ std::vector<StrictMethod> strictMethods;
 se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, applyBuiltin;
-se::Value componentState, uiVec2, callBuiltin, booleanBuiltin;
+se::Value uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value cloneCleanup, cloneNestedCallback;
 se::Value componentClasses, componentClassOperations;
@@ -126,7 +124,6 @@ struct NativeGeometryView {
     se::Value fields;
 };
 std::vector<NativeGeometryView> nativeGeometryViews;
-bool nativeComponentCleanup = false;
 v8::Global<v8::Private> methodKey;
 v8::Global<v8::Private> rootPoolViewKey;
 struct RootFactoryType {
@@ -447,93 +444,6 @@ bool captureComponentScriptValue(Value thrown, se::Value& supplied) {
     if (!args->CreateDataProperty(context(), 0, thrown).FromMaybe(false)) return false;
     root(args, supplied);
     return true;
-}
-bool activateComponent(const se::Value& arguments) {
-    cc::bindings::ComponentActivationScope scope;
-    if (!cc::bindings::beginComponentActivation(componentState, scope, fail)) return false;
-    v8::TryCatch catcher(isolate());
-    cc::bindings::ComponentAccessorValue returned;
-    se::Value reported;
-    bool success = false;
-    bool ok = cc::bindings::dispatchComponentActivation(arguments, returned, fail) && !catcher.HasCaught() &&
-              cc::bindings::readComponentActivationResult(scope, returned, reported, success);
-    if (ok && reported.isObject()) {
-        Value thrown;
-        if (get(js(reported), "0", thrown)) isolate()->ThrowException(thrown);
-        ok = false;
-    } else if (ok && !success) {
-        ok = error("Native component activation failed");
-    }
-    Value thrown;
-    const bool caught = catcher.HasCaught();
-    if (caught) {
-        thrown = catcher.Exception();
-        catcher.Reset();
-    }
-    if (!cc::bindings::restoreComponentActivation(scope, fail)) {
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    if (caught) {
-        isolate()->ThrowException(thrown);
-        catcher.ReThrow();
-    }
-    return ok;
-}
-
-bool activateComponent(Value receiver, Value enabled, bool changeLocal) {
-    const auto arguments = v8::Array::New(isolate(), 3);
-    if (!arguments->CreateDataProperty(context(), 0, receiver).FromMaybe(false) ||
-        !arguments->CreateDataProperty(context(), 1, enabled).FromMaybe(false) ||
-        !arguments->CreateDataProperty(context(), 2, v8::Boolean::New(isolate(), changeLocal)).FromMaybe(false)) return false;
-    se::Value supplied;
-    root(arguments, supplied);
-    return activateComponent(supplied);
-}
-
-const cc::bindings::ComponentStateOperations& componentStateOperations() {
-    static const cc::bindings::ComponentStateOperations operations{
-        fail,
-        error,
-        [](const se::Value& arguments) { return activateComponent(arguments); },
-    };
-    return operations;
-}
-
-bool installComponentState(const se::Value& receiver) {
-    return cc::bindings::installComponentStateProperties(componentState, receiver, componentStateOperations());
-}
-
-bool installComponentState(Value receiver) {
-    if (receiver->IsObject()) {
-        se::Value target;
-        root(receiver, target);
-        return installComponentState(target);
-    }
-    const auto arguments = v8::Array::New(isolate(), 1);
-    if (!arguments->CreateDataProperty(context(), 0, receiver).FromMaybe(false)) return false;
-    se::Value slot;
-    root(arguments, slot);
-    return cc::bindings::installBorrowedComponentStateProperties(componentState, slot, componentStateOperations());
-}
-
-bool installComponentStateSlot(const se::Value& slot) {
-    se::Value receiver;
-    if (!slot.toObject()->getArrayElement(0, &receiver)) return false;
-    return receiver.isObject() ? installComponentState(receiver)
-                               : cc::bindings::installBorrowedComponentStateProperties(componentState, slot, componentStateOperations());
-}
-bool clearRestoredComponent(Value receiver) {
-    if (receiver->IsObject() && componentClassOperations.isObject() && componentState.isObject()) {
-        se::Value component;
-        root(receiver, component);
-        return cc::bindings::clearRestoredComponentNode(componentClassOperations, componentState, component);
-    }
-    const auto arguments = v8::Array::New(isolate(), 1);
-    if (!arguments->CreateDataProperty(context(), 0, receiver).FromMaybe(false)) return false;
-    se::Value slot;
-    root(arguments, slot);
-    return cc::bindings::clearComponentStateSlot(componentState, componentClassOperations, slot, fail);
 }
 bool readUIVectorType() {
     if (uiVec2.isObject()) return true;
@@ -1861,7 +1771,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     namespace frameMaintenance = cc::bindings::frame_maintenance_compat;
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
-    if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
     return runBody(data, receiver, arguments, result);
 }
 void initialize() {
@@ -1891,8 +1800,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
-        nativeComponentCleanup = false;
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
         geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
         cc::render::setBuiltinFrameSelected(false);
@@ -2225,58 +2133,11 @@ bool initialize_native_component_class_lookup() {
 
 bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
     response = undefined();
-    Value setup, prototype, descriptors, type, statics, value;
-    if (!get(metadata, "componentState", setup)) return false;
-    if (setup->IsObject()) {
-        const auto state = v8::Object::New(isolate());
-        for (const auto* name : {"nativeNamespace", "restoredNodes", "activationState", "nativeActivation", "nativeFlagAccessors", "frames", "legacy"}) {
-            if (!get(setup, name, value) || !state->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-        }
-        root(state, componentState);
-        Value activation, nativeActivation;
-        if (!get(setup, "activation", activation) || !get(setup, "nativeActivation", nativeActivation)) return false;
-        if (truth(nativeActivation) && activation->IsObject()) {
-            Value owner, snapshot;
-            if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
-                !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
-        }
-        if (!get(setup, "prototype", prototype)) return false;
-        if (prototype->IsObject()) {
-            if (!get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-            se::Value componentPrototype, componentDescriptors;
-            root(prototype, componentPrototype);
-            root(descriptors, componentDescriptors);
-            if (!cc::bindings::installComponentUuidGetter(componentPrototype, componentDescriptors) ||
-                !cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors)) return false;
-            Value api;
-            if (!get(setup, "api", api)) return false;
-            if (truth(api)) {
-                if (!cc::bindings::installComponentPublicAdapters(componentPrototype, componentDescriptors, componentState, componentStateOperations())) return false;
-            }
-        }
-    }
-    if (!get(metadata, "componentCleanup", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        se::Value owner, snapshot, cleanup;
-        root(prototype, owner);
-        root(descriptors, snapshot);
-        root(setup, cleanup);
-        if (!cc::bindings::installComponentDestructionShell(owner, snapshot, cleanup, componentStateOperations())) return false;
-        nativeComponentCleanup = true;
-        Value operations;
-        if (!get(setup, "operations", operations)) return false;
-        if (operations->IsObject()) {
-            se::Value intrinsics;
-            root(operations, intrinsics);
-            if (!cc::bindings::installComponentCleanup(intrinsics, componentState)) return false;
-        }
-    }
+    Value setup, prototype, descriptors, type, statics;
     if (!get(metadata, "nodeViews", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!get(setup, "nativeDestruction", value)) return false;
         Value runtimeViews;
         if (!get(setup, "runtimeViews", runtimeViews)) return false;
         if (truth(runtimeViews)) {
@@ -2308,12 +2169,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!expected->IsObject()) continue;
                 if (!get(expected, "value", original) || !original->IsFunction() || !installMember(proto, snapshot, name, NODE_HIERARCHY_METHOD, 0, false, NO_SETTER, {original}, true, true)) return false;
             }
-        }
-        if (truth(value)) {
-            se::Value owner, members;
-            root(prototype, owner);
-            root(descriptors, members);
-            if (!cc::bindings::installNodeDestructionShell(owner, members, componentStateOperations())) return false;
         }
         se::Value querySetup;
         root(setup, querySetup);
@@ -2386,11 +2241,6 @@ bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Va
         if (catcher.HasCaught()) catcher.ReThrow();
     }
     return ok;
-}
-bool finish_native_component_wrapper(se::Object* receiver, cc::bindings::WrapperCleanup stage, se::Object* owner, bool& handled) {
-    handled = nativeComponentCleanup;
-    if (!handled) return true;
-    return cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, cc::bindings::raiseComponentTypeError);
 }
 bool cc::bindings::hasLegacyRuntimeMethodTags() {
     return !methodKey.IsEmpty();

@@ -1922,12 +1922,8 @@ bool callCleanupMethod(se::Object *receiver, const char *name, const se::ValueAr
 
 bool finishDestruction(const se::Value &receiver, WrapperCleanup phase, se::Object *owner = nullptr) {
     #if defined(CC_NATIVE_DIRECTOR)
-    bool handled;
-    bool completed = cc::bindings::dispatchComponentCleanup(receiver.toObject(), phase, owner, handled);
-    if (handled) return completed;
-    completed = finish_native_component_wrapper(receiver.toObject(), phase, owner, handled);
-    if (handled) return completed;
-    #endif
+    return cc::bindings::dispatchComponentCleanup(receiver.toObject(), phase, owner);
+    #else
     auto *wrapper = receiver.toObject();
     if (phase == WrapperCleanup::TIMERS) return callCleanupMethod(wrapper, "unscheduleAllCallbacks");
     if (phase == WrapperCleanup::PRE_DESTROY) return callCleanupMethod(wrapper, "_onPreDestroy");
@@ -1946,6 +1942,7 @@ bool finishDestruction(const se::Value &receiver, WrapperCleanup phase, se::Obje
             !callCleanupMethod(owner, "emit", {se::Value("component-removed"), receiver})) return false;
     }
     return phase == WrapperCleanup::REMOVED || callCleanupMethod(wrapper, "_destruct");
+    #endif
 }
 
 #if defined(CC_NATIVE_DIRECTOR)
