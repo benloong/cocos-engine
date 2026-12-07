@@ -1378,12 +1378,10 @@ NativePipeline *activeGraphBuilder = nullptr;
 BuiltinFrameEligibility builtinFrameEligibility = nullptr;
 bool builtinFrameSelected = false;
 void (*directorRenderGraphBuilder)() = nullptr;
-bool builtinFrameResizeForced = false;
 
 bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
 
 bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
-    if (builtinFrameResizeForced) return false;
     for (const auto *camera : cameras) {
         if (!camera) return false;
         const auto *window = camera->getWindow();
@@ -1643,14 +1641,6 @@ void setBuiltinFrameSelected(bool selected) {
 
 void setDirectorRenderGraphBuilder(void (*build)()) {
     directorRenderGraphBuilder = build;
-}
-
-bool isBuiltinFrameResizeForced() {
-    return builtinFrameResizeForced;
-}
-
-void setBuiltinFrameResizeForced(bool forced) {
-    builtinFrameResizeForced = forced;
 }
 
 NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) {

@@ -93,6 +93,8 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const node = new Node('Camera');
         scene.addChild(node);
         const camera = node.addComponent(cc.Camera);
+        camera.projection = cc.Camera.ProjectionType.ORTHO;
+        camera.visibility = cc.Layers.Enum.UI_2D;
         director.runSceneImmediate(scene);
         const nativeCamera = camera.camera;
         const window = nativeCamera.window;

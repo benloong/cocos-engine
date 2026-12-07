@@ -26,7 +26,6 @@
 #include <sstream>
 #include "BinaryArchive.h"
 #include "LayoutGraphSerialization.h"
-#include "NativePipelineFrame.h"
 #include "NativePipelineTypes.h"
 #include "RenderInterfaceTypes.h"
 #include "RenderingModule.h"
@@ -84,9 +83,10 @@ Pipeline* Factory::createPipeline() {
 }
 
 void Factory::forceResizeAllWindows() {
-    setBuiltinFrameResizeForced(true);
     const auto *root = Director::getInstance()->getRoot();
-    if (!root) return;
+    if (!root) {
+        return;
+    }
     for (const auto &window : root->getWindows()) {
         window->requestRenderWindowResize();
     }
