@@ -25,10 +25,8 @@ namespace {
 std::vector<se::Value> runtimeGetters;
 se::Value runtimeAccessorDescriptors;
 se::Value defaultOrderMethod;
-se::Value orderCallback;
-se::Value nativeDestructMethod, fieldDestructMethod, processorDestructMethod, legacyProcessorDestruct, hookCallback;
+se::Value nativeDestructMethod, fieldDestructMethod, processorDestructMethod, legacyProcessorDestruct;
 se::Value hoveredPeer;
-bool nativeCleanup{false};
 void (*installListeners)(Node*){nullptr};
 
 // A view can refer back to its Node. Use a weak key so the state does
@@ -263,19 +261,27 @@ SE_BIND_FUNC(hoveredNode)
 bool matchesShellMethod(const se::Value &method, const se::Value &expected) {
     return method.isObject() && expected.isObject() && method.toObject()->strictEquals(expected.toObject());
 }
+bool readNodeViewHook(se::Value &callback) {
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value cc, internal;
+    return global->getProperty("cc", &cc) && cc.isObject() &&
+           cc.toObject()->getProperty("internal", &internal) && internal.isObject() &&
+           internal.toObject()->getProperty("invokeNodeViewHook", &callback) && callback.isObject();
+}
+
 bool invokeHook(const se::Value &receiver, const se::Value &method) {
-    se::Value result;
-    return hookCallback.toObject()->call({receiver, method, se::Value(false)}, nullptr, &result) &&
+    se::Value callback, result;
+    return readNodeViewHook(callback) && callback.toObject()->call({receiver, method, se::Value(false)}, nullptr, &result) &&
            result.isBoolean() && result.toBoolean();
 }
 bool resetFields(Node* node) {
     auto *peer = wrapper(node);
     if (!peer) return true;
     v8::TryCatch catcher(v8::Isolate::GetCurrent());
-    se::Value views;
+    se::Value views, callback;
     bool invokedCustom = false;
-    if (shell.read(peer, "runtimeViews", views) &&
-        resetNodeShellFields(se::Value(peer), views, NODE_RUNTIME_FIELDS, runtimeGetters, hookCallback, invokedCustom)) return true;
+    if (shell.read(peer, "runtimeViews", views) && readNodeViewHook(callback) &&
+        resetNodeShellFields(se::Value(peer), views, NODE_RUNTIME_FIELDS, runtimeGetters, callback, invokedCustom)) return true;
     return invokedCustom ? false : reportCaught(catcher);
 }
 bool cleanProcessor(Node* node, const se::Value* resolved = nullptr) {
@@ -345,42 +351,27 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
 }
 
 bool installShell(se::State& state) {
-    if (state.args().size() == 2) {
-        if (state.args()[1].isObject()) {
-            se::Value runtime;
-            if (!shell.reflectGet.toObject()->call({state.args()[1], se::Value("runtime")}, nullptr, &runtime)) return false;
-            if (runtime.isObject()) {
-                return configureNativeNodeViews(runtime, shell.reflectGet, state.rval());
-            }
-        }
-        return false;
-    }
-    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
+    if (state.args().size() != 2 || !state.args()[1].isObject()) return false;
+    se::Value metadata, type, prototype;
+    if (!shell.reflectGet.toObject()->call({state.args()[1], se::Value("runtime")}, nullptr, &metadata) || !metadata.isObject() ||
+        !metadata.toObject()->getProperty("processor", &type) || !type.isObject() ||
+        !type.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
+        !prototype.toObject()->getProperty("onUpdatingSiblingIndex", &defaultOrderMethod) ||
+        !prototype.toObject()->getProperty("destroy", &legacyProcessorDestruct)) return false;
+    se::Value fields, processor;
+    if (!configureNativeNodeViews(metadata, shell.reflectGet, state.rval()) ||
+        !state.rval().toObject()->getProperty("getters", &fields) || !fields.isObject() ||
+        !state.rval().toObject()->getProperty("processor", &processor) || !processor.isObject() ||
+        !processor.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
+        !prototype.toObject()->getProperty("destroy", &processorDestructMethod)) return false;
     std::vector<se::Value> getters;
     for (auto* name : NODE_RUNTIME_FIELDS) {
         se::Value value;
-        if (!state.args()[0].toObject()->getProperty(name, &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
+        if (!fields.toObject()->getProperty(name, &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
         getters.emplace_back(value.toObject(), true);
     }
     se::Value descriptors;
     if (!describeRuntimeViews(getters, descriptors)) return false;
-    se::Value method, callback;
-    if (!state.args()[0].toObject()->getProperty("orderMethod", &method) || !method.isObject() || !method.toObject()->isFunction() || !state.args()[0].toObject()->getProperty("orderCallback", &callback) || !callback.isObject() || !callback.toObject()->isFunction()) return false;
-    defaultOrderMethod.setObject(method.toObject(), true);
-    orderCallback.setObject(callback.toObject(), true);
-    const char* names[]{"nativeDestructMethod", "fieldDestructMethod", "processorDestructMethod", "legacyProcessorDestruct", "hookCallback"};
-    se::Value* values[]{&nativeDestructMethod, &fieldDestructMethod, &processorDestructMethod, &legacyProcessorDestruct, &hookCallback};
-    se::Value first;
-    state.args()[0].toObject()->getProperty(names[0], &first);
-    const bool cleanup = !first.isUndefined();
-    if (cleanup) {
-        for (unsigned i = 0; i < 5; ++i) {
-            se::Value value;
-            if (!state.args()[0].toObject()->getProperty(names[i], &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
-            values[i]->setObject(value.toObject(), true);
-        }
-    }
-    nativeCleanup = cleanup;
     runtimeGetters = std::move(getters);
     runtimeAccessorDescriptors = std::move(descriptors);
     return bindNativeNodePointerViews(__jsb_cc_Node_proto);
@@ -389,7 +380,7 @@ SE_BIND_FUNC(installShell)
 } // namespace
 
 bool hasNativeNodeShell() { return !runtimeGetters.empty(); }
-bool hasNativeNodeCleanup() { return nativeCleanup; }
+bool hasNativeNodeCleanup() { return hasNativeNodeShell(); }
 
 bool getPendingNativeNodeChildrenView(Node* node, se::Value& value) {
     value.setUndefined();
@@ -504,12 +495,12 @@ bool notifyNativeInputOrder(Node* node) {
     auto* owner = wrapper(node);
     if (!owner) return true;
     se::AutoHandleScope scope;
-    se::Value value, method, result;
+    se::Value value, method;
     if (!shell.read(owner, "processor", value)) return false;
     if (!value.isObject()) return true;
     if (!shell.reflectGet.toObject()->call({value, se::Value("onUpdatingSiblingIndex")}, nullptr, &method)) return false;
     if (matchesShellMethod(method, defaultOrderMethod)) return true;
-    return orderCallback.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    return invokeHook(value, method);
 }
 void releaseNativeNodeShell(Node* node) {
     auto* owner = wrapper(node);
@@ -597,26 +588,22 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         runtimeGetters.clear();
         runtimeAccessorDescriptors.setUndefined();
         defaultOrderMethod.setUndefined();
-        orderCallback.setUndefined();
         nativeDestructMethod.setUndefined();
         fieldDestructMethod.setUndefined();
         processorDestructMethod.setUndefined();
         legacyProcessorDestruct.setUndefined();
-        hookCallback.setUndefined();
         hoveredPeer.setUndefined();
-        nativeCleanup = false;
         installListeners = nullptr;
         shell = {};
     });
     const bool installed = nodeClass->defineFunction("_installNativeShell", _SE(installShell)) && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
-    if (!installed) return false;
-    se::Value setup;
-    auto* isolate = v8::Isolate::GetCurrent();
+    if (!installed || !__jsb_cc_Node_proto->getProperty("destruct", &nativeDestructMethod) ||
+        !__jsb_cc_Node_proto->getProperty("_destructShell", &fieldDestructMethod)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) ||
         !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true) || !rememberComponentShellState(__jsb_cc_Node_proto)) return false;
-    return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 5), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return true;
 }
 } // namespace cc::bindings
 #else
