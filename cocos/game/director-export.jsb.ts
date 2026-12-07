@@ -18,7 +18,7 @@ declare namespace PublicDirector {
 export { PublicDirector as Director };
 declare const jsb: any;
 
-if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
+if (typeof jsb !== 'undefined' && typeof jsb.Director?._registerScheduler !== 'function' && jsb.Node._installNativeShell?.length === 5) {
     const native = jsb.Node._installNativeShell(undefined, { directorConstructor: {
         type: SharedDirector, scheduler: Scheduler, component: ComponentScheduler, activator: NodeActivator,
         oneOff: OneOffInvoker, lifecycle: LifeCycleInvoker, iterator: MutableForwardIterator, utilities: js,

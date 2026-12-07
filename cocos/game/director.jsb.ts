@@ -135,15 +135,16 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     director.unregisterSystem = function (system): void { callNative(() => native._unregisterSystem(identity(system))); };
     Object.defineProperty(director, '_systems', { configurable: true, get: () => native._getSystems() });
     for (const system of registeredSystems) director.registerSystem(system.id, system, system.priority);
-    if (typeof native._setScheduler === 'function') {
+    const bindScheduler = native._bindScheduler || native._setScheduler;
+    if (typeof bindScheduler === 'function') {
         let scheduler = director.getScheduler();
-        native._setScheduler(ensureNativeScheduler(scheduler));
+        bindScheduler.call(native, ensureNativeScheduler(scheduler));
         // Original setScheduler assigns this field between unregister/register.
         // Publish native ownership at that assignment, including reentrant calls.
         Object.defineProperty(director, '_scheduler', {
             configurable: true,
             get: () => scheduler,
-            set: (value) => { native._setScheduler(ensureNativeScheduler(value)); scheduler = value; },
+            set: (value) => { bindScheduler.call(native, ensureNativeScheduler(value)); scheduler = value; },
         });
     }
     const oldCallbacks = (director as any)._callbackTable;
@@ -172,7 +173,7 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
     };
     director.clear = function (): void { native._clear(); };
     director.emit = function (type, ...args): void { callNative(() => native._emit(String(type), ...args)); };
-    if (jsb.Node._installNativeShell?.length === 5) {
+    if (typeof native._bindScheduler !== 'function' && jsb.Node._installNativeShell?.length === 5) {
         jsb.Node._installNativeShell(undefined, { directorEvents: {
             director, native, type: Director, descriptors: Object.getOwnPropertyDescriptors(director),
         } });

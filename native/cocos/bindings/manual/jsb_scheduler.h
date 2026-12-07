@@ -11,3 +11,9 @@ cc::core::Scheduler *get_native_scheduler(se::Object *object);
 bool is_native_scheduler_update(se::Object *method);
 // Binding-private callback selection; no additional script entry point.
 void configure_native_scheduler_callbacks(se::Object *update);
+
+namespace cc::bindings {
+bool registerDirectorScheduler(se::State &s);
+bool bindDirectorScheduler(se::State &s);
+bool usesGeneratedDirectorScheduler();
+}

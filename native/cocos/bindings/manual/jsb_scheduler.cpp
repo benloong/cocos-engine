@@ -18,6 +18,7 @@ se::Class *controllerClass{nullptr};
 se::Value schedulerUpdate;
 se::Value callbackBridge;
 bool nativeCallbacks{false};
+bool generatedRegistration{false};
 std::set<cc::core::Scheduler *> controllers;
 uint64_t nextHandle{0};
 
@@ -244,6 +245,7 @@ bool register_native_scheduler(se::Object *jsb) {
         callbackBridge.setUndefined();
         controllerClass = nullptr;
         nativeCallbacks = false;
+        generatedRegistration = false;
         cc::bindings::scheduler_compat::reset();
     });
     return true;
@@ -258,9 +260,26 @@ void configure_native_scheduler_callbacks(se::Object *update) {
     schedulerUpdate.setObject(update, true);
     nativeCallbacks = true;
 }
+namespace cc::bindings {
+bool registerDirectorScheduler(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    configure_native_scheduler_callbacks(args[0].toObject());
+    generatedRegistration = true;
+    return true;
+}
+
+bool bindDirectorScheduler(se::State &s) { return setDirectorScheduler(s); }
+bool usesGeneratedDirectorScheduler() { return generatedRegistration; }
+} // namespace cc::bindings
 #else
 bool register_native_scheduler(se::Object *) { return true; }
 cc::core::Scheduler *get_native_scheduler(se::Object *) { return nullptr; }
 bool is_native_scheduler_update(se::Object *) { return false; }
 void configure_native_scheduler_callbacks(se::Object *) {}
+namespace cc::bindings {
+bool registerDirectorScheduler(se::State &) { return false; }
+bool bindDirectorScheduler(se::State &) { return false; }
+bool usesGeneratedDirectorScheduler() { return false; }
+}
 #endif

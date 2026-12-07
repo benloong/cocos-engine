@@ -10814,16 +10814,26 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     namespace scheduler = cc::bindings::scheduler_compat;
     if (!scheduler::configure(metadata, response)) return false;
     if (!get(metadata, "directorScheduler", setup)) return false;
-    if (setup->IsObject() && scheduler::hasRuntime()) {
-        Value owner;
-        if (!scheduler::installDirectorView(setup, owner, prototype, descriptors)) return false;
-        if (!get(setup, "tick", value)) return false;
-        if (value->IsFunction() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "tick", DIRECTOR_TICK, 1, false, NO_SETTER, {owner, value, scheduler::boundDirector()}, false, true)) return false;
+    const bool directScheduler = cc::bindings::usesGeneratedDirectorScheduler();
+    if (setup->IsObject() && (directScheduler || scheduler::hasRuntime())) {
+        Value owner, native;
+        if (directScheduler) {
+            if (!get(setup, "director", owner) || !owner->IsObject() || !get(setup, "native", native) ||
+                !get(setup, "prototype", prototype) || !prototype->IsObject() ||
+                !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        } else {
+            if (!scheduler::installDirectorView(setup, owner, prototype, descriptors)) return false;
+            native = scheduler::boundDirector();
+            if (!get(setup, "tick", value)) return false;
+            if (value->IsFunction() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "tick", DIRECTOR_TICK, 1, false, NO_SETTER, {owner, value, native}, false, true)) return false;
+        }
         Value initialization;
         if (!get(setup, "initialization", initialization)) return false;
         if (initialization->IsObject()) {
             if (!installRenderPipelineName(initialization)) return false;
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "buildRenderPipeline", DIRECTOR_BUILD_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
+            if (!directScheduler && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true)) return false;
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true) ||
+                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "buildRenderPipeline", DIRECTOR_BUILD_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
         }
         Value runtime;
         if (!get(setup, "runtime", runtime)) return false;
@@ -10839,25 +10849,26 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             }
             runtime = calls;
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-            const auto native = scheduler::boundDirector();
             if (!cc::bindings::scene_asset_compat::installDirectorLoadingState(owner.As<v8::Object>(), own) || !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
             const bool directSystems = cc::bindings::systems_compat::usesDirectRegistration();
             if (!directSystems && !cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime)) return false;
-            if (!cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
-            for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
-                if (!installMember(proto, snapshot, entry.first, FIELD_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
-            for (const auto& entry : {std::pair<const char*, bool>{"pause", true}, {"resume", false}, {"startAnimation", false}, {"stopAnimation", true}})
-                if (!installMember(proto, snapshot, entry.first, DIRECTOR_FLAG, 0, false, NO_SETTER, {key(std::string(entry.first) == "pause" || std::string(entry.first) == "resume" ? "_paused" : "_invalid"), v8::Boolean::New(isolate(), entry.second)}, true, true)) return false;
-            int operation = 0;
-            for (const auto* field : {"_scene", "_paused", "_invalid", "_totalFrames"}) {
-                const auto op = v8::Integer::New(isolate(), operation++);
-                if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
+            if (!directScheduler) {
+                if (!cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
+                for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
+                    if (!installMember(proto, snapshot, entry.first, FIELD_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
+                for (const auto& entry : {std::pair<const char*, bool>{"pause", true}, {"resume", false}, {"startAnimation", false}, {"stopAnimation", true}})
+                    if (!installMember(proto, snapshot, entry.first, DIRECTOR_FLAG, 0, false, NO_SETTER, {key(std::string(entry.first) == "pause" || std::string(entry.first) == "resume" ? "_paused" : "_invalid"), v8::Boolean::New(isolate(), entry.second)}, true, true)) return false;
+                int operation = 0;
+                for (const auto* field : {"_scene", "_paused", "_invalid", "_totalFrames"}) {
+                    const auto op = v8::Integer::New(isolate(), operation++);
+                    if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
+                }
+                if (!directSystems && !cc::bindings::systems_compat::installDirectorList(owner.As<v8::Object>(), own, native)) return false;
+                operation = 0;
+                for (const auto* control : {"purgeDirector", "reset", "end"})
+                    if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
+                if (!installMember(owner.As<v8::Object>(), own, "addPersistRootNode", DIRECTOR_PERSIST_ADD, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "removePersistRootNode", DIRECTOR_PERSIST_REMOVE, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "_persistRootNodes", DIRECTOR_PERSIST_VIEW, 0, true, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "isPersistRootNode", DIRECTOR_PERSIST_QUERY, 1, false, NO_SETTER, {}, true, true)) return false;
             }
-            if (!directSystems && !cc::bindings::systems_compat::installDirectorList(owner.As<v8::Object>(), own, native)) return false;
-            operation = 0;
-            for (const auto* control : {"purgeDirector", "reset", "end"})
-                if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
-            if (!installMember(owner.As<v8::Object>(), own, "addPersistRootNode", DIRECTOR_PERSIST_ADD, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "removePersistRootNode", DIRECTOR_PERSIST_REMOVE, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "_persistRootNodes", DIRECTOR_PERSIST_VIEW, 0, true, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "isPersistRootNode", DIRECTOR_PERSIST_QUERY, 1, false, NO_SETTER, {}, true, true)) return false;
             Value scenes;
             if (!get(setup, "scenes", scenes)) return false;
             if (scenes->IsObject() && !cc::bindings::scene_asset_compat::installLegacyDirectorSceneMethods(
@@ -11738,7 +11749,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
 }
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
     // Older bundles supply no asset service identities and keep their adapter.
-    handled = (assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || (cc::bindings::scheduler_compat::hasRuntime() && cc::bindings::scheduler_compat::hasDirector())))));
+    const bool hasScheduler = cc::bindings::usesGeneratedDirectorScheduler() ||
+                              (cc::bindings::scheduler_compat::hasRuntime() && cc::bindings::scheduler_compat::hasDirector());
+    handled = (assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || hasScheduler))));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());
     Value a, b, release, ignored;

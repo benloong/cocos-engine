@@ -1224,7 +1224,7 @@ legacyCC.Scheduler = Scheduler;
 // Native-only fallback module: hand over the existing lexical generator.
 // No additional export or replacement counter is created.
 declare const jsb: any;
-if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
+if (typeof jsb !== 'undefined' && typeof jsb.Director?._registerScheduler !== 'function' && jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { schedulerIdentity: {
         type: Scheduler, statics: Object.getOwnPropertyDescriptors(Scheduler), generator: idGenerator,
         prototype: IDGenerator.prototype, descriptors: Object.getOwnPropertyDescriptors(IDGenerator.prototype), editor: EDITOR,

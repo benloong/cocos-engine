@@ -13,7 +13,8 @@ let PublicScheduler: typeof SharedScheduler = SharedScheduler;
 export { PublicScheduler as Scheduler };
 declare const jsb: any;
 
-const enabled = typeof jsb._installScheduler === 'function';
+const generatedScheduler = typeof jsb.Director?._registerScheduler === 'function';
+const enabled = generatedScheduler || typeof jsb._installScheduler === 'function';
 const controllers = new WeakMap<Scheduler, any>();
 
 export function ensureNativeScheduler (scheduler: unknown): any {
@@ -83,11 +84,15 @@ if (enabled) {
         assertID(Boolean(callback), 1508); assertID(Boolean(target), 1509);
         const id = key(target); return id !== undefined && dispatch(this, 9, id, eventIdentity(callback));
     };
-    jsb._installScheduler(proto.update, (target, method, elapsed: number, failed: boolean): boolean => invokeScriptEvent(() => {
-        if (failed) throw method;
-        Reflect.apply(method, target, [elapsed]);
-    }));
-    if (jsb.Node._installNativeShell?.length === 5) {
+    if (generatedScheduler) {
+        jsb.Director._registerScheduler(proto.update);
+    } else {
+        jsb._installScheduler(proto.update, (target, method, elapsed: number, failed: boolean): boolean => invokeScriptEvent(() => {
+            if (failed) throw method;
+            Reflect.apply(method, target, [elapsed]);
+        }));
+    }
+    if (!generatedScheduler && jsb.Node._installNativeShell?.length === 5) {
         const native = jsb.Node._installNativeShell(undefined, { schedulerRuntime: {
             type: PublicScheduler, prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), controllers,
             namespace: jsb, ensure: ensureNativeScheduler,

@@ -49,9 +49,10 @@ function installNativeScheduler(cc, expectedNative) {
         // These samples explicitly call the JSB API. Native scope functions
         // contribute API entries even without a due callback; steady native
         // frames are checked separately at the Director boundary.
-        // Native public methods also enter the controller and ensure bindings;
-        // these are API counters, not counts of executed script functions.
-        if (native) check(['0,0,1,0,0', '1,1,3,1,1', '2,2,3,2,2'].includes([initialized, waiting, due, paused, removed].join()),
+        const generatedScheduler = typeof jsb.Director._registerScheduler === 'function' &&
+            !Function.prototype.toString.call(Scheduler.prototype.update).includes('[native code]');
+        const expectedEntries = generatedScheduler ? ['1,1,2,1,1'] : ['0,0,1,0,0', '1,1,3,1,1', '2,2,3,2,2'];
+        if (native) check(expectedEntries.includes([initialized, waiting, due, paused, removed].join()),
             'unexpected timer entries ' + [initialized, waiting, due, paused, removed]);
         const entries = { initialized, waiting, due, paused, removed };
 
