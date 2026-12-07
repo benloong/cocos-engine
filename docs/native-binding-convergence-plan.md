@@ -800,6 +800,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `b4decc6dc7` 删除 `_installPointerSources` 的最后一个调用方和 C++ 注册，同时删除 Screen/View 手写方法分派。View 通过 SWIG 生成的 `setDesignResolutionSize` 将数值策略交给 Native 布局。Native 帧接管时，se 获取已有的窗口和布局对象以更新脚本公开字段。[View 入口退场验收](acceptance/native-r7-20261207/view-installer-retirement.json)
 
+`d898ca91c5` 删除 Input 的旧包回退、双重安装、数字命令 `_inputTarget` 和 `_dispatchInput`。现行 Input 初始化仍由 `_installInputDispatch` 接线。公开 Input API 和实窗输入复验通过。历史显式派发、SystemEvent 转发两项诊断在迁移前后均复现相同失败，继续随剩余输入接线核对。[Input 旧协议验收](acceptance/native-r7-20261207/input-fallback-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

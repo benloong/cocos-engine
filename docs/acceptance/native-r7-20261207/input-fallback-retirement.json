@@ -1,0 +1,72 @@
+{
+  "implementation": "d898ca91c578071a4c2b344edb1fe4ea335bb785",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedCompatibilityExports": [
+    "_inputTarget",
+    "_dispatchInput"
+  ],
+  "historicalDiagnostics": [
+    {
+      "error": "INPUT_INVOKE_FAILED TypeError: Native pointer dispatch failed",
+      "baseline": "native/tests/2d-poc/build/input-invoke-esEK6y/player.log",
+      "candidate": "native/tests/2d-poc/build/input-invoke-PV4wyg/player.log"
+    },
+    {
+      "error": "INPUT_FORWARD_FAILED Error: live touch getter per forwarding instance",
+      "baseline": "native/tests/2d-poc/build/input-forward-04ltEh/player.log",
+      "candidate": "native/tests/2d-poc/build/input-forward-wieVFl/player.log"
+    }
+  ],
+  "retiredSurface": "native/tests/2d-poc/build/r7-input-fallback-retirement-special/results.json",
+  "publicInput": {
+    "api": [
+      "native/tests/2d-poc/build/r7-input-fallback-retirement-api.json"
+    ],
+    "reference": "native/tests/2d-poc/build/r7-input-fallback-retirement-api-before.json",
+    "vmInstances": 2
+  },
+  "deviceChecks": [
+    "native/tests/2d-poc/build/r7-input-fallback-retirement-pointer-input.json"
+  ],
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-input-fallback-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-input-fallback-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 372,
+    "end": 223,
+    "gap": 223,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-input-fallback-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-input-fallback-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}
