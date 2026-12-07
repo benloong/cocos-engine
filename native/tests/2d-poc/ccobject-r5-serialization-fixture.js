@@ -194,6 +194,16 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         ];
         const copy = restore(bytes, assets);
         trace.push(['decoded', ...inspect(copy)]);
+        if (globalThis.jsb) {
+            const replacement = third.globals.fog;
+            copy.globals.fog = replacement;
+            if (copy.globals.fog !== replacement || copy.second.globals.fog !== replacement || copy.globals._skybox !== copy.globals.skybox) {
+                throw Error('SceneGlobals properties do not expose the shared native settings');
+            }
+            copy.globals.fog = copy.third.globals.fog;
+            const replacedFields = ['_ambientRef', '_shadowsRef', '_skyboxRef', '_fogRef', '_octreeRef', '_lightProbeRef', '_skinRef', '_postSettingsRef'];
+            if (replacedFields.some(name => Object.hasOwn(copy.globals, name))) throw Error('SceneGlobals duplicated native settings in JS');
+        }
         const secondPass = restore(serialize(copy, external), assets);
         trace.push(['second-pass', ...inspect(secondPass)]);
         director.runSceneImmediate(copy.first);
