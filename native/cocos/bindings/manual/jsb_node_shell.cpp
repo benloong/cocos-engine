@@ -2,7 +2,6 @@
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/jswrapper/config.h"
 #include "bindings/manual/NativeComponentQuery.h"
-#include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/jsb_node_events.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -206,8 +205,7 @@ bool rememberProcessor(se::State& state) {
         const auto &view = state.args()[0];
         se::Value cc, internal, prototype;
         auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-        if (!initializeNativeNodeScriptTypes() ||
-            !global->getProperty("cc", &cc) || !cc.isObject() ||
+        if (!global->getProperty("cc", &cc) || !cc.isObject() ||
             !cc.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
             !internal.toObject()->getProperty("destroyNodeEventListeners", &legacyProcessorDestruct) ||
             !shell.getPrototype.toObject()->call({view}, nullptr, &prototype) || !prototype.isObject() ||
@@ -586,11 +584,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     const bool installed = nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
     if (!installed || !__jsb_cc_Node_proto->getProperty("destruct", &nativeDestructMethod) ||
         !__jsb_cc_Node_proto->getProperty("_destructShell", &fieldDestructMethod)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) ||
-        !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true) || !rememberComponentShellState(__jsb_cc_Node_proto)) return false;
-    return true;
+    return rememberComponentShellState(__jsb_cc_Node_proto);
 }
 } // namespace cc::bindings
 #else

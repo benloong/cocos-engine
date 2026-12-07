@@ -48,8 +48,6 @@ public:
         CCObject *object{nullptr};
         const void *scriptArguments{nullptr};
         const void *scriptArgumentArray{nullptr};
-        // Optional binding-owned arguments, borrowed for this synchronous emit.
-        const void *rawScriptArguments{nullptr};
         NodeEvent *nodeEvent{nullptr};
         const KeyboardEvent *keyboardEvent{nullptr};
         std::array<Argument, 5> arguments;

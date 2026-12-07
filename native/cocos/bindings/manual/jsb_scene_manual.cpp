@@ -31,9 +31,7 @@
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentCleanup.h"
-#include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/NativeEventScope.h"
-#include "bindings/manual/NativeSceneAssetCompatibility.h"
 #include "bindings/manual/NativeRichTextInput.h"
 #include "jsb_frame_maintenance.h"
 #include "jsb_node_events.h"
@@ -429,15 +427,26 @@ void updateRootPoolView(Root *root, T *object) {
     auto *owner = view ? livePoolView(root) : nullptr;
     if (!owner) return;
     se::AutoHandleScope scope;
-    se::Value storage;
-    if (!owner->getProperty("_ccprivate$_poolWrappers", &storage) || !storage.isObject()) return;
     const bool retained = [&] {
         if constexpr (std::is_same_v<T, scene::Model>) return root->hasPooledModel(object);
         else return root->hasPooledLight(object);
     }();
     const auto key = std::to_string(reinterpret_cast<uintptr_t>(object));
-    if (retained) storage.toObject()->setProperty(key.c_str(), se::Value(view));
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    auto *isolate = v8::Isolate::GetCurrent();
+    const auto context = isolate->GetCurrentContext();
+    v8::Local<v8::Value> storage;
+    if (!owner->_getJSObject()->Get(context, v8::String::NewFromUtf8Literal(isolate, "_ccprivate$_poolWrappers")).ToLocal(&storage) || !storage->IsObject()) return;
+    v8::Local<v8::String> property;
+    if (!v8::String::NewFromUtf8(isolate, key.c_str()).ToLocal(&property)) return;
+    if (retained) storage.As<v8::Object>()->CreateDataProperty(context, property, view->_getJSObject()).FromMaybe(false);
+    else storage.As<v8::Object>()->Delete(context, property).FromMaybe(false);
+#else
+    se::Value storage;
+    if (!owner->getProperty("_ccprivate$_poolWrappers", &storage) || !storage.isObject()) return;
+    if (retained) storage.toObject()->defineOwnProperty(key.c_str(), se::Value(view));
     else storage.toObject()->deleteProperty(key.c_str());
+#endif
 }
 
 bool unpackPoolCallback(const se::Value &envelope, se::Value &result) {
@@ -458,7 +467,16 @@ bool shrinkRootPoolView(T *object) {
     }
     se::AutoHandleScope scope;
     se::Value destroy;
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    // A pooled wrapper may override destroy after being returned to Root.
+    // Read the selected method once, using the same passive lookup as the C++ frame path.
+    auto *isolate = v8::Isolate::GetCurrent();
+    v8::Local<v8::Value> selected;
+    if (!view->_getJSObject()->Get(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "destroy")).ToLocal(&selected)) return false;
+    se::internal::jsToSeValue(isolate, selected, &destroy);
+#else
     if (!view->getProperty("destroy", &destroy)) return false;
+#endif
     const auto first = std::is_same_v<T, scene::Model> ? 0U : 1U;
     const auto end = first == 0 ? 1U : rootPoolDestroyMethods.size();
     for (size_t i = first; i < end; ++i) {
@@ -1559,7 +1577,6 @@ SE_BIND_FUNC(clearUISiblingOrder)
 bool applyUISiblingOrder(se::State &) { return cc::UITransform::applySiblingOrder(); }
 SE_BIND_FUNC(applyUISiblingOrder)
 se::Value directorSceneReceiver;
-se::Value directorRawEmit;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
 bool callSceneAssetHook(const char *operation, const se::ValueArray &args = {}) {
     auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
@@ -1645,18 +1662,6 @@ public:
     se::Value function;
     bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
         se::AutoHandleScope scope;
-        #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-        if (payload.rawScriptArguments) {
-            const auto args = *static_cast<const v8::Local<v8::Array> *>(payload.rawScriptArguments);
-            auto *isolate = v8::Isolate::GetCurrent();
-            const auto context = isolate->GetCurrentContext();
-            std::array<v8::Local<v8::Value>, 5> values;
-            for (uint32_t i = 0; i < values.size(); ++i)
-                if (!args->Get(context, i).ToLocal(&values[i])) return false;
-            v8::Local<v8::Value> result;
-            return function.toObject()->_getJSObject().As<v8::Function>()->Call(context, v8::Undefined(isolate), static_cast<int>(values.size()), values.data()).ToLocal(&result) && result->IsTrue();
-        }
-        #endif
         const auto *args = static_cast<const se::ValueArray *>(payload.scriptArguments);
         // EventTarget.emit has five optional arguments, including undefined values.
         se::ValueArray empty(5);
@@ -2184,28 +2189,6 @@ bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t
     return true;
 }
 
-    #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-cc::Component *get_native_bound_component(se::Object *receiver) {
-    return receiver ? boundComponent(se::Value(receiver)) : nullptr;
-}
-
-bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
-                                v8::Local<v8::Array> arguments, bool &handled) {
-    handled = directorRawEmit.isObject() && method->StrictEquals(directorRawEmit.toObject()->_getJSObject()) && type->IsString();
-    if (!handled) return true;
-    se::Value event;
-    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), type, &event);
-    cc::RuntimeEventTarget::Event payload;
-    payload.rawScriptArguments = &arguments;
-    v8::TryCatch catcher(v8::Isolate::GetCurrent());
-    cc::Director::getInstance()->getEvents().emit(event.toString(), payload);
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    return true;
-}
-    #endif
 #endif
 
 #if defined(CC_NATIVE_DIRECTOR)
@@ -2317,7 +2300,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!cc::bindings::initializeComponentQueryProperties() ||
         !cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
     if (!register_node_events(nodeVal.toObject())) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
@@ -2338,7 +2320,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_Director_proto->defineFunction("_clear", _SE(clearDirectorEvents));
     __jsb_cc_Director_proto->defineFunction("_emit", _SE(emitDirectorEvent));
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    __jsb_cc_Director_proto->getProperty("_emit", &directorRawEmit);
         #endif
     auto *director = cc::Director::getInstance();
     director->initialize(&frameScheduler, nullptr);
@@ -2349,7 +2330,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         cc::Director::getInstance()->shutdown();
         uiQueuedParents.clear();
         directorSceneReceiver.setUndefined();
-        directorRawEmit.setUndefined();
         persistentSceneReceivers.clear();
     });
     #endif

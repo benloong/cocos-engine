@@ -2304,10 +2304,7 @@ cocos_source_files(
     cocos/bindings/manual/jsb_node_shell.cpp
     cocos/bindings/manual/jsb_node_views.h
     cocos/bindings/manual/jsb_node_views.cpp
-    cocos/bindings/manual/NativeSceneAssetCompatibility.h
     cocos/bindings/manual/jsb_prefab.cpp
-    cocos/bindings/manual/NativeNodeRuntime.h
-    cocos/bindings/manual/NativeNodeRuntime.cpp
     cocos/bindings/manual/NativeComponentQuery.h
     cocos/bindings/manual/NativeComponentQuery.cpp
     cocos/bindings/manual/NativeComponentFlags.cpp
@@ -3545,7 +3542,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_views.cpp
                         ${CWD}/cocos/bindings/manual/jsb_prefab.cpp
-                        ${CWD}/cocos/bindings/manual/NativeNodeRuntime.cpp
                         ${CWD}/cocos/bindings/manual/jsb_geometry_manual.cpp
                         ${CWD}/cocos/bindings/jswrapper/v8/ScriptEngine.cpp
                         ${CWD}/cocos/bindings/manual/jsb_module_register.cpp

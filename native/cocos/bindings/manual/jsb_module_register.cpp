@@ -37,7 +37,7 @@
 #include "cocos/bindings/auto/jsb_scene_auto.h"
 #include "cocos/bindings/dop/jsb_dop.h"
 #include "cocos/bindings/jswrapper/SeApi.h"
-#include "cocos/bindings/manual/NativeSceneAssetCompatibility.h"
+#include "cocos/bindings/manual/NativePrefabPlan.h"
 #include "cocos/bindings/manual/jsb_pointer_dispatcher.h"
 #include "cocos/bindings/manual/NativeSpriteConstructor.h"
 #include "cocos/bindings/manual/jsb_assets_manual.h"

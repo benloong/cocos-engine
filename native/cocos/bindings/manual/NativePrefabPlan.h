@@ -1,6 +1,14 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 #include "bindings/jswrapper/config.h"
+
+namespace se {
+class Value;
+} // namespace se
+
+namespace cc::bindings {
+bool instantiate(const se::Value &source, const se::Value &parent, se::Value &result);
+} // namespace cc::bindings
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
     #include "core/assets/Prefab.h"
@@ -15,6 +23,7 @@ bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect,
     #include <functional>
     #include <vector>
 namespace cc::bindings {
+void registerNativePrefabRuntime();
 bool bindNativePrefabCache(Prefab *prefab, v8::Local<v8::Value> function);
 void synchronizeNativePrefabCache(Prefab *prefab);
 struct NativePrefabPlanServices {

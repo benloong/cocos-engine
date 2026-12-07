@@ -87,7 +87,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %}
 %{
 #include "bindings/manual/NativeComponentMount.h"
-#include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/NativePrefabPlan.h"
 #include "bindings/manual/jsb_touch.h"
 %}
 
