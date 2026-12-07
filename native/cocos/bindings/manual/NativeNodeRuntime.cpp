@@ -332,7 +332,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               FRAMEWORK_DEFAULT_RESIZE,
               FRAMEWORK_FLOAT_SUPPORT,
               ROOT_PIPELINE_CHANGED,
-              ROOT_BUILD_CALLBACK,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
@@ -658,17 +657,13 @@ bool layoutFieldsAbsent(Value prototype) {
 }
 bool decodeLayout(Value constructor, Value input, Value registeredInflate, Value registeredDecompress, Value& result, bool& handled) {
     handled = false;
-    // Older resource bundles do not supply the bundled codec identities.
-    constexpr const char* CONSTRUCTOR = R"(functionva(a,c){vard,b;this.input=a;this.a=0;if(c||!(c={}))c.index&&(this.a=c.index),c.verify&&(this.s=c.verify);d=a[this.a++];b=a[this.a++];switch(d&15){casewa:this.method=wa;break;default:m(Error("unsupportedcompressionmethod"));}0!==((d<<8)+b)%31&&m(Error("invalidfcheckflag:"+((d<<8)+b)%31));b&32&&m(Error("fdictflagisnotsupported"));this.n=newba(a,{index:this.a,bufferSize:c.bufferSize,bufferType:c.bufferType,resize:c.resize});})";
-    constexpr const char* DECOMPRESS = R"(function(){vara=this.input,c,d;c=this.n.i();this.a=this.n.a;if(this.s){d=(a[this.a++]<<24|a[this.a++]<<16|a[this.a++]<<8|a[this.a++])>>>0;varb=c;if("string"===typeofb){vare=b.split(""),g,f;g=0;for(f=e.length;g<f;g++)e[g]=(e[g].charCodeAt(0)&255)>>>0;b=e;}for(varl=1,h=0,k=b.length,n,p=0;0<k;){n=1024<k?1024:k;k-=n;dol+=b[p++],h+=l;while(--n);l%=65521;h%=65521;}d!==(h<<16|l)>>>0&&m(Error("invalidadler-32checksum"));}returnc;})";
     Value prototype, method, type, number;
     if (!input->IsUint8Array() || input->IsProxy()) return true;
-    const bool legacy = registeredInflate->IsUndefined();
-    if (legacy ? !functionSource(constructor, CONSTRUCTOR, true) : !constructor->StrictEquals(registeredInflate)) return true;
+    if (!constructor->StrictEquals(registeredInflate)) return true;
     if (!constructor->IsFunction() || constructor->IsProxy() ||
         !passiveProperty(constructor, key("prototype"), "value", prototype) ||
         !passiveProperty(prototype, key("decompress"), "value", method)) return true;
-    if (legacy ? !functionSource(method, DECOMPRESS, true) : !method->StrictEquals(registeredDecompress)) return true;
+    if (!method->StrictEquals(registeredDecompress)) return true;
     if (!method->IsFunction() || method->IsProxy() || !layoutFieldsAbsent(prototype) || !layoutFieldsAbsent(js(objectPrototype))) return true;
     for (const auto* name : {"Uint8Array", "Uint16Array", "Uint32Array"})
         if (!standardLayoutArray(name, type)) return true;
@@ -5794,10 +5789,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (value->IsObject() && value.As<v8::Object>()->IsCallable() && !dynamic(builder, "onGlobalPipelineStateChanged", {}, ignored)) return false;
         return get(legacy, "rendering", rendering) && dynamic(rendering, "forceResizeAllWindows", {}, ignored);
     }
-    if (kind == ROOT_BUILD_CALLBACK) {
-        Value legacy, director;
-        return capture(1, legacy) && get(legacy, "director", director) && dynamic(director, "buildRenderPipeline", {}, ignored);
-    }
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
         Value setup, state, force;
         if (!capture(1, setup) || !capture(2, state)) return false;
@@ -7939,24 +7930,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!packRestoreValue(url, spriteWarningURL)) return false;
             }
             const bool generatedPools = cc::bindings::usesGeneratedRootPools();
-            Value callbackOwner, callbackDescriptor, callback, registration = undefined();
-            if (!get(setup, "pipelineBuildOwner", callbackOwner) || !get(setup, "pipelineBuildDescriptor", callbackDescriptor)) return false;
-            if (!setup->IsProxy() &&
-                !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("pipelineBuildDefault")).ToLocal(&registration)) return false;
-            if (callbackOwner->IsObject() && !callbackOwner->IsProxy() && callbackDescriptor->IsObject() &&
-                own(callbackDescriptor.As<v8::Object>(), "value", callback)) {
-                Value registeredCallback;
-                const bool isDefault = registration->IsUndefined()
-                                           ? functionSource(callback, "function(){constdirector=cclegacy.director;director.buildRenderPipeline();}", true)
-                                           : registration->IsObject() && own(registration.As<v8::Object>(), "value", registeredCallback) &&
-                                                 registeredCallback->IsFunction() && !registeredCallback->IsProxy() && callback->StrictEquals(registeredCallback);
-                if (isDefault) {
-                    const auto snapshot = v8::Object::New(isolate());
-                    if (!snapshot->CreateDataProperty(context(), key("buildRenderPipeline"), callbackDescriptor).FromMaybe(false) ||
-                        !installMember(callbackOwner.As<v8::Object>(), snapshot, "buildRenderPipeline", ROOT_BUILD_CALLBACK,
-                                       0, false, NO_SETTER, {rootLegacy}, false, true, false, "")) return false;
-                }
-            }
             if (!generatedPools) {
                 if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) ||
                     !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
@@ -7991,17 +7964,13 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         Value registration = undefined(), inflate = v8::Null(isolate()), decompress = undefined();
         if (!setup->IsProxy() &&
             !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("layoutCodec")).ToLocal(&registration)) return false;
-        if (registration->IsUndefined()) {
-            inflate = undefined();
-        } else {
-            Value codec, constructor, method;
-            if (registration->IsObject() && own(registration.As<v8::Object>(), "value", codec) &&
-                codec->IsObject() && !codec->IsProxy() &&
-                own(codec.As<v8::Object>(), "inflate", constructor) && constructor->IsFunction() && !constructor->IsProxy() &&
-                own(codec.As<v8::Object>(), "decompress", method) && method->IsFunction() && !method->IsProxy()) {
-                inflate = constructor;
-                decompress = method;
-            }
+        Value codec, constructor, method;
+        if (registration->IsObject() && own(registration.As<v8::Object>(), "value", codec) &&
+            codec->IsObject() && !codec->IsProxy() &&
+            own(codec.As<v8::Object>(), "inflate", constructor) && constructor->IsFunction() && !constructor->IsProxy() &&
+            own(codec.As<v8::Object>(), "decompress", method) && method->IsFunction() && !method->IsProxy()) {
+            inflate = constructor;
+            decompress = method;
         }
         Value builders;
         if (!get(setup, "builders", builders)) return false;

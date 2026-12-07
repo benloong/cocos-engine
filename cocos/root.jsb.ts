@@ -206,12 +206,6 @@ rootProto.createModel = function (ModelCtor) {
     return model;
 };
 
-const defaultBuildRenderPipeline = typeof jsb.Director?._registerRenderPipeline !== 'function'
-    ? (jsb.buildRenderPipeline = function () {
-        const director = cclegacy.director;
-        director.buildRenderPipeline();
-    }) : undefined;
-
 rootProto.destroyModel = function (m) {
     const constructor = m.constructor;
     let returned;
@@ -407,10 +401,6 @@ if (jsb.Node._installNativeShell?.length === 5) {
         settings, settingsType: Settings, settingsPrototype: Settings.prototype, settingsDescriptors: Object.getOwnPropertyDescriptors(Settings.prototype),
         canvasType: globalThis.HTMLCanvasElement,
         pipelineSetup: generatedBatcher ? undefined : { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
-        ...(defaultBuildRenderPipeline ? {
-            pipelineBuildOwner: jsb, pipelineBuildDescriptor: Object.getOwnPropertyDescriptor(jsb, 'buildRenderPipeline'),
-            pipelineBuildDefault: defaultBuildRenderPipeline,
-        } : {}),
     } });
 }
 stockDeviceGetter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(deviceManager), 'gfxDevice')?.get;
