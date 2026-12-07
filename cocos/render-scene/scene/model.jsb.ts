@@ -53,8 +53,6 @@ modelProto._ctor = function () {
 };
 if (typeof jsb.Root?._registerDefaultModel === 'function') {
     jsb.Root._registerDefaultModel(modelProto._ctor);
-} else {
-    jsb._registerModelConstructor?.(Model, modelProto._ctor, deviceManager);
 }
 
 const oldCreateBoundingShape = modelProto.createBoundingShape;

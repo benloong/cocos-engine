@@ -69,16 +69,7 @@ se::Value legacy, applyBuiltin;
 se::Value uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value cloneCleanup, cloneNestedCallback;
-se::Value componentClasses, componentClassOperations;
-v8::Global<v8::Private> rootPoolViewKey;
-struct RootFactoryType {
-    se::Class* type{nullptr};
-    se::Value constructor;
-    se::Value initialize;
-    se::Value destroy;
-};
-std::array<RootFactoryType, 6> rootFactoryTypes;
-se::Value registeredModelCtor, registeredModelDevices;
+bool cloneIntrinsicsInitialized{false};
 
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -1007,71 +998,6 @@ bool withNativeCloneState(Value runtime, const std::function<bool()>& body) {
     }
     return ok && restored;
 }
-template <class T>
-void updateRootPoolView(cc::Root* owner, T* object) {
-    auto* engine = se::ScriptEngine::getInstance();
-    if (rootPoolViewKey.IsEmpty() || !engine->isValid() || engine->isInCleanup() || engine->isGarbageCollecting() || !se::NativePtrToObjectMap::isValid()) return;
-    auto* wrapper = se::NativePtrToObjectMap::findFirst(owner);
-    if (!wrapper) return;
-    se::AutoHandleScope scope;
-    Value value;
-    if (!wrapper->_getJSObject()->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&value) || !value->IsObject()) return;
-    const auto views = value.As<v8::Object>();
-    const auto pointer = key(std::to_string(reinterpret_cast<uintptr_t>(object)).c_str());
-    const bool retained = [&] {
-        if constexpr (std::is_base_of_v<cc::scene::Model, T>)
-            return owner->hasPooledModel(object);
-        else
-            return owner->hasPooledLight(object);
-    }();
-    if (!retained) {
-        views->Delete(context(), pointer).FromMaybe(false);
-    } else if (auto* view = se::NativePtrToObjectMap::findFirst(object)) {
-        views->CreateDataProperty(context(), pointer, view->_getJSObject()).FromMaybe(false);
-    }
-}
-template <class T>
-bool shrinkRootPoolView(T* object) {
-    auto* engine = se::ScriptEngine::getInstance();
-    auto* view = engine->isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting() && se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(object) : nullptr;
-    if (!view) {
-        object->destroy();
-        return true;
-    }
-    se::AutoHandleScope scope;
-    const auto receiver = view->_getJSObject();
-    Value method, ignored;
-    if (!get(receiver, "destroy", method)) return false;
-    const auto first = std::is_base_of_v<cc::scene::Model, T> ? 0U : 1U;
-    const auto end = first == 0 ? 1U : rootFactoryTypes.size();
-    for (size_t index = first; index < end; ++index) {
-        const auto& destroy = rootFactoryTypes[index].destroy;
-        if (destroy.isObject() && method->StrictEquals(js(destroy))) {
-            object->destroy();
-            return true;
-        }
-    }
-    return call(method, receiver, {}, ignored);
-}
-bool configureRootPoolViews(cc::Root* owner) {
-    return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
-}
-bool initializeModelDevice(Value receiver, Value devices) {
-    Value device;
-    return get(devices, "gfxDevice", device) && set(receiver, "_device", device);
-}
-
-bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
-    if (!watched_native_callback_slots_empty()) {
-        return false;
-    }
-    const auto* root = cc::Director::getInstance()->getRoot();
-    if (!root || &root->getCameraList() != &cameras) return false;
-    return std::none_of(cameras.begin(), cameras.end(), [](cc::scene::Camera* camera) {
-        return cc::bindings::scriptCameraHasPipelineSettings(*camera);
-    });
-}
-
 cc::Node* prefabNode(Value value) {
     auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
     return wrapper && (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node*>(wrapper->getPrivateData()) : nullptr;
@@ -1238,8 +1164,8 @@ bool synchronizeCloneFields(cc::Node* node) {
     return syncNativeNodeValues(nativeCloneSource(node));
 }
 void initialize() {
-    if (!rootPoolViewKey.IsEmpty()) return;
-    rootPoolViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.pool.views")));
+    if (cloneIntrinsicsInitialized) return;
+    cloneIntrinsicsInitialized = true;
     Value object, method, prototype;
     context()->Global()->Get(context(), key("Reflect")).ToLocal(&object);
     for (const auto& entry : {std::pair<const char*, se::Value*>{"get", &reflectGet}, {"set", &reflectSet}, {"construct", &reflectConstruct}}) {
@@ -1263,118 +1189,11 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
-        watch_native_callback_slots(nullptr, "", "");
-        cc::render::setBuiltinFrameSelected(false);
-        rootPoolViewKey.Reset();
-        registeredModelCtor.setUndefined();
-        registeredModelDevices.setUndefined();
-        for (auto& entry : rootFactoryTypes) {
-            entry.constructor.setUndefined();
-            entry.initialize.setUndefined();
-            entry.destroy.setUndefined();
-            entry.type = nullptr;
-        }
+        cloneIntrinsicsInitialized = false;
     });
 }
 } // namespace
 
-namespace {
-bool registerBuiltin2D(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() == 1 && args[0].isObject()) {
-        cc::render::markBuiltin2DBuilderReady(args[0]);
-        return true;
-    }
-    if (args.size() != 4 || !args[0].isObject() || !args[1].isObject() ||
-        !args[2].isString() || !args[3].isString()) return false;
-    if (!cc::render::rememberBuiltin2DBuilder(args[0])) return true;
-    auto *emitter = args[1].toObject();
-    se::Value emit;
-    if (emitter->getProperty("emit", &emit) && emit.isObject() && is_native_callback_emit_method(emit.toObject())) {
-        watch_native_callback_slots(emitter, args[2].toString().c_str(), args[3].toString().c_str());
-    } else {
-        watch_native_callback_slots(nullptr, "", "");
-    }
-    return true;
-}
-SE_BIND_FUNC(registerBuiltin2D)
-
-bool registerModelConstructor(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 3 || !args[0].isObject() || !args[1].isObject() || !args[2].isObject() ||
-        !rootFactoryTypes[0].constructor.isObject() ||
-        !args[0].toObject()->strictEquals(rootFactoryTypes[0].constructor.toObject()) ||
-        !args[1].toObject()->isFunction() || args[1].toObject()->isProxy()) return false;
-    if (registeredModelCtor.isObject()) return true;
-    initialize();
-    registeredModelCtor.setObject(args[1].toObject(), true);
-    registeredModelDevices.setObject(args[2].toObject(), true);
-    return true;
-}
-SE_BIND_FUNC(registerModelConstructor)
-
-} // namespace
-
-bool register_native_builtin_2d_binding(se::Object *jsb) {
-    return jsb->defineFunction("_registerBuiltin2D", _SE(registerBuiltin2D));
-}
-
-bool register_native_model_constructor_binding(se::Object *jsb) {
-    return jsb->defineFunction("_registerModelConstructor", _SE(registerModelConstructor));
-}
-
-bool remember_native_render_frame_methods(se::Object*) {
-    cc::render::setBuiltinFrameEligibility(checkBuiltin2DFrameBindings);
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { cc::render::setBuiltinFrameEligibility(nullptr); });
-    return true;
-}
-
-bool configure_native_root_pool_views(cc::Root *root, se::Object *wrapper) {
-    initialize();
-    const auto owner = wrapper->_getJSObject();
-    Value views;
-    if (!owner->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&views)) return false;
-    if (!views->IsObject()) {
-        const auto table = v8::Object::New(isolate(), v8::Null(isolate()), nullptr, nullptr, 0);
-        if (!owner->SetPrivate(context(), rootPoolViewKey.Get(isolate()), table).FromMaybe(false)) return false;
-    }
-    return configureRootPoolViews(root);
-}
-
-void retain_native_root_pool_view(cc::Root *root, cc::scene::Model *model) {
-    updateRootPoolView(root, model);
-}
-
-void retain_native_root_pool_view(cc::Root *root, cc::scene::Light *light) {
-    updateRootPoolView(root, light);
-}
-
-bool remember_native_root_factories() {
-    const std::array<se::Class*, 6> classes{{__jsb_cc_scene_Model_class, __jsb_cc_scene_DirectionalLight_class, __jsb_cc_scene_SphereLight_class, __jsb_cc_scene_SpotLight_class, __jsb_cc_scene_PointLight_class, __jsb_cc_scene_RangedDirectionalLight_class}};
-    for (size_t index = 0; index < classes.size(); ++index) {
-        auto* type = classes[index];
-        if (!type) return false;
-        auto& entry = rootFactoryTypes[index];
-        entry.type = type;
-        se::Value constructor;
-        if (!type->getProto()->getProperty("constructor", &constructor) || !constructor.isObject() || !constructor.toObject()->isFunction()) return false;
-        entry.constructor.setObject(constructor.toObject(), true);
-        se::Value initialize, destroy;
-        if (!type->getProto()->getProperty("initialize", &initialize) || !type->getProto()->getProperty("destroy", &destroy)) return false;
-        entry.initialize = std::move(initialize);
-        entry.destroy = std::move(destroy);
-    }
-    return true;
-}
-bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled) {
-    handled = false;
-    if (registeredModelCtor.isObject()) {
-        if (!receiver || !method || !method->strictEquals(registeredModelCtor.toObject())) return true;
-        handled = true;
-        return initializeModelDevice(receiver->_getJSObject(), js(registeredModelDevices));
-    }
-    return true;
-}
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance, bool (*receiverCheck)(se::Object*)) {
     initialize();
     return cc::bindings::registerLegacyBindingMethod(owner, name, function, instance, receiverCheck);
@@ -1391,36 +1210,6 @@ bool cc::bindings::initializeNativeNodeScriptTypes() {
         !scope->getProperty("ValueType", &valueType) || !valueType.isObject()) return false;
     legacy = object;
     return true;
-}
-
-bool initialize_native_component_class_lookup() {
-    auto *engine = se::ScriptEngine::getInstance();
-    auto *global = engine->getGlobalObject();
-    se::Value scene, native2D;
-    se::HandleObject namespaces(se::Object::createPlainObject());
-    if (!namespaces || !global->getProperty("jsb", &scene) || !scene.isObject() ||
-        !global->getProperty("n2d", &native2D) || !native2D.isObject() ||
-        !namespaces->defineOwnProperty("binding", scene) ||
-        !namespaces->defineOwnProperty("namespace", native2D)) {
-        return false;
-    }
-    const auto &operations = cc::bindings::componentClassMatchOperations();
-    if (!operations.isObject()) {
-        return false;
-    }
-    componentClasses.setObject(namespaces.get(), true);
-    componentClassOperations.setObject(operations.toObject(), true);
-    engine->addBeforeCleanupHook([] {
-        componentClasses.setUndefined();
-        componentClassOperations.setUndefined();
-    });
-    return true;
-}
-
-bool is_native_component_hierarchy_getter(Value method) {
-    se::Value getter;
-    root(method, getter);
-    return cc::bindings::isComponentHierarchyGetter(getter);
 }
 
 bool cc::bindings::instantiate(const se::Value &source, const se::Value &parent, se::Value &result) {

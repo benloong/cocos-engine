@@ -29,9 +29,6 @@
 #include "Object.h"
 #include "ScriptEngine.h"
 #include "Utils.h"
-#if defined(CC_NATIVE_DIRECTOR)
-    #include "bindings/manual/NativeNodeRuntime.h"
-#endif
 
 #if defined(CC_NATIVE_COMPONENT_API)
 extern se::Class *__jsb_cc_UITransform_class;
@@ -188,14 +185,6 @@ SE_HOT void jsbConstructorWrapper(const v8::FunctionCallbackInfo<v8::Value> &v8a
     }
 
     if (foundCtor) {
-#if defined(CC_NATIVE_DIRECTOR)
-        bool handled = false;
-        const bool adapted = adapt_native_model_constructor(thisObject, property.toObject(), handled);
-        if (handled) {
-            if (!adapted) SE_LOGE("[ERROR] Failed to invoke native Model constructor\n");
-            return;
-        }
-#endif
         property.toObject()->call(args, thisObject);
     }
 }

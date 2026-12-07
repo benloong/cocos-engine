@@ -500,23 +500,14 @@ bool publishPoolObject(se::State &state, Root *root, T *object, se::Class *type,
     } else {
         state.rval().setObject(view);
     }
-#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    retain_native_root_pool_view(root, object);
-#else
     updateRootPoolView(root, object);
-#endif
     return true;
 }
 
-bool configurePoolViews(Root *root, se::Object *wrapper) {
-#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    // Preserve the passive wrapper-table and destroy lookup used by frame maintenance.
-    return configure_native_root_pool_views(root, wrapper);
-#else
+bool configurePoolViews(Root *root) {
     return root->setPoolViews(updateRootPoolView<scene::Model>, updateRootPoolView<scene::Light>,
                               shrinkRootPoolView<scene::Model>, shrinkRootPoolView<scene::Light>,
                               register_root_pool_maintenance, unregister_root_pool_maintenance);
-#endif
 }
 
 size_t rootPoolType(const se::Value &constructor) {
@@ -571,14 +562,14 @@ bool registerRootDefaultModel(se::State &state) {
 
 bool configureRootPools(se::State &state) {
     auto *root = SE_THIS_OBJECT<Root>(state);
-    return root && configurePoolViews(root, state.thisObject());
+    return root && configurePoolViews(root);
 }
 
 bool checkoutRootModel(se::State &state) {
     const auto &args = state.args();
     auto *root = SE_THIS_OBJECT<Root>(state);
     if (!root || args.size() != 4 || !args[1].isNumber()) return false;
-    if (!configurePoolViews(root, state.thisObject())) return true;
+    if (!configurePoolViews(root)) return true;
     const auto key = static_cast<uint64_t>(args[1].toDouble());
     const bool builtin = rootPoolType(args[0]) == 0;
     auto *type = __jsb_cc_scene_Model_class;
@@ -604,7 +595,7 @@ bool checkoutRootLight(se::State &state) {
     const auto &args = state.args();
     auto *root = SE_THIS_OBJECT<Root>(state);
     if (!root || args.size() != 3 || !args[1].isNumber() || !args[2].isBoolean()) return false;
-    if (!configurePoolViews(root, state.thisObject())) return true;
+    if (!configurePoolViews(root)) return true;
     const auto key = static_cast<uint64_t>(args[1].toDouble());
     const auto index = rootPoolType(args[0]);
     const auto types = rootPoolClasses();
@@ -2222,7 +2213,6 @@ bool register_native_component_state_methods() {
     if (!cc::bindings::rememberComponentPreDestroy(__jsb_cc_Component_proto) ||
         !cc::bindings::rememberComponentGetters(__jsb_cc_Component_proto)) return false;
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    if (!initialize_native_component_class_lookup()) return false;
 #endif
     se::Value method;
     return __jsb_cc_Component_proto->getProperty("setEnabled", &method) && method.isObject() &&
@@ -2339,8 +2329,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!register_frame_maintenance(directorVal.toObject())) return false;
     if (!initialize_native_event_scope()) return false;
     if (!register_pointer_dispatcher(directorVal.toObject())) return false;
-    if (!register_native_builtin_2d_binding(jsbVal.toObject())) return false;
-    if (!register_native_model_constructor_binding(jsbVal.toObject())) return false;
     if (!register_native_scheduler(jsbVal.toObject())) return false;
     __jsb_cc_Director_proto->defineFunction("setScene", _SE(setDirectorScene));
     __jsb_cc_Director_proto->defineFunction("_on", _SE(onDirectorEvent));
@@ -2439,7 +2427,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     __jsb_cc_MaterialInstance_proto->defineFunction("_registerListeners", _SE(js_assets_MaterialInstance_registerListeners));
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    if (!remember_native_root_factories()) return false;
 #endif
 
     return true;

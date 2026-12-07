@@ -17,28 +17,13 @@ class State;
 } // namespace se
 namespace cc {
 class Component;
-class Root;
-namespace scene {
-class Model;
-class Light;
 }
-}
-bool configure_native_root_pool_views(cc::Root *root, se::Object *wrapper);
-void retain_native_root_pool_view(cc::Root *root, cc::scene::Model *model);
-void retain_native_root_pool_view(cc::Root *root, cc::scene::Light *light);
 // Binding-private setup and dispatch. These functions are not script exports.
 cc::Component* get_native_bound_component(se::Object* receiver);
-bool register_native_builtin_2d_binding(se::Object *jsb);
-bool initialize_native_component_class_lookup();
-bool register_native_model_constructor_binding(se::Object *jsb);
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
-bool remember_native_root_factories();
-bool remember_native_render_frame_methods(se::Object* global);
-bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 namespace cc::bindings {
 bool initializeNativeNodeScriptTypes();
 } // namespace cc::bindings
-bool is_native_component_hierarchy_getter(v8::Local<v8::Value> method);
 bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
                                 v8::Local<v8::Array> arguments, bool& handled);
 #endif

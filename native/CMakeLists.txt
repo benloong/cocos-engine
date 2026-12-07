@@ -3539,6 +3539,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/core/component/Component.cpp
                         ${CWD}/cocos/core/scene-graph/Node.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
+                        ${CWD}/cocos/bindings/manual/jsb_pipeline_manual.cpp
                         ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
                         ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp

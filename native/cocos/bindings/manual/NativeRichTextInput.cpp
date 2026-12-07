@@ -6,7 +6,6 @@
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativeNodeRuntime.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "core/input/PointerEvent.h"
@@ -68,15 +67,12 @@ struct Receivers {
         values.emplace(component, std::move(rooted));
     }
 };
-bool needsReceiver(Value prototype, v8::Local<v8::Name> name, bool hierarchy = false) {
+bool needsReceiver(Value prototype, v8::Local<v8::Name> name) {
     while (prototype->IsObject()) {
         if (prototype->IsProxy()) return true;
-        Value descriptor, getter;
+        Value descriptor;
         if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name).ToLocal(&descriptor)) return true;
-        if (descriptor->IsObject()) {
-            return !hierarchy || !descriptor.As<v8::Object>()->HasOwnProperty(context(), key("get")).FromMaybe(false) ||
-                   !descriptor.As<v8::Object>()->Get(context(), key("get")).ToLocal(&getter) || !is_native_component_hierarchy_getter(getter);
-        }
+        if (descriptor->IsObject()) return true;
         prototype = prototype.As<v8::Object>()->GetPrototype();
     }
     return false;
@@ -118,7 +114,7 @@ bool invoke(void *state, cc::Component *component, const std::string &name, cons
             auto *type = JSBClassType::findClass(component);
             if (!type) return true;
             const auto prototype = type->getProto()->_getJSObject();
-            if (!needsReceiver(prototype, text(name)) && !needsReceiver(prototype, key("enabledInHierarchy"), true)) return true;
+            if (!needsReceiver(prototype, text(name)) && !needsReceiver(prototype, key("enabledInHierarchy"))) return true;
             se::Value value;
             if (!resolveReceiver(component, value, true)) return false;
             if (!value.isObject()) return true;
