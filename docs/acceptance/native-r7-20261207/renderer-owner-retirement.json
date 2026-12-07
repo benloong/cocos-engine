@@ -1,0 +1,109 @@
+{
+  "implementation": "fbba35e4d1b8a04624328fb1bcdf979f19f2688f",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "colorOwner installer and tagged UIRenderer restoration/cleanup",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-renderer-owner-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "projection": "native/tests/2d-poc/build/r7-renderer-owner-retirement-special/results.json",
+    "richText": "native/tests/2d-poc/build/r7-renderer-owner-retirement-richtext.json",
+    "prefab": "native/tests/2d-poc/build/r7-renderer-owner-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-renderer-owner-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-renderer-owner-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-renderer-owner-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-renderer-owner-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "projection": [
+    [
+      "UIRenderer",
+      true,
+      [
+        77,
+        81,
+        82,
+        44
+      ],
+      true,
+      true,
+      true
+    ],
+    [
+      "Sprite",
+      true,
+      [
+        77,
+        81,
+        82,
+        44
+      ],
+      true,
+      true,
+      true
+    ],
+    [
+      "Label",
+      true,
+      [
+        77,
+        81,
+        82,
+        44
+      ],
+      true,
+      true,
+      true
+    ],
+    [
+      "Graphics",
+      true,
+      [
+        77,
+        81,
+        82,
+        44
+      ],
+      true,
+      true,
+      true
+    ]
+  ],
+  "richText": {
+    "equalVMs": 2,
+    "operations": 32
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 297,
+    "end": 148,
+    "gap": 147,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "75fe4f5a4d9eb5d94b6f343fa54e7f7f85b446c6e1357e8e5601e3b65a480857"
+}

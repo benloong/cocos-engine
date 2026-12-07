@@ -854,6 +854,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `5cdfb2c9c9` 删除 `colorView` 安装角色及重复的 Native TypedArray 代理分派。脚本查询颜色时按需取得视图，C++ 持有渲染颜色。Sprite、Label、Graphics 的颜色身份、单通道和批量写入、销毁后视图和 RichText 的两次 VM 对照均通过，39 项主表和实窗通过。正式包 151 个非空帧及 150 个帧间区间均为零引擎 JS、零 VM API 入口。[颜色视图验收](acceptance/native-r7-20261207/renderer-color-retirement.json)
 
+`fbba35e4d1` 删除 `colorOwner` 安装角色。C++ 销毁阶段将保留的颜色视图与 Native 组件解绑，基础 UIRenderer 的材质视图同步释放。组件颜色与材质、RichText 两次 VM、3 项 Prefab、39 项主表和实窗通过。正式包 148 个非空帧和 147 个帧间区间均为零引擎 JS、零 VM API 入口。[UIRenderer 销毁验收](acceptance/native-r7-20261207/renderer-owner-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
