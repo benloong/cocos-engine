@@ -28,7 +28,6 @@ import * as publicJS from './js';
 import * as misc from './misc';
 import * as path from './path';
 import { assertNativeComponentRegistration, assertScriptComponentBase } from './component-class.jsb';
-import { DEV, EDITOR } from 'internal:constants';
 
 declare const jsb: any;
 
@@ -50,12 +49,8 @@ function nativeClassRegistry (): typeof publicJS {
             publicJS._setClassId(id, ctor);
         },
     };
-    const queries = jsb.Node._installNativeShell?.length === 5
-        ? jsb.Node._installNativeShell(undefined, { classQueryExports: {
-            ids: publicJS._idToClass, names: publicJS._nameToClass, filterTemp: DEV || EDITOR, functions: publicJS,
-        } }) : undefined;
-    Object.assign(publicJS.js, registry, queries);
-    return Object.freeze({ ...publicJS, ...registry, ...queries });
+    Object.assign(publicJS.js, registry);
+    return Object.freeze({ ...publicJS, ...registry });
 }
 
 const js = jsb.Node._createScriptComponent ? nativeClassRegistry() : publicJS;

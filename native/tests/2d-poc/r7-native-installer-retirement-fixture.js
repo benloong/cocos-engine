@@ -1,6 +1,20 @@
-ccObjectLifecycleCaseNames = () => ['r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers'];
+ccObjectLifecycleCaseNames = () => [
+    'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
+];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-jsb-class-registry') {
+        const { Node, Sprite, js } = cc;
+        const sprite = new Node('Native class lookup').addComponent(Sprite);
+        const names = [js.getClassName(Sprite), js.getClassName(sprite)];
+        const id = js.getClassId(Sprite);
+        if (names.some(name => name !== 'cc.Sprite') || !id || js.getClassId(sprite) !== id ||
+            js.getClassById(id) !== Sprite || js.getClassByName('cc.Sprite') !== Sprite) {
+            throw new Error('Built-in class registration no longer resolves to the Native Sprite');
+        }
+        return { case: caseName, status: 'observed', trace: [names, id], states: {} };
+    }
+
     if (caseName === 'r7-retired-installers') {
         const names = [
             [jsb.Node, '_installComponentFrames'],

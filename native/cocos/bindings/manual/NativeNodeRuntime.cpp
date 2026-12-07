@@ -44,7 +44,6 @@
     #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scene_manual.h"
-    #include "bindings/manual/jsb_scheduler.h"
     #include "bindings/manual/jsb_systems.h"
     #include "core/Director.h"
     #include "core/Root.h"
@@ -181,7 +180,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               CONTROL_HANDLER_NAME_ID,
               CONTROL_HANDLER_ID_NAME,
               CONTROL_CLASS_NAME,
-              PUBLIC_CLASS_QUERY,
               PUBLIC_UTILITY_APPLY,
               PUBLIC_UTILITY_CONSTRUCT,
               EVENT_HANDLER_CONSTRUCT,
@@ -2051,14 +2049,12 @@ bool controlValid(Value value, bool& valid, bool strict = false) {
     }
     return true;
 }
-bool controlClassId(Value value, Value& result, bool* found = nullptr) {
+bool controlClassId(Value value, Value& result) {
     Value prototype, ownId, constructor;
     result = key("");
-    if (found) *found = false;
     if (value->IsFunction()) {
         if (!get(value, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
         if (truth(ownId)) {
-            if (found) *found = true;
             return get(value, "prototype", prototype) && get(prototype, "__cid__", result);
         }
     }
@@ -2069,7 +2065,6 @@ bool controlClassId(Value value, Value& result, bool* found = nullptr) {
     if (!truth(prototype)) return true;
     if (!dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
     if (!truth(ownId)) return true;
-    if (found) *found = true;
     return get(value, "__cid__", result);
 }
 bool controlClassName(Value value, Value& result) {
@@ -9147,23 +9142,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (kind == PUBLIC_UTILITY_CONSTRUCT && !result->IsObject()) result = target;
         return true;
     }
-    if (kind == PUBLIC_CLASS_QUERY) {
-        if (!capture(1, name)) return false;
-        if (name->StrictEquals(key("getClassById")) || name->StrictEquals(key("getClassByName")))
-            return capture(name->StrictEquals(key("getClassById")) ? 2 : 3, value) && get(value, arg(0), result);
-        if (name->StrictEquals(key("getClassName"))) return controlClassName(arg(0), result);
-        bool found;
-        if (!controlClassId(arg(0), result, &found) || !capture(4, value)) return false;
-        if (found && truth(value) && !arg(1)->IsUndefined() && !truth(arg(1))) {
-            if (!result->IsString())
-                result = key("");
-            else {
-                if (!dynamic(result, "startsWith", {key("TmpCId..")}, value)) return false;
-                if (truth(value)) result = key("");
-            }
-        }
-        return true;
-    }
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
     if (kind == CONTROL_HANDLER_GENERATE) {
         if (!get(receiver, "_componentId", value)) return false;
@@ -10091,19 +10069,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         if (!set(setup, "handler", proxy) || !configureControlEvents(setup)) return false;
         response = proxy;
-    }
-    if (!get(metadata, "classQueryExports", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value ids, names, filter, functions, original;
-        if (!get(setup, "ids", ids) || !ids->IsObject() || !get(setup, "names", names) || !names->IsObject() || !get(setup, "filterTemp", filter) || !get(setup, "functions", functions)) return false;
-        const auto packet = v8::Object::New(isolate());
-        for (const char* name : {"getClassById", "getClassByName", "getClassId", "getClassName"}) {
-            if (!make(PUBLIC_CLASS_QUERY, name, std::string_view(name) == "getClassId" ? 2 : 1, {key(name), ids, names, filter}, value, true)) return false;
-            if (functions->IsObject() && (!get(functions, name, original) || !publicUtilityProxy(original, value, value))) return false;
-            if (!packet->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-        }
-        response = packet;
     }
     if (!get(metadata, "vector3", setup)) return false;
     if (setup->IsObject()) {

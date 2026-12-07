@@ -13,7 +13,6 @@
 
 namespace {
 se::Value schedulerUpdate;
-bool generatedRegistration{false};
 uint64_t nextHandle{0};
 
 se::Object *wrapper(cc::core::Scheduler *scheduler) {
@@ -186,7 +185,6 @@ bool register_native_scheduler(se::Object *) {
             }
         }
         schedulerUpdate.setUndefined();
-        generatedRegistration = false;
     });
     return true;
 }
@@ -206,12 +204,10 @@ bool registerDirectorScheduler(se::State &s) {
     const auto &args = s.args();
     if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     configure_native_scheduler_callbacks(args[0].toObject());
-    generatedRegistration = true;
     return true;
 }
 
 bool bindDirectorScheduler(se::State &s) { return setDirectorScheduler(s); }
-bool usesGeneratedDirectorScheduler() { return generatedRegistration; }
 } // namespace cc::bindings
 #else
 bool register_native_scheduler(se::Object *) { return true; }
@@ -221,7 +217,6 @@ void configure_native_scheduler_callbacks(se::Object *) {}
 namespace cc::bindings {
 bool registerDirectorScheduler(se::State &) { return false; }
 bool bindDirectorScheduler(se::State &) { return false; }
-bool usesGeneratedDirectorScheduler() { return false; }
 bool scheduleScriptTimer(se::State &) { return false; }
 bool scheduleScriptUpdate(se::State &) { return false; }
 bool pauseScriptTargets(se::State &) { return false; }

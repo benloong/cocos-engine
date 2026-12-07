@@ -15,7 +15,6 @@ void configure_native_scheduler_callbacks(se::Object *update);
 namespace cc::bindings {
 bool registerDirectorScheduler(se::State &s);
 bool bindDirectorScheduler(se::State &s);
-bool usesGeneratedDirectorScheduler();
 bool scheduleScriptTimer(se::State &s);
 bool scheduleScriptUpdate(se::State &s);
 bool pauseScriptTargets(se::State &s);
