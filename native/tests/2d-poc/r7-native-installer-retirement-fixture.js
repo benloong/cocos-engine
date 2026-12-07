@@ -2,7 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
-    'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots',
+    'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -88,6 +88,33 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-render-window-request') {
+        const scene = new Scene('Render window request');
+        const node = new Node('Camera');
+        scene.addChild(node);
+        const camera = node.addComponent(cc.Camera);
+        director.runSceneImmediate(scene);
+        const nativeCamera = camera.camera;
+        const window = nativeCamera.window;
+        window.setRenderWindowResizeHandled();
+        cc.rendering.forceResizeAllWindows();
+        const requested = window.isRenderWindowResized();
+        const trace = [];
+        const pipeline = {};
+        const builder = {
+            windowResize (owner, target, invokingCamera, width, height) {
+                trace.push(owner === pipeline && target === window && invokingCamera === nativeCamera && width === window.width && height === window.height);
+            },
+        };
+        cc.rendering.dispatchResizeEvents([nativeCamera], builder, pipeline);
+        cc.rendering.dispatchResizeEvents([nativeCamera], builder, pipeline);
+        const cleared = !window.isRenderWindowResized();
+        if (!requested || !cleared || JSON.stringify(trace) !== '[true]') {
+            throw new Error(JSON.stringify({ requested, cleared, trace }));
+        }
+        return { case: caseName, status: 'observed', trace: [requested, cleared, trace.length], states: {} };
+    }
+
     if (caseName === 'r7-public-material-slots') {
         const sprite = new Node('material target').addComponent(cc.Sprite);
         const material = new cc.Material();

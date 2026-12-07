@@ -154,6 +154,9 @@ public:
      * @zh 渲染管线应该在处理完窗口大小变化事件后将此值设置为 false
      */
     void setRenderWindowResizeHandled() noexcept { _isResized = false; }
+#ifndef SWIG
+    void requestRenderWindowResize() noexcept { _isResized = true; }
+#endif
 
 private:
     void generateFrameBuffer();

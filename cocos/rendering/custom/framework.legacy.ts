@@ -102,9 +102,3 @@ export function dispatchResizeEvents (cameras: Camera[], builder: PipelineBuilde
     // For editor preview
     resizeState.force = false;
 }
-
-// Native-only identity handoff; the shared implementation is unchanged.
-declare const jsb: any;
-if (typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { windowResizeState: { state: resizeState, mark: forceResizeAllWindows } });
-}

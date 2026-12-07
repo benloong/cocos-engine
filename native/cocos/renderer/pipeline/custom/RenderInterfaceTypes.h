@@ -1849,6 +1849,7 @@ public:
     static RenderingModule* init(gfx::Device* deviceIn, const ccstd::vector<unsigned char>& bufferIn);
     static void destroy(RenderingModule* renderingModule) noexcept;
     static Pipeline *createPipeline();
+    static void forceResizeAllWindows();
 };
 
 } // namespace render

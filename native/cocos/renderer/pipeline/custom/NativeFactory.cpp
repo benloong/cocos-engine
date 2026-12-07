@@ -26,11 +26,15 @@
 #include <sstream>
 #include "BinaryArchive.h"
 #include "LayoutGraphSerialization.h"
+#include "NativePipelineFrame.h"
 #include "NativePipelineTypes.h"
 #include "RenderInterfaceTypes.h"
 #include "RenderingModule.h"
+#include "core/Director.h"
+#include "core/Root.h"
 #include "details/GslUtils.h"
 #include "pipeline/custom/details/Pmr.h"
+#include "scene/RenderWindow.h"
 
 namespace cc {
 
@@ -77,6 +81,15 @@ Pipeline* Factory::createPipeline() {
     CC_EXPECTS(sRenderingModule);
     sRenderingModule->programLibrary->pipeline = sPipeline;
     return sPipeline;
+}
+
+void Factory::forceResizeAllWindows() {
+    setBuiltinFrameResizeForced(true);
+    const auto *root = Director::getInstance()->getRoot();
+    if (!root) return;
+    for (const auto &window : root->getWindows()) {
+        window->requestRenderWindowResize();
+    }
 }
 
 ProgramLibrary* getProgramLibrary() {

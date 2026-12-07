@@ -185,12 +185,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               NODE_ADD_CHILD,
               NODE_HIERARCHY_METHOD,
               NODE_ACTIVE_SET,
-              FRAMEWORK_FORCE,
-              FRAMEWORK_SET_EDITOR,
-              FRAMEWORK_GET_EDITOR,
-              FRAMEWORK_RESIZE,
-              FRAMEWORK_DEFAULT_RESIZE,
-              FRAMEWORK_FLOAT_SUPPORT,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
@@ -249,19 +243,6 @@ bool builtin2DRegistered{false};
 se::Value renderSelectionBuilders;
 se::Value renderBeginSetup;
 se::Value renderEndSetup;
-se::Value renderWindowResized;
-se::Value renderWindowResizeHandled;
-se::Value renderCameraWindowGetter;
-se::Value renderArrayValues;
-se::Value renderArrayIteratorPrototype;
-se::Value renderArrayIteratorNext;
-se::Value renderResizeForceGetter;
-se::Value renderResizeForceSetter;
-se::Value renderResizeMarkerStates;
-se::Value renderResizeMarkerGet;
-se::Value renderResizeMarkerSet;
-se::Value frameResizeState;
-bool frameResizePending{false};
 bool geometryRegistered{false};
 bool canvasDimensionsRegistered{false};
 constexpr std::array CANVAS_DIMENSION_FIELDS{"width", "height"};
@@ -272,7 +253,6 @@ struct NativeGeometryView {
     se::Value fields;
 };
 std::vector<NativeGeometryView> nativeGeometryViews;
-bool nativeWindowResizeReady{false};
 bool nativeComponentCleanup = false;
 bool nativeObjectCleanup = false;
 v8::Global<v8::Private> methodKey;
@@ -318,10 +298,6 @@ bool get(Value receiver, Value name, Value& result) {
         Value descriptor, getter, data;
         if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name.As<v8::String>()).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter)) {
-            if (renderResizeForceGetter.isObject() && getter->StrictEquals(js(renderResizeForceGetter))) {
-                result = v8::Boolean::New(isolate(), cc::render::isBuiltinFrameResizeForced());
-                return true;
-            }
             if (!tagged(getter, data)) return false;
             if (data->IsArray()) return run(data.As<v8::Object>(), receiver, {}, result);
         }
@@ -343,10 +319,6 @@ bool set(Value receiver, Value name, Value value) {
         if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject()) {
             if (own(descriptor.As<v8::Object>(), "set", setter)) {
-                if (renderResizeForceSetter.isObject() && setter->StrictEquals(js(renderResizeForceSetter))) {
-                    cc::render::setBuiltinFrameResizeForced(truth(value));
-                    return true;
-                }
                 if (!tagged(setter, data)) return false;
                 if (data->IsArray()) {
                     Value ignored;
@@ -609,102 +581,6 @@ bool accessor(Value owner, Value name, Method getter, Method setter, Arguments c
     return define(owner, name, descriptor);
 }
 
-bool readBuiltinResizeRequest(se::State &state) {
-    state.rval().setBoolean(cc::render::isBuiltinFrameResizeForced());
-    return true;
-}
-SE_BIND_FUNC(readBuiltinResizeRequest)
-
-bool writeBuiltinResizeRequest(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 1 || !args[0].isBoolean()) return false;
-    cc::render::setBuiltinFrameResizeForced(args[0].toBoolean());
-    return true;
-}
-SE_BIND_FUNC(writeBuiltinResizeRequest)
-
-bool markBuiltinResizeRequest(se::State & /*state*/) {
-    cc::render::setBuiltinFrameResizeForced(true);
-    return true;
-}
-SE_BIND_FUNC(markBuiltinResizeRequest)
-
-bool createBuiltinResizeResponse(Value &response) {
-    se::HandleObject callbacks(se::Object::createPlainObject());
-    se::Value forceResize;
-    if (!callbacks || !callbacks->defineOwnProperty("forceResize", se::Value::Undefined) ||
-        !callbacks->defineFunction("forceResize", _SE(markBuiltinResizeRequest)) ||
-        !callbacks->getProperty("forceResize", &forceResize) || !forceResize.isObject() ||
-        !forceResize.toObject()->defineOwnProperty("name", se::Value("forceResizeAllWindows"), false, false, true)) {
-        return false;
-    }
-    response = callbacks->_getJSObject();
-    return true;
-}
-
-bool rememberBuiltinResizeMarker(Value mark, Value state) {
-    if (!mark->IsObject()) return fail("Invalid asset service method");
-    if (!renderResizeMarkerStates.isObject()) {
-        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-        se::Value type, prototype, get, set;
-        if (!global->getProperty("WeakMap", &type) || !type.isObject() ||
-            !type.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
-            !prototype.toObject()->getProperty("get", &get) || !get.isObject() ||
-            !prototype.toObject()->getProperty("set", &set) || !set.isObject()) return false;
-        se::HandleObject markers(se::Object::createObjectWithConstructor(type.toObject()));
-        if (!markers) return false;
-        renderResizeMarkerStates.setObject(markers, true);
-        renderResizeMarkerGet = get;
-        renderResizeMarkerSet = set;
-    }
-    se::Value marker, resize;
-    root(mark, marker);
-    root(state, resize);
-    return renderResizeMarkerSet.toObject()->call({marker, resize}, renderResizeMarkerStates.toObject());
-}
-
-bool readBuiltinResizeMarker(Value value, Value &state) {
-    state = undefined();
-    if (!renderResizeMarkerStates.isObject() || !value->IsFunction() || value->IsProxy()) return true;
-    se::Value marker, resize;
-    root(value, marker);
-    if (!renderResizeMarkerGet.toObject()->call({marker}, renderResizeMarkerStates.toObject(), &resize)) return false;
-    if (resize.isObject()) state = js(resize);
-    return true;
-}
-
-bool installBuiltinResizeRequest(Value state) {
-    // Coerce the raw script value before crossing se so Symbol and wide
-    // BigInt keep their JavaScript truthiness.
-    static constexpr char SOURCE[] = R"js((function (read, write) {
-        const accessors = {
-            get() { return read(); },
-            set(value) { write(!!value); },
-        };
-        return { get: accessors.get, set: accessors.set, configurable: true, enumerable: true };
-    }))js";
-    se::HandleObject callbacks(se::Object::createPlainObject());
-    se::Value factory, read, write, descriptor, getter, setter;
-    auto *engine = se::ScriptEngine::getInstance();
-    if (!callbacks || !callbacks->defineFunction("read", _SE(readBuiltinResizeRequest)) ||
-        !callbacks->defineFunction("write", _SE(writeBuiltinResizeRequest)) ||
-        !callbacks->getProperty("read", &read) || !callbacks->getProperty("write", &write) ||
-        !engine->evalString(SOURCE, sizeof(SOURCE) - 1, &factory, "native:render-resize-accessors") ||
-        !factory.isObject() || !factory.toObject()->call({read, write}, nullptr, &descriptor) ||
-        !descriptor.isObject() || !descriptor.toObject()->getProperty("get", &getter) ||
-        !getter.isObject() || !descriptor.toObject()->getProperty("set", &setter) ||
-        !setter.isObject() || !define(state, key("force"), js(descriptor).As<v8::Object>())) {
-        return false;
-    }
-    Value installed;
-    if (!passiveProperty(state, key("force"), "get", installed) ||
-        !passiveProperty(state, key("force"), "set", installed)) {
-        return false;
-    }
-    renderResizeForceGetter.setObject(getter.toObject(), true);
-    renderResizeForceSetter.setObject(setter.toObject(), true);
-    return true;
-}
 bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
     Value method, iterator, next;
@@ -2555,95 +2431,6 @@ bool renderSetup(Value pipeline, bool begin) {
     return call(method, pipeline, {}, ignored);
 }
 
-bool renderWindowResize(Value window, bool check, Value& result) {
-    Value method;
-    if (!get(window, check ? "isRenderWindowResized" : "setRenderWindowResizeHandled", method)) {
-        return false;
-    }
-    const auto& original = check ? renderWindowResized : renderWindowResizeHandled;
-    if (original.isObject() && method->StrictEquals(js(original))) {
-        if (auto* wrapper = renderFrameReceiver(window, __jsb_cc_scene_RenderWindow_class)) {
-            if (auto* native = static_cast<cc::scene::RenderWindow*>(wrapper->getPrivateData())) {
-                if (check) {
-                    result = v8::Boolean::New(isolate(), native->isRenderWindowResized());
-                } else {
-                    native->setRenderWindowResizeHandled();
-                    result = undefined();
-                }
-                return true;
-            }
-        }
-    }
-    return call(method, window, {}, result);
-}
-
-bool hasRenderMethod(Value receiver, Value name, const char* field, const se::Value& original) {
-    Value value;
-    return original.isObject() && passiveProperty(receiver, name, field, value) &&
-           value->StrictEquals(js(original));
-}
-
-bool usesStockRenderIterator(Value value) {
-    return value->IsArray() && !value->IsProxy() &&
-           hasRenderMethod(value, v8::Symbol::GetIterator(isolate()), "value", renderArrayValues) &&
-           renderArrayIteratorPrototype.isObject() &&
-           hasRenderMethod(js(renderArrayIteratorPrototype), key("next"), "value", renderArrayIteratorNext);
-}
-
-bool readRenderArrayElement(v8::Local<v8::Array> list, uint32_t index, Value& value) {
-    Value element;
-    return list->GetOwnPropertyDescriptor(context(), key(std::to_string(index).c_str())).ToLocal(&element) &&
-           element->IsObject() && own(element.As<v8::Object>(), "value", value);
-}
-
-bool idleRenderResizeState(Value force, Value windows) {
-    if (cc::render::isBuiltinFrameResizeForced() || !usesStockRenderIterator(windows) ||
-        windows.As<v8::Array>()->Length() != 0 ||
-        !hasRenderMethod(force, key("force"), "get", renderResizeForceGetter) ||
-        !hasRenderMethod(force, key("force"), "set", renderResizeForceSetter)) {
-        return false;
-    }
-    Value length, writable;
-    const auto pending = windows.As<v8::Array>();
-    return pending->GetOwnPropertyDescriptor(context(), key("length")).ToLocal(&length) && length->IsObject() &&
-           own(length.As<v8::Object>(), "writable", writable) && writable->IsTrue();
-}
-
-Value renderWrapperOrPrototype(void* native, se::Class* type, se::Object* prototype) {
-    auto* wrapper = se::NativePtrToObjectMap::findFirst(native);
-    if (wrapper) {
-        return wrapper->_getClass() == type ? Value(wrapper->_getJSObject()) : undefined();
-    }
-    // A collected wrapper has no instance overrides. Only use the class
-    // prototype if creating a replacement would not execute a script _ctor.
-    const auto ctor = type->_getCtor();
-    return ctor.has_value() && !ctor.value() ? Value(prototype->_getJSObject()) : undefined();
-}
-
-bool hasStockRenderWindowMethods(Value camera, const cc::scene::Camera* nativeCamera) {
-    auto* window = nativeCamera ? nativeCamera->getWindow() : nullptr;
-    return window && hasRenderMethod(camera, key("window"), "get", renderCameraWindowGetter) &&
-           hasRenderMethod(renderWrapperOrPrototype(window, __jsb_cc_scene_RenderWindow_class, __jsb_cc_scene_RenderWindow_proto),
-                           key("isRenderWindowResized"), "value", renderWindowResized);
-}
-
-bool noPendingRenderResize(Value cameras, Value force, Value windows) {
-    if (!usesStockRenderIterator(cameras) || !idleRenderResizeState(force, windows)) return false;
-    const auto list = cameras.As<v8::Array>();
-    for (uint32_t index = 0; index < list->Length(); ++index) {
-        Value camera;
-        if (!readRenderArrayElement(list, index, camera)) {
-            return false;
-        }
-        auto* wrapper = renderFrameReceiver(camera, __jsb_cc_scene_Camera_class);
-        auto* nativeCamera = wrapper ? static_cast<cc::scene::Camera*>(wrapper->getPrivateData()) : nullptr;
-        if (!hasStockRenderWindowMethods(camera, nativeCamera) || nativeCamera->getWindow()->isRenderWindowResized()) {
-            return false;
-        }
-    }
-    return true;
-}
-
 bool updateBuiltin2DRegistration() {
     builtin2DRegistered = false;
     if (!renderSelectionBuilders.isObject() || !registeredBuiltin2DBuilder.isObject()) return true;
@@ -2654,8 +2441,7 @@ bool updateBuiltin2DRegistration() {
 }
 
 bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
-    if (!builtin2DRegistered || !registeredBuiltin2DReady || !frameResizeState.isObject() ||
-        frameResizePending || !watched_native_callback_slots_empty()) {
+    if (!builtin2DRegistered || !registeredBuiltin2DReady || !watched_native_callback_slots_empty()) {
         return false;
     }
     const auto* root = cc::Director::getInstance()->getRoot();
@@ -3802,13 +3588,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored);
     }
     if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
-    if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
-        Value setup, state, force;
-        if (!capture(1, setup) || !capture(2, state)) return false;
-        if (kind == FRAMEWORK_GET_EDITOR) return get(state, "editor", result);
-        if (kind == FRAMEWORK_SET_EDITOR && !set(state, "editor", arg(0))) return false;
-        return get(state, "force", force) && set(force, "force", v8::True(isolate()));
-    }
     if (kind == MATH_DATA) {
         if (!get(receiver, "__data", value)) return false;
         if (!truth(value)) {
@@ -3821,58 +3600,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value offset, data;
         if (!capture(1, offset) || !dynamic(receiver, "_data", {}, data)) return false;
         return kind == MATH_FIELD_GET ? get(data, offset, result) : set(data, offset, arg(0));
-    }
-    if (kind == FRAMEWORK_RESIZE) {
-        Value state, force, windows;
-        if (!get(arg(1), "windowResize", value)) return false;
-        if (!truth(value)) return true;
-        if (!capture(2, state) || !get(state, "force", force) || !get(state, "windows", windows)) return false;
-        const bool tracksResize = frameResizeState.isObject() && state->StrictEquals(js(frameResizeState));
-        // The stock loops and resets have no observable effect when every
-        // window is unchanged and the framework's pending list is empty.
-        if (noPendingRenderResize(arg(0), force, windows)) {
-            if (tracksResize) frameResizePending = false;
-            return true;
-        }
-        if (!each(arg(0), [&](Value camera) {
-                Value window, resized, width, height, math, maximum, floor, dimension;
-                if (!get(camera, "window", window) || !renderWindowResize(window, true, resized)) return false;
-                if (!truth(resized)) {
-                    if (!get(force, "force", value)) return false;
-                    if (!truth(value)) return true;
-                }
-                const auto size = [&](const char* name, Value& result) {
-                    Value owner;
-                    return get(context()->Global(), "Math", owner) && get(owner, "max", maximum) && get(context()->Global(), "Math", math) && get(math, "floor", floor) && get(camera, "window", window) && get(window, name, dimension) && call(floor, math, {dimension}, dimension) && call(maximum, owner, {dimension, v8::Integer::New(isolate(), 1)}, result);
-                };
-                if (!size("width", width) || !size("height", height) || !get(arg(1), "windowResize", method) || !get(camera, "window", window) || !call(method, arg(1), {arg(2), window, camera, width, height}, ignored) || !get(windows, "push", method) || !get(camera, "window", window)) return false;
-                if (tracksResize) frameResizePending = true;
-                return call(method, windows, {window}, ignored);
-            })) return false;
-        if (!each(windows, [&](Value window) { return renderWindowResize(window, false, ignored); }) ||
-            !set(windows, "length", v8::Integer::New(isolate(), 0))) return false;
-        if (tracksResize) frameResizePending = false;
-        return set(force, "force", v8::False(isolate()));
-    }
-    if (kind == FRAMEWORK_FLOAT_SUPPORT) {
-        Value setup, left, right, available;
-        int32_t target, sampled, flags;
-        if (!capture(1, setup) || !get(arg(0), "getFormatFeatures", method) || !get(setup, "format", value) || !call(method, arg(0), {value}, available) || !available->Int32Value(context()).To(&flags) || !get(setup, "target", left) || !left->Int32Value(context()).To(&target) || !get(setup, "sampled", right) || !right->Int32Value(context()).To(&sampled)) return false;
-        const auto mask = target | sampled;
-        result = v8::False(isolate());
-        if ((flags & mask) != mask) return true;
-        if (!get(arg(0), "gfxAPI", left) || !get(setup, "webgl", right)) return false;
-        result = v8::Boolean::New(isolate(), !left->StrictEquals(right));
-        return true;
-    }
-    if (kind == FRAMEWORK_DEFAULT_RESIZE) {
-        Value setup, formats, color, depth, id, format, size, x, y, device;
-        if (!capture(1, setup) || !get(setup, "format", formats) || !get(arg(0), "addRenderWindow", method) || !get(arg(1), "colorName", color) || !get(formats, "BGRA8", format) || !call(method, arg(0), {color, format, arg(2), arg(3), arg(1)}, ignored)) return false;
-        if (!get(arg(0), "addDepthStencil", method) || !get(arg(1), "depthStencilName", depth) || !get(formats, "DEPTH_STENCIL", format) || !call(method, arg(0), {depth, format, arg(2), arg(3)}, ignored) || !get(arg(1), "renderWindowId", id) || !get(setup, "support", method) || !get(arg(0), "device", device) || !call(method, undefined(), {device}, value) || !get(formats, truth(value) ? "R32F" : "RGBA8", format)) return false;
-        if (!get(arg(0), "pipelineSceneData", size) || !get(size, "shadows", size) || !get(size, "size", size) || !get(arg(0), "addRenderTarget", method)) return false;
-        v8::Local<v8::String> name;
-        if (!id->ToString(context()).ToLocal(&name) || !get(size, "x", x) || !get(size, "y", y) || !call(method, arg(0), {v8::String::Concat(isolate(), key("ShadowMap"), name), format, x, y}, ignored) || !get(arg(0), "addDepthStencil", method) || !id->ToString(context()).ToLocal(&name) || !get(formats, "DEPTH_STENCIL", format) || !get(size, "x", x) || !get(size, "y", y)) return false;
-        return call(method, arg(0), {v8::String::Concat(isolate(), key("ShadowDepth"), name), format, x, y}, ignored);
     }
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == VIEW_MEMBER_GET) return capture(1, name) && get(receiver, name, value) && capture(2, name) && get(value, name, result);
@@ -4327,15 +4054,7 @@ void initialize() {
         strictMethods.clear();
         for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
-        nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
-        renderResizeForceGetter.setUndefined();
-        renderResizeForceSetter.setUndefined();
-        renderResizeMarkerStates.setUndefined();
-        renderResizeMarkerGet.setUndefined();
-        renderResizeMarkerSet.setUndefined();
-        frameResizeState.setUndefined();
-        frameResizePending = false;
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
         cloneDefaultFactories.setUndefined();
@@ -4517,14 +4236,10 @@ bool remember_native_render_frame_methods(se::Object*) {
     const Entry methods[]{
         {__jsb_cc_render_BasicPipeline_proto, "beginSetup", &renderBeginSetup},
         {__jsb_cc_render_BasicPipeline_proto, "endSetup", &renderEndSetup},
-        {__jsb_cc_scene_RenderWindow_proto, "isRenderWindowResized", &renderWindowResized},
-        {__jsb_cc_scene_RenderWindow_proto, "setRenderWindowResizeHandled", &renderWindowResizeHandled},
     };
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::render::setBuiltinFrameEligibility(nullptr);
-        for (auto* value : {&renderBeginSetup, &renderEndSetup, &renderWindowResized, &renderWindowResizeHandled,
-                            &renderCameraWindowGetter, &renderArrayValues,
-                            &renderArrayIteratorPrototype, &renderArrayIteratorNext}) {
+        for (auto *value : {&renderBeginSetup, &renderEndSetup}) {
             value->setUndefined();
         }
     });
@@ -4536,23 +4251,6 @@ bool remember_native_render_frame_methods(se::Object*) {
         }
         entry.method->setObject(method.toObject(), true);
     }
-    Value getter;
-    if (passiveProperty(__jsb_cc_scene_Camera_proto->_getJSObject(), key("window"), "get", getter)) {
-        root(getter, renderCameraWindowGetter);
-    }
-    const auto array = v8::Array::New(isolate());
-    Value values, iterator, next;
-    if (!passiveProperty(array, v8::Symbol::GetIterator(isolate()), "value", values) ||
-        !call(values, array, {}, iterator) || !iterator->IsObject()) {
-        return false;
-    }
-    const auto prototype = iterator.As<v8::Object>()->GetPrototype();
-    if (!passiveProperty(prototype, key("next"), "value", next)) {
-        return false;
-    }
-    root(values, renderArrayValues);
-    root(prototype, renderArrayIteratorPrototype);
-    root(next, renderArrayIteratorNext);
     cc::render::setBuiltinFrameEligibility(checkBuiltin2DFrameBindings);
     return true;
 }
@@ -4742,45 +4440,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "legacy", owner) || !get(owner, "instantiate", current)) return false;
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
         response = proxy;
-    }
-    if (!get(metadata, "windowResizeState", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value state, mark;
-        if (!get(setup, "state", state) || !state->IsObject() || !get(state, "force", value) || !get(setup, "mark", mark)) return false;
-        cc::render::setBuiltinFrameResizeForced(truth(value));
-        if (!installBuiltinResizeRequest(state) || !rememberBuiltinResizeMarker(mark, state)) return false;
-        nativeWindowResizeReady = true;
-    }
-    if (!get(metadata, "windowResizeFunction", value)) return false;
-    if (truth(value) && nativeWindowResizeReady) {
-        if (!createBuiltinResizeResponse(response)) return false;
-    }
-    if (!get(metadata, "renderFramework", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value force, identity;
-        if (!get(setup, "state", force)) return false;
-        if (!force->IsObject()) {
-            if (!get(setup, "force", value) || !readBuiltinResizeMarker(value, force)) return false;
-            if (!force->IsObject()) return true;
-        }
-        const auto state = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-        if (!state->CreateDataProperty(context(), key("force"), force).FromMaybe(false) || !state->CreateDataProperty(context(), key("editor"), v8::Null(isolate())).FromMaybe(false) || !state->CreateDataProperty(context(), key("windows"), v8::Array::New(isolate())).FromMaybe(false)) return false;
-        if (!frameResizeState.isObject() && hasRenderMethod(force, key("force"), "get", renderResizeForceGetter)) {
-            root(state, frameResizeState);
-        }
-        const struct {
-            const char* field;
-            const char* name;
-            Method method;
-            int length;
-        } methods[] = {{"forceResize", "forceResizeAllWindows", FRAMEWORK_FORCE, 0}, {"setEditor", "setEditorPipelineSettings", FRAMEWORK_SET_EDITOR, 1}, {"getEditor", "getEditorPipelineSettings", FRAMEWORK_GET_EDITOR, 0}, {"defaultResize", "defaultWindowResize", FRAMEWORK_DEFAULT_RESIZE, 4}, {"dispatchResize", "dispatchResizeEvents", FRAMEWORK_RESIZE, 3}};
-        for (const auto& method : methods)
-            if (!make(method.method, method.name, method.length, {setup, state}, value, true) || !packet->CreateDataProperty(context(), key(method.field), value).FromMaybe(false)) return false;
-        if (!get(setup, "supportIdentity", identity)) return false;
-        if (identity->IsObject() && (!get(identity, "method", value) || !tagAssetMethod(value, FRAMEWORK_FLOAT_SUPPORT, {identity}))) return false;
-        response = packet;
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;
     if (setup->IsObject()) {
