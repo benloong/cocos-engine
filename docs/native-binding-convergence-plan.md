@@ -872,6 +872,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `f0c8af9fe2` 将 Node 包装的 JSB 字段初始化移回 Node 的薄壳，移除构造代理与 `nodeCtor`、`runtimeScene` 安装字段，场景查询使用 SWIG 生成方法。VM 重建、11 项场景切换、3 项 Prefab、39 项主表与实窗通过。正式包 200 个非空帧与 199 个帧间区间均为零引擎 JS、零 VM API 入口。[Node 构造验收](acceptance/native-r7-20261207/node-constructor-retirement.json)
 
+`b19df5947f` 将 Prefab 的默认模板组装、实例化选择和静态属性迁回薄壳，删除对应的 Native 标签分派。默认模板、原始 Symbol 异常、失败后模板保留和缓存重复实例化专项在前后版本一致。模板默认值、3 项 Prefab、39 项主表及实窗通过。正式包 225 个非空帧与 224 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 组装验收](acceptance/native-r7-20261207/prefab-assembly-shell.json)
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。

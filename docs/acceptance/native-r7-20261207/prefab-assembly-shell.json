@@ -1,0 +1,73 @@
+{
+  "implementation": "b19df5947f9176c62be8be117d9fc9011bc10093",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "Prefab native prototype and statics installation, and wrapped initDefault and _instantiate method dispatch",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-prefab-assembly-shell-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "special": "native/tests/2d-poc/build/r7-prefab-assembly-shell-special/results.json",
+    "specialBaseline": "native/tests/2d-poc/build/r7-prefab-assembly-shell-special-baseline/results.json",
+    "defaults": "native/tests/2d-poc/build/r7-prefab-assembly-shell-defaults.json",
+    "bindingLegacy": "native/tests/2d-poc/build/prefab-binding-T4OAEq/player.log",
+    "bindingLegacyBaseline": "native/tests/2d-poc/build/prefab-binding-m0x19d/player.log",
+    "cppLegacy": "native/tests/2d-poc/build/prefab-cpp-runtime-fVhfKz/player.log",
+    "prefab": "native/tests/2d-poc/build/r7-prefab-assembly-shell-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-prefab-assembly-shell-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-prefab-assembly-shell-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-prefab-assembly-shell-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-prefab-assembly-shell-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": {
+    "equal": 1,
+    "unavailableOnBoth": 0
+  },
+  "defaultAssembly": [
+    {
+      "name": "r7-prefab-default-assembly",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    }
+  ],
+  "historicalDiagnostics": "The older Prefab binding test expects non-Node validate behavior and fails the same assertion on both versions. The older C++ runtime test creates a user component and is outside the current built-in-only profile.",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 374,
+    "end": 225,
+    "gap": 224,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "50bf24cb105348fd1e28a7432748057f075554e0ed58cc0a8030031ffac8c304"
+}
