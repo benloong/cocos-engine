@@ -24,8 +24,6 @@ using Arguments = std::vector<Value>;
 bool read(Value receiver, Value key, Value &result);
 bool write(Value receiver, Value key, Value value);
 bool invoke(Value method, Value receiver, const Arguments &arguments, Value &result);
-bool directorScope(const std::function<bool()> &action);
-bool sceneCallback(const std::function<bool()> &action);
 
 const NativePrefabPlanServices &prefabPlanServices();
 bool hasCloneTypes();

@@ -11,8 +11,6 @@
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativeFrameMaintenanceCompatibility.h"
-    #include "bindings/manual/NativeLegacyBinding.h"
     #include "core/Director.h"
     #include "core/FrameMaintenance.h"
     #include "core/Root.h"
@@ -233,10 +231,6 @@ bool shrinkContainers() {
         if (found != nativePools.end() && method->StrictEquals(found->second.shrink.toObject()->_getJSObject())) {
             if (!shrinkNativePool(native)) return false;
         } else {
-            bool handled = false;
-            Value ignored;
-            if (!cc::bindings::invokeLegacyRuntimeMethod(pool, method, {}, ignored, handled)) return false;
-            if (handled) continue;
             if (same(method, 2)) {
                 if (!shrinkPool(pool)) return false;
             } else if (same(method, 3)) {
@@ -276,7 +270,6 @@ bool registerMaintenance(se::State &s) {
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
     nativeCallbacks = args[9].toBoolean();
-    if (!cc::bindings::frame_maintenance_compat::installPoolLifecycle(args[0].toObject(), &methods[0], &methods[1])) return false;
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;

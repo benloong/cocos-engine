@@ -2272,7 +2272,6 @@ cocos_source_files(
     cocos/core/FrameMaintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.cpp
-    cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
     cocos/bindings/manual/NativeEventScope.h
     cocos/bindings/manual/NativeLegacyBinding.cpp
     cocos/bindings/manual/NativeEventScope.cpp
@@ -3552,7 +3551,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
-                        ${CWD}/cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
                         ${CWD}/cocos/bindings/manual/NativeLegacyBinding.cpp
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp

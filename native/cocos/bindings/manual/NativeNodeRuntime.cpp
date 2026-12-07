@@ -1,6 +1,5 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeNodeRuntime.h"
-#include "bindings/manual/NativeFrameMaintenanceCompatibility.h"
 #include "bindings/manual/NativeLegacyBinding.h"
 #include "bindings/manual/NativeSceneAssetCompatibility.h"
 #include "bindings/manual/jsb_node_views.h"
@@ -498,16 +497,6 @@ bool passive(Value receiver, const char* name, Value& value) {
     }
     return false;
 }
-bool removeImageDependency(Value array, Value index) {
-    Value length, last, value;
-    int order;
-    bool unordered;
-    if (!get(array, "length", length) || !compare_native_pointer_values(index, v8::Integer::New(isolate(), 0), order, unordered)) return false;
-    if (!unordered && order < 0) return true;
-    if (!compare_native_pointer_values(index, length, order, unordered)) return false;
-    if (!unordered && order >= 0) return true;
-    return subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), last) && get(array, last, value) && set(array, index, value) && subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), last) && set(array, "length", last);
-}
 bool assetGlobal(const char* name, Value& result) {
     bool present;
     if (!context()->Global()->Has(context(), key(name)).To(&present)) return false;
@@ -516,34 +505,6 @@ bool assetGlobal(const char* name, Value& result) {
         return false;
     }
     return get(context()->Global(), name, result);
-}
-bool directorScope(const std::function<bool()>& action) {
-    NativeEventScope scope;
-    v8::TryCatch catcher(isolate());
-    if (!action()) {
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return false;
-    }
-    if (!scope.failed()) return true;
-    Value error;
-    if (!get(scope.frame()->_getJSObject(), "error", error)) return false;
-    scope.restore();
-    isolate()->ThrowException(error);
-    catcher.ReThrow();
-    return false;
-}
-bool sceneCallback(const std::function<bool()>& action) {
-    v8::TryCatch catcher(isolate());
-    if (action()) return true;
-    if (catcher.HasCaught()) {
-        const auto error = catcher.Exception();
-        catcher.Reset();
-        se::HandleObject envelope(se::Object::createPlainObject());
-        envelope->_getJSObject()->CreateDataProperty(context(), key("error"), error).Check();
-        capture_native_event_error(envelope.get());
-        if (catcher.HasCaught()) catcher.ReThrow();
-    }
-    return false;
 }
 bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
                    bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false,
@@ -1714,7 +1675,7 @@ bool synchronizeCloneFields(cc::Node* node) {
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     return syncNativeNodeValues(nativeCloneSource(node));
 }
-bool runBody(Object data, Value receiver, const Arguments& arguments, Value& result) {
+bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value kindValue;
     if (!data->Get(context(), 0).ToLocal(&kindValue)) return false;
@@ -1729,15 +1690,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
     return false;
-}
-bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
-    Value value;
-    if (!data->Get(context(), 0).ToLocal(&value)) return false;
-    const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
-    namespace frameMaintenance = cc::bindings::frame_maintenance_compat;
-    if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
-        return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
-    return runBody(data, receiver, arguments, result);
 }
 void initialize() {
     if (!methodKey.IsEmpty()) return;
@@ -2021,23 +1973,6 @@ bool remember_native_root_factories() {
     }
     return true;
 }
-const cc::bindings::frame_maintenance_compat::Services &cc::bindings::frame_maintenance_compat::services() {
-    static const Services operations{
-        ::initialize,
-        get,
-        set,
-        call,
-        [](Value owner, Value key, const char *field, Value &result) { return ::passiveProperty(owner, key, field, result); },
-        [](Object owner, Object descriptors, const char *name, Method kind, int length, Arguments captures, bool classMember) {
-            return ::installMember(owner, descriptors, name, static_cast<::Method>(kind), length, false, ::NO_SETTER,
-                                   std::move(captures), classMember, classMember, !classMember);
-        },
-        ::removeImageDependency,
-        ::directorScope,
-    };
-    return operations;
-}
-
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled) {
     handled = false;
     if (registeredModelCtor.isObject()) {
@@ -2153,8 +2088,6 @@ bool write(Value receiver, Value key, Value value) { return set(receiver, key, v
 bool invoke(Value method, Value receiver, const Arguments &arguments, Value &result) {
     return call(method, receiver, arguments, result);
 }
-bool directorScope(const std::function<bool()> &action) { return ::directorScope(action); }
-bool sceneCallback(const std::function<bool()> &action) { return ::sceneCallback(action); }
 
 bool hasCloneTypes() { return legacy.isObject(); }
 const NativePrefabPlanServices &prefabPlanServices() {
