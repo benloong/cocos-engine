@@ -4,6 +4,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
+    'r7-sprite-cleanup',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -195,6 +196,28 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ shared, published, bound, cleared }));
         }
         return { case: caseName, status: 'observed', trace: [shared, published, bound, cleared], states: {} };
+    }
+
+    if (caseName === 'r7-sprite-cleanup') {
+        const owner = new cc.Node('Sprite view owner');
+        const sprite = owner.addComponent(cc.Sprite);
+        const center = sprite.fillCenter;
+        sprite.fillCenter = new cc.Vec2(0.25, 0.75);
+        const materials = sprite.sharedMaterials;
+        sprite.setSharedMaterial(new cc.Material(), 0);
+        const copy = cc.instantiate(owner);
+        const copiedCenter = copy.getComponent(cc.Sprite).fillCenter;
+        const cloned = copiedCenter !== center && copiedCenter.x === 0.25 && copiedCenter.y === 0.75;
+        const live = center === sprite.fillCenter && center.x === 0.25 && center.y === 0.75;
+        sprite.destroy();
+        cc.CCObject._deferredDestroy();
+        center.x = 0.5;
+        const detached = !cc.isValid(sprite) && center.x === 0.5 && center.y === 0.75;
+        const released = materials.length === 0;
+        if (!cloned || !live || !detached || !released) {
+            throw new Error(JSON.stringify({ cloned, live, detached, released }));
+        }
+        return { case: caseName, status: 'observed', trace: [cloned, live, detached, released], states: {} };
     }
 
     if (caseName === 'r7-renderer-color-view') {

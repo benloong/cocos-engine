@@ -26,12 +26,9 @@ bool installSpriteRestoration(const se::Value &prototype, const se::Value &descr
                               const se::Value &getPrototype, bool (*raiseTypeError)(const char *));
 bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
 bool bindRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
-using RendererCleanupBoundary = bool (*)(const std::function<bool()> &body, const std::function<bool()> &cleanup);
 bool configureRendererMaterialCallbacks(const se::Value &views, decltype(&visitScriptIterable) iterate, VisitScriptIteratorValue guard,
                                        se::Value &bind, se::Value &sync, se::Value &release, bool (*raiseTypeError)(const char *));
 bool releaseRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
-bool installSpriteCleanup(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup, const se::Value &getPrototype,
-                          RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *));
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                                  const char *name, const char *field, const char *backend, bool (*raiseTypeError)(const char *),
                                  bool (*missingMath)());

@@ -4104,17 +4104,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
         response = proxy;
     }
-    if (!get(metadata, "spriteCleanup", setup)) return false;
-    if (setup->IsObject()) {
-        Value defaults;
-        if (!get(setup, "defaults", defaults) || !captureComponentCloneDefaults(defaults)) return false;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        se::Value owner, snapshot, cleanup;
-        root(prototype, owner);
-        root(descriptors, snapshot);
-        root(setup, cleanup);
-        if (!cc::bindings::installSpriteCleanup(owner, snapshot, cleanup, reflectPrototype, cc::bindings::runComponentCleanup, cc::bindings::raiseComponentTypeError)) return false;
-    }
     if (!get(metadata, "objectDestruction", setup)) return false;
     if (setup->IsObject()) {
         Value original, descriptor, previous, warn;

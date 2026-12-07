@@ -79,7 +79,6 @@ SpriteFacade facade;
 Value materialViewBindings;
 decltype(&visitScriptIterable) iterateMaterialValues = nullptr;
 VisitScriptIteratorValue guardMaterialIterator = nullptr;
-RendererCleanupBoundary runSpriteCleanup = nullptr;
 const SpriteShellOperations *shellAdapters = nullptr;
 Value legacyShellOperations;
 
@@ -555,7 +554,6 @@ bool registerSpriteConstructor(se::Object *global) {
         materialViewBindings.setUndefined();
         iterateMaterialValues = nullptr;
         guardMaterialIterator = nullptr;
-        runSpriteCleanup = nullptr;
         frame = {};
         spriteAccessors = {};
     });
@@ -1611,28 +1609,6 @@ bool dispatchMaterialView(se::State &state) {
 }
 SE_BIND_FUNC(dispatchMaterialView)
 
-bool cleanupSprite(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 5 || !args[0].isObject() || !args[1].isObject() || !args[4].isObject() || !runSpriteCleanup) return false;
-    const auto &setup = args[0];
-    Value owner, home;
-    if (!captureSpriteReceiver(args[4], owner) || !captureSpriteProperty(setup, "home", home)) return false;
-    return runSpriteCleanup([&] {
-        Value parent, method;
-        se::HandleObject lookup(se::Object::createArrayObject(3));
-        if (!lookup || !spriteAccessors.apply.toObject()->call({args[1], Value::Undefined, home}, nullptr, &parent) ||
-            !lookup->defineOwnProperty("0", parent) || !lookup->defineOwnProperty("1", Value("_onPreDestroy")) ||
-            !copySpriteValue(owner, "0", Value(lookup), "2") ||
-            !spriteAccessors.apply.toObject()->call({frame.get, Value::Undefined, Value(lookup)}, nullptr, &method) ||
-            !invokeSpritePublicMethod(owner, method, frame.emptyArguments)) return false;
-        bool destroy = false;
-        return spritePropertyTruthy(setup, "nativeDestruction", destroy) &&
-               (!destroy || (selectSpriteMethod(setup, "release", method) &&
-                             invokeSpritePublicMethod(frame.undefinedArgument, method, owner)));
-    }, [&] { return invokeSpriteHook(owner, "_releaseFillCenterView"); });
-}
-SE_BIND_FUNC(cleanupSprite)
-
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter,
                                      Value &result, bool classMember = true) {
     Value reader, callback, bound, handler;
@@ -1959,31 +1935,6 @@ bool configureRendererMaterialCallbacks(const Value &views, decltype(&visitScrip
 bool releaseRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
     spriteAccessors.raisePublicTypeError = raiseTypeError;
     return releaseMaterialViews(ownerSlot);
-}
-
-namespace {
-
-bool installRendererCleanupMethod(const Value &prototype, const Value &descriptors,
-                                  decltype(_SE(cleanupSprite)) callback, const se::ValueArray &captures, const char *name) {
-    const Value key("_onPreDestroy");
-    Value descriptor, replacement, installed;
-    if (!getReplaceableSpriteMethod(prototype, descriptors, key, descriptor)) return false;
-    if (!descriptor.isObject()) return true;
-    return createSpriteProjectedCallback(callback, captures, name, 0, replacement, false) &&
-           descriptor.toObject()->defineOwnProperty("value", replacement) &&
-           spriteAccessors.define.toObject()->call({prototype, key, descriptor}, nullptr, &installed) && installed.toBoolean();
-}
-
-} // namespace
-
-bool installSpriteCleanup(const Value &prototype, const Value &descriptors, const Value &setup, const Value &getPrototype,
-                          RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *)) {
-    runSpriteCleanup = runCleanup;
-    spriteAccessors.raisePublicTypeError = raiseTypeError;
-    se::HandleObject slot(se::Object::createArrayObject(1));
-    return slot && slot->defineOwnProperty("0", setup) &&
-           installRendererCleanupMethod(prototype, descriptors, _SE(cleanupSprite),
-                                        {Value::Undefined, Value(slot), getPrototype}, "_onPreDestroy");
 }
 
 bool installSpriteCenterMethods(const Value &prototype, const Value &descriptors) {

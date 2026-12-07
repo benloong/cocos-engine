@@ -1974,11 +1974,20 @@ bool detachRendererColorView(se::Object *wrapper, const cc::UIRenderer &renderer
            wrapper->setProperty("_colorBinding", se::Value::Null);
 }
 
-bool finishRendererWrapper(se::Object *wrapper) {
+bool releaseRendererWrapperMaterials(se::Object *wrapper) {
     se::HandleObject owner(se::Object::createArrayObject(1));
     return owner && owner->defineOwnProperty("0", se::Value(wrapper)) &&
-           cc::bindings::releaseRendererMaterialViews(se::Value(owner), cc::bindings::raiseComponentTypeError) &&
-           wrapper->setProperty("_native", se::Value::Null);
+           cc::bindings::releaseRendererMaterialViews(se::Value(owner), cc::bindings::raiseComponentTypeError);
+}
+
+bool detachSpriteCenterView(se::Object *wrapper, const cc::Sprite &sprite) {
+    se::Value view;
+    if (!wrapper->getProperty("_fillCenterView", &view) || !view.isObject()) {
+        return true;
+    }
+    return view.toObject()->defineOwnProperty("x", se::Value(sprite.getFillCenterX())) &&
+           view.toObject()->defineOwnProperty("y", se::Value(sprite.getFillCenterY())) &&
+           wrapper->setProperty("_fillCenterView", se::Value::Null);
 }
 #endif
 
@@ -2016,10 +2025,17 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
         case cc::deferred::Cleanup::PRE_DESTROY:
 #if defined(CC_NATIVE_DIRECTOR)
             if (const auto *renderer = cc::Component::cast<cc::UIRenderer>(component)) {
-                if (!detachRendererColorView(wrapper, *renderer) || !finishDestruction(receiver, WrapperCleanup::PRE_DESTROY)) {
-                    return false;
+                if (const auto *sprite = cc::Component::cast<cc::Sprite>(component)) {
+                    return cc::bindings::runComponentCleanup([&] {
+                        return detachRendererColorView(wrapper, *renderer) &&
+                               finishDestruction(receiver, WrapperCleanup::PRE_DESTROY) &&
+                               releaseRendererWrapperMaterials(wrapper);
+                    }, [&] { return detachSpriteCenterView(wrapper, *sprite); });
                 }
-                return wrapper->_getClass() != __jsb_cc_UIRenderer_class || finishRendererWrapper(wrapper);
+                const bool ready = detachRendererColorView(wrapper, *renderer) &&
+                                   finishDestruction(receiver, WrapperCleanup::PRE_DESTROY);
+                return ready && (wrapper->_getClass() != __jsb_cc_UIRenderer_class ||
+                                 (releaseRendererWrapperMaterials(wrapper) && wrapper->setProperty("_native", se::Value::Null)));
             }
 #endif
             return finishDestruction(receiver, WrapperCleanup::PRE_DESTROY);

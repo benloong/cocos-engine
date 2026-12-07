@@ -369,6 +369,9 @@ function installBoundSprite (): typeof TSSprite {
     const descriptors = Object.getOwnPropertyDescriptors(Sprite.prototype);
     Reflect.deleteProperty(descriptors, 'constructor');
     Object.defineProperties(proto, descriptors);
+    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
+        proto._onPreDestroy = UIRenderer.prototype._onPreDestroy;
+    }
     Object.assign(binding, { Type: SpriteType, FillType, SizeMode, EventType: SpriteEventType });
     binding[CACHE_KEY] = (Sprite as any)[CACHE_KEY];
     proto.getNode = calls.getNode;
@@ -448,11 +451,3 @@ if (nativeComponentAPI) {
     });
 }
 cclegacy.Sprite = PublicSprite;
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { spriteCleanup: {
-        prototype: PublicSprite.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicSprite.prototype),
-        home: Sprite.prototype, release: releaseNativeMaterialSlots, nativeDestruction,
-        defaults: { type: PublicSprite, fields: [['_fillCenter', 'vec2', Vec2, [0, 0]]] },
-    } });
-}
