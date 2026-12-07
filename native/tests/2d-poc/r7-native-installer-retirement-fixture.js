@@ -1,7 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
-    'r7-public-pool',
+    'r7-public-pool', 'r7-rect-color-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -85,6 +85,24 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-rect-color-values') {
+        const { Camera, Color, Rect, Sprite, color, rect, js } = cc;
+        const tint = color(23, 43, 73, 127);
+        const bounds = rect(0.1, 0.2, 0.5, 0.75);
+        if (tint.constructor !== Color || bounds.constructor !== Rect || js.getClassByName('cc.Color') !== Color ||
+            js.getClassByName('cc.Rect') !== Rect || !tint.clone().equals(tint) || !bounds.clone().equals(bounds)) {
+            throw new Error('Color or Rect class identity and value factories are inconsistent');
+        }
+        const sprite = new Node('Sprite tint').addComponent(Sprite);
+        sprite.color = tint;
+        const camera = new Node('Camera viewport').addComponent(Camera);
+        camera.rect = bounds;
+        if (!sprite.color.equals(tint) || !camera.rect.equals(bounds)) {
+            throw new Error('Native component did not preserve its value properties');
+        }
+        return { case: caseName, status: 'observed', trace: [Color.toUint32(sprite.color), camera.rect.width], states: {} };
+    }
+
     if (caseName === 'r7-director-bootstrap') {
         const native = jsb.Director.getInstance();
         if (cc.Director.instance !== director || !(director instanceof cc.Director) || !director.getScheduler()) {

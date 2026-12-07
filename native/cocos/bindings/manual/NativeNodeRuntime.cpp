@@ -97,8 +97,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               COLOR_EQUALS,
               RECT_SET_VALUE,
               RECT_EQUALS,
-              RECT_CONSTRUCT,
-              RECT_FACTORY,
               CAMERA_COORDINATE,
               CAMERA_RAY_CREATE,
               CAMERA_RAY_TYPE,
@@ -195,8 +193,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               COLOR_SET_VALUE,
               COLOR_CLONE,
               COLOR_FROM_BITS,
-              COLOR_CONSTRUCT,
-              COLOR_FACTORY,
               COLOR_FROM_HEX,
               RECT_CLONE,
               ENTITY_SHARED_BUFFER,
@@ -5207,21 +5203,6 @@ bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& 
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value setup, name, value, other, native, method, ignored;
     result = undefined();
-    if (kind == RECT_CONSTRUCT) {
-        Value base, parent;
-        if (!capture(1, base) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
-        if (parent->StrictEquals(base)) {
-            if (!allocate(arg(2), result)) return false;
-        } else if (!construct(parent, {}, arg(2), result))
-            return false;
-        Arguments coordinates;
-        for (uint32_t i = 0; i < 4; ++i) {
-            if (!get(arg(1), v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
-            coordinates.push_back(value);
-        }
-        return initializeRect(result, coordinates);
-    }
-    if (kind == RECT_FACTORY) return capture(1, value) && construct(value, {arg(0), arg(1), arg(2), arg(3)}, value, result);
     if (kind == COLOR_EQUALS) {
         // Capture the receiver's storage before the falsy argument check, then
         // read one channel at a time. User getters may mutate the next channel.
@@ -6756,24 +6737,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (kind == MASK_FIELD_GET && result->IsNullOrUndefined()) result = v8::Integer::New(isolate(), 0);
         return true;
     }
-    if (kind == COLOR_CONSTRUCT) {
-        Value base, parent;
-        if (!capture(1, base) || !call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
-        if (parent->StrictEquals(base)) {
-            if (!allocate(arg(2), result)) return false;
-        } else if (!construct(parent, {}, arg(2), result))
-            return false;
-        Arguments channels;
-        for (uint32_t i = 0; i < 4; ++i) {
-            if (!get(arg(1), v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
-            channels.push_back(value);
-        }
-        return initializeColor(result, channels);
-    }
-    if (kind == COLOR_FACTORY) {
-        if (!capture(1, value)) return false;
-        return construct(value, {arg(0), arg(1), arg(2), arg(3)}, value, result);
-    }
     if (kind == COLOR_FROM_HEX) {
         Value hex = arg(0), length;
         if (hex->IsString()) {
@@ -7068,7 +7031,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
     if (kind >= NODE_INSTANTIATE && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
-    if (kind >= CAMERA_VIEW_GET && kind <= RECT_FACTORY) return cameraShellCall(kind, data, receiver, arguments, result);
+    if (kind >= CAMERA_VIEW_GET && kind <= RECT_EQUALS) return cameraShellCall(kind, data, receiver, arguments, result);
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_STATIC_STRICT_EQUALS) return vec2ConstructorCall(kind, data, receiver, arguments, result);
@@ -7739,59 +7702,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         se::Value vectorPrototype;
         se::internal::jsToSeValue(isolate(), proto, &vectorPrototype);
         if (!configure_native_touch_vectors(vectorPrototype.toObject())) return false;
-        response = packet;
-    }
-    if (!get(metadata, "rectConstructor", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value base, constructTrap, applyTrap, current, registry, legacyObject, factory, body;
-        if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        root(base, componentValueType);
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installMember(proto, snapshot, "clone", RECT_CLONE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "set", RECT_SET_VALUE, 4, false, NO_SETTER, {}, true, true) || !installMember(proto, snapshot, "equals", RECT_EQUALS, 1, false, NO_SETTER, {}, true, true)) return false;
-        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-        v8::Local<v8::Proxy> proxy;
-        if (!make(RECT_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Rect")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-        root(proxy, componentRect);
-        if (!proto->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-        Value original, writable, enumerable, configurable;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-            v8::PropertyDescriptor descriptor(proxy, truth(writable));
-            descriptor.set_enumerable(truth(enumerable));
-            descriptor.set_configurable(truth(configurable));
-            if (!proto->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-        }
-        if (!get(setup, "factory", factory) || !make(RECT_FACTORY, "rect", 0, {proxy}, body, true) || !publicUtilityProxy(factory, body, value) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false) || !get(setup, "legacy", legacyObject) || !set(legacyObject, "Rect", proxy) || !set(legacyObject, "rect", value)) return false;
-        for (const auto* name : {"ids", "names"}) {
-            if (!get(setup, name, registry) || !get(registry, "cc.Rect", current)) return false;
-            if (current->StrictEquals(type) && !set(registry, "cc.Rect", proxy)) return false;
-        }
-        response = packet;
-    }
-    if (!get(metadata, "colorConstructor", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value values, base, constructTrap, applyTrap, current, registry, legacyObject;
-        if (!get(setup, "values", values) || !configureComponentValues(values) || !get(values, "color", type) || !get(values, "base", base) || !get(type, "prototype", prototype)) return false;
-        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-        v8::Local<v8::Proxy> proxy;
-        if (!make(COLOR_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Color")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-        root(proxy, componentColor);
-        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-        Value original, writable, enumerable, configurable;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-            v8::PropertyDescriptor descriptor(proxy, truth(writable));
-            descriptor.set_enumerable(truth(enumerable));
-            descriptor.set_configurable(truth(configurable));
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-        }
-        if (!make(COLOR_FACTORY, "color", 4, {proxy}, value, true) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false) || !get(setup, "legacy", legacyObject) || !set(legacyObject, "Color", proxy) || !set(legacyObject, "color", value)) return false;
-        for (const auto* name : {"ids", "names"}) {
-            if (!get(setup, name, registry) || !get(registry, "cc.Color", current)) return false;
-            if (current->StrictEquals(type) && !set(registry, "cc.Color", proxy)) return false;
-        }
         response = packet;
     }
     if (!get(metadata, "windowResizeState", setup)) return false;
