@@ -1,0 +1,79 @@
+{
+  "implementation": "824f45ae342b62f8abc5b92457c0d555ab37041d",
+  "playerSHA256": "ba9329940e9e47ae420cd8a369b052f88147c6f5af26bde02954c4c1893e71f2",
+  "profile": "Windows Release",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "prefab": 3,
+    "transition": 11
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 369,
+    "end": 220,
+    "gap": 219,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "focused": [
+    {
+      "case": "r5-closeout-vm-rebuild",
+      "status": "observed",
+      "trace": [
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        },
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        }
+      ],
+      "states": {
+        "restarted": true
+      }
+    }
+  ],
+  "artifactPrefix": "native/tests/2d-poc/build/r7-node-component-assembly-"
+}

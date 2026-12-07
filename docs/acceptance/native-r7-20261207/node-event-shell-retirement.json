@@ -1,0 +1,116 @@
+{
+  "implementation": "9dbbd0614470d2efe2ae991bc08ecf823195da50",
+  "playerSHA256": "6014f96ce6cb62c703ef1444c88bf141951c433f81fdfa4830219dfe4739e649",
+  "profile": "Windows Release",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "prefab": 3,
+    "transition": 11
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 376,
+    "end": 227,
+    "gap": 226,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "focused": [
+    {
+      "case": "r7-node-event-shell",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-sibling-order",
+      "status": "observed",
+      "trace": [
+        [
+          "indices",
+          "second#0,first#1"
+        ],
+        [
+          "literal",
+          "second#0,first#1"
+        ],
+        [
+          "afterUpdate",
+          "second#0,first#1"
+        ]
+      ],
+      "states": {
+        "sameView": true
+      }
+    },
+    {
+      "case": "r7-native-layout-signals",
+      "status": "observed",
+      "trace": [
+        [
+          "size",
+          30,
+          45
+        ],
+        [
+          "anchor",
+          true,
+          0.25,
+          0.75
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-explicit-event-errors",
+      "status": "observed",
+      "trace": [
+        [
+          "outer",
+          "inner",
+          true,
+          true
+        ],
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    }
+  ],
+  "artifactPrefix": "native/tests/2d-poc/build/r7-node-event-shell-retirement-",
+  "historicalDiagnostics": "The old API probe asserts installed native function shape. Mouse and touch diagnostics stopped at the same legacy projection checks on both revisions."
+}

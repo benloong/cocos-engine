@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `584a0d9407`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 9 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `824f45ae34`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 8 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -885,6 +885,10 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `718cc6b7cd` 删除剩余 `uiComponent` 安装角色、重复的渲染器公开 API 分派和组件默认值的脚本来源识别。薄壳沿用生成绑定，Prefab 缓存读取实际默认值工厂。颜色与矩形、渲染器视图、布局信号、RichText 分段、VM 重建、3 项 Prefab、39 项主表和实窗通过。正式包 224 个非空帧与 224 个帧间区间均为零引擎 JS、零 VM API 入口。历史 RichText 输入夹具在用户组件注册处按当前限制终止。[内置 UI 安装入口退场验收](acceptance/native-r7-20261207/ui-shell-retirement.json)
 
 `e5c5aab164` 和 `584a0d9407` 删除 `instantiateRuntime` 安装角色和函数代理。公开 `instantiate` 由薄壳协调，克隆通过 SWIG 生成的 `Node.instantiate`。该工具链生成自由函数但未注册，最终通过实际登记的 Node 方法验证原始 Symbol、临时引用清理和重入。Prefab 默认值、共享引用、VM 重建、3 项 Prefab、39 项主表和实窗通过。正式包 229 个非空帧与 228 个帧间区间均为零引擎 JS、零 VM API 入口。[通用实例化验收](acceptance/native-r7-20261207/instantiation-binding-retirement.json)
+
+`9dbbd06144` 移除 Node 公开事件方法的启动安装和描述符替换。显式事件走 Node JSB 的公开方法，真实输入仍由 C++ 处理。显式事件对照覆盖 BigInt、once、目标解绑和原始异常。正式包 227 帧及 226 个帧间区间均无引擎 JS 或 VM API 入口。[Node 事件验收](acceptance/native-r7-20261207/node-event-shell-retirement.json)
+
+`824f45ae34` 移除 Node 组件恢复、挂载、组件列表和序列化阶段的安装数据接线。JSB 负责阶段提交，Native Node 继续持有已挂载的 Component。通过 VM 重建，3 项 Prefab，11 项 Scene 切换，39 项主表和实窗。正式包 220 帧及 219 个帧间区间均无引擎 JS 或 VM API 入口。[Node 组件组装验收](acceptance/native-r7-20261207/node-component-assembly.json)
 
 #### R7 历史检查点
 
