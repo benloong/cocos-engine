@@ -73,14 +73,20 @@ function installNativeSystems(cc, expectedNative) {
         const failure = Error('system update failure');
         a.update = function () { throw failure; };
         director.registerSystem('a', a, 1);
-        let caught;
-        try { director.tick(dt); } catch (error) { caught = error; }
-        check(caught === failure, 'system exception identity');
+        const catchTickFailure = () => {
+            if (native) console.log('NATIVE_SYSTEMS_EXPECTED_TICK_FAILURE_BEGIN');
+            try {
+                director.tick(dt);
+            } catch (error) {
+                return error;
+            } finally {
+                if (native) console.log('NATIVE_SYSTEMS_EXPECTED_TICK_FAILURE_END');
+            }
+        };
+        check(catchTickFailure() === failure, 'system exception identity');
         const getterFailure = Error('system method getter failure');
         Object.defineProperty(a, 'update', { configurable: true, get() { throw getterFailure; } });
-        caught = undefined;
-        try { director.tick(dt); } catch (error) { caught = error; }
-        check(caught === getterFailure, 'getter exception identity');
+        check(catchTickFailure() === getterFailure, 'getter exception identity');
         delete a.update;
         director.pause(); director.tick(dt); director.resume();
         check(trace.length === 0, 'paused systems ran');

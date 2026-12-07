@@ -249,7 +249,20 @@ async function main() {
         return;
     }
     if (nodeEvents || nodeTransforms || systems || scheduler || componentTimers) {
-        assert.doesNotMatch(log, /NATIVE_COMPONENT_TIMERS_FAILED|NATIVE_SCHEDULER_FAILED|NATIVE_SYSTEMS_FAILED|NATIVE_NODE_EVENTS_FAILED|NATIVE_NODE_TRANSFORMS_FAILED|\[ERROR\]/);
+        let diagnostics = log;
+        if (scenario[0] === '--native-systems') {
+            let expectedTickFailure = false;
+            diagnostics = log.split(/\r?\n/).filter(line => {
+                if (line.endsWith('NATIVE_SYSTEMS_EXPECTED_TICK_FAILURE_BEGIN')) expectedTickFailure = true;
+                if (line.endsWith('NATIVE_SYSTEMS_EXPECTED_TICK_FAILURE_END')) expectedTickFailure = false;
+                if (expectedTickFailure && line.endsWith('[ERROR]: E/ [ERROR] Failed to invoke js_cc_Director_tick')) {
+                    expectedTickFailure = false;
+                    return false;
+                }
+                return true;
+            }).join('\n');
+        }
+        assert.doesNotMatch(diagnostics, /NATIVE_COMPONENT_TIMERS_FAILED|NATIVE_SCHEDULER_FAILED|NATIVE_SYSTEMS_FAILED|NATIVE_NODE_EVENTS_FAILED|NATIVE_NODE_TRANSFORMS_FAILED|\[ERROR\]/);
         const marker = componentTimers ? 'NATIVE_COMPONENT_TIMERS' : scheduler ? 'NATIVE_SCHEDULER' : systems ? 'NATIVE_SYSTEMS' : nodeTransforms ? 'NATIVE_NODE_TRANSFORMS' : 'NATIVE_NODE_EVENTS';
         const result = JSON.parse(new RegExp(marker + ' (\\{.*\\})').exec(log)?.[1] || 'null');
         assert.ok(result, 'missing node scenario result');
