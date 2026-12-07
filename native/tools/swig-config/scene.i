@@ -919,14 +919,6 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     static void _dispatchLegacyComponentQuery(const se::Value &config, const se::Value &invocation);
 }
 #endif
-#ifdef CC_SWIG_ROLLBACK_QUERY
-%exception cc::Node::_installNativeShell {
-    return cc::bindings::installLegacyRollbackQueries(s);
-}
-%extend cc::Node {
-    static void _installNativeShell(const se::Value &reserved = se::Value::Undefined, const se::Value &metadata = se::Value::Undefined);
-}
-#endif
 %include "core/scene-graph/Node.h"
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"

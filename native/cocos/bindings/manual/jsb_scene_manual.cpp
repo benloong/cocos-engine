@@ -2353,9 +2353,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     #if defined(CC_NATIVE_COMPONENT_API)
     if (!cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
     #endif
-    se::Value queryInstaller;
-    if (!nodeVal.toObject()->getProperty("_installNativeShell", &queryInstaller) || !queryInstaller.isObject() ||
-        !queryInstaller.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8

@@ -921,11 +921,7 @@ function installFirstQueries (): boolean {
 }
 const firstQueries = { getComponent: nodeProto.getComponent, getComponentInChildren: nodeProto.getComponentInChildren,
     find: NodeCls._findComponent, findChild: NodeCls._findChildComponent };
-if (!nativeNodeEvents && runtimeSetup?.length === 0) {
-    runtimeSetup(undefined, { legacyNodeQueries: {
-        type: NodeCls, descriptors: Object.getOwnPropertyDescriptors(NodeCls), nativeComponentAPI, findComponentSlot, installFirstQueries,
-    } });
-}
+if (!nativeNodeEvents) installFirstQueries();
 
 /**
  * @en Determine whether the given object is a normal Node. Will return false if [[Scene]] given.

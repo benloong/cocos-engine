@@ -410,37 +410,6 @@ bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst) {
     return true;
 }
 
-bool installLegacyRollbackQueries(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() < 2 || !args[1].isObject()) return true;
-    bool installed = false;
-    if (!installFirstComponentQueries(args[1].toObject(), "legacyNodeQueries", installed)) return false;
-    if (!installed) {
-        ScriptValueSlots query(legacyQueryOperations.toObject());
-        se::Value setup, owner, descriptors, nativeAPI, generated, forward;
-        if (!query.call("get", {args[1], se::Value("legacyNodeQueries")}, &setup)) return false;
-        if (!setup.isObject()) return true;
-        const auto read = [&](const char *name, se::Value &value) { return query.call("get", {setup, se::Value(name)}, &value); };
-        if (!read("type", owner) || !owner.isObject() || !read("descriptors", descriptors) || !descriptors.isObject() ||
-            !read("nativeComponentAPI", nativeAPI) || !read("hasGeneratedFindComponents", generated) ||
-            !read("findComponentSlot", forward)) return false;
-        const se::Value useNativeAPI(nativeAPI.isBoolean() && nativeAPI.toBoolean());
-        const bool generatedLists = (generated.isBoolean() && generated.toBoolean()) || (forward.isObject() && forward.toObject()->isFunction());
-        for (const bool many : {false, true}) {
-            if (many && generatedLists) continue;
-            const se::Value name(many ? "_findComponents" : "_findComponent");
-            se::HandleObject config(se::Object::createPlainObject());
-            if (!config || !config->defineOwnProperty("owner", owner) || !config->defineOwnProperty("registry", se::Value::Undefined) ||
-                !config->defineOwnProperty("many", se::Value(many)) || !config->defineOwnProperty("descendants", se::Value(false)) ||
-                !config->defineOwnProperty("publicQuery", se::Value(false)) || !config->defineOwnProperty("forward", forward) ||
-                !config->defineOwnProperty("nativeAPI", useNativeAPI) || !config->defineOwnProperty("rollback", se::Value(true)) ||
-                !installLegacyQuery(query, owner, descriptors, name, se::Value(config), many ? 3 : 2, true)) return false;
-        }
-    }
-    state.rval().setBoolean(true);
-    return true;
-}
-
 #if defined(CC_NATIVE_COMPONENT_API)
 bool installGeneratedChildQueries(se::Object *nodeClass) {
     using se::Value;

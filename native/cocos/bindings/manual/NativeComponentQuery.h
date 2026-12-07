@@ -16,7 +16,6 @@ bool dispatchGeneratedChildQuery(const se::Value &first, const se::Value &target
 bool installFirstComponentQueries(se::Object *metadata, const char *section, bool &installed);
 bool initializeLegacyComponentQueries(se::Object *nodeClass);
 bool installLegacyDirectorQueries(const se::Value &setup, bool generatedFirst);
-bool installLegacyRollbackQueries(se::State &state);
 bool dispatchLegacyComponentQuery(const se::Value &config, const se::Value &invocation, se::Value &result);
 bool findLegacyComponents(const se::Value &arguments, bool many, bool filterDestroyed,
                           bool numericLength, se::Value &result);

@@ -29,6 +29,10 @@ runCCObjectLifecycleCase = function (cc, caseName) {
 
     const states = {};
     if (globalThis.jsb && !fromSerialized) {
+        if (child.getComponent(UITransform) !== transform || prepared.getComponentInChildren('cc.UITransform') !== transform ||
+            prepared.getComponentsInChildren(UITransform)[0] !== transform || prepared.getComponent(UITransform) !== null) {
+            throw Error('Generated component queries did not preserve native component identity');
+        }
         const renderScene = prepared.renderScene;
         const light = new jsb.DirectionalLight();
         renderScene.setMainLight(light);
