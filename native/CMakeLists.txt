@@ -3560,6 +3560,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeComponentFlags.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentCleanup.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentMount.cpp
+                        ${CWD}/cocos/bindings/manual/NativeSpriteConstructor.cpp
                         ${CWD}/cocos/bindings/manual/NativePrefabPlan.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenProjection.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp

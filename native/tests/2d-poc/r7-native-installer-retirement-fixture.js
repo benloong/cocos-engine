@@ -191,11 +191,14 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const moved = instance.parent === material && instance.owner === renderer && instance._subModelIdx === 1;
         renderer.destroy();
         cc.CCObject._deferredDestroy();
+        const destroyed = !cc.isValid(renderer);
+        const cleared = instance.owner === null;
+        const length = slots.length;
         const detached = !cc.isValid(renderer) && instance.owner === null && slots.length === 0;
         slots[0] = instance;
         const retained = slots[0] === instance && instance.owner === null && cc.isValid(material);
         if (!moved || !detached || !retained) {
-            throw new Error(JSON.stringify({ moved, detached, retained }));
+            throw new Error(JSON.stringify({ moved, detached, retained, destroyed, cleared, length, materialValid: cc.isValid(material) }));
         }
         return { case: caseName, status: 'observed', trace: [moved, detached, retained], states: {} };
     }
