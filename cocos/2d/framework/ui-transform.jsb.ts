@@ -25,8 +25,9 @@
 import { help, executeInEditMode, executionOrder, menu, tooltip, displayOrder, serializable, disallowMultiple } from 'cc.decorator';
 import { EDITOR } from 'internal:constants';
 import { Component } from '../../scene-graph/component';
+import { nativeDestruction } from '../../scene-graph/component.jsb';
 import { registerUIComponent, directUIComponents } from './native-ui-component.jsb';
-import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID, ValueType } from '../../core';
+import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID } from '../../core';
 import { director } from '../../game/director';
 import { NodeEventType } from '../../scene-graph/node-event';
 import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui-transform-sibling-order.jsb';
@@ -369,20 +370,16 @@ if (directUIComponents) {
         case 3: queueUITransformParentChange.call(this); break;
         }
     };
-    proto._onPreDestroy = function () {
-        // A script may retain these views after the component has been removed.
-        for (const view of [this._contentSize, this._anchorPoint]) {
-            for (const key of Object.keys(view)) {
-                Object.defineProperty(view, key, { configurable: true, enumerable: true, writable: true, value: view[key] });
+    if (!nativeDestruction) {
+        proto._onPreDestroy = function () {
+            // A script may retain these views after the component has been removed.
+            for (const view of [this._contentSize, this._anchorPoint]) {
+                for (const key of Object.keys(view)) {
+                    Object.defineProperty(view, key, { configurable: true, enumerable: true, writable: true, value: view[key] });
+                }
             }
-        }
-        this._native = null;
-    };
+            this._native = null;
+        };
+    }
 }
 export { PublicUITransform as UITransform };
-if (directUIComponents && jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { uiTransform: {
-        prototype: PublicUITransform.prototype, descriptors: Object.getOwnPropertyDescriptors(PublicUITransform.prototype),
-        size: Size, vec2: Vec2, vector: Vec3, valueType: ValueType,
-    } });
-}

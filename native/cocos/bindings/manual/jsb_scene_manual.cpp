@@ -63,6 +63,7 @@
     #include "2d/framework/ToggleContainer.h"
     #include "2d/framework/UIRenderer.h"
     #include "2d/framework/UIRendererManager.h"
+    #include "2d/framework/UITransform.h"
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeComponentFlags.h"
@@ -1959,6 +1960,22 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
     if (!wrapper) return true;
     se::AutoHandleScope scope;
     se::Value receiver(wrapper, true);
+#if defined(CC_NATIVE_DIRECTOR)
+    if (stage == cc::deferred::Cleanup::PRE_DESTROY && cc::Component::cast<cc::UITransform>(component)) {
+        // The retained Size and Vec2 views must survive independently of the component.
+        const auto detach = [wrapper](const char *property, const char *first, const char *second) {
+            se::Value view, value;
+            if (!wrapper->getProperty(property, &view) || !view.isObject()) return false;
+            auto *object = view.toObject();
+            for (const char *field : {first, second}) {
+                if (!object->getProperty(field, &value) || !object->defineOwnProperty(field, value)) return false;
+            }
+            return true;
+        };
+        return detach("_contentSize", "width", "height") && detach("_anchorPoint", "x", "y") &&
+               wrapper->setProperty("_native", se::Value::Null);
+    }
+#endif
     switch (stage) {
         case cc::deferred::Cleanup::TIMERS: return finishDestruction(receiver, WrapperCleanup::TIMERS);
         case cc::deferred::Cleanup::PRE_DESTROY: return finishDestruction(receiver, WrapperCleanup::PRE_DESTROY);

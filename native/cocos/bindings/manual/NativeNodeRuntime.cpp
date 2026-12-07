@@ -70,14 +70,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               COORDINATE_GET,
               COORDINATE_SET,
               NO_SETTER,
-              UI_TRANSFORM_GET,
-              UI_TRANSFORM_SET,
-              UI_COMPONENT_GET,
-              UI_COMPONENT_SET,
-              UI_OPACITY_SET,
-              UI_OPACITY_GET,
-              UI_LOCAL_GET,
-              UI_LOCAL_SET,
               VIEW_GET,
               VIEW_SET,
               BUFFER_GET,
@@ -91,8 +83,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               RECT_SET_VALUE,
               RECT_EQUALS,
               NODE_WORLD_POSITION,
-              UI_SPACE_CONVERT,
-              UI_BOUNDS,
               RENDERER_RESTORE,
               RENDERER_RESTORE_COLOR,
               LABEL_RESTORE_FONT,
@@ -174,7 +164,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               PIPELINE_GET_BUILDER,
               OBJECT_DESTROY_IMMEDIATE,
               FIELD_GET,
-              VIEW_MEMBER_GET,
               NODE_BATCH,
               NODE_SYNC,
               NODE_PARENT_GET,
@@ -204,7 +193,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               UI_VIEW_SET,
               UI_SCALAR_GET,
               UI_SCALAR_SET,
-              UI_PRE_DESTROY,
               BOUND_RENDER_ENTITY_CONSTRUCTOR,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
@@ -219,13 +207,12 @@ struct StrictMethod {
 std::vector<StrictMethod> strictMethods;
 se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
-se::Value legacy, classRegistry, serializationState, uiWarning, applyBuiltin;
-se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
+se::Value legacy, classRegistry, serializationState, applyBuiltin;
+se::Value componentState, uiSize, uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
-se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
 se::Value maskFieldGet, maskFieldSet;
@@ -755,14 +742,26 @@ bool clearRestoredComponent(Value receiver) {
     root(arguments, slot);
     return cc::bindings::clearComponentStateSlot(componentState, componentClassOperations, slot, fail);
 }
+bool readUIMathTypes() {
+    if (uiSize.isObject() && uiVec2.isObject()) return true;
+    if (!legacy.isObject()) return false;
+    auto *runtime = legacy.toObject();
+    se::Value size, vector;
+    if (!runtime->getProperty("Size", &size) || !size.isObject() || !size.toObject()->isFunction() ||
+        !runtime->getProperty("Vec2", &vector) || !vector.isObject() || !vector.toObject()->isFunction()) return false;
+    uiSize.setObject(size.toObject(), true);
+    uiVec2.setObject(vector.toObject(), true);
+    return true;
+}
 bool uiMath(bool size, Value& result) {
+    if (!readUIMathTypes()) return false;
     const auto constructor = js(size ? uiSize : uiVec2);
     Value parent;
     if (constructor->IsProxy()) {
         if (!call(js(reflectPrototype), undefined(), {constructor}, parent)) return false;
     } else
         parent = constructor.As<v8::Object>()->GetPrototype();
-    if (parent->StrictEquals(js(uiValueType))) {
+    if (parent->StrictEquals(js(valueType))) {
         if (!allocate(constructor, result)) return false;
     } else if (!construct(parent, {}, constructor, result))
         return false;
@@ -1337,18 +1336,6 @@ bool cloneConstruct(Value constructor, const Arguments& arguments, Value& result
     }
     return construct(constructor, arguments, constructor, result);
 }
-bool captureUICloneDefaults() {
-    if (!cloneUIClass.isObject() || !cc::bindings::isNativePrefabBindingInstalled() || cloneUIFactories.isObject()) return true;
-    Value attrs;
-    if (!classAttrs(js(cloneUIClass), attrs)) return false;
-    const auto factories = v8::Array::New(isolate());
-    for (const char* name : {"_contentSize$_$default", "_anchorPoint$_$default"}) {
-        Value factory;
-        if (!get(attrs, name, factory) || !factories->CreateDataProperty(context(), factories->Length(), factory).FromMaybe(false)) return false;
-    }
-    root(factories, cloneUIFactories);
-    return true;
-}
 bool captureComponentCloneDefaults(Value setup) {
     if (!setup->IsObject()) return true;
     Value type, fields, attrs;
@@ -1397,7 +1384,7 @@ bool cloneComponentDefault(Value definition, Value& result, bool& handled) {
         }
         if (kind->StrictEquals(key("vec2")) && type->IsFunction() && !type->IsProxy()) {
             const auto parent = type.As<v8::Object>()->GetPrototype();
-            if (parent->StrictEquals(js(valueType)) || parent->StrictEquals(js(uiValueType)) || parent->StrictEquals(js(componentValueType))) {
+            if (parent->StrictEquals(js(valueType)) || parent->StrictEquals(js(componentValueType))) {
                 if (!allocate(type, result)) return false;
             } else if (!construct(parent, {}, type, result))
                 return false;
@@ -1408,16 +1395,6 @@ bool cloneComponentDefault(Value definition, Value& result, bool& handled) {
     return true;
 }
 bool cloneDefaultValue(Value definition, Value& result) {
-    if (cloneUIFactories.isObject()) {
-        const auto factories = js(cloneUIFactories).As<v8::Array>();
-        for (uint32_t index = 0; index < factories->Length(); ++index) {
-            Value original;
-            if (!factories->Get(context(), index).ToLocal(&original)) return false;
-            if (!definition->StrictEquals(original)) continue;
-            const auto scalar = v8::Number::New(isolate(), index == 0 ? 100 : 0.5);
-            return cloneConstruct(js(index == 0 ? uiSize : uiVec2), {scalar, scalar}, result);
-        }
-    }
     if (cloneDefaultFactories.isObject()) {
         const auto factories = js(cloneDefaultFactories).As<v8::Array>();
         for (uint32_t i = 0; i < factories->Length(); ++i) {
@@ -1964,7 +1941,7 @@ bool copyNativeCloneViews(cc::Component* target, Value receiver) {
     if (auto* label = cc::Component::cast<cc::Label>(target)) {
         if (!nativeCloneAsset(label->getFontAsset(), value) || !set(receiver, "_font", value) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !label->getFontAsset()))) return false;
         if (!nativeCloneColor(label->getOutlineColor(), value) || !set(receiver, "_outlineColor", value) || !nativeCloneColor(label->getShadowColor(), value) || !set(receiver, "_shadowColor", value)) return false;
-        if (!componentValue(js(uiVec2), value) || !set(value, "x", v8::Number::New(isolate(), label->getShadowOffsetX())) || !set(value, "y", v8::Number::New(isolate(), label->getShadowOffsetY())) || !set(receiver, "_shadowOffset", value)) return false;
+        if (!readUIMathTypes() || !componentValue(js(uiVec2), value) || !set(value, "x", v8::Number::New(isolate(), label->getShadowOffsetX())) || !set(value, "y", v8::Number::New(isolate(), label->getShadowOffsetY())) || !set(receiver, "_shadowOffset", value)) return false;
     } else if (auto* graphics = cc::Component::cast<cc::Graphics>(target)) {
         const auto& geometry = graphics->getGeometry();
         if (!nativeCloneColor(geometry.strokeColor, value) || !set(receiver, "_strokeColor", value) || !nativeCloneColor(geometry.fillColor, value) || !set(receiver, "_fillColor", value)) return false;
@@ -2645,66 +2622,19 @@ bool coordinateVector(Value type, const Arguments& arguments, Value& result) {
     }
     return true;
 }
-bool coordinateCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
-    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
-    Value setup, name, type, value, method, ignored;
-    result = undefined();
-    if (!capture(1, setup) || !get(setup, "vector", type)) return false;
-    if (kind == NODE_WORLD_POSITION) {
-        Value out = arg(0), buffer;
-        if (!dynamic(receiver, "_getWorldPosition", {}, ignored)) return false;
-        if (!truth(out) && !coordinateVector(type, {}, out)) return false;
-        if (!get(out, "set", method) || !get(setup, "buffer", buffer)) return false;
-        Arguments coordinates;
-        for (uint32_t i = 0; i < 3; ++i) {
-            if (!get(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
-            coordinates.push_back(value);
-        }
-        return call(method, out, coordinates, result);
+bool getNodeWorldPosition(Object data, Value receiver, const Arguments& arguments, Value& result) {
+    Value setup, type, buffer, value, method, ignored;
+    Value out = arguments.empty() ? undefined() : arguments[0];
+    if (!data->Get(context(), 1).ToLocal(&setup) || !get(setup, "vector", type) ||
+        !dynamic(receiver, "_getWorldPosition", {}, ignored)) return false;
+    if (!truth(out) && !coordinateVector(type, {}, out)) return false;
+    if (!get(out, "set", method) || !get(setup, "buffer", buffer)) return false;
+    Arguments coordinates;
+    for (uint32_t i = 0; i < 3; ++i) {
+        if (!get(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
+        coordinates.push_back(value);
     }
-    if (!capture(2, name)) return false;
-    if (kind == UI_BOUNDS) {
-        Value prefix, native;
-        if (!capture(1, prefix) || !get(receiver, "_native", native)) return false;
-        Arguments bounds;
-        if (truth(native)) {
-            v8::String::Utf8Value text(isolate(), prefix);
-            if (!*text) return false;
-            for (const char* suffix : {"X", "Y", "Width", "Height"}) {
-                Value coordinate;
-                const std::string method = std::string(*text, text.length()) + suffix;
-                if (!get(receiver, "_native", native) || !dynamic(native, method.c_str(), {}, coordinate)) return false;
-                bounds.push_back(coordinate);
-            }
-        } else
-            bounds.assign(4, v8::Integer::New(isolate(), 0));
-        return rectValue(bounds, result);
-    }
-    if (kind == UI_SPACE_CONVERT) {
-        Value out = arg(1), native, point;
-        if (!truth(out) && !coordinateVector(type, {}, out)) return false;
-        if (!get(receiver, "_native", native)) return false;
-        if (truth(native)) {
-            if (!get(receiver, "_native", native) || !get(native, name, method)) return false;
-            Arguments coordinates;
-            for (const char* field : {"x", "y", "z"}) {
-                if (!get(arg(0), field, value)) return false;
-                coordinates.push_back(value);
-            }
-            if (!call(method, native, coordinates, point) || !get(out, "set", method)) return false;
-            coordinates.clear();
-            for (const char* field : {"x", "y", "z"}) {
-                if (!get(point, field, value)) return false;
-                coordinates.push_back(value);
-            }
-            if (!call(method, out, coordinates, ignored)) return false;
-        } else if (!dynamic(out, "set", {arg(0)}, ignored))
-            return false;
-        result = out;
-        return true;
-    }
-    return false;
+    return call(method, out, coordinates, result);
 }
 bool rendererRestoreCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     Value type, dependencies, native, value, method, ignored;
@@ -3559,7 +3489,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
-    if (kind == VIEW_MEMBER_GET) return capture(1, name) && get(receiver, name, value) && capture(2, name) && get(value, name, result);
     if (kind == BASE_CONSTRUCTOR_CALL) {
         if (!capture(1, value)) return false;
         v8::String::Utf8Value name(isolate(), value);
@@ -3811,7 +3740,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == UI_CTOR) {
         Value setup, type;
         if (!capture(3, setup) || !get(setup, "name", type)) return false;
-        if (!componentState.isObject() || (type->StrictEquals(key("UITransform")) && !uiSize.isObject())) return capture(2, method) && call(method, receiver, arguments, result);
+        if (!componentState.isObject() || (type->StrictEquals(key("UITransform")) && !readUIMathTypes())) return capture(2, method) && call(method, receiver, arguments, result);
         if (!input("_componentBindingInfo", {receiver}, value)) return false;
         if (!truth(value)) return capture(1, value) && defineAll(receiver, value.As<v8::Object>());
         if (!get(value, "id", other) || !set(receiver, "_id", other) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !installComponentState(receiver)) return false;
@@ -3899,44 +3828,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return capture(2, owner) && capture(3, name) && get(owner, name, method) && capture(4, name) && get(arg(0), name, first) && capture(5, name) && get(arg(0), name, second) && call(method, owner, {first, second}, ignored);
     }
     if (kind == UI_SCALAR_GET || kind == UI_SCALAR_SET) return capture(1, value) && capture(kind == UI_SCALAR_GET ? 2 : 3, name) && get(value, name, method) && call(method, value, kind == UI_SCALAR_GET ? Arguments{} : Arguments{arg(0)}, result);
-    if (kind == UI_PRE_DESTROY) {
-        Value first, second;
-        if (!get(receiver, "_contentSize", first) || !get(receiver, "_anchorPoint", second)) return false;
-        const auto views = v8::Array::New(isolate(), 2);
-        views->CreateDataProperty(context(), 0, first).Check();
-        views->CreateDataProperty(context(), 1, second).Check();
-        if (!each(views, [&](Value view) {
-                Value object, keysMethod, keys;
-                if (!objectMethod("keys", object, keysMethod) || !call(keysMethod, object, {view}, keys)) return false;
-                return each(keys, [&](Value name) {
-                    Value defineObject, defineMethod, scalar, ignored;
-                    if (!objectMethod("defineProperty", defineObject, defineMethod) || !get(view, name, scalar)) return false;
-                    const auto property = descriptor(true);
-                    property->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
-                    property->CreateDataProperty(context(), key("value"), scalar).Check();
-                    return call(defineMethod, defineObject, {view, name, property}, ignored);
-                });
-            })) return false;
-        return set(receiver, "_native", v8::Null(isolate()));
-    }
-    if (kind == UI_TRANSFORM_GET) {
-        if (!get(receiver, "_uiTransformComp", value)) return false;
-        if (!truth(value)) {
-            if (!get(receiver, "_node", value) || !dynamic(value, "getComponent", {key("cc.UITransform")}, other) || !set(receiver, "_uiTransformComp", other)) return false;
-        }
-        return get(receiver, "_uiTransformComp", result);
-    }
-    if (kind == UI_TRANSFORM_SET) return set(receiver, "_uiTransformComp", arg(0));
-    if (kind == UI_COMPONENT_GET) return get(receiver, "_uiComp", result);
-    if (kind == UI_COMPONENT_SET) {
-        if (!get(receiver, "_uiComp", value)) return false;
-        if (truth(value) && truth(arg(0))) return call(js(uiWarning), undefined(), {v8::Integer::New(isolate(), 12002)}, ignored);
-        return set(receiver, "_uiComp", arg(0));
-    }
-    if (kind == UI_OPACITY_SET) return set(receiver, "_opacity", arg(0));
-    if (kind == UI_OPACITY_GET) return get(receiver, "_node", value) && dynamic(value, "_getFinalOpacity", {}, other) && set(receiver, "_opacity", other) && get(receiver, "_opacity", result);
-    if (kind == UI_LOCAL_GET) return get(receiver, "_localOpacity", result);
-    if (kind == UI_LOCAL_SET) return set(receiver, "_localOpacity", arg(0)) && set(receiver, "colorDirty", v8::True(isolate())) && get(receiver, "_node", value) && set(value, "_colorDirty", v8::True(isolate())) && dynamic(value, "_setLocalOpacity", {arg(0)}, ignored);
     if (kind == VIEW_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == VIEW_SET) return capture(1, name) && set(receiver, name, arg(0));
     if (kind == BUFFER_GET || kind == BUFFER_SET || kind == BIT_GET || kind == BIT_SET) {
@@ -3975,7 +3866,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
     if (kind == NODE_INSTANTIATE) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= COLOR_TO_BITS && kind <= RECT_EQUALS) return componentColorAndRectCall(kind, receiver, arguments, result);
-    if (kind >= NODE_WORLD_POSITION && kind <= UI_BOUNDS) return coordinateCall(kind, data, receiver, arguments, result);
+    if (kind == NODE_WORLD_POSITION) return getNodeWorldPosition(data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_FLUSH) return graphicsPublicCall(kind, data, receiver, arguments, result);
@@ -4009,7 +3900,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiSize, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
@@ -4017,8 +3908,6 @@ void initialize() {
         cloneDefaultMath.setUndefined();
         cloneDefaultRecords.setUndefined();
         cloneCompInfoClass.setUndefined();
-        cloneUIClass.setUndefined();
-        cloneUIFactories.setUndefined();
         cloneComponentFactories.setUndefined();
         registeredBuiltin2DBuilder.setUndefined();
         registeredBuiltin2DReady = false;
@@ -4695,34 +4584,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
     }
-    if (!get(metadata, "uiTransform", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        for (const auto& entry : {std::pair<const char*, se::Value*>{"size", &uiSize}, {"vec2", &uiVec2}, {"valueType", &uiValueType}}) {
-            if (!get(setup, entry.first, value) || !value->IsFunction()) return false;
-            root(value, *entry.second);
-        }
-        if (!get(prototype, "constructor", value)) return false;
-        root(value, cloneUIClass);
-        if (!captureUICloneDefaults()) return false;
-        for (const char* field : {"width", "height"})
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), field, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_contentSize"), key(field)}, true, true)) return false;
-        for (const auto& entry : {std::pair<const char*, const char*>{"contentSize", "_contentSize"}, {"anchorPoint", "_anchorPoint"}})
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, FIELD_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
-        for (const auto& entry : {std::pair<const char*, const char*>{"anchorX", "x"}, {"anchorY", "y"}})
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_anchorPoint"), key(entry.second)}, true, true)) return false;
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
-        for (const char* name : {"getBoundingBox", "getBoundingBoxToWorld"})
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, UI_BOUNDS, 0, false, NO_SETTER, {key(name)}, true, true)) return false;
-        Value vector;
-        if (!get(setup, "vector", vector)) return false;
-        if (vector->IsFunction()) {
-            for (const char* name : {"convertToNodeSpaceAR", "convertToWorldSpaceAR"}) {
-                const auto backend = std::string(name) + "XYZ";
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), name, UI_SPACE_CONVERT, 2, false, NO_SETTER, {setup, key(backend.c_str())}, true, true)) return false;
-            }
-        }
-    }
     if (!get(metadata, "nodeViews", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
@@ -4840,21 +4701,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         for (const auto& entry : floats)
             if (!installMember(proto, snapshot, entry.name, entry.setter ? BUFFER_SET : BUFFER_GET, entry.setter ? 1 : 0, false, NO_SETTER, {key("_sharedFloat32Arr"), v8::Integer::New(isolate(), entry.index)})) return false;
         if (!installMember(proto, snapshot, "_colorDirty", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)})) return false;
-    }
-    if (!get(metadata, "ui", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "warnID", value) || !value->IsFunction()) return false;
-        root(value, uiWarning);
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        const struct {
-            const char* name;
-            Method get;
-            Method set;
-        } entries[]{
-            {"uiTransformComp", UI_TRANSFORM_GET, UI_TRANSFORM_SET}, {"uiComp", UI_COMPONENT_GET, UI_COMPONENT_SET}, {"opacity", UI_OPACITY_GET, NO_SETTER}, {"localOpacity", UI_LOCAL_GET, UI_LOCAL_SET}};
-        for (const auto& entry : entries)
-            if (!installMember(proto, snapshot, entry.name, entry.get, 0, true, entry.set, {}, true)) return false;
-        if (!installMember(proto, snapshot, "setOpacity", UI_OPACITY_SET, 1, false, NO_SETTER, {}, true)) return false;
     }
     return true;
 }
@@ -4997,7 +4843,7 @@ const NativePrefabPlanServices &prefabPlanServices() {
 }
 bool rememberPrefabCloneDefaults(Value setup) {
     Value records;
-    if (!captureUICloneDefaults() || !nodeViewCalls.read(setup, key("records"), records)) return false;
+    if (!nodeViewCalls.read(setup, key("records"), records)) return false;
     cloneCompInfoClass.setUndefined();
     if (!records->IsObject()) return true;
     root(records, cloneDefaultRecords);

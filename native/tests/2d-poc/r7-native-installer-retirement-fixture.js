@@ -3,7 +3,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
-    'r7-native-math-views',
+    'r7-native-math-views', 'r7-native-layout-view-destruction',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -89,6 +89,27 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-layout-view-destruction') {
+        const node = new Node('Native layout views');
+        const transform = node.addComponent(UITransform);
+        transform.setContentSize(120, 42);
+        transform.setAnchorPoint(0.25, 0.625);
+        const size = transform.contentSize;
+        const anchor = transform.anchorPoint;
+        transform.destroy();
+        cc.CCObject._deferredDestroy();
+        const viewTypes = size instanceof cc.Size && anchor instanceof cc.Vec2;
+        const snapshots = size.width === 120 && size.height === 42 && anchor.x === 0.25 && anchor.y === 0.625;
+        const fields = [Object.getOwnPropertyDescriptor(size, 'width'), Object.getOwnPropertyDescriptor(anchor, 'x')];
+        const detached = fields.every(field => field.writable && field.enumerable && field.configurable);
+        size.width = 77;
+        anchor.x = 0.75;
+        if (!viewTypes || !snapshots || !detached || size.width !== 77 || anchor.x !== 0.75 || cc.isValid(transform)) {
+            throw new Error(JSON.stringify({ viewTypes, snapshots, detached, size, anchor }));
+        }
+        return { case: caseName, status: 'observed', trace: [viewTypes, snapshots, detached], states: {} };
+    }
+
     if (caseName === 'r7-native-math-views') {
         const matrix = new jsb.Mat4();
         const view = matrix._data();
