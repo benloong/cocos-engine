@@ -1,5 +1,7 @@
 # Native 组件与包装对象所有权
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 本批消除 `mountedReceivers` 对已挂载组件的全局脚本强根。C++ 仍持有权威对象和生命周期：Node 持有 Component 强引用数组，内置组件直接继承 Component，用户组件对应 ScriptComponent。没有新增 NativeComponent、智能指针、公开类型或序列化算法；Web 源码和 JSB 薄壳不改。
 
 ## 可达关系

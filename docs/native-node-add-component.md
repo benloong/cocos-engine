@@ -1,5 +1,7 @@
 # Native Node.addComponent 编排
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 产品提交 `2c28a46703`，接续 `951686c7ea` 的用户组件默认基类构造，将 Native Node.addComponent 的检查、依赖、构造、挂载、通知和激活交给 C++。实现仍使用已有 Node 强引用组件数组和 ScriptComponent，没有新建 NativeComponent、智能指针或管理服务。JSB 只提交公开 Component、编辑器/调试常量、错误字典与版本；共享 Node/Web 实现不改。
 
 ## 职责与顺序

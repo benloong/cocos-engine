@@ -520,6 +520,8 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 Director、输入、事件派发、系统与渲染提交按[整帧计划](native-frame-runtime-plan.md)推进，验收纯内置帧内与帧间零引擎 JS 和零 VM API 入口。
 
+以下 P0–P7 表格和子节均为历史归档，保留当时对用户组件及混合场景的实现与验收要求。
+
 当前入口是 CMake 选项 `CC_NATIVE_COMPONENT_API`。P7 已签收 Windows MSVC x64/V8 单配置 Release 播放器的新缓存默认开启，编辑器和其余配置默认关闭，显式值与已有缓存优先。它同时启用 P2 实例 API、P3 激活器和 P4 帧调度器。执行器按构建验证，回退时重新加载场景。
 
 | 阶段 | 前置 | 主要交付 | 验收门槛 |
@@ -542,7 +544,7 @@ Director、输入、事件派发、系统与渲染提交按[整帧计划](native
 | 复制失活 Prefab | 脚本的装饰器字段指向副本上的 Sprite。放下测试端对组件的强引用并调用 V8 GC 后，按类型查询仍返回同一对实例。脚本 onLoad 读取到该 Sprite 时，Sprite 自身的 onLoad 尚未执行。 |
 | 在 onEnable 中激活子节点 | 子脚本的 onLoad、onEnable 同步完成后，父节点上排在后面的 Sprite 才执行 onEnable。 |
 | 在 update 中新增脚本并禁用自身 | COMPONENT_ADDED 发生在新脚本可查询之后、onLoad 之前。新脚本在同帧 lateUpdatePhase 末尾收到 start，下一帧首次 update。原脚本跳过当帧 lateUpdate，再启用时只执行一次 onEnable。 |
-| 替换已登记脚本的 update | 下一次调度命中新方法。ScriptComponent 的桥接需要保留这一行为。 |
+| 替换已登记脚本的 update | 历史预期为下一次调度命中新方法。用于对照当时的脚本桥接。 |
 | 分别销毁组件和节点 | 显式销毁组件会立即 onDisable，普通有效性仍为真，严格有效性为假。AFTER_UPDATE 后先 onDestroy，再移出数组并通知 COMPONENT_REMOVED。销毁整棵节点树时，子脚本先于父组件 onDestroy。 |
 
 JSB 能力检查对真实 `n2d.Sprite.prototype` 临时插入适配原型，验证同一接收者仍可调用继承的 Native 方法，并在检查结束后恢复原型。另将 JS 派生的 `cc.Material` 写入 Native Sprite 材质槽，再经 C++ 读回同一个 JS 派生实例。这两项为后续绑定设计提供依据。这些探针保留为 P0 证据；实际 ScriptComponent 与 Sprite 的受控播放器结果见本节 P2 记录。
@@ -600,7 +602,7 @@ Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的�
 - 按 Asset/Material 模式建立 Sprite 薄壳，适配原型、直接导出 n2d.Sprite、接入幂等 `_ctor` 和装饰器/序列化 patch。验证 Sprite 工厂和 Node 查询返回同一个 JS 绑定实例。
 - 修改 `node.jsb.ts`，通过 Native 数组读取组件；实现工厂、JS 实例登记和失败回滚。
 - P2 已验证 Sprite 的脚本派生注册、构造拒绝及 Prefab 恢复失败回滚。Native 专用类型声明与构建期诊断仍需在扩大直接绑定范围时验证。
-- 为未迁移 TS 内置组件接入 ScriptComponent，保证其 JS 字段和方法仍在原实例上。
+- 当时未迁移的 TS 内置组件使用 ScriptComponent 保持原实例的 JS 字段和方法。
 - 开关关闭时，现有类型导出和构建结果保持原行为。
 
 **运行与验证。** Windows/V8 播放器用 CMake 选项 `-DCC_NATIVE_COMPONENT_API=ON` 启用 P2，默认值为 `OFF`。同一份 Native JSB 构建根据播放器是否注册组件工厂选择路径。通过 `node.addComponent(Sprite)` 暴露 C++ 工厂创建的实例，通过脚本构造器创建未挂载的 ScriptComponent，挂载时采集实例回调。Node 按 C++ 数组版本提供只读快照。节点解绑和 VM 关闭分别释放绑定保活引用。P2 的启停和帧回调仍由原调度器触发，C++ 激活与调度分别属于 P3、P4。
@@ -634,7 +636,7 @@ Windows x64 的 Debug 和 Release 原生回归均通过。Release 播放器的�
 ### P5 销毁与 Sprite 加普通脚本首期验收
 
 - 完成 Component destroy、CCObject 协调提交和 Node 递归销毁，移除旧 JS 组件销毁循环。
-- 完成 ScriptComponent 保活、销毁解绑、异常退出和 VM shutdown 清理。
+- 当时的 ScriptComponent 验收覆盖保活、销毁解绑、异常退出与 VM shutdown 清理。
 - 使用两个 Sprite 引用同一 SpriteFrame，并从 SpriteAtlas 按名称取帧。场景或 Prefab 重载后，三处应指向同一资源实例；销毁其中一个 Sprite 后，另一个仍应正确绘制。
 - 在真实 Native JSB 运行时，同一 Node 挂载直接导出的 Sprite 和一个普通 `extends Component` 的测试脚本。脚本具备 onLoad、start、update、lateUpdate、启停和销毁回调，使用现有 UITransform 兼容路径提供 Sprite 的渲染依赖。
 - 对照 C++ 与 JS 回调日志，验证同一组件集合和调度器、符合基线的激活及执行顺序、每次转换的回调次数。验证直接绑定与脚本实例均保持查询和 Prefab 引用身份，序列化恢复先于激活。

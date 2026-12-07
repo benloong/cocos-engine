@@ -1,6 +1,8 @@
 # Native Node 克隆与脚本适配
 
-产品提交 `7b610ed0c7`，接续 `43b094d8a0` 的 C++ 图复制核心。Native 的公开 Node 克隆入口已切换到该核心，并接入实际用户构造与字段适配。整帧最终目标继续按 [实施计划](native-frame-runtime-plan.md) 推进。
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
+产品提交 `7b610ed0c7` 接续 `43b094d8a0` 的 C++ 图复制核心。该版本把 Native Node 克隆接入核心，并验证了当时的用户构造与字段适配。
 
 ## 职责
 
@@ -51,4 +53,4 @@ JSB 反序列化后的 Node 子数组可能仍在薄壳暂存区，尚未进入 
 - Canvas 的视图同步与监听薄壳回调。
 - Graphics/Mask 在失败退休时的默认薄壳清理。
 
-Scene/SceneGlobals、Native Prefab 的策略和缓存、完整当前源码 Windows 队列、启动稳定性、发布性能、Debug/Editor、真实平台输入/像素和其他平台门禁继续开放。
+该检查点的验收范围为当时的克隆专项。Scene/SceneGlobals、Prefab 缓存及发布矩阵未在该检查点签收。

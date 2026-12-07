@@ -1,5 +1,7 @@
 # R0：C++ 所有权、RTTI 与异常使用审计
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
 本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
@@ -12,7 +14,7 @@
 - RefCounted 子类优先用 IntrusivePtr 管理引用计数，不使用 shared_ptr，包括加自定义 deleter 的二次包装。
 - **已取消标准库智能指针的全面禁令。** 非 RefCounted 的独占、共享、弱关联按真实所有权选择 unique_ptr/shared_ptr/weak_ptr。下面的标准库指针统计是用途清单，不是违规数量或全部待替换数量。
 - 仅禁止 `d0a2554f5` 后新增的 C++ 实现引入 RTTI 或 C++ Exception。下列 T1–T9、E1–E9 是全量候选清单；先核对来源，表内迁移方案仅适用于新增部分。JS 异常继续保留原值，通过后端无关任务结果传播；不把 JS 异常变成 C++ throw，也不统一改成字符串。
-- Web 不改，C++ 不增加 serialize/deserialize；公开面、原生组件不可被脚本继承、ScriptComponent 私有等约束沿用总计划。
+- Web 沿用原实现。C++ 提供对象及运行时操作，JSB 负责序列化和组装。现行支持范围以[总计划](native-binding-convergence-plan.md#最终目标与当前基线)为准。
 
 复查命令：`node native/tests/2d-poc/audit-r0-cpp-constraints.cjs`。输出[逐文件、逐行候选清单](acceptance/native-r0-20261201/cpp-constraints-inventory.json)，包含源码哈希、分类、命中词及原行。[扫描工具](../native/tests/2d-poc/audit-r0-cpp-constraints.cjs)只读源码并写报告，不构建、不删除 PoC 产物。
 

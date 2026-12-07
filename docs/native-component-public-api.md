@@ -1,5 +1,7 @@
 # Native Component 默认访问与组件查询
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 产品提交 `23a82aa9ee` 接续 `327fb085ea`，将 Component 的默认名称、原型 enabled 访问、五个 Node 查询/添加转发和七个生命周期访问器迁入 C++。既有 internalOnDestroy、实例启停、调度与销毁路径继续复用原生实现。兼容保留的脚本资源占位、onLoad 状态掩码及渲染场景查询也不再执行默认 TS 方法。JSB 只增加能力元数据；共享 Component 和 Web 实现不变。
 
 ## 对象与调用职责

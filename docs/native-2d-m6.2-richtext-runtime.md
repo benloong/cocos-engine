@@ -1,5 +1,7 @@
 # M6.2 RichText 原生运行时接入
 
+**M6.2 历史归档。** 以下用户组件点击回调与相关验收记录对应当时实现。当前 Native 发布只验证内置组件，组件脚本事件路径归 [R7 退场清理](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)。
+
 更新：2026-11-16。已加入 native RichText 和 NATIVE `.jsb.ts` override，实际组件路径直接使用已验证的 RichTextParser/RichTextLayout。Windows Debug/Release 的原生组件与实际 JSB 壳定向验证通过；完整 native TS 构建已修复并通过，终态场景/视觉/平台门禁未通过，M6.2 不记为完成。
 
 ## 运行时与所有权

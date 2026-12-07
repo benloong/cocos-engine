@@ -1,5 +1,7 @@
 # Native ScriptComponent 默认基类构造
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 产品提交 `951686c7ea`。本批接续 [Native 克隆桥接](native-script-clone-bridge.md)，将原生平台公开 Component 的默认构造入口交给 C++。用户派生类仍执行自己的构造和字段初始化，返回的就是该次创建的 ScriptComponent；不会为了基类字段再进入 TS Component/ScriptInstance 构造或分配临时脚本实例。
 
 ## 构造与公开身份
@@ -22,4 +24,4 @@ JSB 只提交声明类型、注册表、匿名类映射和编辑器扩展标签�
 
 新 Native SDK 的 SHA-256 为 `bb6de889a782fd8d9327378d66300c6ce6e9de13adc1d019de538e8667dc1fcf`，对照 SDK 为 `ad0a66f2…cad45f`；既有 Web 包哈希不变。克隆专项中仍有引擎脚本的区间由24/36降至8/36，残留来自用户 Node 构造中的添加组件检查、Canvas 视图和 Graphics/Mask 失败清理，并未关闭这些门禁。
 
-整帧最终门禁仍开放。下一步接管 Node.addComponent 的类型检查、依赖创建、挂载及通知，接着清理其余公开 Component 默认方法、Canvas 视图和 Graphics/Mask 默认退休回调，再推进 Native Prefab、Scene/SceneGlobals。完整当前源码 Windows 队列、启动稳定性、发布性能、Debug/Editor、其他平台及显式改变基类的兼容路径需要独立验收。
+该历史检查点未签收 Node.addComponent 的完整组件依赖、挂载与通知，也未签收完整 Windows 发布。现行 Native 将此脚本构造代理列入[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)，内置挂载和公开 API 由[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)签收。

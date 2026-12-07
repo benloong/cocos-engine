@@ -1,5 +1,7 @@
 # Windows Release 组件生命周期性能对照
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 本报告比较 `CC_NATIVE_COMPONENT_API` 的 ON 和 OFF 两种配置。每轮的两份播放器使用同一版本的引擎和导出资源，只有组件开关不同。逐个回桥的引擎版本为 `972723f9c0`，性能基线及原始样本归档在 `8f36815758`。测试使用实际 Windows/V8 播放器和 Director 帧循环。
 
 ## 逐个回桥基线

@@ -1,5 +1,7 @@
 # Widget 原生运行时
 
+**历史归档。** 下文保留对应提交、配置、实现和实测结果。文中的未完成项和后续顺序均为对应检查点的记录。现行 Native 工作见[R7 退场清单](native-binding-convergence-plan.md#r7-c-与-jsb-过渡文件退场清单)及[R8 纯内置发布验收](native-binding-convergence-plan.md#r8-纯内置发布验收)。
+
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
 本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
@@ -170,7 +172,7 @@ C++ 先发布节点私有的真实 JS children 数组，再递归暴露已有 C+
 
 三配置绘制、Widget 行为与 1,152 组对齐、节点事件/变换、帧驱动、原生无 VM、TypeScript、11 套/54 项 Jest、HTML5、两次 VM、上一批 JS 包兼容及普通 Release ON → OFF → ON 回退见[本批验收](acceptance/native-2d-20261127/native-node-shell.json)。空场景 60 个稳态帧和后续 10 帧仍为每帧 1 次 API 进入、12 次实际 JS，帧间零执行。
 
-W3 和整帧门禁仍未通过。下一批优先接管 Node/事件处理器销毁和包装清理，保留用户销毁回调与字段释放语义；随后推进指针注册、排序、输入状态和分发以及真实窗口通知。ScriptComponent 所有权环、完整 Scene/RenderScene 资源释放及其他平台/模块仍受主计划门禁约束。
+本检查点未签收 W3 整体。Node 和事件处理器销毁、包装清理、指针分发及真实窗口通知在当时仍有独立验收项。用户组件的销毁回调与所有权环仅保留为当时的观察范围。
 
 ```powershell
 node native/tests/2d-poc/verify-node-shell.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-shell.json
@@ -192,7 +194,7 @@ C++ Node 在原位置派发 node-destroyed，然后执行输入清理、子树�
 
 用户字段类别、数字键、构造函数缓存、自定义访问器/清理顺序、清理异常身份、保留的数学视图、触摸开始 → 节点销毁通知 → 祖先取消 → ScriptComponent.onDestroy，以及悬停引用释放，与上一批和更早实现对照。旧能力的 JS 包保留其原清理路径，新包在旧播放器上也保留兼容分支。三配置绘制、1,152 组对齐、节点事件/变换、帧驱动、两次 VM、无 VM、TypeScript、11 套/54 项 Jest、HTML5 及普通 Release 回退见[本批验收](acceptance/native-2d-20261127/native-node-cleanup.json)。空场景 60 个稳态帧与后续 10 帧仍为每帧 1 次 API 进入、12 次实际 JS，帧间零执行。
 
-**13 个原生 Widget 操作区间通过，不等于完整 W3 或整帧通过。** 后续门禁仍包括实际指针登记/分发与触摸取消下沉、已经访问过的 Native 组件薄壳 preDestroy/release 清理、真实平台窗口尺寸路径、ScriptComponent 所有权环、完整 Scene/RenderScene 资源释放，以及其余模块和平台。上述用例没有证明这些尚未迁移的路径零 JS，默认开关保持不变。
+该检查点通过了 13 个原生 Widget 操作区间。签收当时未覆盖实际指针登记及触摸取消、已访问组件的包装清理、真实窗口尺寸、Scene／RenderScene 资源释放及其余平台。用户组件所有权环保留为历史记录，当前 Widget 验收随纯内置发布矩阵执行。
 
 ```powershell
 node native/tests/2d-poc/verify-node-cleanup.cjs native/tests/2d-poc/build/native-director-stage3 docs/acceptance/native-2d-20261127/native-node-cleanup.json

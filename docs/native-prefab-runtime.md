@@ -12,7 +12,7 @@
 
 后续按总计划执行。保留已有 C++ Prefab、Node 复制、缓存和专项结果。Native 专用 JSB 入口复用 TS 加载与反序列化，编排 Prefab 实例化、目标映射、嵌套展开、字段与引用恢复及准备回滚。按需要复用 C++ 创建、复制和缓存能力，经 SWIG 生成绑定写入未激活的 Native 对象图。运行时图与激活由 C++ 持有和提交。 [R5 组装与提交节点](native-binding-convergence-plan.md#r3r5-和-r6-的组装与提交交接)
 
-下文“原生执行/零引擎 JS”只签收对应范围，不据此宣布完整状态权威或后端无关性。当前按 R0 清点职责/合同/后端，R1 完成脚本抽象，R2/R3 完成核心及基于 se 的生成绑定，R5 收口非空 Prefab/Scene 图。V8 manual 中的元数据遍历、函数分派和工具投影须拆解，不能靠扩充投影、源码指纹或简单将 v8 替换为 se 类型完成目标。
+现行步骤见下文 [按依赖推进](#按依赖推进)。其余检查点按原版本归档，当时的待办、执行计数与验收范围用于复核历史实现。
 
 ## 普通工具调用与冻结工具视图
 
@@ -170,15 +170,17 @@ Prefab 用一个原始 `Node*` 强引用模板根节点。赋值时先保留新�
 
 ## 按依赖推进
 
-1. **原生对象与事务。** 完成模板所有权、默认节点、普通图复制、脚本适配、异常与重入。通过 ON/OFF 无 VM 核心验证，保留实际构建终态、编译宏和引用平衡证据。
-2. **公开身份与薄壳。** 增加 Prefab 的生成绑定及 `prefab.jsb.ts`，只导出玩家可访问的 Prefab；NodeCloneContext、缓存计划和适配器不导出。统一公开构造器、类注册、Asset 继承、序列化字段与旧播放器回退。验证原生 Asset 持有模板期间，用户脚本字段及已有 Node 包装对象跨 GC 保持身份，释放或 VM 重启后不残留强根。单独覆盖 `data → _prefab.asset → 自身` 的环，以及仅原生持有、仅脚本持有和解绑后的回收，避免保活形成不可回收的根。
-3. **实例化与缓存策略。** 将 createNode、compileCreateFunction、_doInstantiate、_instantiate 的默认控制与缓存计划交给 C++，复用真实用户构造与图复制。对照 SINGLE_INSTANCE、MULTI_INSTANCE、AUTO 阈值、重新编译后的模板变化，以及 rootToRedirect 的引用重映射。Windows 当前 SUPPORT_JIT 开启，不能跳过缓存对照或用普通复制的通过结果代替。
-4. **嵌套与覆盖。** 把 onLoaded 的展开和目标覆盖、嵌套根重定向、挂载的子节点/组件及属性覆盖接到 Native。JSB 补充序列化元数据，不承载这些算法。Component._instantiate 一并接入正确的单组件复制及 Node 脱离语义。
-5. **场景与整帧验收。** 与 Scene/SceneGlobals、场景加载和 Asset 回收联调，覆盖持久节点、失败、取消、重入和 VM 重启。完成同机 Windows Release 纯内置/纯脚本/混合场景、发布回退、启动稳定性、完整当前源码队列与实现隐藏审计后，再签收整帧目标；Debug/Editor 和其他平台按支持门禁单独验证。
+1. **原生对象与事务。** 验证模板所有权、默认节点、内置图复制、失败清理与重入。按适用构建配置检查编译、引用平衡和提交前后状态。
+2. **公开身份与薄壳。** Prefab 沿用 SWIG 和 `prefab.jsb.ts` 提供公开构造、类注册、Asset 继承与序列化字段。核对内置 Node 包装身份、`data → _prefab.asset → 自身` 引用环，以及解绑、回收和 VM 重建。NodeCloneContext、缓存计划与适配器保持私有。
+3. **实例化与缓存策略。** JSB 编排受支持内置图的实例化和字段恢复，复用 C++ 工厂、图复制和适用的缓存。对照 SINGLE_INSTANCE、MULTI_INSTANCE、AUTO 阈值、模板修改后的缓存刷新和 `rootToRedirect` 的引用重映射。按受支持配置分别核对普通复制与缓存入口。R7 移除旧用户组件构造和脚本缓存分派中的专用路径。
+4. **嵌套与覆盖。** JSB 编排嵌套展开、目标覆盖、引用修复和未激活图的组装，经生成绑定写入 Native 对象。C++ 处理实际创建、引用持有、拓扑提交和后续激活。核对根重定向、组件依赖及失败回滚。
+5. **场景与整帧验收。** 与 Scene／SceneGlobals、场景提交和 Asset 回收联调，覆盖常驻节点、失败、取消、重入和 VM 重建。复跑 Windows Release 39 项纯内置主表、场景与 Prefab 专项、公开 API、发布回退和稳定性，核对非空场景的帧内与帧间零入口。旧资源按受支持的内置图验收，含不支持组件或组件脚本绑定的图在准备阶段报错并回滚。[R8 发布门禁](native-binding-convergence-plan.md#r8-纯内置发布验收)
+
+### 历史核心检查点
 
 第一步的 Native 用例在 ON/OFF 两侧分别通过50次图复制、跨节点引用、组件身份、模板替换/销毁、缺失脚本适配器、失败计数、异常恢复及事务内 Asset 释放。另运行现有 Node 克隆、Component 模型及 Node 寿命回归。用例开始和结束都确认没有创建脚本 VM。新播放器通过既有 Prefab、克隆、Component 默认 API、Canvas 清理、构造、Root 所有权及组合绘制/Camera-Canvas 回归；SDK 与 Web 包未改，生成资产绑定确认未新增 Prefab 导出。源码及逐配置证据见[核心检查点](acceptance/native-2d-20261130/native-prefab-core-checkpoint.json)，复验命令为 `node native/tests/2d-poc/verify-prefab-core.cjs`。
 
-现有脚本 Prefab、缓存生成和嵌套算法在这一步仍执行 TS，后续继续统计其残留，不作为用户脚本或薄壳例外。
+在该检查点，Prefab 的缓存生成和嵌套算法仍执行 TS，记录计入当时的引擎脚本观测。
 
 ## 缓存指令捕获与执行首批
 
