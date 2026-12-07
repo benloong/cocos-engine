@@ -730,6 +730,21 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `_installNativeShell` 的剩余包按归属核对。Node／对象组包括共享视图、类登记、组件属性恢复、销毁及有效性，以及 `scene`、`prefab`、`instantiateRuntime`。Asset 组包括资源初始化、GFX 缓存、材质属性和 AssetManager 资源引用。组件组包括 Sprite 清理、UITransform、UIRenderer、Widget、Canvas、相机和组件颜色材质。运行支撑组包括 Director 构造、Root 资产视图、几何和数学值、池构造、日志、渲染图及窗口状态。先验证生成入口及包组装，再逐项删除原包和分派。
 
+#### `_installNativeShell` 逐包退场进度
+
+| 提交 | 已删调用及接替方式 |
+|---|---|
+| `6ba165dd6a` | SpriteFrame、SpriteAtlas、EffectAsset 使用既有薄壳构造，Native 资源仍由生成绑定创建。RenderScene 的 `mainLight` 由 SWIG 读取。System 和 IDGenerator 使用共享类型。 |
+| `256ad501f5` | Scene 的组装、包装访问器由现有 JSB 配合生成绑定，删除 Native Scene 构造代理、读取投影及其安装分支。Material 的薄壳初始化和 Pass 缓存同步使用既有方法。 |
+| `7fed583eb2` | 删除 Widget 引导、动态图集引导、自定义渲染导入导出和 `isValid` 的安装包。共享模块沿用现有 Native 条件和公开接口。 |
+| `44d7e04ef5` | 删除备用查询的 SWIG `_installNativeShell` 和 C++ 实现。查询适配直接使用现有生成入口。已验证带组件 API 和基础两种备用选项的 SWIG 产物，Windows Release 运行验收使用默认 Native Director。 |
+
+`44d7e04ef5` 使用 CLI 真实导出的 Scene 与 Sprite Prefab 冷启动，27 个资源文件逐一保持原字节。整树 SHA-256 为 `be960a8400ae412c53053806531d8beccde6920a8dc9f8c2fabacd18238a4989`，玩家 SHA-256 为 `55c4b4264f074f6d7872221f2f10ee93522ba535aa77a73099d8e47819c212a7`。第 150 至 352 帧包含 203 个帧内区间和 202 个帧间区间，均为零引擎 JS、零 VM API 入口。日志位于 `native/tests/2d-poc/build/r7-shell-query-direct`。
+
+最新节点的组件查询、SceneAsset 与 Prefab 组装专项通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无测试构造入口。Windows 实窗鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内与帧间均为零 VM API 入口。复跑结果位于 `native/tests/2d-poc/build/r7-shell-query-*`。
+
+同一文本扫描范围内，`_installNativeShell` 由 50 个文件、118 处命中下降到 38 个文件、93 处。SWIG 备用实现已退场。现行 `jsb_node_shell.cpp` 注册的主入口仍处理 Node 视图和组件恢复，并转交 Prefab、渲染及 Asset 的活跃登记包。删除主入口的门禁是逐项迁完这些实际消费者，以及复验构造、克隆、销毁、VM 重建和零入口场景。
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。
