@@ -176,9 +176,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATERIAL_SHARED_SET,
               MATERIAL_INSTANCES_GET,
               MATERIAL_INSTANCES_SET,
-              ASSET_DEPENDENCIES_GET,
-              ASSET_CACHE_HAS,
-              ASSET_CACHE_LOOKUP,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
               CONSTANT_GET,
@@ -191,37 +188,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               PIPELINE_SET_BUILDER,
               PIPELINE_GET_BUILDER,
               OBJECT_DESTROY_IMMEDIATE,
-              RELEASE_MANAGER_GET,
-              RELEASE_IGNORED_ADD,
-              RELEASE_INIT,
-              RELEASE_TRY,
-              RELEASE_PENDING,
-              RELEASE_PENDING_ITEM,
-              RELEASE_FREE,
-              ASSET_VALID,
-              ASSET_CACHE_ADD,
-              ASSET_CACHE_REMOVE,
-              ASSET_CACHE_CLEAR,
-              ASSET_CACHE_FOREACH,
-              ASSET_CACHE_FIND,
-              ASSET_CACHE_COUNT,
-              DEPENDENCY_REMOVE,
-              BUNDLE_INFO,
-              BUNDLE_CONFIG,
-              BUNDLE_NAME,
-              CONFIG_INFO,
-              URL_WITH_UUID,
-              URL_BUNDLE_MATCH,
-              RELEASE_NEXT_TICK,
-              RELEASE_NEXT_TICK_CALLBACK,
-              RELEASE_TIMER,
-              RELEASE_RAF_CALLBACK,
-              RELEASE_PERSIST_ADD,
-              RELEASE_PERSIST_REMOVE,
-              RELEASE_SCENE,
-              RELEASE_SCENE_COMPAT,
-              RELEASE_ALL,
-              RELEASE_ALL_ITEM,
               FIELD_GET,
               VIEW_MEMBER_GET,
               NODE_BATCH,
@@ -289,7 +255,6 @@ se::Value componentClasses, componentClassOperations, componentRestore, componen
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
 se::Value materialViews;
-se::Value assetManagement, releaseTemps;
 constexpr std::array GEOMETRY_MATH_NAMES{"abs", "sqrt"};
 std::array<se::Value, GEOMETRY_MATH_NAMES.size()> geometryMathMethods;
 se::Value registeredBuiltin2DBuilder;
@@ -1327,36 +1292,6 @@ bool loopLength(Value list, uint32_t index, bool& inside) {
     inside = !unordered && order < 0;
     return true;
 }
-bool forIn(Value receiver, const std::function<bool(Value)>& body) {
-    if (receiver->IsNullOrUndefined()) return true;
-    Object current;
-    if (!receiver->ToObject(context()).ToLocal(&current)) return false;
-    Arguments visited;
-    while (!current.IsEmpty()) {
-        v8::Local<v8::Array> names;
-        if (!current->GetOwnPropertyNames(context(), static_cast<v8::PropertyFilter>(v8::ALL_PROPERTIES | v8::SKIP_SYMBOLS), v8::KeyConversionMode::kConvertToString).ToLocal(&names)) return false;
-        for (uint32_t i = 0; i < names->Length(); ++i) {
-            Value name, property, enumerable;
-            if (!names->Get(context(), i).ToLocal(&name)) return false;
-            bool duplicate = false;
-            for (auto previous : visited)
-                if (previous->StrictEquals(name)) duplicate = true;
-            if (duplicate) continue;
-            if (!current->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&property)) return false;
-            if (property->IsUndefined()) continue;
-            visited.push_back(name);
-            if (!get(property, "enumerable", enumerable)) return false;
-            if (truth(enumerable) && !body(name)) return false;
-        }
-        Value parent;
-        if (current->IsProxy()) {
-            if (!call(js(reflectPrototype), undefined(), {current}, parent)) return false;
-        } else
-            parent = current->GetPrototype();
-        current = parent->IsObject() ? parent.As<v8::Object>() : Object();
-    }
-    return true;
-}
 bool classOwn(Value ctor, const char* name, Value& result, bool optionalCall = false) {
     result = undefined();
     if (optionalCall && ctor->IsNullOrUndefined()) return true;
@@ -1389,11 +1324,6 @@ bool removeImageDependency(Value array, Value index) {
     if (!unordered && order >= 0) return true;
     return subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), last) && get(array, last, value) && set(array, index, value) && subtract_native_pointer_values(length, v8::Integer::New(isolate(), 1), last) && set(array, "length", last);
 }
-bool assetHas(Value map, Value name, bool& result) {
-    if (!map->IsObject()) return fail("Invalid asset service map");
-    v8::Local<v8::Name> property;
-    return native_pointer_property_key(name, property) && map.As<v8::Object>()->Has(context(), property).To(&result);
-}
 bool assetGlobal(const char* name, Value& result) {
     bool present;
     if (!context()->Global()->Has(context(), key(name)).To(&present)) return false;
@@ -1402,135 +1332,6 @@ bool assetGlobal(const char* name, Value& result) {
         return false;
     }
     return get(context()->Global(), name, result);
-}
-bool assetDelete(Value map, Value name) {
-    Object object;
-    v8::Local<v8::Name> property;
-    if (!map->ToObject(context()).ToLocal(&object) || !native_pointer_property_key(name, property)) return false;
-    const auto removed = object->Delete(context(), property);
-    return removed.IsJust() && (removed.FromJust() || fail("Cannot delete asset service property"));
-}
-bool assetMap(Value& result) {
-    Value utilities, expected, object, method, ignored;
-    if (!get(js(assetManagement), "utilities", utilities) || !get(utilities, "createMap", method) || !get(js(assetManagement), "map", expected)) return false;
-    if (!method->StrictEquals(expected)) return call(method, utilities, {v8::True(isolate())}, result);
-    return objectMethod("create", object, method) && call(method, object, {v8::Null(isolate())}, result) && set(result, ".", v8::Integer::New(isolate(), 1)) && set(result, "/", v8::Integer::New(isolate(), 1)) && assetDelete(result, key(".")) && assetDelete(result, key("/"));
-}
-bool descendAssetRefs(Value asset, Value refs, Value exclude, int operation) {
-    Value method, uuid, dependencies, length, assets, ignored;
-    if (!get(exclude, "push", method) || !get(asset, "_uuid", uuid) || !call(method, exclude, {uuid}, ignored) || !get(js(assetManagement), "depends", dependencies) || !get(dependencies, "getDeps", method) || !get(asset, "_uuid", uuid) || !call(method, dependencies, {uuid}, dependencies) || !get(dependencies, "length", length) || !get(js(assetManagement), "assets", assets)) return false;
-    for (double i = 0;; ++i) {
-        bool before;
-        Value dependency, value, result;
-        if (!materialIndexBefore(i, length, before)) return false;
-        if (!before) return true;
-        if (!get(assets, "get", method) || !get(dependencies, v8::Number::New(isolate(), i), value) || !call(method, assets, {value}, dependency)) return false;
-        if (!truth(dependency)) continue;
-        if (!get(dependency, "_uuid", uuid)) return false;
-        bool present;
-        if (!assetHas(refs, uuid, present)) return false;
-        v8::Local<v8::Name> property;
-        if (!native_pointer_property_key(uuid, property)) return false;
-        if (present ? !get(refs, property, value) : !get(dependency, "refCount", value)) return false;
-        if (!add_native_pointer_values(value, v8::Integer::New(isolate(), operation), result) || !set(refs, property, result) || !dynamic(exclude, "includes", {uuid}, result)) return false;
-        if (!truth(result) && !descendAssetRefs(dependency, refs, exclude, operation)) return false;
-    }
-}
-bool circularAssetRefs(Value asset, Value& result) {
-    Value object, method, refs, uuid, count, ignored;
-    if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, refs) || !get(asset, "_uuid", uuid)) return false;
-    v8::Local<v8::Name> property;
-    if (!native_pointer_property_key(uuid, property) || !get(asset, "refCount", count) || !set(refs, property, count) || !descendAssetRefs(asset, refs, js(releaseTemps), -1) || !set(js(releaseTemps), "length", v8::Integer::New(isolate(), 0)) || !get(asset, "_uuid", uuid) || !get(refs, uuid, count)) return false;
-    if (!count->StrictEquals(v8::Integer::New(isolate(), 0))) return get(asset, "_uuid", uuid) && get(refs, uuid, result);
-    Value assets;
-    if (!get(js(assetManagement), "assets", assets) || !forIn(refs, [&](Value key) {
-            Value value, asset;
-            if (!get(refs, key, value)) return false;
-            if (value->StrictEquals(v8::Integer::New(isolate(), 0))) return true;
-            return dynamic(assets, "get", {key}, asset) && descendAssetRefs(asset, refs, js(releaseTemps), 1);
-        })) return false;
-    return set(js(releaseTemps), "length", v8::Integer::New(isolate(), 0)) && get(asset, "_uuid", uuid) && get(refs, uuid, result);
-}
-bool visitPersistAsset(Value asset, Value dependencies) {
-    Value uuid, method, ignored;
-    if (!get(asset, "_uuid", uuid)) return false;
-    return !truth(uuid) || (get(dependencies, "push", method) && get(asset, "_uuid", uuid) && call(method, dependencies, {uuid}, ignored));
-}
-bool visitPersistAssetValue(Value value, Value dependencies) {
-    Value type;
-    bool asset;
-    if (!get(js(assetManagement), "asset", type) || !type->IsObject() || !value->InstanceOf(context(), type.As<v8::Object>()).To(&asset)) return false;
-    return !asset || visitPersistAsset(value, dependencies);
-}
-bool visitPersistComponent(Value component, Value dependencies) {
-    Value object, method, properties;
-    if (!objectMethod("getOwnPropertyNames", object, method) || !call(method, object, {component}, properties)) return false;
-    for (double i = 0;; ++i) {
-        Value length, name, value, array, selected, entries;
-        bool before;
-        if (!get(properties, "length", length) || !materialIndexBefore(i, length, before)) return false;
-        if (!before) return true;
-        if (!get(properties, v8::Number::New(isolate(), i), name)) return false;
-        if (name->StrictEquals(key("node")) || name->StrictEquals(key("__eventTargets"))) continue;
-        if (!get(component, name, value)) return false;
-        if (!value->IsObject() || value.As<v8::Object>()->IsCallable()) continue;
-        if (!assetGlobal("Array", array) || !get(array, "isArray", method) || !call(method, array, {value}, selected)) return false;
-        if (truth(selected)) {
-            for (double j = 0;; ++j) {
-                if (!get(value, "length", length) || !materialIndexBefore(j, length, before)) return false;
-                if (!before) break;
-                if (!get(value, v8::Number::New(isolate(), j), selected) || !visitPersistAssetValue(selected, dependencies)) return false;
-            }
-        } else {
-            if (!get(value, "constructor", selected)) return false;
-            bool plain = !truth(selected);
-            if (!plain) {
-                if (!get(value, "constructor", selected) || !assetGlobal("Object", object)) return false;
-                plain = selected->StrictEquals(object);
-            }
-            if (plain) {
-                if (!objectMethod("getOwnPropertyNames", object, method) || !call(method, object, {value}, entries)) return false;
-                for (double j = 0;; ++j) {
-                    if (!get(entries, "length", length) || !materialIndexBefore(j, length, before)) return false;
-                    if (!before) break;
-                    if (!get(entries, v8::Number::New(isolate(), j), name) || !get(value, name, selected) || !visitPersistAssetValue(selected, dependencies)) return false;
-                }
-            } else if (!visitPersistAssetValue(value, dependencies))
-                return false;
-        }
-    }
-}
-bool visitPersistNode(Value node, Value dependencies) {
-    for (const auto& entry : {std::pair<const char*, bool>{"_components", true}, {"_children", false}}) {
-        for (double i = 0;; ++i) {
-            Value entries, length, value;
-            bool before;
-            if (!get(node, entry.first, entries) || !get(entries, "length", length) || !materialIndexBefore(i, length, before)) return false;
-            if (!before) break;
-            if (!get(node, entry.first, entries) || !get(entries, v8::Number::New(isolate(), i), value)) return false;
-            if (entry.second ? !visitPersistComponent(value, dependencies) : !visitPersistNode(value, dependencies)) return false;
-        }
-    }
-    return true;
-}
-bool updatePersistRefs(Value dependencies, bool add, Value scene = v8::Local<v8::Value>()) {
-    Value assets, method, length, value, asset, ignored;
-    if (!get(js(assetManagement), "assets", assets) || !get(dependencies, "length", length)) return false;
-    for (double i = 0;; ++i) {
-        bool before;
-        if (!materialIndexBefore(i, length, before)) return false;
-        if (!before) return true;
-        if (!get(assets, "get", method) || !get(dependencies, v8::Number::New(isolate(), i), value) || !call(method, assets, {value}, asset)) return false;
-        if (!truth(asset)) continue;
-        if (!get(asset, add ? "addRef" : "decRef", method)) return false;
-        Arguments args;
-        if (!scene.IsEmpty()) {
-            if (!get(js(assetManagement), "test", value)) return false;
-            if (!truth(value) && !get(scene, "autoReleaseAssets", value)) return false;
-            args.push_back(value);
-        }
-        if (!call(method, asset, args, ignored)) return false;
-    }
 }
 bool directorScope(const std::function<bool()>& action) {
     NativeEventScope scope;
@@ -4206,245 +4007,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == RELEASE_SCENE_COMPAT) {
-        Value original, invoker, release, settings, object, keys, assets;
-        if (!capture(1, original) || !get(original, "call", invoker) || !get(js(assetManagement), "release", release) || !invokeCall(original, invoker, release, {arg(0), arg(1), arg(2)}, ignored) || !get(js(assetManagement), "loader", value) || !get(value, "_autoReleaseSetting", settings) || !objectMethod("keys", object, method) || !call(method, object, {settings}, keys) || !get(js(assetManagement), "assets", assets)) return false;
-        for (double i = 0;; ++i) {
-            Value length, property, value, asset;
-            bool before;
-            if (!get(keys, "length", length) || !materialIndexBefore(i, length, before)) return false;
-            if (!before) return true;
-            if (!get(keys, v8::Number::New(isolate(), i), property) || !get(settings, property, value)) return false;
-            if (value->IsTrue() && (!dynamic(assets, "get", {property}, asset) || (truth(asset) && !dynamic(release, "tryRelease", {asset}, ignored)))) return false;
-        }
-    }
-    if (kind == RELEASE_ALL_ITEM) return get(js(assetManagement), "release", value) && dynamic(value, "tryRelease", {arg(0), v8::True(isolate())}, ignored);
-    if (kind == RELEASE_ALL) {
-        Value assets, callback;
-        return get(js(assetManagement), "assets", assets) && get(assets, "forEach", method) && make(RELEASE_ALL_ITEM, "", 1, {}, callback) && call(method, assets, {callback}, ignored);
-    }
-    if (kind == RELEASE_PERSIST_ADD || kind == RELEASE_PERSIST_REMOVE) {
-        Value dependencies, cache, uuid;
-        const bool add = kind == RELEASE_PERSIST_ADD;
-        if (add) {
-            dependencies = v8::Array::New(isolate());
-            if (!visitPersistNode(arg(0), dependencies)) return false;
-        } else {
-            if (!get(receiver, "_persistNodeDeps", cache) || !get(cache, "has", method) || !get(arg(0), "uuid", uuid) || !call(method, cache, {uuid}, value)) return false;
-            if (!truth(value)) return true;
-            if (!get(receiver, "_persistNodeDeps", cache) || !get(cache, "get", method) || !get(arg(0), "uuid", uuid) || !call(method, cache, {uuid}, dependencies)) return false;
-        }
-        if (!updatePersistRefs(dependencies, add) || !get(receiver, "_persistNodeDeps", cache) || !get(cache, add ? "add" : "remove", method) || !get(arg(0), "uuid", uuid)) return false;
-        return call(method, cache, add ? Arguments{uuid, dependencies} : Arguments{uuid}, ignored);
-    }
-    if (kind == RELEASE_SCENE) {
-        Value depends, assets, cache, dependencies, sceneDeps, uuid, previous;
-        if (!get(js(assetManagement), "depends", depends) || !get(js(assetManagement), "assets", assets)) return false;
-        if (truth(arg(0))) {
-            if (!get(depends, "getDeps", method) || !get(arg(0), "uuid", uuid) || !call(method, depends, {uuid}, dependencies) || !updatePersistRefs(dependencies, false, arg(0))) return false;
-            if (!get(depends, "_depends", cache) || !get(cache, "get", method) || !get(arg(0), "uuid", uuid) || !call(method, cache, {uuid}, dependencies)) return false;
-            if (truth(dependencies)) {
-                if (!get(dependencies, "persistDeps", value)) return false;
-                if (truth(value) && (!get(dependencies, "persistDeps", value) || !updatePersistRefs(value, false, arg(0)))) return false;
-            }
-            if (!get(arg(0), "uuid", previous) || !get(arg(1), "uuid", uuid)) return false;
-            if (!previous->StrictEquals(uuid) && (!get(depends, "remove", method) || !get(arg(0), "uuid", uuid) || !call(method, depends, {uuid}, ignored))) return false;
-        }
-        if (!get(depends, "_depends", cache) || !get(cache, "get", method) || !get(arg(1), "uuid", uuid) || !call(method, cache, {uuid}, sceneDeps)) return false;
-        if (truth(sceneDeps) && !set(sceneDeps, "persistDeps", v8::Array::New(isolate()))) return false;
-        return forIn(arg(2), [&](Value property) {
-            Value node, deps, value, method, ignored;
-            if (!get(arg(2), property, node) || !get(receiver, "_persistNodeDeps", cache) || !get(cache, "get", method) || !get(node, "uuid", uuid) || !call(method, cache, {uuid}, deps) || !get(deps, "length", value)) return false;
-            if (!truth(value)) return true;
-            if (sceneDeps->IsNullOrUndefined()) {
-                if (!get(depends, "_depends", cache) || !get(cache, "add", method) || !get(arg(1), "uuid", uuid)) return false;
-                const auto record = v8::Object::New(isolate());
-                if (!record->CreateDataProperty(context(), key("deps"), v8::Array::New(isolate())).FromMaybe(false) || !record->CreateDataProperty(context(), key("persistDeps"), v8::Array::New(isolate())).FromMaybe(false) || !call(method, cache, {uuid, record}, sceneDeps)) return false;
-            }
-            if (!each(deps, [&](Value dependency) {
-                    Value asset;
-                    return dynamic(assets, "get", {dependency}, asset) && (!truth(asset) || dynamic(asset, "addRef", {}, ignored));
-                })) return false;
-            Value persist;
-            Arguments arguments;
-            return get(sceneDeps, "persistDeps", persist) && get(persist, "push", method) && each(deps, [&](Value value) { arguments.push_back(value); return true; }) && call(method, persist, arguments, ignored);
-        });
-    }
-    if (kind == RELEASE_MANAGER_GET) return get(receiver, "_releaseManager", result);
-    if (kind == BUNDLE_CONFIG) return get(receiver, "_config", result);
-    if (kind == BUNDLE_NAME) return get(receiver, "_config", value) && get(value, "name", result);
-    if (kind == BUNDLE_INFO) return get(receiver, "_config", value) && dynamic(value, "getAssetInfo", {arg(0)}, result);
-    if (kind == CONFIG_INFO) {
-        if (!get(receiver, "assetInfos", value) || !dynamic(value, "get", {arg(0)}, result)) return false;
-        if (!truth(result)) result = v8::Null(isolate());
-        return true;
-    }
-    if (kind == URL_BUNDLE_MATCH) {
-        if (!capture(1, value) || !dynamic(arg(0), "getAssetInfo", {value}, other)) return false;
-        result = v8::Boolean::New(isolate(), truth(other));
-        return true;
-    }
-    if (kind == URL_WITH_UUID) {
-        Value options = arg(1), object, bundles, bundle;
-        if (!truth(options) && (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, options))) return false;
-        if (!get(options, "isNative", value) || !set(options, "__isNative__", value) || !get(options, "nativeExt", value)) return false;
-        if (truth(value) && (!get(options, "nativeExt", value) || !set(options, "ext", value))) return false;
-        if (!get(js(assetManagement), "bundles", bundles) || !get(bundles, "find", method) || !make(URL_BUNDLE_MATCH, "", 1, {arg(0)}, value) || !call(method, bundles, {value}, bundle)) return false;
-        if (truth(bundle) && (!get(bundle, "name", value) || !set(options, "bundle", value))) return false;
-        return get(js(assetManagement), "transform", method) && call(method, undefined(), {arg(0), options}, result);
-    }
-    if (kind == ASSET_VALID) {
-        const bool object = arg(0)->IsNull() || (arg(0)->IsObject() && !arg(0).As<v8::Object>()->IsCallable());
-        bool valid = !arg(0)->IsUndefined();
-        if (object) {
-            valid = false;
-            if (!arg(0)->IsNull()) {
-                int32_t flags;
-                if (!get(arg(0), "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
-                valid = !(flags & (truth(arg(1)) ? 5 : 1));
-            }
-        }
-        result = v8::Boolean::New(isolate(), valid);
-        return true;
-    }
-    if (kind == ASSET_CACHE_COUNT) return get(receiver, "_count", result);
-    if (kind == ASSET_CACHE_ADD || kind == ASSET_CACHE_REMOVE) {
-        bool present;
-        Value map;
-        result = arg(1);
-        if (kind == ASSET_CACHE_REMOVE && (!get(receiver, "_map", map) || !get(map, arg(0), result))) return false;
-        if (!get(receiver, "_map", map) || !assetHas(map, arg(0), present)) return false;
-        if (kind == ASSET_CACHE_ADD) {
-            if (!present && (!get(receiver, "_count", value) || !increment_native_pointer_value(value, other) || !set(receiver, "_count", other))) return false;
-            return get(receiver, "_map", map) && set(map, arg(0), arg(1));
-        }
-        return !present || (get(receiver, "_map", map) && assetDelete(map, arg(0)) && get(receiver, "_count", value) && decrement_native_pointer_value(value, other) && set(receiver, "_count", other));
-    }
-    if (kind == ASSET_CACHE_CLEAR) {
-        if (!get(receiver, "_count", value)) return false;
-        return value->StrictEquals(v8::Integer::New(isolate(), 0)) || (assetMap(value) && set(receiver, "_map", value) && set(receiver, "_count", v8::Integer::New(isolate(), 0)));
-    }
-    if (kind == ASSET_CACHE_FOREACH || kind == ASSET_CACHE_FIND) {
-        Value map;
-        bool found = false;
-        if (!get(receiver, "_map", map)) return false;
-        result = kind == ASSET_CACHE_FIND ? Value(v8::Null(isolate())) : undefined();
-        const bool ok = forIn(map, [&](Value key) {
-            Value current, value, selected;
-            if (!get(receiver, "_map", current) || !get(current, key, value) || !call(arg(0), undefined(), {value, key}, selected)) return false;
-            if (kind != ASSET_CACHE_FIND || !truth(selected)) return true;
-            if (!get(receiver, "_map", current) || !get(current, key, result)) return false;
-            found = true;
-            return false;
-        });
-        return found || ok;
-    }
-    if (kind == DEPENDENCY_REMOVE) return get(receiver, "_depends", value) && dynamic(value, "remove", {arg(0)}, ignored);
-    if (kind == RELEASE_IGNORED_ADD) return get(receiver, "_dontDestroyAssets", value) && get(value, "push", method) && get(arg(0), "_uuid", other) && call(method, value, {other}, ignored);
-    if (kind == RELEASE_INIT) return get(receiver, "_persistNodeDeps", value) && dynamic(value, "clear", {}, ignored) && get(receiver, "_toDelete", value) && dynamic(value, "clear", {}, ignored);
-    if (kind == RELEASE_TRY) {
-        Value type;
-        bool matches;
-        if (!get(js(assetManagement), "asset", type) || !type->IsObject() || !arg(0)->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
-        if (!matches) return true;
-        const auto force = arg(1)->IsUndefined() ? Value(v8::False(isolate())) : arg(1);
-        if (truth(force)) return dynamic(receiver, "_free", {arg(0), force}, ignored);
-        if (!get(receiver, "_toDelete", value) || !get(value, "add", method) || !get(arg(0), "_uuid", other) || !call(method, value, {other, arg(0)}, ignored) || !get(js(assetManagement), "test", value)) return false;
-        if (truth(value)) return true;
-        if (!get(receiver, "_eventListener", value)) return false;
-        if (truth(value)) return true;
-        Value misc, callback, bind;
-        return set(receiver, "_eventListener", v8::True(isolate())) && get(js(assetManagement), "misc", misc) && get(misc, "callInNextTick", method) && get(receiver, "_freeAssets", callback) && get(callback, "bind", bind) && call(bind, callback, {receiver}, callback) && call(method, misc, {callback}, ignored);
-    }
-    if (kind == RELEASE_PENDING_ITEM) return capture(1, value) && dynamic(value, "_free", {arg(0)}, ignored);
-    if (kind == RELEASE_PENDING) {
-        Value pending, callback;
-        return set(receiver, "_eventListener", v8::False(isolate())) && get(receiver, "_toDelete", pending) && get(pending, "forEach", method) && make(RELEASE_PENDING_ITEM, "", 1, {receiver}, callback) && call(method, pending, {callback}, ignored) && get(receiver, "_toDelete", pending) && dynamic(pending, "clear", {}, ignored);
-    }
-    if (kind == RELEASE_FREE) {
-        Value uuid, pending, assets, depends, length, asset = arg(0);
-        const auto force = arg(1)->IsUndefined() ? Value(v8::False(isolate())) : arg(1);
-        if (!get(asset, "_uuid", uuid) || !get(receiver, "_toDelete", pending) || !dynamic(pending, "remove", {uuid}, ignored) || !get(js(assetManagement), "valid", method) || !call(method, undefined(), {asset, v8::True(isolate())}, value)) return false;
-        if (!truth(value)) return true;
-        if (!get(receiver, "_dontDestroyAssets", value) || !dynamic(value, "indexOf", {uuid}, value)) return false;
-        if (!value->StrictEquals(v8::Integer::New(isolate(), -1))) return true;
-        if (!truth(force)) {
-            int order;
-            bool unordered;
-            if (!get(asset, "refCount", value) || !compare_native_pointer_values(value, v8::Integer::New(isolate(), 0), order, unordered)) return false;
-            if (!unordered && order > 0) {
-                if (!circularAssetRefs(asset, value) || !compare_native_pointer_values(value, v8::Integer::New(isolate(), 0), order, unordered)) return false;
-                if (!unordered && order > 0) return true;
-            }
-        }
-        if (!get(js(assetManagement), "assets", assets) || !dynamic(assets, "remove", {uuid}, ignored) || !get(js(assetManagement), "depends", depends) || !dynamic(depends, "getDeps", {uuid}, value) || !get(value, "length", length)) return false;
-        const auto dependencies = value;
-        for (double i = 0;; ++i) {
-            bool before;
-            Value dependency;
-            if (!materialIndexBefore(i, length, before)) return false;
-            if (!before) break;
-            if (!get(assets, "get", method) || !get(dependencies, v8::Number::New(isolate(), i), value) || !call(method, assets, {value}, dependency)) return false;
-            if (truth(dependency) && (!dynamic(dependency, "decRef", {v8::False(isolate())}, ignored) || !dynamic(receiver, "_free", {dependency, v8::False(isolate())}, ignored))) return false;
-        }
-        return dynamic(asset, "destroy", {}, ignored) && dynamic(depends, "remove", {uuid}, ignored);
-    }
-    if (kind == RELEASE_NEXT_TICK) {
-        if (!truth(arg(0))) return true;
-        const auto values = v8::Array::New(isolate(), arguments.size() > 1 ? static_cast<int>(arguments.size() - 1) : 0);
-        for (uint32_t i = 1; i < arguments.size(); ++i) values->CreateDataProperty(context(), i - 1, arguments[i]).Check();
-        return make(RELEASE_NEXT_TICK_CALLBACK, "", 0, {arg(0), values}, value) && get(js(assetManagement), "timer", method) && call(method, undefined(), {value, v8::Integer::New(isolate(), 0)}, ignored);
-    }
-    if (kind == RELEASE_NEXT_TICK_CALLBACK) {
-        Value callback, values;
-        Arguments args;
-        return capture(1, callback) && capture(2, values) && each(values, [&](Value value) { args.push_back(value); return true; }) && call(callback, undefined(), args, ignored);
-    }
-    if (kind == RELEASE_TIMER) {
-        Value performance, start, raf, window, option, callback;
-        if (!assetGlobal("performance", performance) || !dynamic(performance, "now", {}, start) || !assetGlobal("requestAnimationFrame", raf)) return false;
-        if (!truth(raf)) {
-            if (!assetGlobal("window", window)) return false;
-            for (const char* name : {"requestAnimationFrame", "webkitRequestAnimationFrame", "mozRequestAnimationFrame", "oRequestAnimationFrame", "msRequestAnimationFrame"}) {
-                if (!get(window, name, raf)) return false;
-                if (truth(raf)) break;
-            }
-        }
-        if (!get(js(assetManagement), "editor", option)) return false;
-        bool timer = truth(option);
-        if (!timer) {
-            if (!get(js(assetManagement), "nodejs", option)) return false;
-            timer = truth(option);
-        }
-        timer = timer || raf->IsUndefined();
-        if (!timer) {
-            if (!get(js(assetManagement), "xr", option)) return false;
-            if (truth(option)) {
-                if (!assetGlobal("globalThis", value) || !get(value, "__globalXR", value)) return false;
-                if (!value->IsNullOrUndefined() && !get(value, "isWebXR", value)) return false;
-                timer = truth(value);
-            }
-        }
-        const auto values = v8::Array::New(isolate(), arguments.size() > 2 ? static_cast<int>(arguments.size() - 2) : 0);
-        for (uint32_t i = 2; i < arguments.size(); ++i) values->CreateDataProperty(context(), i - 2, arguments[i]).Check();
-        if (timer) {
-            Arguments args{arg(0), arg(1)};
-            return assetGlobal("setTimeout", method) && each(values, [&](Value value) { args.push_back(value); return true; }) && call(method, undefined(), args, result);
-        }
-        const auto state = v8::Object::New(isolate());
-        if (!make(RELEASE_RAF_CALLBACK, "handleRAF", 0, {state, raf, start, arg(1), arg(0), values}, callback) || !state->CreateDataProperty(context(), key("callback"), callback).FromMaybe(false)) return false;
-        return call(raf, undefined(), {callback}, result);
-    }
-    if (kind == RELEASE_RAF_CALLBACK) {
-        Value state, raf, start, delay, callback, values, performance, now, elapsed;
-        if (!capture(1, state) || !capture(2, raf) || !capture(3, start) || !capture(4, delay) || !capture(5, callback) || !capture(6, values) || !assetGlobal("performance", performance) || !dynamic(performance, "now", {}, now) || !subtract_native_pointer_values(now, start, elapsed)) return false;
-        int order;
-        bool unordered;
-        if (!compare_native_pointer_values(elapsed, delay, order, unordered)) return false;
-        if (!unordered && order < 0) return get(state, "callback", value) && call(raf, undefined(), {value}, ignored);
-        Arguments args;
-        return each(values, [&](Value value) { args.push_back(value); return true; }) && call(callback, undefined(), args, ignored);
-    }
     if (kind == OBJECT_DESTROY_IMMEDIATE) {
         Value setup;
         int32_t flags;
@@ -4540,22 +4102,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             return true;
         if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags) || !set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 4)) || !input("_requestDestruction", {receiver, v8::False(isolate())}, ignored) || !dynamic(receiver, "_destroy", {}, ignored)) return false;
         result = v8::True(isolate());
-        return true;
-    }
-    if (kind == ASSET_CACHE_HAS || kind == ASSET_CACHE_LOOKUP) {
-        if (!get(receiver, "_map", value)) return false;
-        if (kind == ASSET_CACHE_LOOKUP) return get(value, arg(0), result);
-        if (!value->IsObject()) return fail("Invalid asset cache map");
-        v8::Local<v8::Name> property;
-        bool present;
-        if (!native_pointer_property_key(arg(0), property) || !value.As<v8::Object>()->Has(context(), property).To(&present)) return false;
-        result = v8::Boolean::New(isolate(), present);
-        return true;
-    }
-    if (kind == ASSET_DEPENDENCIES_GET) {
-        if (!get(receiver, "_depends", value) || !dynamic(value, "has", {arg(0)}, value)) return false;
-        if (truth(value)) return get(receiver, "_depends", value) && dynamic(value, "get", {arg(0)}, value) && get(value, "deps", result);
-        result = v8::Array::New(isolate());
         return true;
     }
     if (kind == MATERIAL_VIEW) return materialView(arg(0), arg(1), result);
@@ -5043,7 +4589,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
@@ -5510,54 +5056,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(descriptors, snapshot);
         root(setup, cleanup);
         if (!cc::bindings::installSpriteCleanup(owner, snapshot, cleanup, reflectPrototype, cc::bindings::runComponentCleanup, cc::bindings::raiseComponentTypeError)) return false;
-    }
-    if (!get(metadata, "assetManagement", setup)) return false;
-    if (setup->IsObject()) {
-        root(setup, assetManagement);
-        root(v8::Array::New(isolate()), releaseTemps);
-        const struct {
-            const char* prototype;
-            const char* descriptors;
-            const char* name;
-            Method kind;
-            int length;
-            bool getter;
-        } entries[]{
-            {"managerPrototype", "managerDescriptors", "getReleaseManager", RELEASE_MANAGER_GET, 0, false},
-            {"managerPrototype", "managerDescriptors", "releaseAll", RELEASE_ALL, 0, false},
-            {"prototype", "descriptors", "addIgnoredAsset", RELEASE_IGNORED_ADD, 1, false},
-            {"prototype", "descriptors", "init", RELEASE_INIT, 0, false},
-            {"prototype", "descriptors", "tryRelease", RELEASE_TRY, 1, false},
-            {"prototype", "descriptors", "_freeAssets", RELEASE_PENDING, 0, false},
-            {"prototype", "descriptors", "_free", RELEASE_FREE, 1, false},
-            {"prototype", "descriptors", "_addPersistNodeRef", RELEASE_PERSIST_ADD, 1, false},
-            {"prototype", "descriptors", "_removePersistNodeRef", RELEASE_PERSIST_REMOVE, 1, false},
-            {"prototype", "descriptors", "_autoRelease", RELEASE_SCENE, 3, false},
-            {"cachePrototype", "cacheDescriptors", "add", ASSET_CACHE_ADD, 2, false},
-            {"cachePrototype", "cacheDescriptors", "remove", ASSET_CACHE_REMOVE, 1, false},
-            {"cachePrototype", "cacheDescriptors", "clear", ASSET_CACHE_CLEAR, 0, false},
-            {"cachePrototype", "cacheDescriptors", "forEach", ASSET_CACHE_FOREACH, 1, false},
-            {"cachePrototype", "cacheDescriptors", "find", ASSET_CACHE_FIND, 1, false},
-            {"cachePrototype", "cacheDescriptors", "count", ASSET_CACHE_COUNT, 0, true},
-            {"dependencyPrototype", "dependencyDescriptors", "remove", DEPENDENCY_REMOVE, 1, false},
-            {"bundlePrototype", "bundleDescriptors", "getAssetInfo", BUNDLE_INFO, 1, false},
-            {"bundlePrototype", "bundleDescriptors", "config", BUNDLE_CONFIG, 0, true},
-            {"bundlePrototype", "bundleDescriptors", "name", BUNDLE_NAME, 0, true},
-            {"configPrototype", "configDescriptors", "getAssetInfo", CONFIG_INFO, 1, false}};
-        for (const auto& entry : entries) {
-            if (entry.kind == RELEASE_FREE) {
-                if (!get(setup, "editor", value)) return false;
-                if (truth(value)) continue;
-            }
-            if (!get(setup, entry.prototype, prototype) || !prototype->IsObject() || !get(setup, entry.descriptors, descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, NO_SETTER, {}, true, true)) return false;
-        }
-        Value instance, snapshot, descriptor, original;
-        if (!get(setup, "instanceDescriptors", snapshot)) return false;
-        if (snapshot->IsObject()) {
-            if (!get(setup, "descriptors", descriptors) || !get(descriptors, "_autoRelease", descriptor) || !get(descriptor, "value", original) || !tagAssetMethod(original, RELEASE_SCENE, {}) || !get(setup, "release", instance) || !instance->IsObject() || !installMember(instance.As<v8::Object>(), snapshot.As<v8::Object>(), "_autoRelease", RELEASE_SCENE_COMPAT, 3, false, NO_SETTER, {original}, false, true)) return false;
-        }
-        for (const auto& entry : {std::pair<const char*, Method>{"valid", ASSET_VALID}, {"nextTick", RELEASE_NEXT_TICK}, {"timer", RELEASE_TIMER}, {"url", URL_WITH_UUID}})
-            if (!get(setup, entry.first, value) || !tagAssetMethod(value, entry.second, {})) return false;
     }
     if (!get(metadata, "renderPipelineServices", setup)) return false;
     if (setup->IsObject()) {
@@ -6055,7 +5553,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     return true;
 }
 bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second) {
-    if (!assetManagement.isObject()) return false;
+    if (!legacy.isObject()) return false;
     v8::TryCatch catcher(isolate());
     Value a, b, release, ignored;
     se::internal::seToJsValue(isolate(), first, &a);
@@ -6065,11 +5563,13 @@ bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Va
             Value scene, method;
             return get(a, "emit", method) && get(b, "renderScene", scene) && call(method, a, {key("scene-changed-for-persists"), scene}, ignored);
         }
-        if (operation == DirectorAssetOperation::PURGE) {
-            if (first.toBoolean()) return get(js(assetManagement), "manager", release) && dynamic(release, "releaseAll", {}, ignored);
+        if (operation == DirectorAssetOperation::PURGE && !first.toBoolean()) {
             return get(js(legacy), "director", release) && dynamic(release, "getScheduler", {}, release) && dynamic(release, "unscheduleAll", {}, ignored);
         }
-        if (!get(js(assetManagement), "release", release)) return false;
+        Value manager;
+        if (!get(js(legacy), "assetManager", manager)) return false;
+        if (operation == DirectorAssetOperation::PURGE) return dynamic(manager, "releaseAll", {}, ignored);
+        if (!dynamic(manager, "getReleaseManager", {}, release)) return false;
         auto* director = cc::Director::getInstance();
         if (operation == DirectorAssetOperation::SET_PERSISTENT_REFERENCE) {
             cc::Node* node = nullptr;

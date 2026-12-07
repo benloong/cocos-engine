@@ -1,19 +1,7 @@
 /*
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 */
-import { EDITOR, TEST, NODEJS, USE_XR } from 'internal:constants';
-import Cache from '../asset/asset-manager/cache';
-import dependUtil from '../asset/asset-manager/depend-util';
-import Bundle from '../asset/asset-manager/bundle';
-import Config from '../asset/asset-manager/config';
-import { loader } from '../asset/asset-manager/deprecated';
-import { assets, bundles } from '../asset/asset-manager/shared';
-import { getUrlWithUuid, transform } from '../asset/asset-manager/helper';
-import * as misc from '../core/utils/misc';
-import { callInNextTick } from '../core/utils/misc';
-import { createMap } from '../core/utils/js-typed';
-import * as assetUtilities from '../core/utils/js';
-import { setTimeoutRAF } from '../../pal/utils';
+import '../asset/asset-manager/deprecated';
 import { Director as SharedDirector, director } from './director.legacy';
 import '../input/input-dispatch.jsb';
 import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
@@ -23,9 +11,7 @@ import { RecyclePool } from '../core/memop/recycle-pool';
 import { CachedArray } from '../core/memop/cached-array';
 import { cclegacy } from '../core/global-exports';
 import { isCCObject, isValid } from '../core/data/object';
-import { releaseManager } from '../asset/asset-manager/release-manager';
 import { SceneAsset } from '../asset/assets/scene-asset';
-import assetManager from '../asset/asset-manager/asset-manager';
 import { Scene } from '../scene-graph/scene';
 import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
@@ -246,20 +232,5 @@ export function installNativeDirector (): void {
             if (this !== director) return tick.call(this, dt);
             callNative(() => native.tick(dt));
         };
-    }
-
-    if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { assetManagement: {
-            manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),
-            release: releaseManager, prototype: Object.getPrototypeOf(releaseManager), descriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(releaseManager)),
-            instanceDescriptors: Object.getOwnPropertyDescriptors(releaseManager),
-            loader,
-            cachePrototype: Cache.prototype, cacheDescriptors: Object.getOwnPropertyDescriptors(Cache.prototype),
-            dependencyPrototype: Object.getPrototypeOf(dependUtil), dependencyDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(dependUtil)),
-            bundlePrototype: Bundle.prototype, bundleDescriptors: Object.getOwnPropertyDescriptors(Bundle.prototype),
-            configPrototype: Config.prototype, configDescriptors: Object.getOwnPropertyDescriptors(Config.prototype),
-            depends: dependUtil, assets, bundles, asset: cclegacy.Asset, valid: isValid, misc, nextTick: callInNextTick, timer: setTimeoutRAF,
-            utilities: assetUtilities, map: createMap, url: getUrlWithUuid, transform, editor: EDITOR, test: TEST, nodejs: NODEJS, xr: USE_XR,
-        } });
     }
 }
