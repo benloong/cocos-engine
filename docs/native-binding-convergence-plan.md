@@ -818,6 +818,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `4a39d4455e` 删除 `_installInputDispatch`、`_inputForward` 和 `jsb_input_frame.*`、`jsb_input_dispatch.*`。默认鼠标、触摸和键盘沿 Native 队列与 C++ 帧阶段派发，保留公开触点查询。Windows Release 专项验证键盘阶段顺序、失败中断、暂停和关闭清理，并通过绑定快照、实窗和纯内置正式包零入口验收。该轮未实测实体控制器或 XR 设备。该提交的生产扫描仍命中 `_installNativeEventContext` 与 `_installNativeShell`。[Input 派发协议验收](acceptance/native-r7-20261207/input-dispatch-retirement.json)
 
+`b503c77ebc` 删除 `vector3` 角色、构造代理和旧数学方法分派，公开 `Vec3` 沿用原始值类型，几何继续通过显式登记。专项验证构造和类注册、数学结果、Node 变换以及几何属性和 VM 重建，纯内置主表、正式包和实窗均已复验。[Vec3 安装协议验收](acceptance/native-r7-20261207/vec3-installer-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
