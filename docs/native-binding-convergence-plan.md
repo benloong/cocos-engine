@@ -862,6 +862,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `890049ffe3` 删除 Sprite 的 `backendFacade` 安装角色及重复的调用转发。现有薄壳直接调用 SWIG 生成方法。Sprite 帧与填充中心、材质槽、3 项 Prefab、39 项主表和实窗通过。正式包 222 个非空帧与 221 个帧间区间均为零引擎 JS、零 VM API 入口。旧 Sprite 诊断夹具仍依赖一组私有描述符，前后两个版本在同一断言位置失败。[Sprite 转发验收](acceptance/native-r7-20261207/sprite-backend-retirement.json)
 
+`b308a9205e` 删除 PrefabInfo 与 CompPrefabInfo 的构造器快照和 CompPrefabInfo 的 SDK 源码指纹。实际构造器负责字段默认值。两次 VM 的 34 个默认值及覆盖操作、3 项 Prefab、39 项主表与实窗通过。正式包 160 个非空帧与 160 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 记录验收](acceptance/native-r7-20261207/prefab-records-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

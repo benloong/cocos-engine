@@ -1,0 +1,55 @@
+{
+  "implementation": "b308a9205e54423e98c94d033e762e939c98a573",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "Prefab record constructor snapshots and the CompPrefabInfo source fingerprint",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-prefab-records-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "defaults": "native/tests/2d-poc/build/r7-prefab-records-retirement-candidate.json",
+    "defaultsBaseline": "native/tests/2d-poc/build/r7-prefab-defaults-retirement-candidate.json",
+    "prefab": "native/tests/2d-poc/build/r7-prefab-records-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-prefab-records-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-prefab-records-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-prefab-records-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-prefab-records-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "defaults": {
+    "equalVMs": 2,
+    "operations": 34
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 309,
+    "end": 160,
+    "gap": 160,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "95a3c13b37d98ff7972dfb087a64fe24353b876085e701ecca8f087249513cdb"
+}
