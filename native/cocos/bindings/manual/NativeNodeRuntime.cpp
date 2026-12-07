@@ -86,7 +86,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               BIT_SET,
               COMPONENT_PUBLIC_VIEW,
               NODE_INSTANTIATE,
-              VALUE_TYPE_SET,
               COLOR_TO_BITS,
               COLOR_EQUALS,
               RECT_SET_VALUE,
@@ -185,9 +184,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               NODE_ADD_CHILD,
               NODE_HIERARCHY_METHOD,
               NODE_ACTIVE_SET,
-              MATH_DATA,
-              MATH_FIELD_GET,
-              MATH_FIELD_SET,
               NATIVE_GEOMETRY_CACHE_GET,
               NATIVE_GEOMETRY_CACHE_SET,
               NATIVE_GEOMETRY_BUFFER,
@@ -3254,32 +3250,6 @@ bool componentRestoreCall(Method kind, Object data, Value receiver, const Argume
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
     result = undefined();
-    if (kind == VALUE_TYPE_SET) {
-        Value mode;
-        if (!capture(1, mode)) return false;
-        const auto kind = mode.As<v8::Int32>()->Value();
-        const bool object = (arg(0)->IsObject() && !arg(0)->IsFunction()) || arg(0)->IsNull();
-        const char* const vectorFields[]{"x", "y", "z", "w"};
-        const char* const sizeFields[]{"width", "height"};
-        const int count = kind == 2 ? 2 : kind == 1 ? 4
-                                                    : 3;
-        for (int index = 0; index < count; ++index) {
-            const int coordinate = object && kind == 2 ? 1 - index : index;
-            const auto* field = kind == 2 ? sizeFields[coordinate] : vectorFields[coordinate];
-            if (object) {
-                if (!get(arg(0), field, value)) return false;
-            } else {
-                value = arg(index);
-                if (kind == 1 && index == 3) {
-                    if (value->IsNullOrUndefined()) value = v8::Integer::New(isolate(), 1);
-                } else if (!truth(value))
-                    value = v8::Integer::New(isolate(), 0);
-            }
-            if (!set(receiver, field, value)) return false;
-        }
-        result = receiver;
-        return true;
-    }
     if (kind == NODE_INSTANTIATE) {
         Value clone = arg(0), prefab, editor, api;
         if (!truth(clone)) {
@@ -3588,19 +3558,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored);
     }
     if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
-    if (kind == MATH_DATA) {
-        if (!get(receiver, "__data", value)) return false;
-        if (!truth(value)) {
-            Value type, buffer;
-            if (!get(context()->Global(), "Float32Array", type) || !dynamic(receiver, "underlyingData", {}, buffer) || !construct(type, {buffer}, type, value) || !set(receiver, "__data", value)) return false;
-        }
-        return get(receiver, "__data", result);
-    }
-    if (kind == MATH_FIELD_GET || kind == MATH_FIELD_SET) {
-        Value offset, data;
-        if (!capture(1, offset) || !dynamic(receiver, "_data", {}, data)) return false;
-        return kind == MATH_FIELD_GET ? get(data, offset, result) : set(data, offset, arg(0));
-    }
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == VIEW_MEMBER_GET) return capture(1, name) && get(receiver, name, value) && capture(2, name) && get(value, name, result);
     if (kind == BASE_CONSTRUCTOR_CALL) {
@@ -4016,7 +3973,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         return sceneAsset::dispatchPrefab(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
-    if (kind >= NODE_INSTANTIATE && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
+    if (kind == NODE_INSTANTIATE) return componentRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= COLOR_TO_BITS && kind <= RECT_EQUALS) return componentColorAndRectCall(kind, receiver, arguments, result);
     if (kind >= NODE_WORLD_POSITION && kind <= UI_BOUNDS) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
@@ -4392,34 +4349,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         se::Value packet;
         if (!cc::bindings::installComponentClassDispatch(componentClasses, componentClassOperations, packet)) return false;
         response = js(packet);
-    }
-    if (!get(metadata, "mathViews", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value types;
-        if (!get(setup, "types", types)) return false;
-        Value values;
-        if (!get(setup, "setValues", values)) return false;
-        if (values->IsObject()) {
-            int index = 0;
-            if (!each(values, [&](Value type) {
-                    Value owner, object, method, snapshot;
-                    if (!get(type, "prototype", owner) || !owner->IsObject() || !objectMethod("getOwnPropertyDescriptors", object, method) || !call(method, object, {owner}, snapshot) || !snapshot->IsObject()) return false;
-                    const int length = index == 2 ? 2 : index == 1 ? 4
-                                                                   : 3;
-                    return installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "set", VALUE_TYPE_SET, length, false, NO_SETTER, {v8::Integer::New(isolate(), index++)}, true, true);
-                })) return false;
-        }
-        if (!each(types, [&](Value entry) {
-                Value owner, snapshot, fields;
-                if (!get(entry, "prototype", owner) || !owner->IsObject() || !get(entry, "descriptors", snapshot) || !snapshot->IsObject() || !get(entry, "fields", fields) || !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "_data", MATH_DATA, 0, false, NO_SETTER, {}, false, true, false, "_data")) return false;
-                uint32_t index = 0;
-                return each(fields, [&](Value name) {
-                    if (!name->IsString()) return false;
-                    v8::String::Utf8Value field(isolate(), name);
-                    return installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), *field, MATH_FIELD_GET, 0, true, MATH_FIELD_SET, {v8::Integer::NewFromUnsigned(isolate(), index++)}, false, true);
-                });
-            })) return false;
     }
     if (!get(metadata, "instantiateRuntime", setup)) return false;
     if (setup->IsObject()) {

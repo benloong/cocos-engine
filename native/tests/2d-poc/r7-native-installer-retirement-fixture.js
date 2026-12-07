@@ -3,6 +3,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
+    'r7-native-math-views',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -88,6 +89,23 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-math-views') {
+        const matrix = new jsb.Mat4();
+        const view = matrix._data();
+        matrix.m12 = 9.5;
+        view[13] = -2.25;
+        const aliases = matrix instanceof cc.Mat4 && matrix._data() === view && view[12] === 9.5 && matrix.m13 === -2.25;
+        const nativeVector = new jsb.Vec3();
+        nativeVector.set({ x: 2, y: 3, z: 4 });
+        const coordinates = nativeVector instanceof cc.Vec3 && nativeVector._data().join(',') === '2,3,4';
+        const node = new Node('Native coordinate source');
+        node.setPosition(nativeVector);
+        const out = new cc.Vec3();
+        const world = node.getWorldPosition(out) === out && out.equals(nativeVector);
+        if (!aliases || !coordinates || !world) throw new Error(JSON.stringify({ aliases, coordinates, world }));
+        return { case: caseName, status: 'observed', trace: [aliases, coordinates, world], states: {} };
+    }
+
     if (caseName === 'r7-render-window-request') {
         const scene = new Scene('Render window request');
         const node = new Node('Camera');
@@ -111,6 +129,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         cc.rendering.dispatchResizeEvents([nativeCamera], builder, pipeline);
         cc.rendering.dispatchResizeEvents([nativeCamera], builder, pipeline);
         const cleared = !window.isRenderWindowResized();
+        camera.enabled = false;
         if (!requested || !cleared || JSON.stringify(trace) !== '[true]') {
             throw new Error(JSON.stringify({ requested, cleared, trace }));
         }
