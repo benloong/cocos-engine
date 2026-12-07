@@ -1,0 +1,64 @@
+{
+  "implementation": "b4decc6dc76c1179e62a3b69b3bed597c00d37e5",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installPointerSources",
+  "generatedView": {
+    "source": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+    "sha256": "a17147d7fb2595818a92371c83c2138c25b6b48313a2c5a669f6b19b0bb40161"
+  },
+  "retiredSurface": "native/tests/2d-poc/build/r7-view-installer-retirement-special/results.json",
+  "viewPolicy": {
+    "api": [
+      "native/tests/2d-poc/build/r7-view-installer-retirement-api.json",
+      "native/tests/2d-poc/build/r7-view-installer-retirement-api-getter.json"
+    ],
+    "reference": "native/tests/2d-poc/build/r7-view-policy-retirement-api.json",
+    "matchingCases": 49,
+    "vmInstancesPerProfile": 2
+  },
+  "deviceChecks": [
+    "native/tests/2d-poc/build/r7-view-installer-retirement-pointer-input.json",
+    "native/tests/2d-poc/build/r7-view-installer-retirement-touch-state.json"
+  ],
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-view-installer-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-view-installer-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 378,
+    "end": 229,
+    "gap": 229,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-view-installer-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-view-installer-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}

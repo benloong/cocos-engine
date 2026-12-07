@@ -794,16 +794,18 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `3880eb6e2a` 删除 Screen 门面的描述符安装及 C++ 分派。现有 Screen 公开 API 通过平台适配器转发，默认实窗调整继续由 C++ 执行。[Screen 门面验收](acceptance/native-r7-20261207/screen-facade-retirement.json)
 
-`bb91cbeec8` 删除 Screen Adapter 的独立 Native 覆盖、描述符安装和 C++ 方法分派。显式屏幕查询沿用仓库中的 Native PAL，默认实窗调整继续由 C++ 执行。`_installPointerSources` 仅剩 View 的初始化接线，仍负责把内置分辨率策略及 View 布局状态交给 Native 窗口路径。[Screen Adapter 验收](acceptance/native-r7-20261207/screen-adapter-retirement.json)
+`bb91cbeec8` 删除 Screen Adapter 的独立 Native 覆盖、描述符安装和 C++ 方法分派。显式屏幕查询沿用仓库中的 Native PAL，默认实窗调整继续由 C++ 执行。[Screen Adapter 验收](acceptance/native-r7-20261207/screen-adapter-retirement.json)
 
-`e8df13e8c6` 删除 View 初始化中分辨率策略、可见区域和旧 Director 根对象 getter 的描述符接线。显式策略操作沿用原公开方法，实窗调整使用 C++ 内置策略。当前 View 接线仍负责发布设计分辨率及兼容布局字段，随公开 View API 和 Native 布局状态收敛后移除。[View 策略验收](acceptance/native-r7-20261207/view-policy-retirement.json)
+`e8df13e8c6` 删除 View 初始化中分辨率策略、可见区域和旧 Director 根对象 getter 的描述符接线。显式策略操作沿用原公开方法，实窗调整使用 C++ 内置策略。[View 策略验收](acceptance/native-r7-20261207/view-policy-retirement.json)
 
-当前生产源码仍有 4 个不同的 `_install*` 名称。按实际调用方归并如下。
+`b4decc6dc7` 删除 `_installPointerSources` 的最后一个调用方和 C++ 注册，同时删除 Screen/View 手写方法分派。View 通过 SWIG 生成的 `setDesignResolutionSize` 将数值策略交给 Native 布局。Native 帧接管时，se 获取已有的窗口和布局对象以更新脚本公开字段。[View 入口退场验收](acceptance/native-r7-20261207/view-installer-retirement.json)
+
+当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
 | --- | --- |
 | Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
-| 输入、指针和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`、`_installPointerSources`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
+| 输入和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`。默认 OS 输入继续 Native 直派，显式输入与回调异常按实际调用方验证。 |
 
 #### R7 历史检查点
 
