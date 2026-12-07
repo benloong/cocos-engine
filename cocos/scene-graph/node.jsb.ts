@@ -1919,7 +1919,6 @@ if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
 // Native math identities; value operations and buffer access stay in C++.
 if (jsb.Node._installNativeShell?.length === 5 && jsb.Vec2 && jsb.Vec3 && jsb.Vec4 && jsb.Quat && jsb.Mat3 && jsb.Mat4) {
     jsb.Node._installNativeShell(undefined, { mathViews: {
-        vec2: Vec2.prototype, vec2Descriptors: Object.getOwnPropertyDescriptors(Vec2.prototype),
         setValues: [Vec3, Quat, Size],
         types: [
             { prototype: jsb.Vec2.prototype, descriptors: Object.getOwnPropertyDescriptors(jsb.Vec2.prototype), fields: ['x', 'y'] },

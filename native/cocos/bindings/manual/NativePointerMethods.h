@@ -4,7 +4,7 @@ namespace se {
 class Object;
 }
 // Binding-private setup for existing public prototypes, not script exports.
-bool configure_native_pointer_math(se::Object* touch, se::Object* vec2);
+bool bind_native_touch_methods(se::Object *touch);
 se::Object* native_pointer_vec2_prototype();
 bool configure_native_pointer_view(se::Object *view);
 bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Object* touch);

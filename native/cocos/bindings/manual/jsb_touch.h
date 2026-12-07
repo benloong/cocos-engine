@@ -8,7 +8,6 @@ namespace cc::input {
 class Touch;
 }
 bool register_native_touch();
-bool configure_native_touch_vectors(se::Object* vec2Prototype);
 cc::input::Touch* get_native_touch(se::Object* object);
 bool has_native_touch_id(se::Object* object);
 bool has_native_touch_location(se::Object* object);

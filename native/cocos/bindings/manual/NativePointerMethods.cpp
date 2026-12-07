@@ -9,7 +9,6 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
-    #include "bindings/manual/NativeLegacyBinding.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_touch.h"
     #include "core/input/Touch.h"
@@ -80,7 +79,7 @@ enum Method {
     COUNT
 };
 std::array<se::Value, COUNT> methods;
-se::Value vecPrototype, vecConstructor, staticSet, instanceSet, subtract, divide, legacy, eventClass;
+se::Value vecPrototype, vecConstructor, legacy, eventClass;
 se::Value touchTemp, eventTemp, viewViewport, viewScaleX, viewScaleY, viewConvert;
 bool registered{false};
 auto* isolate() { return v8::Isolate::GetCurrent(); }
@@ -234,36 +233,10 @@ bool difference(Value owner, const char* a, const char* b, Value& result) {
     return get(owner, a, x) && get(owner, b, y) && arithmetic(x, y, false, result);
 }
 bool newVector(Value& result) {
-    if (!vecPrototype.isObject()) return fail("Pointer vector metadata is unavailable");
+    if (!native_pointer_vec2_prototype()) return fail("Pointer vector type is unavailable");
     const auto object = v8::Object::New(isolate());
     if (!object->SetPrototype(context(), js(vecPrototype)).FromMaybe(false) || !put(object, "x", v8::Integer::New(isolate(), 0)) || !put(object, "y", v8::Integer::New(isolate(), 0))) return false;
     result = object;
-    return true;
-}
-bool vectorSet(Value method, Value owner, const std::vector<Value>& arguments, bool isStatic) {
-    Value ignored;
-    if (!method->StrictEquals(js(isStatic ? staticSet : instanceSet))) {
-        bool handled = false;
-        if (!cc::bindings::invokeLegacyRuntimeMethod(owner, method, arguments, ignored, handled)) return false;
-        return handled || call(method, owner, arguments, ignored);
-    }
-    const auto out = isStatic ? arguments[0] : owner;
-    const auto x = arguments[isStatic ? 1 : 0];
-    if (!isStatic && x->IsObject() && !x->IsFunction()) {
-        Value value;
-        return get(x, "x", value) && put(out, "x", value) && get(x, "y", value) && put(out, "y", value);
-    }
-    if (!isStatic && x->IsNull()) return fail("Cannot read properties of null");
-    const auto y = arguments.size() > (isStatic ? 2U : 1U) ? arguments[isStatic ? 2 : 1] : undefined();
-    return put(out, "x", isStatic || truth(x) ? x : v8::Integer::New(isolate(), 0)) && put(out, "y", isStatic || truth(y) ? y : v8::Integer::New(isolate(), 0));
-}
-bool vectorSubtract(Value owner, Value method, Value other) {
-    Value ignored;
-    if (!method->StrictEquals(js(subtract))) return call(method, owner, {other}, ignored);
-    for (const auto* name : {"x", "y"}) {
-        Value a, b, value;
-        if (!get(owner, name, a) || !get(other, name, b) || !arithmetic(a, b, false, value) || !put(owner, name, value)) return false;
-    }
     return true;
 }
 bool currentView(Value& result) { return legacy.isObject() && get(js(legacy), "view", result); }
@@ -313,6 +286,7 @@ bool run(Method method, Value receiver, const std::vector<Value>& args, Value& r
                                                            : method == TOUCHES    ? "_touches"
                                                                                   : "_allTouches",
                    result);
+    if (!native_pointer_vec2_prototype()) return false;
     if (method >= EVENT_SET_LOCATION) {
         if (!get(receiver, "touch", value)) return false;
         if (!truth(value)) {
@@ -382,14 +356,11 @@ bool run(Method method, Value receiver, const std::vector<Value>& args, Value& r
                                                                                                                      : "_point";
     if (method == TOUCH_UI_DELTA) {
         const auto temp = js(touchTemp);
-        if (!get(temp, "set", setter) || !get(receiver, "_point", value) || !vectorSet(setter, temp, {value}, false) || !get(temp, "subtract", setter) || !get(receiver, "_prevPoint", value) || !vectorSubtract(temp, setter, value) || !currentView(view) || !get(out, "set", setter) || !viewCall(view, "getScaleX", viewScaleX, "_scaleX", a) || !viewCall(view, "getScaleY", viewScaleY, "_scaleY", b) || !vectorSet(setter, out, {a, b}, false) || !get(js(vecConstructor), "divide", setter)) return false;
-        if (!setter->StrictEquals(js(divide))) return call(setter, js(vecConstructor), {out, temp, out}, ignored);
-        for (const auto* name : {"x", "y"})
-            if (!get(temp, name, a) || !get(out, name, b) || !arithmetic(a, b, true, value) || !put(out, name, value)) return false;
-        return true;
+        if (!get(temp, "set", setter) || !get(receiver, "_point", value) || !call(setter, temp, {value}, ignored) || !get(temp, "subtract", setter) || !get(receiver, "_prevPoint", value) || !call(setter, temp, {value}, ignored) || !currentView(view) || !get(out, "set", setter) || !viewCall(view, "getScaleX", viewScaleX, "_scaleX", a) || !viewCall(view, "getScaleY", viewScaleY, "_scaleY", b) || !call(setter, out, {a, b}, ignored) || !get(js(vecConstructor), "divide", setter)) return false;
+        return call(setter, js(vecConstructor), {out, temp, out}, ignored);
     }
     if (touch && method == TOUCH_DELTA) {
-        return get(out, "set", setter) && get(receiver, "_point", value) && vectorSet(setter, out, {value}, false) && get(out, "subtract", setter) && get(receiver, "_prevPoint", value) && vectorSubtract(out, setter, value);
+        return get(out, "set", setter) && get(receiver, "_point", value) && call(setter, out, {value}, ignored) && get(out, "subtract", setter) && get(receiver, "_prevPoint", value) && call(setter, out, {value}, ignored);
     }
     if (method == UI_DELTA && !currentView(view)) return false;
     if (!get(touch ? out : js(vecConstructor), "set", setter)) return false;
@@ -411,7 +382,7 @@ bool run(Method method, Value receiver, const std::vector<Value>& args, Value& r
     } else if (!get(receiver, method == PREVIOUS || method == UI_PREVIOUS ? "_prevY" : "_y", b))
         return false;
     if (method == UI_DELTA && !scaled(view, b, false, b)) return false;
-    if (!vectorSet(setter, touch ? out : js(vecConstructor), touch ? std::vector<Value>{a, b} : std::vector<Value>{out, a, b}, !touch)) return false;
+    if (!call(setter, touch ? out : js(vecConstructor), touch ? std::vector<Value>{a, b} : std::vector<Value>{out, a, b}, ignored)) return false;
     const bool ui = method == UI_LOCATION || method == UI_PREVIOUS || method == TOUCH_UI || method == TOUCH_UI_PREVIOUS || method == TOUCH_UI_START;
     return !ui || (currentView(view) && convertUI(view, out));
 }
@@ -438,7 +409,7 @@ bool install(Object prototype, const char* name, Method method, int length, bool
 }
 void cleanup() {
     for (auto& method : methods) method.setUndefined();
-    for (auto* value : {&vecPrototype, &vecConstructor, &staticSet, &instanceSet, &subtract, &divide, &legacy, &eventClass, &touchTemp, &eventTemp, &viewViewport, &viewScaleX, &viewScaleY, &viewConvert}) value->setUndefined();
+    for (auto* value : {&vecPrototype, &vecConstructor, &legacy, &eventClass, &touchTemp, &eventTemp, &viewViewport, &viewScaleX, &viewScaleY, &viewConvert}) value->setUndefined();
     registered = false;
 }
 void setup() {
@@ -448,26 +419,8 @@ void setup() {
     }
 }
 } // namespace
-bool configure_native_pointer_math(se::Object* touch, se::Object* vec2) {
+bool bind_native_touch_methods(se::Object *touch) {
     setup();
-    root(vec2->_getJSObject(), vecPrototype);
-    Value constructor, value;
-    if (!get(js(vecPrototype), "constructor", constructor)) return false;
-    root(constructor, vecConstructor);
-    for (const auto& field : {std::make_pair("set", &staticSet), std::make_pair("divide", &divide)}) {
-        if (!get(constructor, field.first, value)) return false;
-        root(value, *field.second);
-    }
-    if (!get(js(vecPrototype), "set", value)) return false;
-    root(value, instanceSet);
-    if (!get(js(vecPrototype), "subtract", value)) return false;
-    root(value, subtract);
-    if (!get(se::ScriptEngine::getInstance()->getGlobalObject()->_getJSObject(), "cc", value)) return false;
-    root(value, legacy);
-    if (!newVector(value)) return false;
-    root(value, touchTemp);
-    if (!newVector(value)) return false;
-    root(value, eventTemp);
     const struct {
         const char* name;
         Method method;
@@ -487,7 +440,31 @@ bool configure_native_pointer_view(se::Object *owner) {
     }
     return true;
 }
-se::Object* native_pointer_vec2_prototype() { return vecPrototype.isObject() ? vecPrototype.toObject() : nullptr; }
+se::Object *native_pointer_vec2_prototype() {
+    if (vecPrototype.isObject()) return vecPrototype.toObject();
+    setup();
+    se::Value runtime, type, prototype, object, create, first, second;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    if (!global->getProperty("cc", &runtime) || !runtime.isObject() ||
+        !runtime.toObject()->getProperty("Vec2", &type) || !type.isObject() ||
+        !type.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
+        !global->getProperty("Object", &object) || !object.isObject() ||
+        !object.toObject()->getProperty("create", &create) || !create.isObject()) return nullptr;
+
+    // Resolve the public value type when a script first asks for a vector.
+    // Platform packet processing and native event dispatch do not use it.
+    for (auto *value : {&first, &second}) {
+        if (!create.toObject()->call({prototype}, object.toObject(), value) || !value->isObject() ||
+            !value->toObject()->defineOwnProperty("x", se::Value(0)) ||
+            !value->toObject()->defineOwnProperty("y", se::Value(0))) return nullptr;
+    }
+    legacy.setObject(runtime.toObject(), true);
+    vecConstructor.setObject(type.toObject(), true);
+    vecPrototype.setObject(prototype.toObject(), true);
+    touchTemp.setObject(first.toObject(), true);
+    eventTemp.setObject(second.toObject(), true);
+    return vecPrototype.toObject();
+}
 bool compare_native_pointer_values(Value first, Value second, int& order, bool& unordered) {
     Value a, b;
     order = 0;
@@ -749,7 +726,7 @@ bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Obj
     return true;
 }
 #else
-bool configure_native_pointer_math(se::Object*, se::Object*) { return true; }
+bool bind_native_touch_methods(se::Object *) { return true; }
 se::Object* native_pointer_vec2_prototype() { return nullptr; }
 bool configure_native_pointer_view(se::Object*) { return true; }
 bool install_native_pointer_events(se::Object*, se::Object*, se::Object*) { return true; }

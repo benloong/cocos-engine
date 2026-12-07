@@ -2,7 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
-    'r7-native-control-events', 'r7-public-diagnostics',
+    'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -88,6 +88,32 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-touch-values') {
+        const { Touch, Vec2, v2 } = cc;
+        const touch = new Touch(2, 3, 4);
+        const point = touch._point;
+        const initial = point instanceof Vec2 && point === touch._point && touch.getLocation().strictEquals(v2(2, 3));
+        touch.setPoint(5, 7);
+        const out = v2();
+        const clone = touch.clone();
+        const coordinates = touch.getLocation(out) === out && out.strictEquals(v2(5, 7))
+            && clone instanceof Touch && clone.getID() === 4 && clone.getStartLocation().strictEquals(v2(2, 3));
+        const unchanged = clone !== touch && clone._point !== touch._point;
+        const set = Vec2.prototype.set;
+        let calls = 0;
+        try {
+            Vec2.prototype.set = function (...args) { calls += 1; return set.apply(this, args); };
+            touch.getLocation(out);
+        } finally {
+            Vec2.prototype.set = set;
+        }
+        const identity = v2().constructor === Vec2 && cc.js.getClassByName('cc.Vec2') === Vec2;
+        if (!initial || !coordinates || !unchanged || calls !== 1 || !identity) {
+            throw new Error(JSON.stringify({ initial, coordinates, unchanged, calls, identity }));
+        }
+        return { case: caseName, status: 'observed', trace: [initial, coordinates, unchanged, calls, identity], states: {} };
+    }
+
     if (caseName === 'r7-public-diagnostics') {
         const { DebugMode, Sprite, Graphics } = cc;
         const { _resetDebugSetting } = cc.cclegacy.debug;

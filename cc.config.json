@@ -375,7 +375,6 @@
                 "pal/input/touch-manager.js": "cocos/input/native/touch-manager.js",
                 "cocos/core/scheduler.ts": "cocos/core/scheduler.jsb.ts",
                 "cocos/core/math/index.ts": "cocos/core/math/index.jsb.ts",
-                "cocos/core/math/vec2.ts": "cocos/core/math/vec2.jsb.ts",
                 "cocos/core/math/vec3.ts": "cocos/core/math/vec3.jsb.ts",
                 "cocos/serialization/instantiate-jit.ts": "cocos/serialization/instantiate-jit.legacy.ts",
                 "cocos/scene-graph/prefab/utils.ts": "cocos/scene-graph/prefab/utils.native.ts",

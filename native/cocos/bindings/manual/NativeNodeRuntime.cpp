@@ -45,7 +45,6 @@
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "bindings/manual/jsb_systems.h"
-    #include "bindings/manual/jsb_touch.h"
     #include "core/Director.h"
     #include "core/Root.h"
     #include "core/assets/Material.h"
@@ -104,13 +103,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               RENDERER_PRIORITY_GET,
               RENDERER_PRIORITY_SET,
               RENDERER_STRING_SET,
-              VEC2_CONSTRUCT,
-              VEC2_FACTORY,
-              VEC2_CLONE,
-              VEC2_EQUALS,
-              VEC2_STATIC_EQUALS,
-              VEC2_STRICT_EQUALS,
-              VEC2_STATIC_STRICT_EQUALS,
               LABEL_PUBLIC_GET,
               LABEL_PUBLIC_FIELD_SET,
               LABEL_PUBLIC_BACKEND_GET,
@@ -250,7 +242,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
-              VEC2_SET_VALUE,
               NATIVE_GEOMETRY_CACHE_GET,
               NATIVE_GEOMETRY_CACHE_SET,
               NATIVE_GEOMETRY_BUFFER,
@@ -1687,18 +1678,9 @@ bool captureCloneDefaults(Value setup) {
     for (uint32_t i = 0; i < types.As<v8::Array>()->Length(); ++i) {
         Value type, prototype, equals, staticEquals;
         if (!get(types, v8::Integer::NewFromUnsigned(isolate(), i), type) || !get(type, "prototype", prototype) || !get(prototype, "equals", equals)) return false;
-        // Script methods retain their lexical class receiver. Native Vec2/Vec3
-        // equals captures the public constructor instead of the proxy target.
+        // Script methods retain their lexical class receiver.
         auto owner = type;
         while (owner->IsProxy()) owner = owner.As<v8::Proxy>()->GetTarget();
-        for (const auto& entry : strictMethods) {
-            if (!equals->StrictEquals(js(entry.function))) continue;
-            const auto data = js(entry.data).As<v8::Object>();
-            Value kind;
-            if (!data->Get(context(), 0).ToLocal(&kind)) return false;
-            if (kind->StrictEquals(v8::Integer::New(isolate(), VEC2_EQUALS)) && !data->Get(context(), 1).ToLocal(&owner)) return false;
-            break;
-        }
         if (!get(owner, "equals", staticEquals)) return false;
         const auto row = v8::Array::New(isolate(), 5);
         if (!row->CreateDataProperty(context(), 0, type).FromMaybe(false) || !row->CreateDataProperty(context(), 1, prototype).FromMaybe(false) || !row->CreateDataProperty(context(), 2, equals).FromMaybe(false) || !row->CreateDataProperty(context(), 3, staticEquals).FromMaybe(false) || !row->CreateDataProperty(context(), 4, owner).FromMaybe(false) || !math->CreateDataProperty(context(), i, row).FromMaybe(false)) return false;
@@ -3683,60 +3665,6 @@ bool installGraphicsPublic(Object prototype, Object descriptors, Value setup) {
         if (!installMember(prototype, descriptors, entry.name, entry.kind, entry.length, false, NO_SETTER, {setup, key(entry.name), v8::Integer::New(isolate(), entry.count)}, true, true)) return false;
     return true;
 }
-bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
-    Value type, parent, x, y;
-    if (!data->Get(context(), 1).ToLocal(&type)) return false;
-    if (kind == VEC2_EQUALS) {
-        Value method;
-        const auto epsilon = arg(1)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(1);
-        return get(type, "equals", method) && call(method, type, {receiver, arg(0), epsilon}, result);
-    }
-    if (kind == VEC2_STATIC_EQUALS) {
-        const auto epsilon = arg(2)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(2);
-        for (const auto* field : {"x", "y"}) {
-            Value first, second, difference;
-            double delta, a, b, tolerance;
-            if (!get(arg(0), field, first) || !get(arg(1), field, second) || !subtract_native_pointer_values(first, second, difference) || !difference->NumberValue(context()).To(&delta) ||
-                !get(arg(0), field, first) || !first->NumberValue(context()).To(&a) || !get(arg(1), field, second) || !second->NumberValue(context()).To(&b) || !epsilon->NumberValue(context()).To(&tolerance)) return false;
-            const auto scale = std::isnan(a) || std::isnan(b) ? std::numeric_limits<double>::quiet_NaN() : std::max({1.0, std::fabs(a), std::fabs(b)});
-            if (!(std::fabs(delta) <= tolerance * scale)) {
-                result = v8::False(isolate());
-                return true;
-            }
-        }
-        result = v8::True(isolate());
-        return true;
-    }
-    if (kind == VEC2_STRICT_EQUALS || kind == VEC2_STATIC_STRICT_EQUALS) {
-        if (kind == VEC2_STRICT_EQUALS && !truth(arg(0))) {
-            result = arg(0);
-            return true;
-        }
-        const auto first = kind == VEC2_STRICT_EQUALS ? receiver : arg(0), second = kind == VEC2_STRICT_EQUALS ? arg(0) : arg(1);
-        for (const auto* field : {"x", "y"}) {
-            Value a, b;
-            if (!get(first, field, a) || !get(second, field, b)) return false;
-            if (!a->StrictEquals(b)) {
-                result = v8::False(isolate());
-                return true;
-            }
-        }
-        result = v8::True(isolate());
-        return true;
-    }
-    if (kind == VEC2_FACTORY) return construct(type, {arg(0), arg(1)}, type, result);
-    if (kind == VEC2_CLONE) return get(receiver, "x", x) && get(receiver, "y", y) && construct(type, {x, y}, type, result);
-    if (!call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
-    if (parent->StrictEquals(type)) {
-        if (!allocate(arg(2), result)) return false;
-    } else if (!construct(parent, {}, arg(2), result))
-        return false;
-    const auto inputs = arg(1).As<v8::Array>();
-    x = y = undefined();
-    if ((inputs->Length() > 0 && !get(inputs, v8::Integer::New(isolate(), 0), x)) || (inputs->Length() > 1 && !get(inputs, v8::Integer::New(isolate(), 1), y))) return false;
-    return initializeVec2(result, x, y);
-}
 bool componentColorAndRectCall(Method kind, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
     Value value, other;
@@ -4178,11 +4106,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value offset, data;
         if (!capture(1, offset) || !dynamic(receiver, "_data", {}, data)) return false;
         return kind == MATH_FIELD_GET ? get(data, offset, result) : set(data, offset, arg(0));
-    }
-    if (kind == VEC2_SET_VALUE) {
-        if (!initializeVec2(receiver, arg(0), arg(1))) return false;
-        result = receiver;
-        return true;
     }
     if (kind == FRAMEWORK_RESIZE) {
         Value state, force, windows;
@@ -5088,7 +5011,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= COLOR_TO_BITS && kind <= RECT_EQUALS) return componentColorAndRectCall(kind, receiver, arguments, result);
     if (kind >= NODE_WORLD_POSITION && kind <= UI_BOUNDS) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
-    if (kind >= VEC2_CONSTRUCT && kind <= VEC2_STATIC_STRICT_EQUALS) return vec2ConstructorCall(kind, data, receiver, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_FLUSH) return graphicsPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_PUBLIC_VIEW) return componentPublicView(data, receiver, result);
@@ -5496,7 +5418,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         initialize();
         Value types;
-        if (!get(setup, "vec2", prototype) || !prototype->IsObject() || !get(setup, "vec2Descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true) || !get(setup, "types", types)) return false;
+        if (!get(setup, "types", types)) return false;
         Value values;
         if (!get(setup, "setValues", values)) return false;
         if (values->IsObject()) {
@@ -5538,44 +5460,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "legacy", owner) || !get(owner, "instantiate", current)) return false;
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
         response = proxy;
-    }
-    if (!get(metadata, "vec2Constructor", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value base, constructTrap, applyTrap, current, registry, legacyObject, factory, body;
-        if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-        v8::Local<v8::Proxy> proxy;
-        if (!make(VEC2_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Vec2")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-        if (!tagAssetMethod(handler, VEC2_CONSTRUCT, {})) return false;
-        if (!installMember(proto, snapshot, "clone", VEC2_CLONE, 0, false, NO_SETTER, {proxy}, true, true) || !installMember(proto, snapshot, "set", VEC2_SET_VALUE, 2, false, NO_SETTER, {}, true, true)) return false;
-        // Older shells have no static descriptor declaration and retain their
-        // lexical equals receiver. Upgrade the comparison family together.
-        Value statics;
-        if (!get(setup, "statics", statics)) return false;
-        if (statics->IsObject()) {
-            if (!installMember(proto, snapshot, "equals", VEC2_EQUALS, 1, false, NO_SETTER, {proxy}, true, true) || !installMember(proto, snapshot, "strictEquals", VEC2_STRICT_EQUALS, 1, false, NO_SETTER, {proxy}, true, true) ||
-                !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "equals", VEC2_STATIC_EQUALS, 2, false, NO_SETTER, {proxy}, true, true) || !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "strictEquals", VEC2_STATIC_STRICT_EQUALS, 2, false, NO_SETTER, {proxy}, true, true)) return false;
-        }
-        if (!proto->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-        Value original, writable, enumerable, configurable;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-            v8::PropertyDescriptor descriptor(proxy, truth(writable));
-            descriptor.set_enumerable(truth(enumerable));
-            descriptor.set_configurable(truth(configurable));
-            if (!proto->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-        }
-        if (!get(setup, "factory", factory) || !make(VEC2_FACTORY, "v2", 2, {proxy}, body, true) || !publicUtilityProxy(factory, body, value) || !packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false) || !get(setup, "legacy", legacyObject) || !set(legacyObject, "Vec2", proxy) || !set(legacyObject, "v2", value)) return false;
-        for (const auto* name : {"ids", "names"}) {
-            if (!get(setup, name, registry) || !get(registry, "cc.Vec2", current)) return false;
-            if (current->StrictEquals(type) && !set(registry, "cc.Vec2", proxy)) return false;
-        }
-        se::Value vectorPrototype;
-        se::internal::jsToSeValue(isolate(), proto, &vectorPrototype);
-        if (!configure_native_touch_vectors(vectorPrototype.toObject())) return false;
-        response = packet;
     }
     if (!get(metadata, "windowResizeState", setup)) return false;
     if (setup->IsObject()) {
@@ -6249,21 +6133,6 @@ bool cc::bindings::invokeLegacyRuntimeMethod(LegacyBindingValue receiver, Legacy
     if (!data->IsArray()) return true;
     handled = true;
     return run(data.As<v8::Object>(), receiver, arguments, result);
-}
-bool get_native_vec2_constructor_target(Value constructor, Value& target) {
-    target = constructor;
-    if (!constructor->IsProxy() || methodKey.IsEmpty()) return true;
-    const auto proxy = constructor.As<v8::Proxy>();
-    Value handler = proxy->GetHandler(), data, kind;
-    if (!handler->IsObject()) return true;
-    if (!handler.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data)) return false;
-    if (!data->IsArray()) return true;
-    if (!data.As<v8::Array>()->Get(context(), 0).ToLocal(&kind)) return false;
-    if (!kind->StrictEquals(v8::Integer::New(isolate(), VEC2_CONSTRUCT))) return true;
-    // This proxy only adapts apply/construct. Its construct trap reads the
-    // original class's parent, preserving the declared super semantics.
-    target = proxy->GetTarget();
-    return true;
 }
 bool is_native_component_hierarchy_getter(Value method) {
     se::Value getter;
