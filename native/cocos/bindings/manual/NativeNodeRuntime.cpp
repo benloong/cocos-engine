@@ -226,8 +226,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ASSET_DERIVED_CTOR,
               ASSET_CACHE_GET,
               ASSET_CACHE_UPDATE,
-              ASSET_METHOD_GET,
-              ASSET_METHOD_SET,
               MATERIAL_PASSES_GET,
               MATERIAL_LOADED,
               MATERIAL_REBUILD,
@@ -8864,10 +8862,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == ASSET_FILE_GET) return get(receiver, "_file", result);
     if (kind == ASSET_FILE_SET) return set(receiver, "_file", arg(0));
-    if (kind == ASSET_METHOD_GET || kind == ASSET_METHOD_SET) {
-        if (!capture(kind == ASSET_METHOD_GET ? 1 : 2, value) || !get(receiver, value, method)) return false;
-        return kind == ASSET_METHOD_GET ? call(method, receiver, {}, result) : call(method, receiver, {arg(0)}, ignored);
-    }
     if (kind == ASSET_TO_STRING) return get(receiver, "nativeUrl", result);
     if (kind == ASSET_URL_GET) {
         Value setup, path, url;
@@ -9097,8 +9091,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!parent->IsUndefined()) {
             if (!passive(parent, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
         } else {
-            const char* parentName = type->StrictEquals(key("SimpleTexture")) ? "TextureBase" : (type->StrictEquals(key("TTFFont")) || type->StrictEquals(key("BitmapFont"))) ? "Font"
-                                                                                                                                                                              : "Asset";
+            const char* parentName = type->StrictEquals(key("SimpleTexture")) ? "TextureBase" : "Asset";
             if (!passive(context()->Global(), "jsb", binding) || !passive(binding, parentName, parent) || !passive(parent, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
         }
         if (!call(constructor, receiver, arguments, ignored)) return false;
@@ -11250,12 +11243,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         Value name, parent, descriptor, original, methods;
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "name", name) || !get(setup, "parent", parent) || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_DERIVED_CTOR, name->StrictEquals(key("ImageAsset")) ? 1 : 0, false, NO_SETTER, {original, name, parent}, false, true)) return false;
-        if (name->StrictEquals(key("BitmapFont"))) {
-            for (const auto& entry : {std::pair<const char*, const char*>{"spriteFrame", "SpriteFrame"}, {"fontSize", "FontSize"}}) {
-                const std::string suffix(entry.second);
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, ASSET_METHOD_GET, 0, true, ASSET_METHOD_SET, {key(("get" + suffix).c_str()), key(("set" + suffix).c_str())}, false, true)) return false;
-            }
-        }
         if (name->StrictEquals(key("TextureBase")) || name->StrictEquals(key("SimpleTexture"))) {
             if (!get(setup, "methods", methods)) return false;
             const struct {

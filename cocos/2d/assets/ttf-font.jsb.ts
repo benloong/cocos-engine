@@ -63,9 +63,3 @@ proto.onLoaded = function () {
     loadFontSource(this, this.getFontFamily());
 };
 patch_cc_TTFFont({ TTFFont });
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'TTFFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
-    } });
-}

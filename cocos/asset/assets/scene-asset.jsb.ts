@@ -40,9 +40,3 @@ sceneAssetProto._ctor = function () {
 
 // handle meta data, it is generated automatically
 patch_cc_SceneAsset({SceneAsset});
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'SceneAsset', prototype: sceneAssetProto, descriptors: Object.getOwnPropertyDescriptors(sceneAssetProto),
-    } });
-}

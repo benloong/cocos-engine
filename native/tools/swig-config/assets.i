@@ -157,6 +157,9 @@
 %attribute(cc::ImageAsset, ccstd::string&, url, getUrl, setUrl);
 
 %attribute(cc::BufferAsset, cc::ArrayBuffer*, _nativeAsset, getNativeAssetForJS, setNativeAssetForJS);
+%attribute(cc::BitmapFontAsset, cc::SpriteFrame*, spriteFrame, getSpriteFrame, setSpriteFrame);
+%attribute(cc::BitmapFontAsset, float, fontSize, getFontSize, setFontSize);
+%attribute(cc::BitmapFontAsset, std::string, fntDataStr, getFntDataStr, setFntDataStr);
 
 %attribute(cc::TextureBase, bool, isCompressed, isCompressed);
 %attribute(cc::TextureBase, bool, isAlphaAtlas, isAlphaAtlas);

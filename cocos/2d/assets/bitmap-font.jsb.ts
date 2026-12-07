@@ -73,13 +73,6 @@ cclegacy.BitmapFont = BitmapFont;
 const proto: any = BitmapFont.prototype;
 proto._ctor = function () { jsb.Font.prototype._ctor.apply(this, arguments); };
 Object.defineProperties(proto, {
-    spriteFrame: { configurable: true, enumerable: true,
-        get (): SpriteFrame | null { return this.getSpriteFrame(); },
-        set (value: SpriteFrame | null) { this.setSpriteFrame(value); } },
-    fontSize: { configurable: true, enumerable: true,
-        get (): number { return this.getFontSize(); }, set (value: number) { this.setFontSize(value); } },
-    fntDataStr: { configurable: true, enumerable: true,
-        get (): string { return this.getFntDataStr(); }, set (value: string) { this.setFntDataStr(value); } },
     fntConfig: { configurable: true, enumerable: true,
         get (): IConfig | null {
             const revision = this.getConfigRevision();
@@ -133,9 +126,3 @@ proto.clearNativeData = function (): void {
     this._configRevision = undefined;
     this._configView = undefined;
 };
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'BitmapFont', prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
-    } });
-}
