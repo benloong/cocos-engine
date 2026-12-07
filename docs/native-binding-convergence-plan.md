@@ -825,6 +825,14 @@ Windows Release 在当前包、getter 覆写和旧包的首次及重建 VM 对�
 
 Windows Release 使用从源码重新构建的 SDK。专项在首次及重建 VM 拒绝旧 Scheduler 安装、替换和相关元数据，对照定时器、系统顺序和原始异常。旧包 System 专项继续通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型两端均无入口。八项实窗及 Native 触摸操作、非空场景 277 帧及校准后 10 帧保持帧内和帧间零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/director-scheduler-generated-registration.json)
 
+#### 2026-12-07 Scheduler 控制器与操作改用生成绑定
+
+产品提交 `8540c0c4e8` 将 `_Scheduler` 的构造、包装和操作交给 `scene.i` 生成，移除手写类注册和手写 `_dispatch` 挂载。当前 `scheduler.jsb.ts` 直接调用生成的计时、更新、取消、暂停、时间缩放和步进方法。回调参数仍使用现有 se 适配，C++ Scheduler 继续持有队列、优先级和回调顺序。生成包装沿用 IntrusivePtr，包装回收时清理计时器和脚本目标。仍调用旧协议的 SDK 通过生成的 `_dispatch` 进入同一套 C++ 操作。
+
+当前包通过主动禁用 `_dispatch` 的测试。旧包的行为对照覆盖首次及重建 VM。Scheduler 和 System 帧专项覆盖计时顺序、取消、原始异常及 GC，结果与前一批一致。Windows Release 的八项实窗操作及非空场景 206 帧和校准后 10 帧保持帧内、帧间零引擎 JS、零 VM API 入口。39 项纯内置主表中 36 项与冻结 Web 基线一致，其余三项在两端均无测试入口。生成变更限于 `jsb_scene_auto.h/.cpp` 及其生成中间副本。[验收记录](acceptance/native-r7-20261207/scheduler-controller-generated-binding.json)
+
+旧版 `_installScheduler`、`_setScheduler` 及对应标签仍有旧包调用方。Director 的构图、Root 就绪及双薄壳接线仍在本计划的退场清单内。
+
 ### R8 纯内置发布验收
 
 - 复跑 39 项纯内置主表及资源、场景、窗口、输入、渲染和维护专项。核对受支持对象的生命周期、顺序和像素。历史三项两端无入口的资产继续记录，有测试入口后补证据。

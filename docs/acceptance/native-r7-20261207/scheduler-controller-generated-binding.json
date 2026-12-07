@@ -1,0 +1,159 @@
+{
+  "status": "passed",
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "8540c0c4e83ef5c620dbf0890aee792d8fdbcf0e",
+  "playerSHA256": "3cfb949b911399e7c1dafb408092e53d4e86633cda9877444e185fe79e325cca",
+  "engineJSSHA256": "c9ce0e6c0927e981a62d5bf11e137534c4f5edd1c1dd724d734a480147ca9f94",
+  "webImplementationChanged": false,
+  "currentSDK": {
+    "realSourceBuild": true,
+    "buildLog": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-engine-build.log",
+      "sha256": "1784a0d2ca16fe176a695e6f88160faca1870d5b683b5c4e1b47840251ad5b7e"
+    },
+    "routes": [
+      "_scheduleTimer",
+      "_scheduleUpdate",
+      "_pauseAllTargetsWithMinPriority",
+      "_step",
+      "isScheduled",
+      "unschedule",
+      "unscheduleUpdate",
+      "unscheduleAllForTarget",
+      "unscheduleAllWithMinPriority",
+      "setPaused",
+      "isTargetPaused",
+      "setTimeScale",
+      "getTimeScale"
+    ],
+    "rejectsLegacyDispatch": true,
+    "legacyRouteRejectionProbe": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-runtime.json",
+      "sha256": "c26199240c65b6fb2bb70637981dfcf6550e72e7c49827be47798824dc1e9ad0"
+    },
+    "vmRuns": 2,
+    "coveredOperations": 52
+  },
+  "legacySDK": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-legacy.json",
+      "sha256": "ef73fdfe6cdb56cd794b2318ee1723e4ea9e7b744b6d31dfb2946a1cbef66877"
+    },
+    "baseline": {
+      "path": "native/tests/2d-poc/build/r7-director-scheduler-swig-legacy.json",
+      "sha256": "2734b4e0ee178456d62787d1af4c24336bdc6262f152945e0f95cd71852925d1"
+    },
+    "vmRuns": 2,
+    "coveredOperations": 54
+  },
+  "frames": {
+    "system": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-frame.json",
+      "sha256": "52c1ac5433bcf5e26756bbd65ea9dd075b5170d4db7e14ef4c57278747b43049"
+    },
+    "scheduler": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-scheduler.json",
+      "sha256": "75347019a82ddb1ccb6e267f1a7804822dd5b9157def22cb612d905c9b9eff25"
+    },
+    "schedulerVMEntries": {
+      "initialized": 1,
+      "waiting": 1,
+      "due": 2,
+      "paused": 1,
+      "removed": 1
+    },
+    "desktop": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-desktop.json",
+      "sha256": "03c29557192a4ccc09862be6951ee559b1abd6d79002af4478086e2370abfc5e"
+    },
+    "desktopActions": [
+      "press",
+      "release",
+      "resize",
+      "touch-start",
+      "touch-move",
+      "touch-end",
+      "touch-restart",
+      "touch-cancel"
+    ],
+    "nonempty": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-shrink.json",
+      "sha256": "b5fae57ab0779c9b5b3a01a6d885d070c6631f531ca489697d3edbeba882b7ee"
+    },
+    "measuredFrames": 206,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    }
+  },
+  "main": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-main/results.json",
+      "sha256": "baad138f7dcf3669a3e46dd6a72d38516842d47bb28e6e5e8a2522b810fd322f"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "strictCompile": {
+    "unit": "jsb_scheduler.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/D_HAS_EXCEPTIONS=0",
+      "/we4530",
+      "/we4541"
+    ],
+    "log": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-controller-no-rtti-exception.log",
+      "sha256": "7108d4762cf9d825addac44abe90cdd346555c1845453926795de307bb138331"
+    }
+  },
+  "swig": {
+    "source": {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+      "sha256": "0852210c168a8deab92ec8ed2d76f435691408b3011066784e44ee8c73462d61"
+    },
+    "unchanged": 40,
+    "changed": [
+      {
+        "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+        "sha256": "0852210c168a8deab92ec8ed2d76f435691408b3011066784e44ee8c73462d61"
+      },
+      {
+        "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.h",
+        "sha256": "aae45ccb0a243a77364455587c396164fe24e8165b0983eda90128fc3507a96b"
+      },
+      {
+        "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/temp/jsb_scene_auto.cpp",
+        "sha256": "0852210c168a8deab92ec8ed2d76f435691408b3011066784e44ee8c73462d61"
+      },
+      {
+        "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/temp/jsb_scene_auto.h",
+        "sha256": "aae45ccb0a243a77364455587c396164fe24e8165b0983eda90128fc3507a96b"
+      }
+    ]
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-scheduler-controller-data",
+    "pureExportTemplate": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyData": "native/tests/2d-poc/build/r7-geometry-registration-legacy-data",
+    "commands": [
+      "node native/tests/2d-poc/build-graphics-gpu-engine.cjs WINDOWS graphics --release-out native/tests/2d-poc/build/r7-scheduler-controller-engine",
+      "Copy r7-retire-user-data into a new test directory and replace src/cocos-js with the rebuilt r7-scheduler-controller-engine output. The template already has an empty project preload.",
+      "node native/tests/2d-poc/run-system-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-scheduler-controller-data <report> ON --generated-scheduler",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-scheduler-controller-data --no-script-components"
+    ]
+  }
+}
