@@ -808,6 +808,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `2bf79afe8f` 删除 `_installNativeShell` 的渲染命名空间角色，以及几何、Root 模型构造和容器的旧 SDK 指纹识别。几何沿用显式登记，专项验证运算、描述符及 VM 重建，并修复上一批清理遗漏的几何分派。纯内置主表 36 项轨迹与 Web 一致、3 项两端均不可用，正式包和实窗通过零入口检查。[几何登记与渲染命名空间验收](acceptance/native-r7-20261207/geometry-namespace-retirement.json)
 
+`fba83aa38e` 删除 Director 构造代理、`directorBootstrap`、`directorConstructor` 和 `directorServices` 角色。JSB 创建供公开 API 使用的 Director 门面，并通过现有绑定提交 JSB 已组装的场景。C++ 继续激活场景和驱动帧。专项检查单例、调度器、场景提交顺序和帧计数，纯内置主表、正式包和实窗均已复验。[Director 构造协议验收](acceptance/native-r7-20261207/director-bootstrap-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
