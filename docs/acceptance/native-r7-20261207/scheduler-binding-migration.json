@@ -1,0 +1,513 @@
+{
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "d9d100f89e4c3193d2c8da64e9d041b5d36408bc",
+  "comparisonProductCommit": "d917f710d50de1aa2ab9c117f01a7e5fc8d75a23",
+  "platform": "Windows x64 Release",
+  "playerSHA256": "2a26ee3b3d7fe6c65054b8c684b35ef48fb832be687f0c92c96ea582ccc6e5b0",
+  "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+  "webImplementationChanged": false,
+  "swigInterfacesChanged": false,
+  "swigGeneratedFilesMatching": 44,
+  "returnContract": "Legacy void methods and ensure(nonScheduler) return JavaScript undefined.",
+  "targetedCompile": {
+    "unit": "NativeSchedulerCompatibility.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/we4541",
+      "/we4530"
+    ],
+    "log": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-compatibility-no-rtti-exception.log",
+      "sha256": "5e426f12f33ddfb03ccaa78f7310bec7170876da71442b041f4d294555a82811"
+    }
+  },
+  "specialties": [
+    {
+      "probe": "api",
+      "profile": "current",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-before-api-current.json",
+        "sha256": "ef09c2cd6be124042f1ad43044241b8153f667454c81750c8a69fa17c9e74f7d"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-migration-api-current.json",
+        "sha256": "998682eac48cf90f4b8bc5b19ccecb265265f2c7f05e8bd6b64bcb83fc74ffac"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/scheduler-api-zBJDvm/player.log",
+        "sha256": "75506292a26cd411d6b90951e9e6de0cc9bc93623e0b4c6a5f0759c3a457ba6c"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 60,
+      "cases": {
+        "native": true,
+        "behavior": true
+      },
+      "observations": [
+        "apiSchedule",
+        "apiIsScheduled",
+        "apiTimerWarmup",
+        "apiTimerWait",
+        "apiTimerDue",
+        "apiPause",
+        "apiPausedQuery",
+        "apiPausedTick",
+        "apiResume",
+        "apiScaleWrite",
+        "apiScaleRead",
+        "apiScaledTick",
+        "apiUnschedule",
+        "apiScheduleUpdate",
+        "apiUpdatePriority",
+        "apiPauseAllMinimum",
+        "apiResumeTargets",
+        "apiUnscheduleUpdate",
+        "apiUnscheduleTarget",
+        "apiPauseAll",
+        "apiActualTargetKey",
+        "apiActualGlobals",
+        "apiActualRepeat",
+        "apiPauseAllOverride",
+        "apiResumeLive",
+        "apiCallbackError",
+        "apiLookupError",
+        "apiReflectApply",
+        "apiInvalidReceiver",
+        "apiResumeError"
+      ]
+    },
+    {
+      "probe": "api",
+      "profile": "getter",
+      "option": "--prototype-getter",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-before-api-getter.json",
+        "sha256": "06f556f9d7c95587719eefd60a7d9bf1911689cb67e998b4275b745a508af0d4"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-migration-api-getter.json",
+        "sha256": "ac3f89306726f27302218c943b898b5c79774686b62d2c40188cee3a199ec0c4"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/scheduler-api-7BxvsD/player.log",
+        "sha256": "4dfad86af541e0b70e2d8a87fa66f689e9fad86d24f4a6a2846a8a454dc556bf"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 60,
+      "cases": {
+        "native": true,
+        "behavior": true
+      },
+      "observations": [
+        "apiSchedule",
+        "apiIsScheduled",
+        "apiTimerWarmup",
+        "apiTimerWait",
+        "apiTimerDue",
+        "apiPause",
+        "apiPausedQuery",
+        "apiPausedTick",
+        "apiResume",
+        "apiScaleWrite",
+        "apiScaleRead",
+        "apiScaledTick",
+        "apiUnschedule",
+        "apiScheduleUpdate",
+        "apiUpdatePriority",
+        "apiPauseAllMinimum",
+        "apiResumeTargets",
+        "apiUnscheduleUpdate",
+        "apiUnscheduleTarget",
+        "apiPauseAll",
+        "apiActualTargetKey",
+        "apiActualGlobals",
+        "apiActualRepeat",
+        "apiPauseAllOverride",
+        "apiResumeLive",
+        "apiCallbackError",
+        "apiLookupError",
+        "apiReflectApply",
+        "apiInvalidReceiver",
+        "apiResumeError"
+      ]
+    },
+    {
+      "probe": "api",
+      "profile": "legacy",
+      "engineJSSHA256": "9ac82f8ebd2c962b85c045511a4cf90d2bc851d5e730b7950e73223fad6ca70e",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-before-api-legacy.json",
+        "sha256": "1884fa996fa5ff82bbdd0a8e7095f6092ff23abfcd4be58bd4b683fc21ccb1ab"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-migration-api-legacy.json",
+        "sha256": "d0abcf2684f6928e10b27e11e2c2680d4066b498126274a198bd971808435cbe"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/scheduler-api-nhtsTR/player.log",
+        "sha256": "000ebe41a8564630fab88184416d1e585a6081bd9cc6741e7d3723e20a776296"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 60,
+      "cases": {
+        "native": true,
+        "behavior": true
+      },
+      "observations": [
+        "apiSchedule",
+        "apiIsScheduled",
+        "apiTimerWarmup",
+        "apiTimerWait",
+        "apiTimerDue",
+        "apiPause",
+        "apiPausedQuery",
+        "apiPausedTick",
+        "apiResume",
+        "apiScaleWrite",
+        "apiScaleRead",
+        "apiScaledTick",
+        "apiUnschedule",
+        "apiScheduleUpdate",
+        "apiUpdatePriority",
+        "apiPauseAllMinimum",
+        "apiResumeTargets",
+        "apiUnscheduleUpdate",
+        "apiUnscheduleTarget",
+        "apiPauseAll",
+        "apiActualTargetKey",
+        "apiActualGlobals",
+        "apiActualRepeat",
+        "apiPauseAllOverride",
+        "apiResumeLive",
+        "apiCallbackError",
+        "apiLookupError",
+        "apiReflectApply",
+        "apiInvalidReceiver",
+        "apiResumeError"
+      ]
+    },
+    {
+      "probe": "constructor",
+      "profile": "current",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-before-constructor-current.json",
+        "sha256": "7a6b23b20ccb2754b285169b6c86613b261278f5bedb39df189f2a1780c546d7"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-migration-constructor-current.json",
+        "sha256": "389fc4fa4606e6213d961f597563b1b846de75192d6ee610b350994dd6936df3"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/scheduler-constructor-fsV76i/player.log",
+        "sha256": "d19fb2daf9ec638eb706fabf41b885da30332e503406a14717bec4f410ebe15a"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 40,
+      "cases": {
+        "native": true,
+        "construction": true,
+        "nativeDestruction": true,
+        "node": true
+      },
+      "observations": [
+        "schedulerConstruct",
+        "schedulerDerived",
+        "schedulerPrimitivePrototype",
+        "schedulerNewTarget",
+        "schedulerWithoutNew",
+        "schedulerForeignParent",
+        "schedulerParentObject",
+        "schedulerParentError",
+        "schedulerSetterOrder",
+        "schedulerFieldError",
+        "schedulerMapError",
+        "schedulerHasInstance",
+        "nodeDestroyBorrowed",
+        "nodeImmediateBorrowed",
+        "nodeDestroyChildren",
+        "nodeDestroyChildError",
+        "nodeDestroyReal",
+        "nodeDestroyDuplicate",
+        "nodeCommitReal",
+        "nodeImmediateReal"
+      ]
+    },
+    {
+      "probe": "constructor",
+      "profile": "getter",
+      "option": "--prototype-getter",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-before-constructor-getter.json",
+        "sha256": "6d8dff3d4c437061a56840460570a4ad112b057dccf5ba22515ce0792b014468"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-migration-constructor-getter.json",
+        "sha256": "cf197747ae70abd963fa9d6d2c45cac21533658160b4f12af3de863ce4676d14"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/scheduler-constructor-1wKbfC/player.log",
+        "sha256": "d0d27c74bd6a2ff0eca4add781fb0978346c9f00d40814d122e3af38eab69ff8"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 40,
+      "cases": {
+        "native": true,
+        "construction": true,
+        "nativeDestruction": true,
+        "node": true
+      },
+      "observations": [
+        "schedulerConstruct",
+        "schedulerDerived",
+        "schedulerPrimitivePrototype",
+        "schedulerNewTarget",
+        "schedulerWithoutNew",
+        "schedulerForeignParent",
+        "schedulerParentObject",
+        "schedulerParentError",
+        "schedulerSetterOrder",
+        "schedulerFieldError",
+        "schedulerMapError",
+        "schedulerHasInstance",
+        "nodeDestroyBorrowed",
+        "nodeImmediateBorrowed",
+        "nodeDestroyChildren",
+        "nodeDestroyChildError",
+        "nodeDestroyReal",
+        "nodeDestroyDuplicate",
+        "nodeCommitReal",
+        "nodeImmediateReal"
+      ]
+    },
+    {
+      "probe": "constructor",
+      "profile": "legacy",
+      "engineJSSHA256": "9ac82f8ebd2c962b85c045511a4cf90d2bc851d5e730b7950e73223fad6ca70e",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-before-constructor-legacy.json",
+        "sha256": "9476c4595c1d62b63216728b4dac336fad7086a74a6328bec026e06c9f702b08"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-scheduler-migration-constructor-legacy.json",
+        "sha256": "646f22d91fe0d3cb4b5f9a667f2cafdaa3ea2d2743394a7b676cf1f705d90f6a"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/scheduler-constructor-WOi31k/player.log",
+        "sha256": "56e95a06fb07c62ffd28b6f428680c4da6a49dae0d1e163c595fc268a3cbca08"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 40,
+      "cases": {
+        "native": true,
+        "construction": true,
+        "nativeDestruction": true,
+        "node": true
+      },
+      "observations": [
+        "schedulerConstruct",
+        "schedulerDerived",
+        "schedulerPrimitivePrototype",
+        "schedulerNewTarget",
+        "schedulerWithoutNew",
+        "schedulerForeignParent",
+        "schedulerParentObject",
+        "schedulerParentError",
+        "schedulerSetterOrder",
+        "schedulerFieldError",
+        "schedulerMapError",
+        "schedulerHasInstance",
+        "nodeDestroyBorrowed",
+        "nodeImmediateBorrowed",
+        "nodeDestroyChildren",
+        "nodeDestroyChildError",
+        "nodeDestroyReal",
+        "nodeDestroyDuplicate",
+        "nodeCommitReal",
+        "nodeImmediateReal"
+      ]
+    }
+  ],
+  "schedulerFrame": {
+    "baseline": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-before-frame.json",
+      "sha256": "b5f54d606560645175659c909ae390c5bbbad6fbdfd1cfa227e2e67b415b849c"
+    },
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-migration-frame.json",
+      "sha256": "cf7f49bb61d1e77f48b9e46e8f25f85a7ca489936f845785c949ec89f6c94a70"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-LMkiwR/player.log",
+      "sha256": "6d8263f9cd3482321d160fbf41d35edc8a532c4cf5cbe1c36225ade3df18293f"
+    },
+    "entries": {
+      "initialized": 2,
+      "waiting": 2,
+      "due": 3,
+      "paused": 2,
+      "removed": 2
+    },
+    "priorities": true,
+    "exception": true,
+    "getterException": true,
+    "mutation": 2,
+    "systemOverride": true
+  },
+  "main": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-migration-main/results.json",
+      "sha256": "72685ca676b7fa4dc67fe653ae7047ebfe7fa19bb719ee7e19fe8f8564fa616b"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "desktop": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-migration-desktop.json",
+      "sha256": "05247de5adad9f868bb65e0efce90f2717a808f6fc3db966c7671de5644388bb"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-3KZnG5/player.log",
+      "sha256": "96771a569aad0c888b15ae70965d3d83159df198e55497b90f68a4940e791cf2"
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 14,
+        "gaps": 15
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 13,
+        "gaps": 14
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 19,
+        "gaps": 20
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 19,
+        "gaps": 20
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-scheduler-migration-shrink.json",
+      "sha256": "f91e033e87033cecc483134df7becdd55d5a8a3ab422e414ac2772a92589bcf0"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-O5Yzqg/player.log",
+      "sha256": "d4f56bb381e9f5829948a6bada00ead00fa01dfb62e8bee662e8bb54eec789d3"
+    },
+    "measuredFrames": 188,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyData": "native/tests/2d-poc/build/r7-geometry-registration-legacy-data",
+    "previousAcceptance": "docs/acceptance/native-r7-20261207/frame-maintenance-binding-migration.json",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/run-scheduler-api.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-scheduler-api.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON --prototype-getter",
+      "node native/tests/2d-poc/run-scheduler-api.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-geometry-registration-legacy-data <report> ON",
+      "node native/tests/2d-poc/run-scheduler-constructor.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-scheduler-constructor.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON --prototype-getter",
+      "node native/tests/2d-poc/run-scheduler-constructor.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-geometry-registration-legacy-data <report> ON",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-scheduler",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-builtin-shrink-sample"
+    ],
+    "specialtyCoverageEnvironment": {
+      "CC_NATIVE_FRAME_COVERAGE": "1"
+    }
+  }
+}

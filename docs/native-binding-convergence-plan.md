@@ -692,7 +692,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 | `NativeFrameTasks.*`、`jsb_frame_maintenance.*`、`NativeFrameMaintenanceCompatibility.*` | Director、BaseGame 和 EventDispatcher 使用帧任务。Director 薄壳登记容器维护，帧维护绑定接收旧包的维护回调和 Pool 安装信息。旧包仍通过共享后端操作识别脚本来源、安装描述符和分派带标记的方法。 | Native Director、帧任务队列和容器拥有调度状态，显式用户任务经脚本适配交付，保留现有 se 与 Native 融合接线。 | 阶段 1–3 先验收定时器、容器实际收缩和回退配置，再删无调用方的旧维护登记与默认转送。仍被 Director 使用的帧任务保留，独立脚本任务随普通脚本 API 核对。 |
 | `NativePipelineInflater.*` | `NativeNodeRuntime.cpp` 的 `decodeLayout` 在 `PIPELINE_INIT` 处理标准压缩布局。 | Native 渲染模块负责默认解码算法。薄壳与兼容适配负责选择自定义或旧包解压路径。Inflater 保持内部可见。 | 阶段 1–3 迁移调用和识别逻辑。有效、损坏、自定义及旧包解码专项通过后退出旧接线。文件名和位置可随归属调整，仍在使用的算法保留。 |
 | `jsb_scene_manual.*`、`jsb_pipeline_manual.*` | `jsb_module_register.cpp` 注册两组绑定。组件构造、挂载和清理使用 scene manual。渲染薄壳通过 `nr.PipelineStateManager.getOrCreatePipelineState` 使用 pipeline manual 的转换入口。 | Native 场景和渲染服务拥有业务，新增及迁移范围内的常规公开方法归 SWIG，脚本语义和自定义管线扩展保留相应适配。 | 阶段 1–3 逐项替换迁移引入的默认场景、Root 和管线分派，核对注册与公开面。旧场景协议和仍被调用的管线转换入口保留到等价替代通过。 |
-| `jsb_scheduler.*`、`jsb_systems.*` | Scheduler／Director 薄壳登记 `_installScheduler`、`_installSystems`。两组 manual 与 NativeNodeRuntime 仍相互接线。 | C++ Scheduler、SystemScheduler 持有任务和顺序。窄适配持有用户接收者并返回结果。 | 阶段 1–3 清理默认方法身份分派，保留公开系统及计时 API。阶段 4 清理组件专用计时器桥接并复验独立定时器。 |
+| `jsb_scheduler.*`、`NativeSchedulerCompatibility.*`、`jsb_systems.*` | Scheduler／Director 薄壳登记 `_installScheduler`、`_installSystems`。Scheduler 绑定接收旧壳的公开方法、构造器、目标身份和 Director 持有的 Scheduler 视图。旧包仍使用共享描述符、方法标签与分派。System 安装及 Director 系统登记仍由原路径接线。 | C++ Scheduler、SystemScheduler 持有任务和顺序。窄适配持有用户接收者并返回结果。 | 阶段 1–3 清理默认方法身份分派，保留公开系统及计时 API。按旧包调用方迁移共享操作，复验独立定时器和系统顺序后删除失效入口。 |
 | `se::Object::invalidateBorrowedObject()`（`bindings/jswrapper/MappingUtils.cpp`） | `b7195e6caf` 将 RichText 分段组件交由 Node 持有，移除最后一个调用点。 | **已删除。** RichText 与 Node 沿用现有组件所有权和包装清理机制。 | 阶段 5 已移除实现和 V8、JSVM、NAPI、SM 四份声明。核对了生成绑定、Windows 播放器导出表及旧 SDK 的 RichText 行为。[验收记录](acceptance/native-r7-20261207/borrowed-object-invalidation-removal.json) |
 
 #### JSB 文件
@@ -788,6 +788,14 @@ Windows Release 对照 288 个专项观测区间，覆盖 Node 事件、getter �
 仍受支持的旧包通过现有后端的脚本来源识别、描述符安装、原始值处理和方法标签交付。模块登记中的渲染帧方法身份缓存属于渲染路径。它与上述通用兼容服务分别按原计划的调用方门禁退场。
 
 Windows Release 的显式登记和旧包各在首次及重建 VM 对照 32 个观测区间，专项覆盖三类容器的实际收缩、析构、代理赋值、原始异常和重入。非空纯内置场景的 Native 池从 40 收缩到 16，254 个采样帧和校准后 10 帧均通过帧内、帧间零引擎 JS 和零 VM API 入口检查。八项实窗及 Native 触摸操作均通过同一检查。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型两端均无测试入口。44 份 SWIG 生成文件逐字节一致。[验收记录](acceptance/native-r7-20261207/frame-maintenance-binding-migration.json)
+
+#### 2026-12-07 Scheduler 兼容接线迁移
+
+产品提交 `d9d100f89e` 将 Scheduler 公开方法、构造代理、目标身份、旧计时器登记、Director 的 Scheduler 视图及替换接线迁到 `NativeSchedulerCompatibility.cpp`。内部控制器由 `jsb_scheduler.cpp` 登记，VM 清理时释放兼容包装和状态。C++ Scheduler 继续控制定时器与更新队列。普通脚本和旧包沿用原方法入口，保留目标属性读取、优先级、回调与重入顺序及原始异常。无返回值的方法和对非 Scheduler 的控制器查询沿用 JS `undefined` 返回语义。
+
+Scheduler 兼容绑定仍复用共享后端的描述符、构造和原始值分派。System 专属的安装、Director 系统登记及渲染接线继续按各自的退场条件处理。
+
+Windows Release 在当前包、getter 覆写和旧包的首次及重建 VM 对照 300 个 Scheduler API 与构造观测区间。计时器专项对照优先级、延迟与重复、取消、System 覆写、回调异常和 update getter 的异常原值。非空场景的 Native 池从 40 收缩到 16，188 个采样帧和校准后 10 帧，以及八项实窗和 Native 触摸操作，均达到帧内、帧间零引擎 JS、零 VM API 入口。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无测试入口。44 份 SWIG 生成文件逐字节一致。[验收记录](acceptance/native-r7-20261207/scheduler-binding-migration.json)
 
 ### R8 纯内置发布验收
 
