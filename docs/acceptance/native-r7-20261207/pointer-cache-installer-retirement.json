@@ -1,0 +1,78 @@
+{
+  "sourceCommit": "ad915fd662258566abe921ee530af6dc053831e3",
+  "configuration": "Windows Release, Native Component API and Director ON",
+  "sourceSurface": {
+    "removed": [
+      "Director._installPointerCaches",
+      "two-argument pointer source startup",
+      "pointer-source.legacy.ts"
+    ],
+    "remaining": [
+      "Director._installPointerSources current bootstrap",
+      "pointer caches and script-side views",
+      "existing backend-dependent pointer bindings"
+    ],
+    "swig": "No interface changes in this batch"
+  },
+  "pointerSource": {
+    "log": "native/tests/2d-poc/build/source-setup-ZbA9JW/player.log",
+    "result": "native/tests/2d-poc/build/r7-cache-no-install-source.json",
+    "virtualMachines": 2,
+    "observations": {
+      "seedIdentity": true,
+      "customPrototype": true,
+      "calls": [
+        {
+          "type": "mouse-move",
+          "x": 23,
+          "window": 1
+        }
+      ],
+      "publicSurface": true
+    }
+  },
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-cache-no-install-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "matchingTraces": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-cache-no-install-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    }
+  },
+  "formalPackage": {
+    "input": "native/tests/2d-poc/build/r7-builtin-package-project/build/windows-2d/data",
+    "cliLog": "native/tests/2d-poc/build/r7-cache-no-install-cli.log",
+    "log": "native/tests/2d-poc/build/r7-cache-no-install-direct/stdout.log",
+    "playerSHA256": "c632f8aee1f958583ed7f34d9d1e921c2d96d86de4550dd03c05ab642f20c66e",
+    "resourceTreeSHA256": "9433edef66b78271f1893836314ecaa7d2011e4b1d0b51d48b0254ff2919c053",
+    "resourceTreeHashFormat": "SHA-256 of the JSON array of sorted relative POSIX paths paired with file SHA-256 digests",
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 266,
+    "end": 117,
+    "gap": 116,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "prefabCacheWrite": 3
+  }
+}
