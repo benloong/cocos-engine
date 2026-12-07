@@ -2089,63 +2089,6 @@ bool initialize_native_component_class_lookup() {
     return true;
 }
 
-bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second) {
-    if (!cc::bindings::initializeNativeNodeScriptTypes()) return false;
-    v8::TryCatch catcher(isolate());
-    Value a, b, release, ignored;
-    se::internal::seToJsValue(isolate(), first, &a);
-    se::internal::seToJsValue(isolate(), second, &b);
-    const bool ok = [&] {
-        if (operation == DirectorAssetOperation::PERSISTENT_SCENE_CHANGED) {
-            Value scene, method;
-            return get(a, "emit", method) && get(b, "renderScene", scene) && call(method, a, {key("scene-changed-for-persists"), scene}, ignored);
-        }
-        if (operation == DirectorAssetOperation::PURGE && !first.toBoolean()) {
-            return get(js(legacy), "director", release) && dynamic(release, "getScheduler", {}, release) && dynamic(release, "unscheduleAll", {}, ignored);
-        }
-        Value manager;
-        if (!get(js(legacy), "assetManager", manager)) return false;
-        if (operation == DirectorAssetOperation::PURGE) return dynamic(manager, "releaseAll", {}, ignored);
-        if (!dynamic(manager, "getReleaseManager", {}, release)) return false;
-        auto* director = cc::Director::getInstance();
-        if (operation == DirectorAssetOperation::SET_PERSISTENT_REFERENCE) {
-            cc::Node* node = nullptr;
-            if (!sevalue_to_native(first, &node) || !node) return false;
-            return set(a, "_originalSceneId", key(truth(b) ? director->getOriginalSceneId(node).c_str() : "")) && dynamic(release, truth(b) ? "_addPersistNodeRef" : "_removePersistNodeRef", {a}, ignored);
-        }
-        Value object, method, nodes;
-        if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, nodes)) return false;
-        struct References {
-            std::vector<cc::Node*> nodes;
-            ~References() {
-                for (auto* node : nodes) node->release();
-            }
-        } references{director->getPersistRootNodes()};
-        for (auto* node : references.nodes) node->addRef();
-        const auto values = v8::Array::New(isolate(), static_cast<int>(references.nodes.size()));
-        for (uint32_t i = 0; i < references.nodes.size(); ++i) {
-            se::Value wrapper;
-            Value value;
-            if (!nativevalue_to_se(references.nodes[i], wrapper)) return false;
-            se::internal::seToJsValue(isolate(), wrapper, &value);
-            if (!values->CreateDataProperty(context(), i, value).FromMaybe(false)) return false;
-        }
-        return each(values, [&](Value node) {
-                   Value uuid;
-                   return get(node, "uuid", uuid) && set(nodes, uuid, node);
-               }) &&
-               dynamic(release, "_autoRelease", {a, b, nodes}, ignored);
-    }();
-    if (!ok && catcher.HasCaught()) {
-        const auto error = catcher.Exception();
-        catcher.Reset();
-        se::HandleObject envelope(se::Object::createPlainObject());
-        envelope->_getJSObject()->CreateDataProperty(context(), key("error"), error).Check();
-        capture_native_event_error(envelope.get());
-        if (catcher.HasCaught()) catcher.ReThrow();
-    }
-    return ok;
-}
 bool cc::bindings::hasLegacyRuntimeMethodTags() {
     return !methodKey.IsEmpty();
 }

@@ -1570,10 +1570,15 @@ SE_BIND_FUNC(applyUISiblingOrder)
 se::Value directorSceneReceiver;
 se::Value directorRawEmit;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
-bool adaptDirectorScene(DirectorAssetOperation operation, const se::Value &first, const se::Value &second = se::Value()) {
-    se::AutoHandleScope scope;
-    return adapt_native_director_assets(operation, first, second);
+bool callSceneAssetHook(const char *operation, const se::ValueArray &args = {}) {
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value cc, internal, hook, result;
+    return global->getProperty("cc", &cc) && cc.isObject() &&
+           cc.toObject()->getProperty("internal", &internal) && internal.isObject() &&
+           internal.toObject()->getProperty(operation, &hook) && hook.isObject() &&
+           hook.toObject()->call(args, internal.toObject(), &result) && result.isBoolean() && result.toBoolean();
 }
+
 void retainDirectorScene(cc::Scene *scene) {
     se::AutoHandleScope scope;
     se::Value receiver;
@@ -1589,11 +1594,13 @@ void configureDirectorSceneOwnership(cc::Director *director) {
         se::Value value;
         if (!nativevalue_to_se(node, value)) return;
         if (added) persistentSceneReceivers[node].setObject(value.toObject(), true);
-        adaptDirectorScene(DirectorAssetOperation::SET_PERSISTENT_REFERENCE, value, se::Value(added));
+        const auto *sceneID = added ? cc::Director::getInstance()->getOriginalSceneId(node).c_str() : "";
+        callSceneAssetHook("updatePersistentSceneAssetReference", {value, se::Value(sceneID), se::Value(added)});
         if (!added) persistentSceneReceivers.erase(node);
     }});
     director->setPurgeCallback([](bool releaseAssets) {
-        return adaptDirectorScene(DirectorAssetOperation::PURGE, se::Value(releaseAssets));
+        se::AutoHandleScope scope;
+        return callSceneAssetHook("purgeSceneAssets", {se::Value(releaseAssets)});
     });
 }
 bool commitDirectorScene(se::State &s) {
@@ -1610,13 +1617,21 @@ bool commitDirectorScene(se::State &s) {
             se::Value nodeValue;
             se::Value sceneValue;
             return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue) &&
-                   adaptDirectorScene(DirectorAssetOperation::PERSISTENT_SCENE_CHANGED, nodeValue, sceneValue);
+                   callSceneAssetHook("notifyPersistentNodeSceneChanged", {nodeValue, sceneValue});
         }
         bool releaseAssets(cc::Scene *previous, cc::Scene *next) override {
             se::Value oldValue;
             se::Value nextValue;
-            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue) &&
-                   adaptDirectorScene(DirectorAssetOperation::RELEASE_SCENE_ASSETS, oldValue, nextValue);
+            if (!nativevalue_to_se(previous, oldValue) || !nativevalue_to_se(next, nextValue)) return false;
+            ccstd::vector<cc::IntrusivePtr<cc::Node>> persistent;
+            for (auto *node : cc::Director::getInstance()->getPersistRootNodes()) persistent.emplace_back(node);
+            se::HandleObject nodes(se::Object::createArrayObject(persistent.size()));
+            if (!nodes) return false;
+            for (uint32_t i = 0; i < persistent.size(); ++i) {
+                se::Value wrapper;
+                if (!nativevalue_to_se(persistent[i].get(), wrapper) || !nodes->setArrayElement(i, wrapper)) return false;
+            }
+            return callSceneAssetHook("releasePreviousSceneAssets", {oldValue, nextValue, se::Value(nodes)});
         }
         bool beforeLoad() override {
             if (before.isNullOrUndefined()) return true;

@@ -42,11 +42,6 @@ bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bo
 namespace cc::bindings {
 bool initializeNativeNodeScriptTypes();
 } // namespace cc::bindings
-enum class DirectorAssetOperation { PERSISTENT_SCENE_CHANGED,
-                                    RELEASE_SCENE_ASSETS,
-                                    SET_PERSISTENT_REFERENCE,
-                                    PURGE };
-bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second);
 bool is_native_component_hierarchy_getter(v8::Local<v8::Value> method);
 bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,
                                 v8::Local<v8::Array> arguments, bool& handled);

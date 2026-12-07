@@ -33,6 +33,26 @@ declare namespace Director {
 export { Director };
 declare const jsb: any;
 
+cclegacy.internal.notifyPersistentNodeSceneChanged = (node, scene): boolean => invoke(() => {
+    node.emit('scene-changed-for-persists', scene.renderScene);
+});
+cclegacy.internal.updatePersistentSceneAssetReference = (node, sceneID: string, added: boolean): boolean => invoke(() => {
+    const release = cclegacy.assetManager.getReleaseManager();
+    node._originalSceneId = sceneID;
+    if (added) release._addPersistNodeRef(node);
+    else release._removePersistNodeRef(node);
+});
+cclegacy.internal.releasePreviousSceneAssets = (previous, next, persistent): boolean => invoke(() => {
+    const release = cclegacy.assetManager.getReleaseManager();
+    const nodes = Object.create(null);
+    for (const node of persistent) nodes[node.uuid] = node;
+    release._autoRelease(previous, next, nodes);
+});
+cclegacy.internal.purgeSceneAssets = (releaseAssets: boolean): boolean => invoke(() => {
+    if (releaseAssets) cclegacy.assetManager.releaseAll();
+    else cclegacy.director.getScheduler().unscheduleAll();
+});
+
 /** @engineInternal */
 export function installNativeDirector (): void {
     const NativeDirector = jsb.Director;
