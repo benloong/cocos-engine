@@ -125,6 +125,24 @@ function installPointerInputFixture(cc, native) {
             input._eventDispatcherList.splice(input._eventDispatcherList.indexOf(dispatcher), 1);
         }
         cases.dispatchOrder = true;
+        if (native) {
+            const deviceQueues = [
+                '_eventHMDList', '_eventHandheldList', '_eventKeyboardList',
+                '_eventAccelerationList', '_eventGamepadList', '_eventHandleList',
+            ];
+            const routed = [];
+            for (const name of deviceQueues) {
+                input.on(name, () => routed.push(name));
+                input[name].push(new cc.Event(name, false));
+            }
+            check(runNativeInputFrame(false) && routed.join() === deviceQueues.join(), 'non-pointer queue delivery order');
+            for (const name of deviceQueues) {
+                input.off(name);
+                check(input[name].length === (name === '_eventHandheldList' ? 1 : 0), 'non-pointer queue clear ' + name);
+                input[name].length = 0;
+            }
+            cases.deviceQueueOrder = true;
+        }
         if (native) for (const name of ['silentStart', 'silentEnd']) check(counts[name] === 0, name + ' entered JS');
         a._destroyImmediate(); cameraNode._destroyImmediate();
         console.log('POINTER_INPUT ' + JSON.stringify({ native, cases, counts }));

@@ -27,7 +27,6 @@
     #include "core/ViewLayout.h"
     #include "bindings/manual/NativeFrameTasks.h"
     #include "bindings/manual/NativeScreenProjection.h"
-    #include "bindings/manual/jsb_pointer_cache.h"
     #include "platform/interfaces/modules/Device.h"
 #endif
 #include <cstdarg>
@@ -44,9 +43,11 @@
 namespace {
 se::Value tickVal;
 se::ValueArray tickArgsValArr(1);
+#if !defined(CC_NATIVE_DIRECTOR)
 ccstd::vector<se::Object *> jsTouchObjPool;
 se::Object *jsTouchObjArray = nullptr;
 se::Object *jsMouseEventObj = nullptr;
+#endif
 se::Object *jsKeyboardEventObj = nullptr;
 se::Object *jsControllerEventArray = nullptr;
 se::Object *jsControllerChangeEventArray = nullptr;
@@ -59,14 +60,6 @@ bool dispatchedLoad = false;
 void (*mouseIngressProbe)(const cc::MouseEvent&, bool) = nullptr;
 #endif
 
-// Default raw packets contain writable data fields. Preserve a retained user
-// object's accessors/prototype behavior through the original Set operation.
-void setPointerField(se::Object* owner, const char* field, const se::Value& value) {
-#if defined(CC_NATIVE_DIRECTOR)
-    if (set_native_pointer_raw_field(owner, field, value)) return;
-#endif
-    owner->setProperty(field, value);
-}
 
 } // namespace
 namespace cc {
@@ -126,6 +119,7 @@ void EventDispatcher::init() {
 }
 
 void EventDispatcher::destroy() {
+#if !defined(CC_NATIVE_DIRECTOR)
     for (auto *touchObj : jsTouchObjPool) {
         touchObj->unroot();
         touchObj->decRef();
@@ -138,6 +132,13 @@ void EventDispatcher::destroy() {
         jsTouchObjArray = nullptr;
     }
 
+    if (jsMouseEventObj != nullptr) {
+        jsMouseEventObj->unroot();
+        jsMouseEventObj->decRef();
+        jsMouseEventObj = nullptr;
+    }
+#endif
+
     if (jsControllerEventArray != nullptr) {
         jsControllerEventArray->unroot();
         jsControllerEventArray->decRef();
@@ -148,12 +149,6 @@ void EventDispatcher::destroy() {
         jsControllerChangeEventArray->unroot();
         jsControllerChangeEventArray->decRef();
         jsControllerChangeEventArray = nullptr;
-    }
-
-    if (jsMouseEventObj != nullptr) {
-        jsMouseEventObj->unroot();
-        jsMouseEventObj->decRef();
-        jsMouseEventObj = nullptr;
     }
 
     if (jsKeyboardEventObj != nullptr) {
@@ -181,18 +176,15 @@ void EventDispatcher::destroy() {
 
 void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
 #if defined(CC_NATIVE_DIRECTOR)
-    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
-        director->enqueuePlatformTouch(touchEvent);
-        return;
-    }
-#endif
+    if (inited) Director::getInstance()->enqueuePlatformTouch(touchEvent);
+#else
     se::AutoHandleScope scope;
     if (!jsTouchObjArray) {
         jsTouchObjArray = se::Object::createArrayObject(0);
         jsTouchObjArray->root();
     }
 
-    setPointerField(jsTouchObjArray, "length", se::Value(static_cast<uint32_t>(touchEvent.touches.size())));
+    jsTouchObjArray->setProperty("length", se::Value(static_cast<uint32_t>(touchEvent.touches.size())));
 
     while (jsTouchObjPool.size() < touchEvent.touches.size()) {
         se::Object *touchObj = se::Object::createPlainObject();
@@ -204,13 +196,13 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
     int poolIndex = 0;
     for (const auto &touch : touchEvent.touches) {
         se::Object *jsTouch = jsTouchObjPool.at(poolIndex++);
-        setPointerField(jsTouch, "identifier", se::Value(touch.index));
-        setPointerField(jsTouch, "clientX", se::Value(touch.x));
-        setPointerField(jsTouch, "clientY", se::Value(touch.y));
-        setPointerField(jsTouch, "pageX", se::Value(touch.x));
-        setPointerField(jsTouch, "pageY", se::Value(touch.y));
+        jsTouch->setProperty("identifier", se::Value(touch.index));
+        jsTouch->setProperty("clientX", se::Value(touch.x));
+        jsTouch->setProperty("clientY", se::Value(touch.y));
+        jsTouch->setProperty("pageX", se::Value(touch.x));
+        jsTouch->setProperty("pageY", se::Value(touch.y));
 
-        setPointerField(jsTouchObjArray, std::to_string(touchIndex).c_str(), se::Value(jsTouch));
+        jsTouchObjArray->setProperty(std::to_string(touchIndex).c_str(), se::Value(jsTouch));
         ++touchIndex;
     }
 
@@ -237,6 +229,7 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
     args.emplace_back(se::Value(jsTouchObjArray));
     args.emplace_back(se::Value(touchEvent.windowId));
     EventDispatcher::doDispatchJsEvent(eventName, args);
+#endif
 }
 
 void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
@@ -245,11 +238,8 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     struct ProbeEnd { const MouseEvent& event; ~ProbeEnd() { if (mouseIngressProbe) mouseIngressProbe(event, false); } } probeEnd{mouseEvent};
 #endif
 #if defined(CC_NATIVE_DIRECTOR)
-    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
-        director->enqueuePlatformMouse(mouseEvent);
-        return;
-    }
-#endif
+    if (inited) Director::getInstance()->enqueuePlatformMouse(mouseEvent);
+#else
     se::AutoHandleScope scope;
     if (!jsMouseEventObj) {
         jsMouseEventObj = se::Object::createPlainObject();
@@ -261,23 +251,23 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     const MouseEvent::Type type = mouseEvent.type;
 
     if (type == MouseEvent::Type::WHEEL) {
-        setPointerField(jsMouseEventObj, "wheelDeltaX", xVal);
-        setPointerField(jsMouseEventObj, "wheelDeltaY", yVal);
+        jsMouseEventObj->setProperty("wheelDeltaX", xVal);
+        jsMouseEventObj->setProperty("wheelDeltaY", yVal);
     } else {
         if (type == MouseEvent::Type::DOWN || type == MouseEvent::Type::UP) {
-            setPointerField(jsMouseEventObj, "button", se::Value(mouseEvent.button));
+            jsMouseEventObj->setProperty("button", se::Value(mouseEvent.button));
         }
-        setPointerField(jsMouseEventObj, "x", xVal);
-        setPointerField(jsMouseEventObj, "y", yVal);
+        jsMouseEventObj->setProperty("x", xVal);
+        jsMouseEventObj->setProperty("y", yVal);
         if (type == MouseEvent::Type::MOVE) {
             const auto &xDelta = se::Value(mouseEvent.xDelta);
             const auto &yDelta = se::Value(mouseEvent.yDelta);
-            setPointerField(jsMouseEventObj, "xDelta", xDelta);
-            setPointerField(jsMouseEventObj, "yDelta", yDelta);
+            jsMouseEventObj->setProperty("xDelta", xDelta);
+            jsMouseEventObj->setProperty("yDelta", yDelta);
         }
     }
 
-    setPointerField(jsMouseEventObj, "windowId", se::Value(mouseEvent.windowId));
+    jsMouseEventObj->setProperty("windowId", se::Value(mouseEvent.windowId));
 
     const char *jsFunctionName = nullptr;
     switch (type) {
@@ -301,6 +291,7 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     se::ValueArray args;
     args.emplace_back(se::Value(jsMouseEventObj));
     EventDispatcher::doDispatchJsEvent(jsFunctionName, args);
+#endif
 }
 
 void EventDispatcher::dispatchKeyboardEvent(const KeyboardEvent &keyboardEvent) {
@@ -482,9 +473,9 @@ void EventDispatcher::dispatchResizeEvent(int width, int height, uint32_t window
         jsResizeEventObj->root();
     }
 
-    setPointerField(jsResizeEventObj, "windowId", se::Value(windowId));
-    setPointerField(jsResizeEventObj, "width", se::Value(width));
-    setPointerField(jsResizeEventObj, "height", se::Value(height));
+    jsResizeEventObj->setProperty("windowId", se::Value(windowId));
+    jsResizeEventObj->setProperty("width", se::Value(width));
+    jsResizeEventObj->setProperty("height", se::Value(height));
 
     se::ValueArray args;
     args.emplace_back(se::Value(jsResizeEventObj));
@@ -507,22 +498,18 @@ void EventDispatcher::dispatchOrientationChangeEvent(int orientation) {
 
 void EventDispatcher::dispatchWindowLeaveEvent() {
 #if defined(CC_NATIVE_DIRECTOR)
-    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
-        director->enqueuePlatformWindowPointer(false);
-        return;
-    }
-#endif
+    if (inited) Director::getInstance()->enqueuePlatformWindowPointer(false);
+#else
     EventDispatcher::doDispatchJsEvent("onWindowLeave", se::EmptyValueArray);
+#endif
 }
 
 void EventDispatcher::dispatchWindowEnterEvent() {
 #if defined(CC_NATIVE_DIRECTOR)
-    if (auto *director = Director::getInstance(); director->isEngineDriven()) {
-        director->enqueuePlatformWindowPointer(true);
-        return;
-    }
-#endif
+    if (inited) Director::getInstance()->enqueuePlatformWindowPointer(true);
+#else
     EventDispatcher::doDispatchJsEvent("onWindowEnter", se::EmptyValueArray);
+#endif
 }
 
 void EventDispatcher::dispatchEnterBackgroundEvent() {
@@ -546,9 +533,13 @@ void EventDispatcher::dispatchCloseEvent() {
 }
 
 void EventDispatcher::dispatchPointerlockChangeEvent(bool value) {
+#if defined(CC_NATIVE_DIRECTOR)
+    (void)value;
+#else
     se::ValueArray args;
     args.emplace_back(se::Value(value));
     EventDispatcher::doDispatchJsEvent("onPointerlockChange", args);
+#endif
 }
 
 void EventDispatcher::doDispatchJsEvent(const char *jsFunctionName, const std::vector<se::Value> &args) {
@@ -558,11 +549,6 @@ void EventDispatcher::doDispatchJsEvent(const char *jsFunctionName, const std::v
 
     se::AutoHandleScope scope;
     CC_ASSERT(inited);
-
-#if defined(CC_NATIVE_DIRECTOR)
-    bool handled = false;
-    if (!enqueue_native_pointer_callback(__jsbObj, jsFunctionName, args, handled) || handled) return;
-#endif
 
     se::Value func;
     __jsbObj->getProperty(jsFunctionName, &func);

@@ -16,7 +16,6 @@ import * as assetUtilities from '../core/utils/js';
 import { setTimeoutRAF } from '../../pal/utils';
 import { Director as SharedDirector, director } from './director.legacy';
 import '../input/input-dispatch.jsb';
-import { installNativePointerSources } from '../input/pointer-source.jsb';
 import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
 import { scalableContainerManager } from '../core/memop/scalable-container';
 import { Pool } from '../core/memop/pool';
@@ -126,7 +125,6 @@ export function installNativeDirector (): void {
 
     if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
         const native = jsb.Director.getInstance();
-        installNativePointerSources();
         if (typeof jsb.Director._registerFrameMaintenance === 'function') {
             const manager = scalableContainerManager as any;
             const elapsed = manager._lastShrinkPassed;

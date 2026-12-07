@@ -896,7 +896,7 @@ bool install_native_view_methods(Object metadata) {
     if (!viewEditor) se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns);
     bind_native_screen_projection(ns, viewSingleton, viewVisible, viewSize, getResizeData);
     if (!installEntries(prototype, snapshot, viewEntries, viewMethods) || !own(metadata, "policies", value)) return false;
-    if (value->IsUndefined()) return true;
+    if (value->IsUndefined()) return configure_native_pointer_view(viewSingleton.toObject());
     if (!value->IsObject()) return false;
     metadata = value.As<v8::Object>();
     if (!get(metadata, "Rect", value) || !value->IsObject()) return false;
@@ -918,7 +918,7 @@ bool install_native_view_methods(Object metadata) {
     if (value->IsObject()) {
         if (!get(value, "prototype", prototype) || !prototype->IsObject() || !get(value, "descriptors", snapshot) || !snapshot->IsObject() || !install_native_eventified_methods(prototype.As<v8::Object>(), snapshot.As<v8::Object>())) return false;
     }
-    return true;
+    return configure_native_pointer_view(viewSingleton.toObject());
 }
 #else
 bool register_native_screen_adapter_methods() { return true; }

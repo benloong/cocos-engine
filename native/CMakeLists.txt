@@ -2275,8 +2275,6 @@ cocos_source_files(
     cocos/bindings/manual/jsb_input_frame.cpp
     cocos/bindings/manual/jsb_pointer_source.h
     cocos/bindings/manual/jsb_pointer_source.cpp
-    cocos/bindings/manual/jsb_pointer_cache.h
-    cocos/bindings/manual/jsb_pointer_cache.cpp
     cocos/bindings/manual/NativeEventScope.h
     cocos/bindings/manual/NativeLegacyBinding.cpp
     cocos/bindings/manual/NativeEventScope.cpp
@@ -2286,8 +2284,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeCallbackStorage.cpp
     cocos/bindings/manual/NativePrefabPlan.cpp
     cocos/bindings/manual/NativePrefabPlan.h
-    cocos/bindings/manual/NativePointerSourceMethods.h
-    cocos/bindings/manual/NativePointerSourceMethods.cpp
     cocos/bindings/manual/NativeScreenAdapter.h
     cocos/bindings/manual/NativeScreenAdapter.cpp
     cocos/bindings/manual/NativeScreenProjection.h
@@ -3566,7 +3562,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_frame.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_source.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_pointer_cache.cpp
                         ${CWD}/cocos/bindings/manual/NativeLegacyBinding.cpp
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
@@ -3575,7 +3570,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativeComponentCleanup.cpp
                         ${CWD}/cocos/bindings/manual/NativeComponentMount.cpp
                         ${CWD}/cocos/bindings/manual/NativePrefabPlan.cpp
-                        ${CWD}/cocos/bindings/manual/NativePointerSourceMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenAdapter.cpp
                         ${CWD}/cocos/bindings/manual/NativeScreenProjection.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp

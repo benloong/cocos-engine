@@ -478,9 +478,9 @@ bool configure_native_pointer_math(se::Object* touch, se::Object* vec2) {
         if (!install(touch->_getJSObject(), entry.name, entry.method, entry.length)) return false;
     return install(touch->_getJSObject(), "lastModified", MODIFIED, 0, true);
 }
-bool configure_native_pointer_view() {
-    Value view, value;
-    if (!currentView(view)) return false;
+bool configure_native_pointer_view(se::Object *owner) {
+    const auto view = owner->_getJSObject();
+    Value value;
     for (const auto& field : {std::make_pair("getViewportRect", &viewViewport), std::make_pair("getScaleX", &viewScaleX), std::make_pair("getScaleY", &viewScaleY), std::make_pair("_convertToUISpace", &viewConvert)}) {
         if (!get(view, field.first, value) || !value->IsFunction()) return false;
         root(value, *field.second);
@@ -751,6 +751,6 @@ bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Obj
 #else
 bool configure_native_pointer_math(se::Object*, se::Object*) { return true; }
 se::Object* native_pointer_vec2_prototype() { return nullptr; }
-bool configure_native_pointer_view() { return true; }
+bool configure_native_pointer_view(se::Object*) { return true; }
 bool install_native_pointer_events(se::Object*, se::Object*, se::Object*) { return true; }
 #endif

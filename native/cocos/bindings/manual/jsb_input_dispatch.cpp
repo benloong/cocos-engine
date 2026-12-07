@@ -892,7 +892,7 @@ bool install(se::State& state) {
     Value original;
     if (!get(methods.toObject()->_getJSObject(), "original", original)) return false;
     if (original->IsObject()) {
-        if (!installAPI()) return false;
+        if (!installAPI() || !bind_input_frame(input.toObject())) return false;
         se::HandleObject result(se::Object::createPlainObject());
         result->setProperty("nativeAPI", se::Value(true));
         state.rval().setObject(result.get());

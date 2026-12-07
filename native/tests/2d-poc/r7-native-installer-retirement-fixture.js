@@ -39,9 +39,13 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installNativeWidgets'],
             [jsb.Director, '_widgetManager'],
             [jsb.Node, '_installUITransformSignals'],
+            [jsb, 'onMouseDown'],
+            [jsb, 'onMouseMove'],
+            [jsb, 'onTouchStart'],
+            [jsb, 'onTouchMove'],
         ];
-        const exposed = names.filter(([owner, name]) => name in owner || name in owner.prototype);
-        if (exposed.length) throw new Error('Unexpected Native installers: ' + exposed.map(([, name]) => name).join(', '));
+        const exposed = names.filter(([owner, name]) => name in owner || (owner.prototype && name in owner.prototype));
+        if (exposed.length) throw new Error('Unexpected Native entry points: ' + exposed.map(([, name]) => name).join(', '));
         return { case: caseName, status: 'observed', trace: [], states: { checked: names.length } };
     }
 
