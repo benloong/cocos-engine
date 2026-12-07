@@ -2,6 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
+    'r7-native-control-events',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -87,6 +88,29 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-control-events') {
+        const { EventHandler, Toggle } = cc;
+        const scene = new Scene('Native control events');
+        const node = new Node('Toggle');
+        scene.addChild(node);
+        const toggle = node.addComponent(Toggle);
+        director.runSceneImmediate(scene);
+        const handler = cc.deserialize({ __type__: 'cc.ClickEvent', _componentId: cc.js.getClassId(Toggle), handler: 'record', customEventData: 'data' });
+        handler.target = node;
+        const received = [];
+        toggle.record = function (...values) { received.push([this === toggle, ...values]); };
+        toggle.checkEvents.push(handler);
+        const initial = toggle.isChecked;
+        toggle.isChecked = !initial;
+        const nativeOnly = toggle.isChecked !== initial && received.length === 0;
+        EventHandler.emitEvents(toggle.checkEvents, 'explicit');
+        const explicit = JSON.stringify(received) === '[[true,"explicit","data"]]';
+        if (!nativeOnly || !explicit || handler.constructor !== EventHandler || EventHandler !== cc.Component.EventHandler) {
+            throw new Error(JSON.stringify({ nativeOnly, explicit, received }));
+        }
+        return { case: caseName, status: 'observed', trace: [nativeOnly, explicit], states: {} };
+    }
+
     if (caseName === 'r7-native-widget-api') {
         const scene = new Scene('Native Widget API');
         const parent = new Node('Parent');

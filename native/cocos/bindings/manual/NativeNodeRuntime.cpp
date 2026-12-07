@@ -152,17 +152,9 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               CONTROL_COLOR_SET,
               CONTROL_NODE_METHOD,
               CONTROL_METHOD,
-              CONTROL_HANDLER_EMIT,
-              CONTROL_HANDLERS_EMIT,
-              CONTROL_HANDLER_GENERATE,
-              CONTROL_HANDLER_NAME_GET,
-              CONTROL_HANDLER_NAME_SET,
-              CONTROL_HANDLER_NAME_ID,
-              CONTROL_HANDLER_ID_NAME,
               CONTROL_CLASS_NAME,
               PUBLIC_UTILITY_APPLY,
               PUBLIC_UTILITY_CONSTRUCT,
-              EVENT_HANDLER_CONSTRUCT,
               CLONE_INSTANTIATE,
               CLONE_DO_INSTANTIATE,
               CLONE_NESTED,
@@ -305,7 +297,6 @@ se::Value legacy, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
-se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
 se::Value cloneUIClass, cloneUIFactories;
@@ -1658,36 +1649,6 @@ cc::Component* nativeControl(Value receiver) {
                ? static_cast<cc::Component*>(object->getPrivateData())
                : nullptr;
 }
-bool controlValid(Value value, bool& valid, bool strict = false) {
-    valid = !value->IsUndefined();
-    if (value->IsNull())
-        valid = false;
-    else if (value->IsObject() && !value.As<v8::Object>()->IsCallable()) {
-        Value flags;
-        int32_t bits;
-        if (!get(value, "_objFlags", flags) || !flags->Int32Value(context()).To(&bits)) return false;
-        valid = !(bits & (strict ? 5 : 1));
-    }
-    return true;
-}
-bool controlClassId(Value value, Value& result) {
-    Value prototype, ownId, constructor;
-    result = key("");
-    if (value->IsFunction()) {
-        if (!get(value, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
-        if (truth(ownId)) {
-            return get(value, "prototype", prototype) && get(prototype, "__cid__", result);
-        }
-    }
-    if (!truth(value)) return true;
-    if (!get(value, "constructor", constructor)) return false;
-    if (!truth(constructor)) return true;
-    if (!get(value, "constructor", constructor) || !get(constructor, "prototype", prototype)) return false;
-    if (!truth(prototype)) return true;
-    if (!dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
-    if (!truth(ownId)) return true;
-    return get(value, "__cid__", result);
-}
 bool controlClassName(Value value, Value& result) {
     se::Value input, name;
     return captureComponentScriptValue(value, input) && cc::bindings::getComponentClassName(input, name, fail) &&
@@ -2679,171 +2640,6 @@ bool cloneInstantiate(Value source, Value force, Value& result) {
     }
     return withNativeCloneState(runtime, [&] { return cloneDoInstantiate(source, undefined(), result); }) && cloneUpdateChildren(result);
 }
-bool controlRegistryCall(const char* name, Value argument, Value& result) {
-    Value runtime, registry, method, originals, expected, table;
-    if (!get(js(controlMetadata), "legacy", runtime) || !get(runtime, "js", registry) || !get(registry, name, method) || !get(js(controlMetadata), "registry", originals) || !get(originals, name, expected)) return false;
-    if (!method->StrictEquals(expected)) return call(method, registry, {argument}, result);
-    const std::string_view operation(name);
-    if (operation == "getClassById" || operation == "getClassByName")
-        return get(js(controlMetadata), operation == "getClassById" ? "ids" : "names", table) && get(table, argument, result);
-    return operation == "getClassId" ? controlClassId(argument, result) : controlClassName(argument, result);
-}
-bool controlIsValid(Value value, bool& valid) {
-    Value runtime, method, expected, result;
-    if (!get(js(controlMetadata), "legacy", runtime) || !get(runtime, "isValid", method) || !get(js(controlMetadata), "validity", expected)) return false;
-    if (method->StrictEquals(expected)) return controlValid(value, valid);
-    if (!call(method, runtime, {value}, result)) return false;
-    valid = truth(result);
-    return true;
-}
-bool emitLegacyControlHandler(Value receiver, Value params) {
-    Value target, value, type, component, method, custom, ignored;
-    bool valid;
-    if (!get(receiver, "target", target) || !controlValid(target, valid)) return false;
-    if (!valid) return true;
-    if (!get(receiver, "_componentId", value)) return false;
-    if (!truth(value)) {
-        Value names, name, prototype, ownId;
-        if (!get(receiver, "component", name) || !get(js(controlMetadata), "names", names) || !get(names, name, type)) return false;
-        value = key("");
-        if (type->IsFunction()) {
-            if (!get(type, "prototype", prototype) || !dynamic(prototype, "hasOwnProperty", {key("__cid__")}, ownId)) return false;
-            if (truth(ownId) && !get(prototype, "__cid__", value)) return false;
-        }
-        if (!set(receiver, "_componentId", value) || !set(receiver, "component", key(""))) return false;
-    }
-    Value ids;
-    if (!get(js(controlMetadata), "ids", ids) || !get(ids, value, type) || !dynamic(target, "getComponent", {type}, component) || !controlValid(component, valid)) return false;
-    if (!valid) return true;
-    if (!get(receiver, "handler", value) || !get(component, value, method)) return false;
-    if (!method->IsFunction()) return true;
-    if (!get(receiver, "customEventData", custom)) return false;
-    if (!custom->IsNullOrUndefined()) {
-        if (!get(receiver, "customEventData", custom)) return false;
-        if (!custom->StrictEquals(key("")) && (!dynamic(params, "slice", {}, params) || !get(receiver, "customEventData", custom) || !dynamic(params, "push", {custom}, ignored))) return false;
-    }
-    return dynamic(method, "apply", {component, params}, ignored);
-}
-bool emitControlHandler(Value receiver, Value params) {
-    Value target, value, type, component, method, custom, ignored;
-    Value metadataRegistry;
-    if (!get(js(controlMetadata), "registry", metadataRegistry)) return false;
-    if (!metadataRegistry->IsObject()) return emitLegacyControlHandler(receiver, params);
-    bool valid;
-    if (!get(receiver, "target", target) || !controlIsValid(target, valid)) return false;
-    if (!valid) return true;
-    Value runtime, registry;
-    if (!dynamic(receiver, "_genCompIdIfNeeded", {}, ignored) || !get(js(controlMetadata), "legacy", runtime) || !get(runtime, "js", registry) || !get(registry, "getClassById", method) || !get(receiver, "_componentId", value)) return false;
-    Value originals, expected;
-    if (!get(js(controlMetadata), "registry", originals) || !get(originals, "getClassById", expected)) return false;
-    if (method->StrictEquals(expected)) {
-        Value ids;
-        if (!get(js(controlMetadata), "ids", ids) || !get(ids, value, type)) return false;
-    } else if (!call(method, registry, {value}, type))
-        return false;
-    if (!dynamic(target, "getComponent", {type}, component) || !controlIsValid(component, valid)) return false;
-    if (!valid) return true;
-    if (!get(receiver, "handler", value) || !get(component, value, method)) return false;
-    if (!method->IsFunction()) return true;
-    if (!get(receiver, "customEventData", custom)) return false;
-    if (!custom->IsNullOrUndefined()) {
-        if (!get(receiver, "customEventData", custom)) return false;
-        if (!custom->StrictEquals(key("")) && (!dynamic(params, "slice", {}, params) || !get(receiver, "customEventData", custom) || !dynamic(params, "push", {custom}, ignored))) return false;
-    }
-    return dynamic(method, "apply", {component, params}, ignored);
-}
-bool emitControlHandlers(Value events, Value params) {
-    Value length, type;
-    if (!get(events, "length", length) || !get(js(controlMetadata), "handler", type) || !type->IsObject()) return false;
-    for (double i = 0;; ++i) {
-        int order;
-        bool unordered;
-        if (!compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
-        if (unordered || order >= 0) return true;
-        Value event, ignored;
-        bool matches;
-        if (!get(events, v8::Number::New(isolate(), i), event) || !event->InstanceOf(context(), type.As<v8::Object>()).To(&matches)) return false;
-        if (matches && !dynamic(event, "emit", {params}, ignored)) return false;
-    }
-}
-class ControlHandlers final : public cc::RuntimeEventTarget::Listener {
-public:
-    bool isScriptListener() const override { return true; }
-    ControlHandlers(cc::Component* value, const char* property) : owner(value), field(property) {}
-    bool invoke(const cc::RuntimeEventTarget::Event& event) override {
-        auto* engine = se::ScriptEngine::getInstance();
-        if (!engine->isValid() || engine->isInCleanup() || engine->isGarbageCollecting() || !se::NativePtrToObjectMap::isValid()) return true;
-        auto* wrapper = se::NativePtrToObjectMap::findFirst(owner);
-        if (!wrapper) return true;
-        se::AutoHandleScope scope;
-        return sceneCallback([&] {
-            Value events, handler, emit, ignored;
-            const bool click = std::string_view(field) == "clickEvents";
-            if (!click) {
-                if (!get(wrapper->_getJSObject(), field, events)) return false;
-                if (!truth(events)) return true;
-            }
-            if (!get(js(controlMetadata), "handler", handler) || !get(handler, "emitEvents", emit) || !get(wrapper->_getJSObject(), field, events)) return false;
-            const bool standard = controlEmitEvents.isObject() && emit->StrictEquals(js(controlEmitEvents));
-            // Empty ordinary arrays have an immutable data length. Avoid
-            // creating event/argument views when no user handler can run.
-            if (standard && events->IsArray() && !events->IsProxy() && events.As<v8::Array>()->Length() == 0) return true;
-            // Match EventHandler.emitEvents: one shared argument array for the list.
-            const auto params = v8::Array::New(isolate());
-            std::vector<std::pair<cc::NodeEvent*, se::Value>> views;
-            uint32_t index = 0;
-            for (const auto& argument : event.arguments) {
-                if (std::holds_alternative<std::monostate>(argument)) break;
-                se::Value value;
-                bool ok = true;
-                std::visit([&](auto item) {
-                    using T = decltype(item);
-                    if constexpr (std::is_same_v<T, cc::NodeEvent*>) {
-                        if (item) {
-                            ok = ensure_bound_node_event_view(*item, value);
-                            if (ok) views.emplace_back(item, value);
-                        }
-                    } else if constexpr (std::is_same_v<T, std::nullptr_t>)
-                        value.setNull();
-                    else if constexpr (!std::is_same_v<T, std::monostate>)
-                        ok = nativevalue_to_se(item, value);
-                },
-                           argument);
-                if (!ok) return false;
-                Value raw;
-                se::internal::seToJsValue(isolate(), value, &raw);
-                if (!params->CreateDataProperty(context(), index++, raw).FromMaybe(false)) return false;
-            }
-            bool ok;
-            if (standard)
-                ok = emitControlHandlers(events, params);
-            else {
-                Arguments arguments{events};
-                for (uint32_t i = 0; i < params->Length(); ++i) {
-                    Value value;
-                    if (!params->Get(context(), i).ToLocal(&value)) return false;
-                    arguments.push_back(value);
-                }
-                ok = call(emit, handler, arguments, ignored);
-            }
-            bool synchronized = true;
-            for (auto& view : views)
-                if (!read_bound_node_event_view(*view.first, view.second)) synchronized = false;
-            return ok && synchronized;
-        });
-    }
-
-private:
-    cc::Component* owner;
-    const char* field;
-};
-void attachControlHandlers(cc::Component* owner, cc::RuntimeEventTarget& target, const char* field, const char* event) {
-    auto* listener = new ControlHandlers(owner, field);
-    listener->addRef();
-    listener->callback = reinterpret_cast<uintptr_t>(listener);
-    target.on(event, listener);
-    listener->release();
-}
 bool initializeControl(Value receiver, Value info) {
     auto* component = nativeControl(receiver);
     if (!component) return fail("Invalid native control receiver");
@@ -2857,14 +2653,11 @@ bool initializeControl(Value receiver, Value info) {
             if (!colorValue({}, view) || !set(view, "_data", v8::Uint8ClampedArray::New(buffer.As<v8::ArrayBuffer>(), i * 4, 4)) || !views->CreateDataProperty(context(), i, view).FromMaybe(false)) return false;
         }
         if (!receiver.As<v8::Object>()->SetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.control.colors")), views).FromMaybe(false) || !set(receiver, "clickEvents", v8::Array::New(isolate()))) return false;
-        attachControlHandlers(component, button->getClickHandlers(), "clickEvents", "click");
     }
     if (auto* toggle = cc::Component::cast<cc::Toggle>(component)) {
         if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
-        attachControlHandlers(component, toggle->getCheckHandlers(), "checkEvents", "check");
     } else if (auto* container = cc::Component::cast<cc::ToggleContainer>(component)) {
         if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
-        attachControlHandlers(component, container->getCheckHandlers(), "checkEvents", "check");
     }
     return true;
 }
@@ -2876,35 +2669,10 @@ bool defineControlMethod(Object prototype, const char* name, Method kind, int le
     property.set_configurable(true);
     return prototype->DefineProperty(context(), key(name), property).FromMaybe(false);
 }
-bool configureControlEvents(Value control) {
-    Value handler, snapshot, statics, handlerPrototype, previous;
-    if (!get(control, "handler", handler)) return false;
-    if (controlMetadata.isObject()) {
-        if (!get(js(controlMetadata), "handler", previous)) return false;
-        if (previous->StrictEquals(handler)) return true;
-    }
-    if (handler->IsFunction()) {
-        root(control, controlMetadata);
-        if (!get(handler, "prototype", handlerPrototype) || !handlerPrototype->IsObject() || !get(control, "descriptors", snapshot) || !snapshot->IsObject() || !get(control, "statics", statics) || !statics->IsObject() || !installMember(handlerPrototype.As<v8::Object>(), snapshot.As<v8::Object>(), "emit", CONTROL_HANDLER_EMIT, 1, false, NO_SETTER, {}, true, true) || !installMember(handler.As<v8::Object>(), statics.As<v8::Object>(), "emitEvents", CONTROL_HANDLERS_EMIT, 1, false, NO_SETTER, {}, true, true)) return false;
-        Value registry;
-        if (!get(control, "registry", registry)) return false;
-        // Older metadata retains its existing resolver path until paired with
-        // the full dynamic registry identities from the thin shell.
-        if (registry->IsObject()) {
-            const auto proto = handlerPrototype.As<v8::Object>(), descriptors = snapshot.As<v8::Object>();
-            if (!installMember(proto, descriptors, "_genCompIdIfNeeded", CONTROL_HANDLER_GENERATE, 0, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "_componentName", CONTROL_HANDLER_NAME_GET, 0, true, CONTROL_HANDLER_NAME_SET, {}, true, true) || !installMember(proto, descriptors, "_compName2Id", CONTROL_HANDLER_NAME_ID, 1, false, NO_SETTER, {}, true, true) || !installMember(proto, descriptors, "_compId2Name", CONTROL_HANDLER_ID_NAME, 1, false, NO_SETTER, {}, true, true)) return false;
-        }
-        Value emit;
-        if (!get(handler, "emitEvents", emit) || !emit->IsFunction()) return false;
-        root(emit, controlEmitEvents);
-    }
-    return true;
-}
 bool configureControl(Value setup, Object prototype, Value backend) {
     Value control;
     if (!get(setup, "control", control)) return false;
     if (!control->IsObject()) return true;
-    if (!configureControlEvents(control)) return false;
     const auto properties = v8::Object::New(isolate());
     uint32_t index = 0;
     Value name;
@@ -5398,12 +5166,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == CLONE_INSTANTIATE) return cloneInstantiate(arg(0), arg(1), result);
     if (kind == CLONE_DO_INSTANTIATE) return cloneDoInstantiate(arg(0), arg(1), result);
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
-    if (kind == EVENT_HANDLER_CONSTRUCT) {
-        if (!allocate(arg(2), result)) return false;
-        for (const char* field : {"target", "component", "_componentId", "handler", "customEventData"})
-            if (!set(result, field, std::string_view(field) == "target" ? Value(v8::Null(isolate())) : Value(key("")))) return false;
-        return true;
-    }
     if (kind == PUBLIC_UTILITY_APPLY || kind == PUBLIC_UTILITY_CONSTRUCT) {
         Value body, target;
         if (!capture(1, body)) return false;
@@ -5419,26 +5181,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return true;
     }
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
-    if (kind == CONTROL_HANDLER_GENERATE) {
-        if (!get(receiver, "_componentId", value)) return false;
-        return truth(value) || (get(receiver, "component", value) && set(receiver, "_componentName", value) && set(receiver, "component", key("")));
-    }
-    if (kind == CONTROL_HANDLER_NAME_GET) {
-        return dynamic(receiver, "_genCompIdIfNeeded", {}, ignored) && get(receiver, "_compId2Name", method) && get(receiver, "_componentId", value) && call(method, receiver, {value}, result);
-    }
-    if (kind == CONTROL_HANDLER_NAME_SET) {
-        return dynamic(receiver, "_compName2Id", {arg(0)}, value) && set(receiver, "_componentId", value);
-    }
-    if (kind == CONTROL_HANDLER_NAME_ID || kind == CONTROL_HANDLER_ID_NAME) {
-        return controlRegistryCall(kind == CONTROL_HANDLER_NAME_ID ? "getClassByName" : "getClassById", arg(0), value) && controlRegistryCall(kind == CONTROL_HANDLER_NAME_ID ? "getClassId" : "getClassName", value, result);
-    }
-    if (kind == CONTROL_HANDLER_EMIT) return emitControlHandler(receiver, arg(0));
-    if (kind == CONTROL_HANDLERS_EMIT) {
-        const auto params = v8::Array::New(isolate(), arguments.empty() ? 0 : static_cast<int>(arguments.size() - 1));
-        for (uint32_t i = 1; i < arguments.size(); ++i)
-            if (!params->CreateDataProperty(context(), i - 1, arguments[i]).FromMaybe(false)) return false;
-        return emitControlHandlers(arg(0), params);
-    }
     if (kind == UI_BACKEND_CALL) {
         Value invoker, target;
         // Evaluate method.apply before this.receiver, as the thin-shell facade does.
@@ -5574,7 +5316,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
@@ -5994,29 +5736,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "original", original) || !get(original, "_clone", originalClone) || !make(CLONE_INSTANTIATE, "instantiate", 2, {}, body, true) || !publicUtilityProxy(original, body, proxy) || !make(CLONE_DO_INSTANTIATE, "doInstantiate", 2, {}, body, true) || !publicUtilityProxy(originalClone, body, cloned) || !set(original, "_clone", cloned)) return false;
         if (!get(setup, "legacy", owner) || !get(owner, "instantiate", current)) return false;
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
-        response = proxy;
-    }
-    if (!get(metadata, "eventHandlerConstructor", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value constructTrap, applyTrap, current, original, writable, enumerable, configurable, registry;
-        if (!get(setup, "handler", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject()) return false;
-        const auto handler = v8::Object::New(isolate());
-        v8::Local<v8::Proxy> proxy;
-        if (!make(EVENT_HANDLER_CONSTRUCT, "construct", 3, {}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("EventHandler")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-            v8::PropertyDescriptor descriptor(proxy, truth(writable));
-            descriptor.set_enumerable(truth(enumerable));
-            descriptor.set_configurable(truth(configurable));
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-        }
-        for (const char* name : {"ids", "names"}) {
-            if (!get(setup, name, registry) || !get(registry, "cc.ClickEvent", current)) return false;
-            if (current->StrictEquals(type) && !set(registry, "cc.ClickEvent", proxy)) return false;
-        }
-        if (!set(setup, "handler", proxy) || !configureControlEvents(setup)) return false;
         response = proxy;
     }
     if (!get(metadata, "vec2Constructor", setup)) return false;
