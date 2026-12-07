@@ -19,13 +19,6 @@ using Arguments = LegacyBindingArguments;
 enum Method : int32_t {
     CONTAINER_ADD = 0x30000,
     CONTAINER_REMOVE,
-    SCALABLE_DESTROY,
-    POOL_DESTROY,
-    POOL_ALLOC,
-    POOL_FREE,
-    POOL_FREE_ARRAY,
-    POOL_SHRINK,
-    POOL_CONSTRUCT,
     FRAME_MAINTENANCE_UPDATE,
     FRAME_MAINTENANCE_SHRINK,
 };
@@ -35,21 +28,14 @@ struct Services {
     bool (*read)(Value, Value, Value &);
     bool (*write)(Value, Value, Value);
     bool (*invoke)(Value, Value, const Arguments &, Value &);
-    bool (*readGlobal)(const char *, Value &);
     bool (*passiveProperty)(Value, Value, const char *, Value &);
     bool (*install)(Object, Object, const char *, Method, int, Arguments, bool);
-    bool (*makePoolConstructor)(Value, Value &, Value &);
-    bool (*construct)(Value, const Arguments &, Value, Value &);
-    bool (*allocate)(Value, Value &);
-    bool (*readParentDestroy)(Value, Value, Value &);
-    bool (*warn)(unsigned, const Arguments &);
     bool (*removeElement)(Value, Value);
     bool (*directorScope)(const std::function<bool()> &);
 };
 
 const Services &services();
 bool installPoolLifecycle(se::Object *manager, se::Value *update, se::Value *shrinkManager);
-bool configurePool(Value setup, Value &response);
-bool dispatch(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result);
+bool dispatch(Method kind, Value receiver, const Arguments &arguments);
 } // namespace cc::bindings::frame_maintenance_compat
 #endif

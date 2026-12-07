@@ -377,7 +377,7 @@ se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
-se::Value reflectPrototype, directorAllocator;
+se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
@@ -7060,7 +7060,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     }
     namespace frameMaintenance = cc::bindings::frame_maintenance_compat;
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
-        return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), data, receiver, arguments, result);
+        return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
     namespace sceneAsset = cc::bindings::scene_asset_compat;
     if (kind >= sceneAsset::PREFAB_DATA_GET && kind <= sceneAsset::PREFAB_CONSTRUCT)
         return sceneAsset::dispatchPrefab(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
@@ -7094,9 +7094,6 @@ void initialize() {
     }
     get(object, "getPrototypeOf", method);
     root(method, reflectPrototype);
-    v8::Local<v8::Function> allocator;
-    if (!v8::Function::New(context(), [](const v8::FunctionCallbackInfo<v8::Value>&) {}).ToLocal(&allocator)) return;
-    root(allocator, directorAllocator);
     get(context()->Global(), "Function", object);
     get(object, "prototype", prototype);
     get(prototype, "apply", method);
@@ -7112,7 +7109,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
@@ -7433,24 +7430,11 @@ const cc::bindings::frame_maintenance_compat::Services &cc::bindings::frame_main
         nodeViewCalls.read,
         nodeViewCalls.write,
         nodeViewCalls.call,
-        ::assetGlobal,
         [](Value owner, Value key, const char *field, Value &result) { return ::passiveProperty(owner, key, field, result); },
         [](Object owner, Object descriptors, const char *name, Method kind, int length, Arguments captures, bool classMember) {
             return ::installMember(owner, descriptors, name, static_cast<::Method>(kind), length, false, ::NO_SETTER,
                                    std::move(captures), classMember, classMember, !classMember);
         },
-        [](Value setup, Value &constructTrap, Value &applyTrap) {
-            return ::make(static_cast<::Method>(POOL_CONSTRUCT), "construct", 3, {setup}, constructTrap) &&
-                   ::make(::BASE_CONSTRUCTOR_CALL, "apply", 3, {::key("Pool")}, applyTrap);
-        },
-        [](Value ctor, const Arguments &arguments, Value newTarget, Value &result) { return ::construct(ctor, arguments, newTarget, result); },
-        [](Value newTarget, Value &result) { return ::construct(::js(::directorAllocator), {}, newTarget, result); },
-        [](Value prototype, Value receiver, Value &method) {
-            Value parent;
-            return ::call(::js(::reflectPrototype), ::undefined(), {prototype}, parent) &&
-                   ::call(::js(::reflectGet), ::undefined(), {parent, ::key("destroy"), receiver}, method);
-        },
-        ::nativeReleaseWarning,
         ::removeImageDependency,
         ::directorScope,
     };
@@ -7610,7 +7594,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 });
             })) return false;
     }
-    if (!get(metadata, "poolConstructor", setup) || !cc::bindings::frame_maintenance_compat::configurePool(setup, response)) return false;
     if (!get(metadata, "instantiateRuntime", setup)) return false;
     if (setup->IsObject()) {
         initialize();

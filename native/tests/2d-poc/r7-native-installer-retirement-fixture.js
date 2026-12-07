@@ -1,9 +1,41 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
+    'r7-public-pool',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-public-pool') {
+        const disposed = [];
+        const failure = Symbol('pool destructor failure');
+        let nextId = 0;
+        let fail = true;
+        const pool = new cc.Pool(() => ++nextId, 2, value => {
+            if (fail) throw failure;
+            disposed.push(value);
+        });
+        const values = [pool.alloc(), pool.alloc(), pool.alloc(), pool.alloc()];
+        pool.freeArray(values);
+        let caught;
+        try {
+            pool.tryShrink();
+        } catch (error) {
+            caught = error;
+        }
+        if (caught !== failure || disposed.length !== 0 || nextId !== 4) {
+            throw new Error('Pool did not preserve the original failure and pending elements');
+        }
+        fail = false;
+        pool.tryShrink();
+        pool.destroy();
+        pool.destroy();
+        if (pool.constructor !== cc.Pool || pool._poolHandle !== -1 ||
+            JSON.stringify(disposed) !== '[4,3,2,1]') {
+            throw new Error('Pool did not shrink, destroy, and unregister in order');
+        }
+        return { case: caseName, status: 'observed', trace: disposed, states: { allocations: nextId } };
+    }
+
     if (caseName === 'r7-jsb-class-registry') {
         const { Node, Sprite, js } = cc;
         const sprite = new Node('Native class lookup').addComponent(Sprite);
