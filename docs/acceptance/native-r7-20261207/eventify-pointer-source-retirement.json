@@ -1,0 +1,69 @@
+{
+  "implementation": "00b361f29ccf646d91d1d297dd7932f6d15562e3",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "eventifyImplementation": "73187e99f1",
+  "assetUsesNativeEventTarget": true,
+  "removedProtocol": [
+    "callbacks-invoker",
+    "eventify",
+    "View event prototype descriptors"
+  ],
+  "remainingPointerSourceRoles": [
+    "screen",
+    "screen-facade",
+    "view"
+  ],
+  "topics": [
+    "native\\tests\\2d-poc\\build\\r7-eventify-source-final-pointer-input.json",
+    "native\\tests\\2d-poc\\build\\r7-eventify-source-final-node-events-api.json",
+    "native\\tests\\2d-poc\\build\\r7-eventify-source-final-touch-state.json",
+    "native\\tests\\2d-poc\\build\\r7-eventify-source-final-event-target.json",
+    "native\\tests\\2d-poc\\build\\r7-eventify-source-final-view-policy.json"
+  ],
+  "historicalDiagnostics": {
+    "viewAdaptation": {
+      "result": "The synthetic View diagnostic failed identically before and after the Eventify change.",
+      "logs": [
+        "native\\tests\\2d-poc\\build\\view-adapt-Z3hElb\\player.log",
+        "native\\tests\\2d-poc\\build\\view-adapt-2J318B\\player.log"
+      ]
+    },
+    "eventifyMetadata": {
+      "result": "The historical observer expects the removed metadata call. The public API is covered by the Node event and EventTarget fixtures.",
+      "log": "native\\tests\\2d-poc\\build\\eventify-ivv2iQ\\player.log"
+    }
+  },
+  "platformTouchQueries": [
+    "touch-start",
+    "touch-move",
+    "touch-end",
+    "touch-restart",
+    "touch-cancel"
+  ],
+  "lifecycle": {
+    "native": "native\\tests\\2d-poc\\build\\r7-eventify-source-final-main39\\results.json",
+    "frozenWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "retiredSurface": "native\\tests\\2d-poc\\build\\r7-eventify-source-final-special\\results.json",
+  "desktop": "native\\tests\\2d-poc\\build\\r7-eventify-source-final-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 374,
+    "end": 225,
+    "gap": 224,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-eventify-source-final-direct\\stdout.log",
+    "cli": "native\\tests\\2d-poc\\build\\r7-eventify-source-final-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installPointerSources"
+  ]
+}
