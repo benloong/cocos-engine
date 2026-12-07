@@ -30,6 +30,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installPointerTouchMethods'],
             [jsb.Director, '_installPointerTransformMethods'],
             [jsb.Director, '_installNodePointerMethods'],
+            [jsb.Node, '_installEventPrototype'],
             [jsb.Node, '_installUITransformSignals'],
         ];
         const exposed = names.filter(([owner, name]) => name in owner || name in owner.prototype);

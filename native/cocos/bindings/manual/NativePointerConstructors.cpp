@@ -6,6 +6,7 @@
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativePointerMethods.h"
+    #include "bindings/manual/jsb_node_events.h"
 namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
@@ -150,6 +151,7 @@ bool register_native_pointer_constructors(se::Object* publicNamespace) {
     se::internal::jsToSeValue(isolate(), prototypes[1], &mouse);
     se::internal::jsToSeValue(isolate(), prototypes[2], &touch);
     if (!install_native_pointer_events(base.toObject(), mouse.toObject(), touch.toObject())) return false;
+    bind_node_event_prototypes(base.toObject(), mouse.toObject(), touch.toObject());
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { for (auto& value : constructors) value.setUndefined(); constructBuiltin.setUndefined(); });
     return true;
 }

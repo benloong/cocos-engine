@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_node_views.h"
+#include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_pointer_dispatcher.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -332,7 +333,8 @@ bool configureNativeNodeViews(const se::Value &metadata, const se::Value &reflec
     publishSharedNodeRuntimeTypes(legacy, vec3, quat, valueType);
 
     se::Value prototype;
-    if (!createNodeProcessorConstructor(sharedProcessor, processorTarget, prototype, processorConstructor, fail)) return false;
+    if (!bind_node_event_processor(sharedProcessor.toObject()) ||
+        !createNodeProcessorConstructor(sharedProcessor, processorTarget, prototype, processorConstructor, fail)) return false;
     auto owner = js(prototype).As<v8::Object>();
     const struct {
         const char *name;

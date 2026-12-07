@@ -27,6 +27,8 @@ struct PointerEvent;
 }
 using NativeNodeEventListener = void (*)(cc::Node*);
 bool register_node_events(se::Object* nodeClass, const NativeNodeEventListener* listeners = nullptr);
+void bind_node_event_prototypes(se::Object* event, se::Object* mouse, se::Object* touch);
+bool bind_node_event_processor(se::Object* processor);
 bool cache_ui_transform_anchor_view(se::Object* owner, se::Object* anchor);
 bool dispatch_bound_node_event(cc::Node* node, cc::NodeEvent& event, const se::Value& value, bool& scriptFailed);
 bool ensure_pointer_event_view(cc::PointerEvent& event, se::Value& value);

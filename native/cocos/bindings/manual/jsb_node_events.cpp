@@ -31,7 +31,7 @@
 
 namespace {
 namespace processor_binding {
-bool install(v8::Local<v8::Object> metadata);
+bool install(se::Object *processor);
 void initialize(se::Object *nodeClass, const NativeNodeEventListener *listeners);
 void cleanup();
 bool captureAPIs();
@@ -463,16 +463,6 @@ bool dispatchNodeEvent(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(dispatchNodeEvent)
-bool installEventPrototype(se::State &s) {
-    if (s.args().empty() || s.args().size() > 4 || !s.args()[0].isObject()) return false;
-    eventPrototype.setObject(s.args()[0].toObject(), true);
-    if (s.args().size() >= 2 && s.args()[1].isObject()) mousePrototype.setObject(s.args()[1].toObject(), true);
-    if (s.args().size() >= 3 && s.args()[2].isObject()) touchPrototype.setObject(s.args()[2].toObject(), true);
-    if (!install_native_pointer_events(eventPrototype.toObject(), mousePrototype.isObject() ? mousePrototype.toObject() : nullptr, touchPrototype.isObject() ? touchPrototype.toObject() : nullptr)) return false;
-    return s.args().size() != 4 || (s.args()[3].isObject() && processor_binding::install(s.args()[3].toObject()->_getJSObject()));
-}
-SE_BIND_FUNC(installEventPrototype)
-
 namespace processor_binding {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
@@ -1069,10 +1059,11 @@ void initialize(se::Object *native, const NativeNodeEventListener *listeners) {
         signalListeners[i] = listeners ? listeners[i] : nullptr;
     }
 }
-bool install(Object metadata) {
-    Value type, prototype, descriptors, expected, current, original, selected, flag;
-    if (!get(metadata, "processor", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(metadata, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-    root(type, processorClass);
+bool install(se::Object *processor) {
+    if (processorClass.isObject()) return true;
+    se::Value prototypeValue;
+    if (!processor->getProperty("prototype", &prototypeValue) || !prototypeValue.isObject()) return false;
+    const auto prototype = prototypeValue.toObject()->_getJSObject();
 
     const char *const touch[]{"touch-start", "touch-move", "touch-end", "touch-cancel"};
     const char *const mouse[]{"mouse-down", "mouse-enter", "mouse-move", "mouse-leave", "mouse-up", "mouse-wheel"};
@@ -1086,11 +1077,11 @@ bool install(Object metadata) {
     const int lengths[]{3, 3, 3, 1, 1, 3, 1, 1, 1, 0, 0, 0, 1, 0};
     for (int i = 0; i <= NODE; ++i) {
         const bool getter = i == NODE;
-        if (!get(descriptors, names[i], expected)) return false;
-        if (!expected->IsObject()) continue;
-        if (!expected.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(getter ? "get" : "value")).ToLocal(&original)) return false;
-        if (!original->IsObject() || !get(expected, getter ? "get" : "value", original) || !prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&current) || !current->IsObject() || !current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(getter ? "get" : "value")).ToLocal(&selected)) continue;
-        if (!selected->IsObject() || !get(current, getter ? "get" : "value", selected) || !selected->StrictEquals(original) || !get(current, "configurable", flag) || !flag->IsTrue()) continue;
+        Value current, selected, flag;
+        if (!prototype->GetOwnPropertyDescriptor(context(), key(names[i])).ToLocal(&current)) return false;
+        if (!current->IsObject()) continue;
+        if (!get(current, getter ? "get" : "value", selected) || !get(current, "configurable", flag)) return false;
+        if (!selected->IsFunction() || !flag->IsTrue()) continue;
         Value method, enumerable, writable;
         if (!make(static_cast<Method>(i), getter ? "get node" : i <= HAS ? ""
                                                                          : names[i],
@@ -1102,19 +1093,18 @@ bool install(Object metadata) {
             v8::PropertyDescriptor descriptor(method, setter);
             descriptor.set_enumerable(truth(enumerable));
             descriptor.set_configurable(true);
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
+            if (!prototype->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
         } else {
             if (!get(current, "writable", writable)) return false;
             v8::PropertyDescriptor descriptor(method, truth(writable));
             descriptor.set_enumerable(truth(enumerable));
             descriptor.set_configurable(true);
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
+            if (!prototype->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
         }
     }
-    se::Value processorPrototype;
-    se::internal::jsToSeValue(isolate(), prototype, &processorPrototype);
-    return touchPrototype.isObject() && processorPrototype.isObject() &&
-           bind_pointer_touch_views(touchPrototype.toObject(), processorPrototype.toObject());
+    if (!touchPrototype.isObject() || !bind_pointer_touch_views(touchPrototype.toObject(), prototypeValue.toObject())) return false;
+    processorClass.setObject(processor, true);
+    return true;
 }
 void cleanup() {
     nodeClass.setUndefined();
@@ -1312,6 +1302,12 @@ bool cache_ui_transform_anchor_view(se::Object *owner, se::Object *anchor) {
     return !table.IsEmpty() &&
            table->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), 0, anchor->_getJSObject()).FromMaybe(false);
 }
+void bind_node_event_prototypes(se::Object *event, se::Object *mouse, se::Object *touch) {
+    eventPrototype.setObject(event, true);
+    mousePrototype.setObject(mouse, true);
+    touchPrototype.setObject(touch, true);
+}
+bool bind_node_event_processor(se::Object *processor) { return processor_binding::install(processor); }
 
 bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *listeners) {
     processor_binding::initialize(nodeClass, listeners);
@@ -1323,16 +1319,16 @@ bool register_node_events(se::Object *nodeClass, const NativeNodeEventListener *
         touchPrototype.setUndefined();
         processor_binding::cleanup();
     });
-    if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_installEventPrototype", _SE(installEventPrototype)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
-    se::Value setup;
-    auto *isolate = v8::Isolate::GetCurrent();
+    if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
     if (!cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputEnabled", nodeInputEnabled) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_setInputEnabled", setNodeInputEnabled) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputOrderRevision", inputOrderRevision) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputMasks", nodeInputMasks)) return false;
-    return processor_binding::captureAPIs() && nodeClass->getProperty("_installEventPrototype", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, "length"), v8::Integer::New(isolate, 4), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    return processor_binding::captureAPIs();
 }
 #else
 bool ensure_bound_node_event_view(cc::NodeEvent &, se::Value &) { return false; }
 bool read_bound_node_event_view(cc::NodeEvent &, const se::Value &) { return false; }
 bool register_node_events(se::Object *, const NativeNodeEventListener *) { return false; }
+void bind_node_event_prototypes(se::Object *, se::Object *, se::Object *) {}
+bool bind_node_event_processor(se::Object *) { return false; }
 bool cache_ui_transform_anchor_view(se::Object *, se::Object *) { return false; }
 bool dispatch_bound_node_event(cc::Node *, cc::NodeEvent &, const se::Value &, bool &) { return false; }
 bool ensure_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }

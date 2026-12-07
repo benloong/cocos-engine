@@ -25,7 +25,6 @@
 import './component-event-handler.schema';
 
 import './node-event-processor';
-import './node-event-processor.jsb';
 import './deprecated';
 import './deprecated-3.7.0';
 // @deprecated since v3.7, please use Node instead.
