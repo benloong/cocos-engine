@@ -45,6 +45,7 @@
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "bindings/manual/jsb_systems.h"
+    #include "bindings/manual/jsb_touch.h"
     #include "core/Director.h"
     #include "core/Root.h"
     #include "core/assets/Material.h"
@@ -10170,6 +10171,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!get(setup, name, registry) || !get(registry, "cc.Vec2", current)) return false;
             if (current->StrictEquals(type) && !set(registry, "cc.Vec2", proxy)) return false;
         }
+        se::Value vectorPrototype;
+        se::internal::jsToSeValue(isolate(), proto, &vectorPrototype);
+        if (!configure_native_touch_vectors(vectorPrototype.toObject())) return false;
         response = packet;
     }
     if (!get(metadata, "rectConstructor", setup)) return false;

@@ -1033,7 +1033,7 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     Value reflect;
     if (!context->Global()->Get(context, key("Reflect")).ToLocal(&reflect) || !rawGet(reflect, "get", method)) return false;
     se::internal::jsToSeValue(isolate, method, &getBuiltin);
-    if (!register_native_touch(directorClass)) return false;
+    if (!register_native_touch()) return false;
     if (!register_native_touch_manager(directorClass)) return false;
     if (!register_pointer_touch_state(directorClass)) return false;
     cc::NodeEventProcessor::setPointerDelivery([](cc::Node* node, cc::PointerEvent& event) {

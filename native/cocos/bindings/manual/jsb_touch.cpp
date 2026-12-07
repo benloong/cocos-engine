@@ -16,8 +16,7 @@ namespace {
 se::Class* touchClass{nullptr};
 se::Class* pointClass{nullptr};
 se::Value touchPrototype, idMethod, locationMethod;
-se::Value pointNamespace, touchInstaller;
-bool publicConstructor{false};
+se::Value pointNamespace;
 se::Value pointMethod, previousMethod, infoMethod, currentGetter, modifiedGetter, publicModifiedGetter, pointGetters[2];
 void (*peerObserver)(cc::input::Touch*, se::Object*){nullptr};
 using Touch = cc::input::Touch;
@@ -95,7 +94,6 @@ void constructTouchRegistry(const v8::FunctionCallbackInfo<v8::Value>& args) {
             return;
         }
     }
-    if (!publicConstructor) return;
     auto* isolate = args.GetIsolate();
     const auto context = isolate->GetCurrentContext();
     v8::Local<v8::Value> method, ignored;
@@ -236,33 +234,24 @@ void writePoint(const v8::FunctionCallbackInfo<v8::Value>& args, bool previous) 
 }
 void setPoint(const v8::FunctionCallbackInfo<v8::Value>& args) { writePoint(args, false); }
 void setPrevious(const v8::FunctionCallbackInfo<v8::Value>& args) { writePoint(args, true); }
-bool install(se::State& state) {
-    if ((state.args().size() != 2 && state.args().size() != 3) || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
-    publicConstructor = state.args().size() == 3 && state.args()[2].isBoolean() && state.args()[2].toBoolean();
-    touchPrototype.setObject(state.args()[0].toObject(), true);
-    if (!configure_native_pointer_math(state.args()[0].toObject(), state.args()[1].toObject())) return false;
-    se::Value location;
-    if (!touchPrototype.toObject()->getProperty("getLocation", &location) || !location.isObject()) return false;
-    locationMethod.setObject(location.toObject(), true);
-    if (!capturePart(touchPrototype.toObject(), "lastModified", publicModifiedGetter, true)) return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    if (!pointClass->getProto()->_getJSObject()->SetPrototype(context, state.args()[1].toObject()->_getJSObject()).FromMaybe(false) || !pointClass->getProto()->_getJSObject()->Delete(context, v8::String::NewFromUtf8Literal(isolate, "constructor")).FromMaybe(false)) return false;
-    if (publicConstructor) {
-        se::Value ns, director;
-        if (!se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns) || !ns.isObject() || !ns.toObject()->getProperty("Director", &director) || !director.isObject()) return false;
-        auto *owner = director.toObject();
-        if (!owner->deleteProperty("_Touch")) return false;
-        se::Value selected;
-        if (touchInstaller.isObject() && owner->getProperty("_installNativeTouch", &selected) && selected.isObject() &&
-            selected.toObject()->strictEquals(touchInstaller.toObject()) && owner->deleteProperty("_installNativeTouch")) {
-            touchInstaller.setUndefined();
-        }
-    }
-    return true;
-}
-SE_BIND_FUNC(install)
 } // namespace
+
+bool configure_native_touch_vectors(se::Object* vec2Prototype) {
+    if (!touchClass) return true;
+    auto* prototype = touchClass->getProto();
+    if (!configure_native_pointer_math(prototype, vec2Prototype)) return false;
+    se::Value location;
+    if (!prototype->getProperty("getLocation", &location) || !location.isObject()) return false;
+    locationMethod.setObject(location.toObject(), true);
+    if (!capturePart(prototype, "lastModified", publicModifiedGetter, true)) return false;
+    se::Value object, setPrototype;
+    auto* global = se::ScriptEngine::getInstance()->getGlobalObject();
+    auto* pointPrototype = pointClass->getProto();
+    return global->getProperty("Object", &object) && object.isObject() &&
+           object.toObject()->getProperty("setPrototypeOf", &setPrototype) && setPrototype.isObject() &&
+           setPrototype.toObject()->call({se::Value(pointPrototype), se::Value(vec2Prototype)}, object.toObject()) &&
+           pointPrototype->deleteProperty("constructor");
+}
 
 cc::input::Touch* get_native_touch(se::Object* object) {
     return object && object->_getClass() == touchClass ? static_cast<Touch*>(object->getPrivateData()) : nullptr;
@@ -299,13 +288,11 @@ bool native_touch_to_se(cc::input::Touch* touch, se::Value& value) {
     auto* object = se::Object::createObjectWithClass(touchClass);
     touch->addRef();
     object->setRawPrivateData(touch);
-    auto* isolate = v8::Isolate::GetCurrent();
-    if (!object->_getJSObject()->SetPrototype(isolate->GetCurrentContext(), touchPrototype.toObject()->_getJSObject()).FromMaybe(false)) return false;
     value.setObject(object, true);
     if (peerObserver) peerObserver(touch, object);
     return true;
 }
-bool register_native_touch(se::Object* directorClass) {
+bool register_native_touch() {
     se::Value ns;
     if (!se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("jsb", &ns) || !ns.isObject() || !register_native_pointer_constructors(ns.toObject()) || !register_native_event_target(ns.toObject())) return false;
     touchClass = se::Class::create("Touch", ns.toObject(), nullptr, _SE(constructTouch));
@@ -320,9 +307,10 @@ bool register_native_touch(se::Object* directorClass) {
     touchClass->defineProperty("_lastModified", _SE(lastModified), nullptr);
     se::Value method;
     if (!touchClass->install() || !touchClass->getProto()->getProperty("getID", &method)) return false;
+    touchPrototype.setObject(touchClass->getProto(), true);
     {
         se::Value constructor;
-        if (!ns.toObject()->getProperty("Touch", &constructor) || !constructor.isObject() || !directorClass->setProperty("_Touch", constructor)) return false;
+        if (!ns.toObject()->getProperty("Touch", &constructor) || !constructor.isObject()) return false;
         if (!constructor.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), v8::String::NewFromUtf8Literal(v8::Isolate::GetCurrent(), "length"), v8::Integer::New(v8::Isolate::GetCurrent(), 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false)) return false;
     }
     idMethod.setObject(method.toObject(), true);
@@ -335,13 +323,10 @@ bool register_native_touch(se::Object* directorClass) {
     pointClass->defineFinalizeFunction(_SE(finalizePoint));
     pointClass->defineProperty("x", _SE(getX), _SE(setX));
     pointClass->defineProperty("y", _SE(getY), _SE(setY));
-    if (!pointClass->install() || !directorClass->defineFunction("_installNativeTouch", _SE(install)) ||
-        !directorClass->getProperty("_installNativeTouch", &touchInstaller)) return false;
+    if (!pointClass->install()) return false;
     if (!capturePart(pointClass->getProto(), "x", pointGetters[0], true) || !capturePart(pointClass->getProto(), "y", pointGetters[1], true)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         peerObserver = nullptr;
-        publicConstructor = false;
-        touchInstaller.setUndefined();
         pointNamespace.setUndefined();
         for (auto* value : {&touchPrototype, &idMethod, &locationMethod, &pointMethod, &previousMethod, &infoMethod, &currentGetter,
                             &modifiedGetter, &publicModifiedGetter, &pointGetters[0], &pointGetters[1]}) value->setUndefined();
@@ -350,7 +335,8 @@ bool register_native_touch(se::Object* directorClass) {
     return true;
 }
 #else
-bool register_native_touch(se::Object*) { return true; }
+bool register_native_touch() { return true; }
+bool configure_native_touch_vectors(se::Object*) { return true; }
 cc::input::Touch* get_native_touch(se::Object*) { return nullptr; }
 bool has_native_touch_id(se::Object*) { return false; }
 bool has_native_touch_location(se::Object*) { return false; }
