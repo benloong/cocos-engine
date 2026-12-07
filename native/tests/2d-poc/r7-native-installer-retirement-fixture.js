@@ -6,10 +6,31 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
     'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
-    'r7-instantiate-reentry', 'r7-node-event-shell',
+    'r7-instantiate-reentry', 'r7-node-event-shell', 'r7-native-geometry-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-native-geometry-values') {
+        const { AABB, Plane, Sphere, intersect } = cc.geometry;
+        const { Mat4, Vec3 } = cc;
+        const sphere = new Sphere();
+        const center = sphere.center;
+        Sphere.set(sphere, 2, 3, 4, 0.5);
+        const box = new AABB(0, 0, 0, 1, 2, 3);
+        const transformed = new AABB();
+        const matrix = Mat4.fromTranslation(new Mat4(), new Vec3(3, 4, 5));
+        const output = AABB.transform(transformed, box, matrix);
+        const plane = new Plane(1, 0, 0, 0);
+        const trace = [
+            sphere.center === center, center.x, center.y, center.z, sphere.radius,
+            output === transformed, transformed.center.x, transformed.center.y, transformed.center.z,
+            transformed.halfExtents.x, transformed.halfExtents.y, transformed.halfExtents.z,
+            intersect.spherePlane(sphere, plane),
+        ];
+        const expected = [true, 2, 3, 4, 0.5, true, 3, 4, 5, 1, 2, 3, 1];
+        if (JSON.stringify(trace) !== JSON.stringify(expected)) throw new Error(JSON.stringify(trace));
+        return { case: caseName, status: 'observed', trace, states: {} };
+    }
     if (caseName === 'r7-node-event-shell') {
         const node = new cc.Node();
         const target = {};

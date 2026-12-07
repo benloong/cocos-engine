@@ -26,10 +26,6 @@ declare const nr: any;
 declare const jsb: any;
 
 import * as pipeline from './define';
-import { AABB, Sphere, intersect } from '../core/geometry';
-import { Mat3, Vec3 } from '../core/math';
-
-jsb._registerGeometry?.(Sphere, AABB, Vec3, intersect, Mat3);
 import { 
     InstancedBuffer as NrInstancedBuffer,
     PipelineStateManager as NrPipelineStateManager,

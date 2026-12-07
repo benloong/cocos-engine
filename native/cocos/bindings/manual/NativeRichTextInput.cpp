@@ -7,7 +7,6 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativeNodeRuntime.h"
-    #include "bindings/manual/NativeLegacyBinding.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "core/input/PointerEvent.h"
@@ -20,29 +19,11 @@ v8::Local<v8::Context> context() { return isolate()->GetCurrentContext(); }
 v8::Local<v8::String> key(const char *name) { return v8::String::NewFromUtf8(isolate(), name).ToLocalChecked(); }
 v8::Local<v8::String> text(const std::string &value) { return v8::String::NewFromUtf8(isolate(), value.data(), v8::NewStringType::kNormal, static_cast<int>(value.size())).ToLocalChecked(); }
 bool get(Value owner, v8::Local<v8::Name> property, Value &result) {
-    bool handled;
-    Value current = owner;
-    while (current->IsObject() && !current->IsProxy()) {
-        Value descriptor;
-        if (!current.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
-        if (descriptor->IsObject()) {
-            if (descriptor.As<v8::Object>()->HasOwnProperty(context(), key("get")).FromMaybe(false)) {
-                Value getter;
-                if (!descriptor.As<v8::Object>()->Get(context(), key("get")).ToLocal(&getter) || !cc::bindings::invokeLegacyRuntimeMethod(owner, getter, {}, result, handled)) return false;
-                if (handled) return true;
-            }
-            break;
-        }
-        current = current.As<v8::Object>()->GetPrototype();
-    }
     v8::Local<v8::Object> object;
     return owner->ToObject(context()).ToLocal(&object) && object->Get(context(), property).ToLocal(&result);
 }
 bool get(Value owner, const char *name, Value &result) { return get(owner, key(name), result); }
 bool call(Value method, Value receiver, const Arguments &arguments, Value &result) {
-    bool handled;
-    if (!cc::bindings::invokeLegacyRuntimeMethod(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
     if (!method->IsFunction()) {
         isolate()->ThrowException(v8::Exception::TypeError(key("RichText handler call is not callable")));
         return false;

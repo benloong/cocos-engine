@@ -63,33 +63,6 @@ namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
-enum Method : int32_t {
-              NO_SETTER,
-              CONTROL_CLASS_NAME,
-              CLONE_NESTED,
-              CONSTANT_GET,
-              NATIVE_GEOMETRY_CACHE_GET,
-              NATIVE_GEOMETRY_CACHE_SET,
-              NATIVE_GEOMETRY_BUFFER,
-              NATIVE_GEOMETRY_SCALAR_GET,
-              NATIVE_GEOMETRY_SCALAR_SET,
-              GEOMETRY_SPHERE_SET,
-              GEOMETRY_FIELD_GET,
-              GEOMETRY_FIELD_SET,
-              GEOMETRY_DOT,
-              GEOMETRY_LENGTH,
-              GEOMETRY_DISTANCE,
-              GEOMETRY_MATRIX,
-              GEOMETRY_AABB,
-              GEOMETRY_PLANE,
-              GEOMETRY_FRUSTUM,
-              MASK_SHELL_DESTROY,
-};
-struct StrictMethod {
-    se::Value function;
-    se::Value data;
-};
-std::vector<StrictMethod> strictMethods;
 se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, applyBuiltin;
@@ -97,17 +70,6 @@ se::Value uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value cloneCleanup, cloneNestedCallback;
 se::Value componentClasses, componentClassOperations;
-constexpr std::array GEOMETRY_MATH_NAMES{"abs", "sqrt"};
-std::array<se::Value, GEOMETRY_MATH_NAMES.size()> geometryMathMethods;
-bool geometryRegistered{false};
-struct NativeGeometryView {
-    se::Value prototype;
-    se::Value constructor;
-    se::Value source;
-    se::Value fields;
-};
-std::vector<NativeGeometryView> nativeGeometryViews;
-v8::Global<v8::Private> methodKey;
 v8::Global<v8::Private> rootPoolViewKey;
 struct RootFactoryType {
     se::Class* type{nullptr};
@@ -134,26 +96,13 @@ bool fail(const char* message) {
     return false;
 }
 bool truth(Value value) { return value->BooleanValue(isolate()); }
-bool run(Object data, Value receiver, const Arguments& arguments, Value& result);
 bool builtinPingPong(Value previous, Value prefix, Value id, Value& result);
 bool assetGlobal(const char* name, Value& result);
-bool tagged(Value method, Value& data) {
-    data = undefined();
-    return !method->IsFunction() || method->IsProxy() || methodKey.IsEmpty() || method.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data);
-}
 bool own(Object object, const char* name, Value& result) {
     Value descriptor;
     return object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor) && descriptor->IsObject() && descriptor.As<v8::Object>()->Get(context(), key("value")).ToLocal(&result);
 }
 bool get(Value receiver, Value name, Value& result) {
-    if (receiver->IsObject() && !receiver->IsProxy() && name->IsString()) {
-        Value descriptor, getter, data;
-        if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), name.As<v8::String>()).ToLocal(&descriptor)) return false;
-        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter)) {
-            if (!tagged(getter, data)) return false;
-            if (data->IsArray()) return run(data.As<v8::Object>(), receiver, {}, result);
-        }
-    }
     Object object;
     if (!receiver->ToObject(context()).ToLocal(&object)) return false;
     v8::Local<v8::Name> property;
@@ -167,16 +116,9 @@ bool set(Value receiver, Value name, Value value) {
     if (receiver->IsObject() && !receiver->IsProxy()) {
         v8::Local<v8::Name> property;
         if (!native_pointer_property_key(name, property)) return false;
-        Value descriptor, setter, data, writable;
+        Value descriptor, writable;
         if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
         if (descriptor->IsObject()) {
-            if (own(descriptor.As<v8::Object>(), "set", setter)) {
-                if (!tagged(setter, data)) return false;
-                if (data->IsArray()) {
-                    Value ignored;
-                    return run(data.As<v8::Object>(), receiver, {value}, ignored);
-                }
-            }
             if (own(descriptor.As<v8::Object>(), "writable", writable) && writable->IsTrue()) {
                 const auto written = receiver.As<v8::Object>()->Set(context(), property, value);
                 return written.IsJust() && (written.FromJust() || fail("Readonly Node runtime field"));
@@ -194,13 +136,6 @@ bool set(Value receiver, Value name, Value value) {
 }
 bool set(Value receiver, const char* name, Value value) { return set(receiver, key(name), value); }
 bool call(Value method, Value receiver, const Arguments& arguments, Value& result) {
-    if (method->IsProxy()) {
-        for (const auto& entry : strictMethods)
-            if (method->StrictEquals(js(entry.function))) return run(js(entry.data).As<v8::Object>(), receiver, arguments, result);
-    }
-    Value data;
-    if (!tagged(method, data)) return false;
-    if (data->IsArray()) return run(data.As<v8::Object>(), receiver, arguments, result);
     bool handled;
     if (!cc::bindings::invokeLegacyBindingMethod(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
@@ -295,56 +230,6 @@ bool allocate(Value constructor, Value& result) {
     if (!object->SetPrototype(context(), prototype->IsObject() ? prototype : js(objectPrototype)).FromMaybe(false)) return false;
     result = object;
     return true;
-}
-void callback(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    Arguments arguments;
-    for (int i = 0; i < args.Length(); ++i) arguments.push_back(args[i]);
-    Value result;
-    if (run(args.Data().As<v8::Object>(), args.This(), arguments, result)) args.GetReturnValue().Set(result);
-}
-void strictCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    const auto values = args[2].As<v8::Array>();
-    Arguments arguments;
-    for (uint32_t i = 0; i < values->Length(); ++i) {
-        Value value;
-        if (!values->Get(context(), i).ToLocal(&value)) return;
-        arguments.push_back(value);
-    }
-    Value result;
-    if (run(args.Data().As<v8::Object>(), args[1], arguments, result)) args.GetReturnValue().Set(result);
-}
-bool make(Method method, const char* name, int length, Arguments captures, Value& result, bool constructible = false, bool strictReceiver = false, bool cacheStrict = true) {
-    const auto data = v8::Array::New(isolate(), static_cast<int>(captures.size() + 1));
-    data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), method)).Check();
-    for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
-    v8::Local<v8::Function> function;
-    if (!v8::Function::New(context(), callback, data, length, constructible ? v8::ConstructorBehavior::kAllow : v8::ConstructorBehavior::kThrow).ToLocal(&function)) return false;
-    function->SetName(key(name));
-    if (!function->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false)) return false;
-    result = function;
-    if (strictReceiver) {
-        // A native FunctionCallback boxes this. An apply trap retains the strict
-        // receiver, including null and primitive values, without executing JS.
-        const auto handler = v8::Object::New(isolate());
-        v8::Local<v8::Function> apply;
-        v8::Local<v8::Proxy> proxy;
-        if (!v8::Function::New(context(), strictCallback, data, 3, v8::ConstructorBehavior::kThrow).ToLocal(&apply) || !handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), function, handler).ToLocal(&proxy)) return false;
-        result = proxy;
-        if (cacheStrict) {
-            StrictMethod entry;
-            root(proxy, entry.function);
-            root(data, entry.data);
-            strictMethods.push_back(std::move(entry));
-        }
-    }
-    return true;
-}
-bool tagAssetMethod(Value method, Method kind, Arguments captures) {
-    if (!method->IsObject()) return fail("Invalid asset service method");
-    const auto data = v8::Array::New(isolate(), static_cast<int>(captures.size() + 1));
-    data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), kind)).Check();
-    for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
-    return method.As<v8::Object>()->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
 }
 bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
@@ -501,38 +386,6 @@ bool assetGlobal(const char* name, Value& result) {
     }
     return get(context()->Global(), name, result);
 }
-bool installMember(Object prototype, Object descriptors, const char* name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember = false, bool strictReceiver = false,
-                   bool arrow = false, const char* functionName = nullptr, Value* installedGetter = nullptr) {
-    Value expected, current, original, selected, configurable, enumerable, writable, replacement;
-    if (!get(descriptors, name, expected)) return false;
-    if (!expected->IsObject()) return true;
-    if (!prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
-    if (!current->IsObject() || !own(expected.As<v8::Object>(), getter ? "get" : "value", original) || !own(current.As<v8::Object>(), getter ? "get" : "value", selected) || !original->StrictEquals(selected) || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
-    const std::string methodName = functionName ? functionName : classMember ? (getter ? std::string("get ") + name : name)
-                                                             : getter        ? "get"
-                                                                             : "";
-    if (!make(kind, methodName.c_str(), length, captures, replacement, !getter && !classMember && !arrow, strictReceiver) || !get(current, "enumerable", enumerable)) return false;
-    if (!getter) {
-        if (!get(current, "writable", writable)) return false;
-        v8::PropertyDescriptor descriptor(replacement, truth(writable));
-        descriptor.set_enumerable(truth(enumerable));
-        descriptor.set_configurable(true);
-        return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
-    }
-    Value actualSetter, expectedSetter;
-    if (!get(current, "set", actualSetter)) return false;
-    if (setter != NO_SETTER && own(expected.As<v8::Object>(), "set", expectedSetter) && expectedSetter->StrictEquals(actualSetter)) {
-        const auto setterName = classMember ? std::string("set ") + name : "set";
-        if (!make(setter, setterName.c_str(), 1, captures, actualSetter, false, strictReceiver)) return false;
-    }
-    v8::PropertyDescriptor descriptor(replacement, actualSetter);
-    descriptor.set_enumerable(truth(enumerable));
-    descriptor.set_configurable(true);
-    if (!prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false)) return false;
-    if (installedGetter) *installedGetter = replacement;
-    return true;
-}
 bool controlClassName(Value value, Value& result) {
     se::Value input, name;
     return captureComponentScriptValue(value, input) && cc::bindings::getComponentClassName(input, name, fail) &&
@@ -635,8 +488,11 @@ bool cloneNested(Value source, Value parent, Value& result);
 bool cloneRecurse(Value source, Value parent, Value& result) {
     Value arguments[]{source, parent};
     if (!cloneNestedCallback.isObject()) {
-        Value callback;
-        if (!make(CLONE_NESTED, "cloneNested", 2, {}, callback)) return false;
+        v8::Local<v8::Function> callback;
+        if (!v8::Function::New(context(), [](const v8::FunctionCallbackInfo<v8::Value> &args) {
+                Value value;
+                if (cloneNested(args[0], args[1], value)) args.GetReturnValue().Set(value);
+            }, {}, 2, v8::ConstructorBehavior::kThrow).ToLocal(&callback)) return false;
         root(callback, cloneNestedCallback);
     }
     return js(cloneNestedCallback).As<v8::Function>()->Call(context(), undefined(), 2, arguments).ToLocal(&result);
@@ -1205,77 +1061,6 @@ bool initializeModelDevice(Value receiver, Value devices) {
     return get(devices, "gfxDevice", device) && set(receiver, "_device", device);
 }
 
-bool installGeometry(Object forwardRuntime, Value matrix) {
-    Value value, math, intrinsic;
-    const auto runtime = v8::Object::New(isolate());
-    for (const auto& entry : {std::pair<const char*, const char*>{"Sphere", "sphere"}, {"AABB", "box"}, {"Vec3", "vector"}, {"intersect", "intersect"}}) {
-        if (!get(forwardRuntime, entry.first, value) || !runtime->CreateDataProperty(context(), key(entry.second), value).FromMaybe(false)) return false;
-        if (std::strcmp(entry.first, "intersect") != 0) {
-            Value prototype;
-            if (!get(value, "prototype", prototype) || !runtime->CreateDataProperty(context(), key((std::string(entry.second) + "Prototype").c_str()), prototype).FromMaybe(false)) return false;
-        }
-    }
-    if (!passiveProperty(context()->Global(), key("Math"), "value", math)) return true;
-    for (size_t index = 0; index < GEOMETRY_MATH_NAMES.size(); ++index) {
-        const auto *name = GEOMETRY_MATH_NAMES[index];
-        if (!passiveProperty(math, key(name), "value", intrinsic) || !geometryMathMethods[index].isObject() ||
-            !intrinsic->StrictEquals(js(geometryMathMethods[index]))) return true;
-    }
-    if (!matrix->IsFunction() || matrix->IsProxy() || !get(matrix, "prototype", value)) return true;
-    const auto scratch = v8::Object::New(isolate());
-    if (!scratch->SetPrototype(context(), value).FromMaybe(false)) return false;
-    for (int i = 0; i < 9; ++i)
-        if (!scratch->CreateDataProperty(context(), key((std::string("m0") + std::to_string(i)).c_str()), v8::Integer::New(isolate(), i % 4 == 0 ? 1 : 0)).FromMaybe(false)) return false;
-    if (!runtime->CreateDataProperty(context(), key("scratch"), scratch).FromMaybe(false)) return false;
-    struct GeometryMethod {
-        const char* owner;
-        const char* name;
-        Method kind;
-        int length;
-        int operation;
-        const char* field;
-        bool member;
-        bool setter;
-    };
-    const GeometryMethod methods[]{
-        {"sphere", "set", GEOMETRY_SPHERE_SET, 5, 0, nullptr, true, false},
-        {"spherePrototype", "center", GEOMETRY_FIELD_GET, 0, 0, "_center", true, true},
-        {"spherePrototype", "radius", GEOMETRY_FIELD_GET, 0, 0, "_radius", true, true},
-        {"vector", "dot", GEOMETRY_DOT, 2, 0, nullptr, true, false},
-        {"vector", "squaredDistance", GEOMETRY_DISTANCE, 2, 0, nullptr, true, false},
-        {"vector", "transformMat4", GEOMETRY_MATRIX, 3, 4, nullptr, true, false},
-        {"vector", "transformMat3", GEOMETRY_MATRIX, 3, 3, nullptr, true, false},
-        {"vectorPrototype", "length", GEOMETRY_LENGTH, 0, 0, nullptr, true, false},
-        {"box", "transform", GEOMETRY_AABB, 3, 0, nullptr, true, false},
-        {"boxPrototype", "transform", GEOMETRY_AABB, 5, 1, nullptr, true, false},
-        {"intersect", "aabbPlane", GEOMETRY_PLANE, 2, 0, nullptr, false, false},
-        {"intersect", "spherePlane", GEOMETRY_PLANE, 2, 1, nullptr, false, false},
-        {"intersect", "aabbFrustum", GEOMETRY_FRUSTUM, 2, 0, nullptr, false, false},
-        {"intersect", "sphereFrustum", GEOMETRY_FRUSTUM, 2, 1, nullptr, false, false},
-    };
-    std::vector<Object> snapshots;
-    for (const auto& entry : methods) {
-        Value owner, descriptor, original, setter;
-        if (!get(runtime, entry.owner, owner) || !owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return true;
-        if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), entry.field ? "get" : "value", original) ||
-            !original->IsFunction() || original->IsProxy()) return true;
-        if (entry.setter && (!own(descriptor.As<v8::Object>(), "set", setter) || !setter->IsFunction() || setter->IsProxy())) return true;
-        const auto snapshot = v8::Object::New(isolate());
-        if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false)) return false;
-        snapshots.push_back(snapshot);
-        if (std::strcmp(entry.name, "dot") == 0 || std::strcmp(entry.name, "aabbPlane") == 0 || std::strcmp(entry.name, "spherePlane") == 0)
-            if (!runtime->CreateDataProperty(context(), key(entry.name), original).FromMaybe(false)) return false;
-    }
-    size_t index = 0;
-    for (const auto& entry : methods) {
-        Value owner, descriptor, original;
-        if (!get(runtime, entry.owner, owner) || !get(snapshots[index], entry.name, descriptor) || !get(descriptor, entry.field ? "get" : "value", original)) return false;
-        const Arguments captures{runtime, entry.field ? Value(key(entry.field)) : Value(v8::Integer::New(isolate(), entry.operation))};
-        if (!entry.field && !tagAssetMethod(original, entry.kind, captures)) return false;
-        if (!installMember(owner.As<v8::Object>(), snapshots[index++], entry.name, entry.kind, entry.length, entry.field != nullptr, entry.setter ? GEOMETRY_FIELD_SET : NO_SETTER, captures, entry.member, true, false, entry.member ? nullptr : entry.name)) return false;
-    }
-    return true;
-}
 bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
     if (!watched_native_callback_slots_empty()) {
         return false;
@@ -1287,186 +1072,6 @@ bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& camera
     });
 }
 
-bool geometryDot(Value a, Value b, Value& result) {
-    Value left, right, product;
-    bool first = true;
-    for (const auto* channel : {"x", "y", "z"}) {
-        if (!get(a, channel, left) || !get(b, channel, right) || !multiply_native_pointer_values(left, right, product)) return false;
-        if (first) {
-            result = product;
-            first = false;
-        } else if (!add_native_pointer_values(result, product, result))
-            return false;
-    }
-    return true;
-}
-bool geometryMatrix(Value output, Value input, Value matrix, bool four, Value& result) {
-    std::array<Value, 3> coordinates;
-    for (size_t i = 0; i < coordinates.size(); ++i)
-        if (!get(input, i == 0 ? "x" : i == 1 ? "y"
-                                              : "z",
-                 coordinates[i])) return false;
-    Value reciprocal = v8::Integer::New(isolate(), 1), value, product;
-    const auto row = [&](int index, Value& sum) {
-        for (size_t i = 0; i < coordinates.size(); ++i) {
-            const auto field = std::string("m") + (index + (four ? 4 : 3) * static_cast<int>(i) < 10 ? "0" : "") + std::to_string(index + (four ? 4 : 3) * static_cast<int>(i));
-            if (!get(matrix, field.c_str(), value) || !(four ? multiply_native_pointer_values(value, coordinates[i], product) : multiply_native_pointer_values(coordinates[i], value, product))) return false;
-            if (i == 0)
-                sum = product;
-            else if (!add_native_pointer_values(sum, product, sum))
-                return false;
-        }
-        if (four) {
-            const auto field = std::string("m") + std::to_string(index + 12);
-            if (!get(matrix, field.c_str(), value) || !add_native_pointer_values(sum, value, sum)) return false;
-        }
-        return true;
-    };
-    if (four) {
-        if (!row(3, reciprocal)) return false;
-        if (truth(reciprocal)) {
-            if (!divide_native_pointer_values(v8::Integer::New(isolate(), 1), reciprocal, reciprocal)) return false;
-        } else
-            reciprocal = v8::Integer::New(isolate(), 1);
-    }
-    for (int i = 0; i < 3; ++i) {
-        Value sum;
-        if (!row(i, sum) || (four && !multiply_native_pointer_values(sum, reciprocal, sum)) || !set(output, i == 0 ? "x" : i == 1 ? "y"
-                                                                                                                                  : "z",
-                                                                                                    sum)) return false;
-    }
-    result = output;
-    return true;
-}
-bool geometryExtent(Value runtime, Value output, Value extent, Value matrix) {
-    Value scratch, vector, method, value, ignored;
-    if (!get(runtime, "scratch", scratch)) return false;
-    const char* const fields[]{"m00", "m01", "m02", "m04", "m05", "m06", "m08", "m09", "m10"};
-    for (size_t i = 0; i < 9; ++i) {
-        double number;
-        if (!get(matrix, fields[i], value) || !value->NumberValue(context()).To(&number) || !set(scratch, (std::string("m0") + std::to_string(i)).c_str(), v8::Number::New(isolate(), std::abs(number)))) return false;
-    }
-    return get(runtime, "vector", vector) && dynamic(vector, "transformMat3", {output, extent, scratch}, ignored);
-}
-bool geometryCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
-    Value runtime, operation, value, other, method, ignored;
-    if (!data->Get(context(), 1).ToLocal(&runtime) || !data->Get(context(), 2).ToLocal(&operation)) return false;
-    if (kind == GEOMETRY_FIELD_GET || kind == GEOMETRY_FIELD_SET) {
-        return kind == GEOMETRY_FIELD_GET ? get(receiver, operation, result) : set(receiver, operation, arg(0));
-    }
-    if (kind == GEOMETRY_SPHERE_SET) {
-        for (size_t i = 0; i < 3; ++i)
-            if (!get(arg(0), "center", value) || !set(value, i == 0 ? "x" : i == 1 ? "y"
-                                                                                   : "z",
-                                                      arg(i + 1))) return false;
-        if (!set(arg(0), "radius", arg(4))) return false;
-        result = arg(0);
-        return true;
-    }
-    if (kind == GEOMETRY_DOT) return geometryDot(arg(0), arg(1), result);
-    if (kind == GEOMETRY_LENGTH) {
-        double number;
-        if (!geometryDot(receiver, receiver, value) || !value->NumberValue(context()).To(&number)) return false;
-        result = v8::Number::New(isolate(), std::sqrt(number));
-        return true;
-    }
-    if (kind == GEOMETRY_DISTANCE) {
-        std::array<Value, 3> coordinates;
-        for (size_t i = 0; i < coordinates.size(); ++i) {
-            const auto* channel = i == 0 ? "x" : i == 1 ? "y"
-                                                        : "z";
-            if (!get(arg(1), channel, value) || !get(arg(0), channel, other) || !subtract_native_pointer_values(value, other, coordinates[i])) return false;
-        }
-        for (size_t i = 0; i < coordinates.size(); ++i) {
-            if (!multiply_native_pointer_values(coordinates[i], coordinates[i], value)) return false;
-            if (i == 0)
-                result = value;
-            else if (!add_native_pointer_values(result, value, result))
-                return false;
-        }
-        return true;
-    }
-    if (!operation->IsInt32()) return fail("Invalid geometry operation");
-    const int index = operation.As<v8::Int32>()->Value();
-    if (kind == GEOMETRY_MATRIX) return geometryMatrix(arg(0), arg(1), arg(2), index == 4, result);
-    if (kind == GEOMETRY_AABB) {
-        const auto output = index == 0 ? arg(0) : arg(4), input = index == 0 ? arg(1) : receiver, matrix = index == 0 ? arg(2) : arg(0);
-        Value vector, target, source;
-        if (!get(runtime, "vector", vector) || !get(vector, "transformMat4", method) || !get(output, "center", target) || !get(input, "center", source) || !call(method, vector, {target, source, matrix}, ignored) || !get(output, "halfExtents", target) || !get(input, "halfExtents", source) || !geometryExtent(runtime, target, source, matrix)) return false;
-        if (index == 0) result = output;
-        return true;
-    }
-    if (kind == GEOMETRY_PLANE) {
-        Value radius, dot, normal, half;
-        if (index == 0) {
-            if (!get(arg(0), "halfExtents", half) || !get(arg(1), "n", normal)) return false;
-            bool first = true;
-            for (const auto* channel : {"x", "y", "z"}) {
-                double number;
-                if (!get(half, channel, value) || !get(normal, channel, other) || !other->NumberValue(context()).To(&number) || !multiply_native_pointer_values(value, v8::Number::New(isolate(), std::abs(number)), value)) return false;
-                if (first) {
-                    radius = value;
-                    first = false;
-                } else if (!add_native_pointer_values(radius, value, radius))
-                    return false;
-            }
-            if (!get(runtime, "dot", method) || !get(arg(0), "center", value) || !call(method, undefined(), {normal, value}, dot)) return false;
-        } else {
-            if (!get(runtime, "dot", method) || !get(arg(1), "n", normal) || !get(arg(0), "center", value) || !call(method, undefined(), {normal, value}, dot) || !get(arg(0), "radius", value) || !get(arg(1), "n", normal) || !dynamic(normal, "length", {}, other) || !multiply_native_pointer_values(value, other, radius)) return false;
-        }
-        int order;
-        bool unordered;
-        if (!add_native_pointer_values(dot, radius, value) || !get(arg(1), "d", other) || !compare_native_pointer_values(value, other, order, unordered)) return false;
-        if (!unordered && order < 0) {
-            result = v8::Integer::New(isolate(), -1);
-            return true;
-        }
-        if (!subtract_native_pointer_values(dot, radius, value) || !get(arg(1), "d", other) || !compare_native_pointer_values(value, other, order, unordered)) return false;
-        result = v8::Integer::New(isolate(), !unordered && order > 0 ? 0 : 1);
-        return true;
-    }
-    if (kind == GEOMETRY_FRUSTUM) {
-        Value planes, length, plane;
-        if (!get(arg(1), "planes", planes)) return false;
-        for (double i = 0;; ++i) {
-            int order;
-            bool unordered;
-            if (!get(planes, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
-            if (unordered || order >= 0) break;
-            if (!get(runtime, index == 0 ? "aabbPlane" : "spherePlane", method) || !get(planes, v8::Number::New(isolate(), i), plane) || !call(method, undefined(), {arg(0), plane}, value)) return false;
-            if (value->StrictEquals(v8::Integer::New(isolate(), -1))) {
-                result = v8::Integer::New(isolate(), 0);
-                return true;
-            }
-        }
-        result = v8::Integer::New(isolate(), 1);
-        return true;
-    }
-    return fail("Unknown geometry operation");
-}
-bool nativeGeometryViewCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto value = arguments.empty() ? undefined() : arguments[0];
-    Value cacheKey, realKey, cached;
-    if (kind == NATIVE_GEOMETRY_BUFFER) {
-        if (!get(receiver, "__data", cached)) return false;
-        if (!truth(cached) && (!dynamic(receiver, "underlyingData", {}, cached) || !set(receiver, "__data", cached))) return false;
-        return get(receiver, "__data", result);
-    }
-    if (!data->Get(context(), 1).ToLocal(&cacheKey) || !data->Get(context(), 2).ToLocal(&realKey)) return false;
-    if (kind == NATIVE_GEOMETRY_CACHE_SET) return set(receiver, realKey, value);
-    if (!get(receiver, cacheKey, cached)) return false;
-    if (kind == NATIVE_GEOMETRY_CACHE_GET) {
-        if (cached->IsUndefined() && (!get(receiver, realKey, cached) || !set(receiver, cacheKey, cached))) return false;
-        return get(receiver, cacheKey, result);
-    }
-    if (cached->IsUndefined()) {
-        Value type, constructor, buffer, offset;
-        if (!data->Get(context(), 3).ToLocal(&type) || !get(context()->Global(), type, constructor) || !dynamic(receiver, "_arraybuffer", {}, buffer) || !get(realKey, "fieldOffset", offset) || !construct(constructor, {buffer, offset, v8::Integer::New(isolate(), 1)}, constructor, cached) || !set(receiver, cacheKey, cached)) return false;
-    }
-    if (!get(receiver, cacheKey, cached)) return false;
-    return kind == NATIVE_GEOMETRY_SCALAR_GET ? get(cached, key("0"), result) : set(cached, key("0"), value);
-}
 cc::Node* prefabNode(Value value) {
     auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
     return wrapper && (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node*>(wrapper->getPrivateData()) : nullptr;
@@ -1632,24 +1237,8 @@ bool synchronizeCloneFields(cc::Node* node) {
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     return syncNativeNodeValues(nativeCloneSource(node));
 }
-bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
-    Value kindValue;
-    if (!data->Get(context(), 0).ToLocal(&kindValue)) return false;
-    const auto kind = static_cast<Method>(kindValue.As<v8::Int32>()->Value());
-    result = undefined();
-    if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
-    if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
-    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
-    Value name;
-    if (kind == CONSTANT_GET) return capture(1, result);
-    if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
-    if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
-    return false;
-}
 void initialize() {
-    if (!methodKey.IsEmpty()) return;
-    methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
+    if (!rootPoolViewKey.IsEmpty()) return;
     rootPoolViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.pool.views")));
     Value object, method, prototype;
     context()->Global()->Get(context(), key("Reflect")).ToLocal(&object);
@@ -1673,9 +1262,7 @@ void initialize() {
     get(object, "defineProperty", method);
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        strictMethods.clear();
         for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
-        geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
         cc::render::setBuiltinFrameSelected(false);
         rootPoolViewKey.Reset();
@@ -1687,7 +1274,6 @@ void initialize() {
             entry.destroy.setUndefined();
             entry.type = nullptr;
         }
-        methodKey.Reset();
     });
 }
 } // namespace
@@ -1713,59 +1299,6 @@ bool registerBuiltin2D(se::State &state) {
 }
 SE_BIND_FUNC(registerBuiltin2D)
 
-bool registerGeometryView(const se::Value &owner, const char *name, const ccstd::string &kind) {
-    const auto view = std::find_if(nativeGeometryViews.begin(), nativeGeometryViews.end(), [&](const NativeGeometryView &entry) {
-        return owner.toObject()->strictEquals(entry.prototype.toObject());
-    });
-    if (view == nativeGeometryViews.end()) return false;
-    const auto prototype = js(owner).As<v8::Object>();
-    Value descriptor;
-    if (!prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor) || !descriptor->IsObject()) return false;
-    const auto snapshot = v8::Object::New(isolate());
-    if (!snapshot->CreateDataProperty(context(), key(name), descriptor).FromMaybe(false)) return false;
-    if (kind == "buffer") {
-        return std::strcmp(name, "_arraybuffer") == 0 && view->fields.isObject() &&
-               installMember(prototype, snapshot, name, NATIVE_GEOMETRY_BUFFER, 0, false, NO_SETTER, {}, false, true);
-    }
-    if (kind == "reference") {
-        const auto realKey = std::string("_$_") + name;
-        const auto cacheKey = std::string("_$cache_") + name;
-        return installMember(prototype, snapshot, name, NATIVE_GEOMETRY_CACHE_GET, 0, true, NATIVE_GEOMETRY_CACHE_SET,
-                             {key(cacheKey.c_str()), key(realKey.c_str())}, false, true);
-    }
-    if (kind != "float" && kind != "int") return false;
-    Value fields, field, current, size;
-    if (!view->fields.isObject() ||
-        !passiveProperty(js(view->constructor), key("__nativeFields__"), "value", fields) || !fields->StrictEquals(js(view->source)) ||
-        !passiveProperty(js(view->fields), key(name), "value", field) ||
-        !passiveProperty(fields, key(name), "value", current) || !field->StrictEquals(current) ||
-        !passiveProperty(field, key("fieldSize"), "value", size) || !size->StrictEquals(v8::Integer::New(isolate(), 4))) return false;
-    const auto cacheKey = std::string("_$_") + name;
-    return installMember(prototype, snapshot, name, NATIVE_GEOMETRY_SCALAR_GET, 0, true, NATIVE_GEOMETRY_SCALAR_SET,
-                         {key(cacheKey.c_str()), field, key(kind == "float" ? "Float32Array" : "Int32Array")}, false, true);
-}
-
-bool registerGeometry(se::State &state) {
-    const auto &args = state.args();
-    if (geometryRegistered) return true;
-    if (args.size() == 3 && args[0].isObject() && args[1].isString() && args[2].isString()) {
-        initialize();
-        return registerGeometryView(args[0], args[1].toString().c_str(), args[2].toString());
-    }
-    if (args.size() != 5 || !std::all_of(args.begin(), args.end(), [](const se::Value &value) { return value.isObject(); })) return false;
-    initialize();
-    se::HandleObject runtime(se::Object::createPlainObject());
-    if (!runtime.get()) return false;
-    const char *names[]{"Sphere", "AABB", "Vec3", "intersect"};
-    for (size_t i = 0; i < std::size(names); ++i) {
-        if (!runtime->defineOwnProperty(names[i], args[i])) return false;
-    }
-    if (!installGeometry(runtime->_getJSObject(), js(args[4]))) return false;
-    geometryRegistered = true;
-    return true;
-}
-SE_BIND_FUNC(registerGeometry)
-
 bool registerModelConstructor(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 3 || !args[0].isObject() || !args[1].isObject() || !args[2].isObject() ||
@@ -1786,10 +1319,6 @@ bool register_native_builtin_2d_binding(se::Object *jsb) {
     return jsb->defineFunction("_registerBuiltin2D", _SE(registerBuiltin2D));
 }
 
-bool register_native_geometry_binding(se::Object *jsb) {
-    return jsb->defineFunction("_registerGeometry", _SE(registerGeometry));
-}
-
 bool register_native_model_constructor_binding(se::Object *jsb) {
     return jsb->defineFunction("_registerModelConstructor", _SE(registerModelConstructor));
 }
@@ -1800,46 +1329,6 @@ bool remember_native_render_frame_methods(se::Object*) {
     return true;
 }
 
-bool remember_native_pipeline_math(se::Object* global) {
-    se::Value math;
-    if (!global->getProperty("Math", &math) || !math.isObject()) {
-        return false;
-    }
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        for (auto &method : geometryMathMethods) {
-            method.setUndefined();
-        }
-    });
-    for (size_t index = 0; index < GEOMETRY_MATH_NAMES.size(); ++index) {
-        se::Value method;
-        if (!math.toObject()->getProperty(GEOMETRY_MATH_NAMES[index], &method) || !method.isObject() || !method.toObject()->isFunction()) {
-            return false;
-        }
-        geometryMathMethods[index].setObject(method.toObject(), true);
-    }
-    return true;
-}
-
-void remember_native_geometry_view(se::Object* prototype, se::Object* fields) {
-    if (nativeGeometryViews.empty()) se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { nativeGeometryViews.clear(); });
-    NativeGeometryView view;
-    view.prototype.setObject(prototype, true);
-    if (fields) {
-        Value constructor;
-        if (!prototype->_getJSObject()->Get(context(), key("constructor")).ToLocal(&constructor)) return;
-        root(constructor, view.constructor);
-        view.source.setObject(fields, true);
-        const auto snapshot = v8::Object::New(isolate()), source = fields->_getJSObject();
-        v8::Local<v8::Array> names;
-        if (!source->GetOwnPropertyNames(context()).ToLocal(&names)) return;
-        for (uint32_t i = 0; i < names->Length(); ++i) {
-            Value name, value;
-            if (!names->Get(context(), i).ToLocal(&name) || !source->Get(context(), name).ToLocal(&value) || !snapshot->CreateDataProperty(context(), name.As<v8::Name>(), value).FromMaybe(false)) return;
-        }
-        root(snapshot, view.fields);
-    }
-    nativeGeometryViews.push_back(std::move(view));
-}
 bool configure_native_root_pool_views(cc::Root *root, se::Object *wrapper) {
     initialize();
     const auto owner = wrapper->_getJSObject();
@@ -1928,26 +1417,6 @@ bool initialize_native_component_class_lookup() {
     return true;
 }
 
-bool cc::bindings::hasLegacyRuntimeMethodTags() {
-    return !methodKey.IsEmpty();
-}
-
-bool cc::bindings::invokeLegacyRuntimeMethod(LegacyBindingValue receiver, LegacyBindingValue method,
-                                            const LegacyBindingArguments &arguments, LegacyBindingValue &result, bool &handled) {
-    LegacyBindingValue data;
-    handled = false;
-    if (method->IsProxy()) {
-        for (const auto& entry : strictMethods) {
-            if (!method->StrictEquals(js(entry.function))) continue;
-            handled = true;
-            return run(js(entry.data).As<v8::Object>(), receiver, arguments, result);
-        }
-    }
-    if (!tagged(method, data)) return false;
-    if (!data->IsArray()) return true;
-    handled = true;
-    return run(data.As<v8::Object>(), receiver, arguments, result);
-}
 bool is_native_component_hierarchy_getter(Value method) {
     se::Value getter;
     root(method, getter);

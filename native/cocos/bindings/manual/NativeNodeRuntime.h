@@ -30,12 +30,9 @@ void retain_native_root_pool_view(cc::Root *root, cc::scene::Light *light);
 cc::Component* get_native_bound_component(se::Object* receiver);
 bool register_native_builtin_2d_binding(se::Object *jsb);
 bool initialize_native_component_class_lookup();
-bool register_native_geometry_binding(se::Object *jsb);
 bool register_native_model_constructor_binding(se::Object *jsb);
-void remember_native_geometry_view(se::Object* prototype, se::Object* fields);
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*callback)(se::State&), bool instance = false, bool (*receiverCheck)(se::Object*) = nullptr);
 bool remember_native_root_factories();
-bool remember_native_pipeline_math(se::Object* global);
 bool remember_native_render_frame_methods(se::Object* global);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 namespace cc::bindings {

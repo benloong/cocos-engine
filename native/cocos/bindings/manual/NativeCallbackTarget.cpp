@@ -124,8 +124,6 @@ Value function(Method method) { return functions[method].toObject()->_getJSObjec
 bool run(Method method, Value receiver, const std::vector<Value>& arguments, Value& result);
 bool call(Value method, Value receiver, std::vector<Value> arguments, Value& result) {
     bool handled;
-    if (!cc::bindings::invokeLegacyRuntimeMethod(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
     if (!native_callback_storage_push(method, receiver, arguments, result, handled)) return false;
     if (handled) return true;
     if (!project_native_callback_storage(receiver)) return false;

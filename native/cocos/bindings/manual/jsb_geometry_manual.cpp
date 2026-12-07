@@ -24,7 +24,6 @@
 
 #include "jsb_geometry_manual.h"
 
-#include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/jsb_global.h"
 #include "cocos/bindings/auto/jsb_geometry_auto.h"
 #include "cocos/bindings/jswrapper/SeApi.h"
@@ -41,15 +40,6 @@ static bool bindAsExternalBuffer(se::State &s) { // NOLINT
     se::HandleObject buffer(se::Object::createExternalArrayBufferObject(self, sizeof(*self), [](void *, size_t, void *) {}));
     s.rval().setObject(buffer);
     return true;
-}
-
-static void rememberNativeGeometryView(se::Object *prototype, se::Object *fields) {
-#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    remember_native_geometry_view(prototype, fields);
-#else
-    CC_UNUSED_PARAM(prototype);
-    CC_UNUSED_PARAM(fields);
-#endif
 }
 
 #define REG_UNDERLINE_DATA(type) \
@@ -78,7 +68,6 @@ static void rememberNativeGeometryView(se::Object *prototype, se::Object *fields
     se::Value protoVal;                                                     \
     __jsb_cc_geometry_##kls##_proto->getProperty("constructor", &protoVal); \
     protoVal.toObject()->setProperty("__nativeFields__", se::Value(info));  \
-    rememberNativeGeometryView(__jsb_cc_geometry_##kls##_proto, info);      \
     }                                                                       \
     REG_UNDERLINE_DATA(kls);
 
@@ -145,7 +134,6 @@ bool register_all_geometry_manual(se::Object * /*obj*/) { // NOLINT(readability-
     // DESC_UNDERLINE_DATA_FIELD(vertices)
     // DESC_UNDERLINE_DATA_FIELD(planes)
     // DESC_UNDERLINE_DATA_END(Frustum)
-    rememberNativeGeometryView(__jsb_cc_geometry_Frustum_proto, nullptr);
 
     return true;
 }

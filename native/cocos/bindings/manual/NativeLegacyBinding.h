@@ -23,10 +23,5 @@ bool registerLegacyBindingMethod(se::Object *owner, const char *name, bool (*cal
 bool invokeLegacyBindingMethod(LegacyBindingValue receiver, LegacyBindingValue method,
                                const LegacyBindingArguments &arguments, LegacyBindingValue &result, bool &handled);
 
-// Old shell functions still carry private runtime tags until their callers
-// have migrated. These operations preserve raw values at that boundary.
-bool hasLegacyRuntimeMethodTags();
-bool invokeLegacyRuntimeMethod(LegacyBindingValue receiver, LegacyBindingValue method,
-                               const LegacyBindingArguments &arguments, LegacyBindingValue &result, bool &handled);
 } // namespace cc::bindings
 #endif

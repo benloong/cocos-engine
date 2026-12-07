@@ -32,11 +32,6 @@ import { Capsule } from './capsule';
 import { Frustum } from './frustum';
 import { assert } from '../platform/debug';
 
-declare const jsb: {
-    _registerGeometry?(prototype: object, property: string, kind: 'buffer' | 'reference' | 'float' | 'int'): void;
-};
-const registerGeometry = NATIVE && typeof jsb !== 'undefined' ? jsb._registerGeometry : undefined;
-
 /**
  * cache jsb attributes in js, reduce cross language invokations.
  */
@@ -60,7 +55,6 @@ function cacheProperty (ctor: Constructor, property: string): void {
         configurable: true,
         enumerable: true,
     });
-    registerGeometry?.(ctor.prototype, property, 'reference');
 }
 
 /**
@@ -74,7 +68,6 @@ function cacheUnderlyingData (ctor: Constructor): void {
         }
         return this.__data as ArrayBuffer;
     };
-    registerGeometry?.(ctor.prototype, '_arraybuffer', 'buffer');
 }
 
 /**
@@ -115,7 +108,6 @@ const defineAttrFloat = (kls: Constructor, attr: string): void => {
             this[cacheKey][0] = v;
         },
     });
-    registerGeometry?.(kls.prototype, desc.fieldName, 'float');
 };
 
 /**
@@ -148,7 +140,6 @@ const defineAttrInt = (kls: Constructor, attr: string): void => {
             this[cacheKey][0] = v;
         },
     });
-    registerGeometry?.(kls.prototype, desc.fieldName, 'int');
 };
 
 if (NATIVE) {
