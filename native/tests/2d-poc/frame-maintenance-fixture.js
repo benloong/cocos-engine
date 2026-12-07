@@ -5,7 +5,9 @@ function installFrameMaintenanceFixture(cc, native, profile) {
     delete globalThis.__frameMaintenanceTestManager;
     delete globalThis.__frameMaintenanceTestProtocol;
     const check = (condition, message) => { if (!condition) throw Error(message); };
-    check(manager && native === (typeof jsb.Director._installFrameMaintenance === 'function'), 'maintenance configuration');
+    const nativeMaintenance = typeof jsb.Director._registerFrameMaintenance === 'function'
+        || typeof jsb.Director._installFrameMaintenance === 'function';
+    check(manager && native === nativeMaintenance, 'maintenance configuration');
     const { Pool, RecyclePool, CachedArray, director, DirectorEvent: E } = cc;
     const previousLoad = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {

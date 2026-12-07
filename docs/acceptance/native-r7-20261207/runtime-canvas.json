@@ -1,0 +1,111 @@
+{
+  "implementation": "1efdda89fe3df8d3e16d879f23b338069e278a93",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "38064aafe94e77c8683b8604977c740d080666508abe9c2aaea3ff19456ad281",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "scene": 11,
+    "prefab": 3
+  },
+  "observations": {
+    "vm": [
+      {
+        "case": "r5-closeout-vm-rebuild",
+        "status": "observed",
+        "trace": [
+          {
+            "before": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              101,
+              35,
+              true
+            ],
+            "activated": true,
+            "destroyed": true
+          },
+          {
+            "before": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              101,
+              35,
+              true
+            ],
+            "activated": true,
+            "destroyed": true
+          }
+        ],
+        "states": {
+          "restarted": true
+        }
+      }
+    ],
+    "r7-native-canvas-view": [
+      {
+        "case": "r7-native-canvas-view",
+        "status": "observed",
+        "trace": [
+          true,
+          true
+        ],
+        "states": {}
+      }
+    ],
+    "r7-render-pipeline-services": [
+      {
+        "case": "r7-render-pipeline-services",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "states": {}
+      }
+    ]
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 373,
+    "end": 224,
+    "gap": 223,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-canvas-"
+}

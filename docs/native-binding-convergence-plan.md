@@ -912,6 +912,12 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 
 `99febc29da` 删去 Node 视图的通用分派和 V8 方法标签。共享缓冲区视图使用现有 se 创建，保留 Prefab 的直接标量写入和对象销毁后的视图。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 217 帧以及 216 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-node-views.json)
 
+`8e695fb00a` 移除 Director 资源交接的原始值操作分派。C++ 提交场景并持有持久 Node，薄壳完成资源释放与显式通知。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 221 帧以及 221 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-director-assets.json)
+
+`1efdda89fe` 移除 Native 窗口适配器的 Canvas 尺寸注册与描述符分派。默认视图尺寸继续由 Native 更新，脚本访问保留原适配器行为。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 224 帧以及 223 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-canvas.json)
+
+`4e26829049` 删除管理器方法替换和容器维护数字分派。保留 C++ 时钟、容器收缩、显式回调及异常顺序。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 226 帧以及 225 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-frame-maintenance.json)
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。
