@@ -773,6 +773,14 @@ Windows Release 在当前包、getter 覆写及 R5 旧 SDK 的首次和重建 VM
 
 Windows Release 复验 17 项 R5 Scene／Prefab 用例和三项旧 SDK 专项。旧包分别覆盖 Scene 组装失败后重试、bundle 加载错误后重试，以及 Prefab 原生缓存、Symbol 原值和重试。Node VM 重建的 126 个观测区间与上一节点一致。39 项纯内置主表中 36 项与冻结 Web 基线一致，其余三个资产类型在两端均无可用测试入口。八项实窗及 Native 触摸操作、非空场景 163 帧及校准后 10 帧均保持帧内及帧间零引擎 JS、零 VM API 入口。44 份 SWIG 生成文件逐字节一致。
 
+#### 2026-12-07 Node 事件与指针兼容接线迁移
+
+产品提交 `313494d67c` 将旧包的 Node 输入状态及 UITransform 信号登记交给 `jsb_node_events.cpp`，鼠标和触摸状态分别由 `jsb_pointer_dispatcher.cpp` 与 `jsb_pointer_touch_state.cpp` 登记。Node 事件绑定读取旧包的自有访问器，再按原顺序处理自定义 getter、事件和指针调用。默认平台输入由 C++ 入队和派发。
+
+`NativeLegacyBinding` 保存已登记函数的 se 包装，在 VM 清理前释放引用。兼容调用保留函数身份、接收者检查和异常原值，继续使用既有的原始值适配。旧 Node 壳、Scheduler 等仍用到通用登记，事件和指针仍需读取旧运行时的方法标签。等这些调用方迁出后再移除相应桥接。Scene 和 Prefab 继续通过各自的绑定使用 `NativeSceneAssetCompatibility.h` 中的兼容服务，退场条件包括旧包加载、异常传递及克隆服务完成迁移。
+
+Windows Release 对照 288 个专项观测区间，覆盖 Node 事件、getter 覆写、指针门面及当前和旧包的指针输入，每个专项均包含 VM 重建。历史 `node-touch-state` 探针在两版播放器上均停在旧脚本分派的触点领取断言，当前 Native 触点领取、移动、结束和取消由实窗专项覆盖。八项实窗及 Native 触摸操作、非空场景 278 帧及校准后 10 帧均保持帧内及帧间零引擎 JS、零 VM API 入口。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无可用测试入口。44 份 SWIG 生成文件逐字节一致。[验收记录](acceptance/native-r7-20261207/node-event-pointer-binding-migration.json)
+
 ### R8 纯内置发布验收
 
 - 复跑 39 项纯内置主表及资源、场景、窗口、输入、渲染和维护专项。核对受支持对象的生命周期、顺序和像素。历史三项两端无入口的资产继续记录，有测试入口后补证据。

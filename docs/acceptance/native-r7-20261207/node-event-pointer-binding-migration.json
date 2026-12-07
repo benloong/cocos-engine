@@ -1,0 +1,546 @@
+{
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "webImplementationChanged": false,
+  "swigInterfacesChanged": false,
+  "productCommit": "313494d67c0103a87b105c94eaf8b499274a65cd",
+  "comparisonProductCommit": "60a1fe805de5ffe0568f42529f5cca63402171f0",
+  "playerSHA256": "bf906182eb9dc7d1b9e729c080aa9fbfe36d910ea83dc08e39329ec9ac978cbf",
+  "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+  "legacyPointerEngineJSSHA256": "4f333591195a35ce4156a6930b18abff0cf2ffcce4df739baad38e2bf93bab8c",
+  "swigGeneratedFilesMatching": 44,
+  "specialties": [
+    {
+      "probe": "node-events-api",
+      "profile": "current",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-event-before-node-events-api-current.json",
+        "sha256": "d285ae824eb38cba6946ea7e21aa9977f85b9168734e3956a63aa68f9e28a6f1"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-event-after-node-events-api-current.json",
+        "sha256": "286754c4868c0cbdcdad475693bdd3c1fe4ef02312f604ce4284806818451a55"
+      },
+      "vmRuns": 2,
+      "coveredOperations": 70,
+      "observations": [
+        "on",
+        "emit",
+        "has",
+        "off",
+        "empty",
+        "once",
+        "onceEmit",
+        "onceEmpty",
+        "captureOn",
+        "bubbleOn",
+        "dispatch",
+        "targetOff",
+        "errorOn",
+        "errorEmit",
+        "errorOff",
+        "signalOn:0",
+        "signalOn:1",
+        "signalOn:2",
+        "signalOn:3",
+        "signalOn:4",
+        "signalOn:5",
+        "activeOnce",
+        "maskTargetOff",
+        "maskSet",
+        "maskGet",
+        "maskReset",
+        "offOrder",
+        "forwardOn",
+        "forwardOnce",
+        "forwardEmit",
+        "forwardHas",
+        "forwardDispatch",
+        "processorError",
+        "bigMask",
+        "registerOverride"
+      ],
+      "cases": {
+        "events": true,
+        "dispatch": [
+          "capture",
+          "bubble"
+        ],
+        "masks": true,
+        "offOrder": [
+          "processor:1",
+          "off:4:false",
+          "processor:2",
+          "has:1:transform-changed"
+        ],
+        "forward": [
+          [
+            "on",
+            4,
+            false
+          ],
+          [
+            "once",
+            4,
+            null
+          ]
+        ],
+        "register": [
+          "register",
+          "on"
+        ]
+      }
+    },
+    {
+      "probe": "node-events-api",
+      "profile": "getter",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-event-before-node-events-api-getter.json",
+        "sha256": "661ec9e2f0606658c81ba2e10403b7120e5d87e4a15ccb1e0cc67283567c4ece"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-event-after-node-events-api-getter.json",
+        "sha256": "06f4e215c28ceb65407b03e6fcc061b1fb78189e74329f18c98280781383993c"
+      },
+      "vmRuns": 2,
+      "coveredOperations": 70,
+      "observations": [
+        "on",
+        "emit",
+        "has",
+        "off",
+        "empty",
+        "once",
+        "onceEmit",
+        "onceEmpty",
+        "captureOn",
+        "bubbleOn",
+        "dispatch",
+        "targetOff",
+        "errorOn",
+        "errorEmit",
+        "errorOff",
+        "signalOn:0",
+        "signalOn:1",
+        "signalOn:2",
+        "signalOn:3",
+        "signalOn:4",
+        "signalOn:5",
+        "activeOnce",
+        "maskTargetOff",
+        "maskSet",
+        "maskGet",
+        "maskReset",
+        "offOrder",
+        "forwardOn",
+        "forwardOnce",
+        "forwardEmit",
+        "forwardHas",
+        "forwardDispatch",
+        "processorError",
+        "bigMask",
+        "registerOverride"
+      ],
+      "cases": {
+        "events": true,
+        "dispatch": [
+          "capture",
+          "bubble"
+        ],
+        "masks": true,
+        "offOrder": [
+          "processor:1",
+          "off:4:false",
+          "processor:2",
+          "has:1:transform-changed"
+        ],
+        "forward": [
+          [
+            "on",
+            4,
+            false
+          ],
+          [
+            "once",
+            4,
+            null
+          ]
+        ],
+        "register": [
+          "register",
+          "on"
+        ]
+      }
+    },
+    {
+      "probe": "pointer-input",
+      "profile": "current",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-event-before-pointer-input-current.json",
+        "sha256": "5a94dd70a63a0b1711de91a40f5bb5f54ef3d59ac24f990b0cb83ad5298707c0"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-event-after-pointer-input-current.json",
+        "sha256": "cb9290733e797d7919e006fa63da8e32e1a2d3d4e4e9531ac9831473a388d6d1"
+      },
+      "vmRuns": 2,
+      "coveredOperations": 22,
+      "cases": {
+        "silent": true,
+        "batch": true,
+        "replace": [
+          81,
+          82
+        ],
+        "fakeEntry": true,
+        "duplicate": true
+      }
+    },
+    {
+      "probe": "pointer-input",
+      "profile": "legacy",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-event-before-pointer-input-legacy.json",
+        "sha256": "c3953a11e2ce3d136496254fb82857c8c04e869061428dde781da9113ac70681"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-event-after-pointer-input-legacy.json",
+        "sha256": "da04598763db975e31cf525278924c55370e80f25aab82472da20319d46ccb63"
+      },
+      "vmRuns": 2,
+      "coveredOperations": 22,
+      "cases": {
+        "silent": true,
+        "batch": true,
+        "replace": [
+          81,
+          82
+        ],
+        "fakeEntry": true,
+        "duplicate": true
+      }
+    },
+    {
+      "probe": "pointer-facade",
+      "profile": "current",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-event-before-pointer-facade-current.json",
+        "sha256": "9a6d9b5795b8acfcc3c73108aae34d2987d0bcb035ce4b3a46606b7ec3952cf1"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-event-after-pointer-facade-current.json",
+        "sha256": "42d95774257056b670925d72d1e7641e4425b798e579be65e19cce50c622ac61"
+      },
+      "vmRuns": 2,
+      "coveredOperations": 104,
+      "observations": [
+        "command:0",
+        "command:1",
+        "command:2",
+        "command:3",
+        "command:6",
+        "command:7",
+        "command:11",
+        "command:4",
+        "command:5",
+        "command:8",
+        "command:9",
+        "command:10",
+        "getter:0",
+        "getter:1",
+        "getter:2",
+        "getter:3",
+        "getter:4",
+        "calleeError",
+        "operationError",
+        "namespaceError",
+        "primitiveNamespace",
+        "primitiveDirector",
+        "afterError",
+        "registeredCallback",
+        "registeredCallOverride",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "nonconstructible",
+        "registryAdd",
+        "registryFlush",
+        "registryList",
+        "registryDirty",
+        "registryIsDirty",
+        "registryRemove",
+        "registryFlushRemoved",
+        "registryEmpty",
+        "registryDepth",
+        "registrySort",
+        "registryRecover",
+        "emptyDispatch",
+        "iteratorReference",
+        "bootstrapClose",
+        "bootstrapRestore"
+      ],
+      "cases": {
+        "arg:0": true,
+        "arg:1": true,
+        "arg:2": true,
+        "arg:3": true,
+        "arg:6": true,
+        "arg:7": true,
+        "arg:11": true,
+        "arg:4": true,
+        "arg:5": true,
+        "arg:8": true,
+        "arg:9": true,
+        "arg:10": true,
+        "callOrder": [
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call",
+          "director",
+          "callee",
+          "call"
+        ],
+        "getters": [
+          4,
+          5,
+          8,
+          9,
+          10
+        ],
+        "registeredCallback": [
+          "command"
+        ],
+        "registeredCallOverride": [
+          "call:get",
+          "call"
+        ],
+        "registry": true,
+        "emptyDispatch": true,
+        "iteratorClose": [
+          "iterator",
+          "next",
+          "body",
+          "return:get",
+          "return"
+        ]
+      }
+    }
+  ],
+  "coverageComparison": "Frame ordinals are excluded from comparison of diagnostic operations.",
+  "historicalTouchState": {
+    "expectation": "The retired scripted input path routes cc.input._dispatchEventTouch to node.on and exposes a claimed touch in the JS compatibility view.",
+    "result": "Same native dispatch claim assertion before and after. Direct platform touch claims, move, end and cancel are verified by the native desktop probe.",
+    "profiles": [
+      {
+        "profile": "current",
+        "before": {
+          "path": "native/tests/2d-poc/build/node-touch-state-sVWTea/player.log",
+          "sha256": "d57d2d27f20738178b51e5da0d7c4a526fa32229a493a81f54d4d59a6fb6c792"
+        },
+        "after": {
+          "path": "native/tests/2d-poc/build/node-touch-state-9hQFwV/player.log",
+          "sha256": "f37cc8d27e9607f6c90d6447b68f94cb6262e300257ef30675eb682be4a0db7d"
+        }
+      },
+      {
+        "profile": "legacy-input",
+        "before": {
+          "path": "native/tests/2d-poc/build/node-touch-state-9BpWRM/player.log",
+          "sha256": "7ea4f585f12943bae0cd901f6d74cc38b01f39c7965fcf86a14a14c5133d73df"
+        },
+        "after": {
+          "path": "native/tests/2d-poc/build/node-touch-state-tgVu2n/player.log",
+          "sha256": "b16b3316b5192592a369e71cc06adab40b8fc648295dbb22c757363bb11edab1"
+        }
+      }
+    ]
+  },
+  "main": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-event-pointer-main/results.json",
+      "sha256": "079dc9458781a5dfbca34aa75f0f73a34d673858b0a3cb6b334e9e66c14bb616"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "desktop": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-event-pointer-desktop.json",
+      "sha256": "4f69b08d7936d0c7b1b33f94ca28cb499ead49fb6e598a3732e2f373747e5bf2"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-bCdhFE/player.log",
+      "sha256": "ec9f43b3a0ba8c83b81ab7173d6b252dacb1325b5b9e56ec4358bbd181971d3a"
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 27,
+        "gaps": 28
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 28,
+        "gaps": 29
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-event-pointer-shrink.json",
+      "sha256": "681ab2d77e5bf37d547a47857700835fcca108485f8932a64d37c7298bb96a63"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-WViZKU/player.log",
+      "sha256": "e0f1fd418feac7c28364a0b5ea5af763bad2994f030784c3747752e71894fb54"
+    },
+    "measuredFrames": 278,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyPointerData": "native/tests/2d-poc/build/r7-pointer-legacy-compat-data",
+    "previousAcceptance": "docs/acceptance/native-r7-20261207/scene-prefab-binding-migration.json",
+    "legacyPointerFixture": "Retains the old explicit input compatibility routes.",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/run-node-events-api.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-node-events-api.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON --prototype-getter",
+      "node native/tests/2d-poc/run-pointer-input.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-pointer-input.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-pointer-legacy-compat-data <report> ON",
+      "node native/tests/2d-poc/run-pointer-facade.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-builtin-shrink-sample"
+    ],
+    "specialtyCoverageEnvironment": {
+      "CC_NATIVE_FRAME_COVERAGE": "1"
+    }
+  }
+}
