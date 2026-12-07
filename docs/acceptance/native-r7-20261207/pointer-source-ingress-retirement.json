@@ -1,0 +1,56 @@
+{
+  "implementation": "737faaead7419bc3481514cfdb74e36bf9d2dbe8",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedProtocol": [
+    "mouse and touch positional arguments",
+    "mouse and touch source metadata",
+    "script cache mirrors"
+  ],
+  "windowsPointerIngress": "Native EventDispatcher and Director",
+  "nonPointerQueueOrder": [
+    "HMD",
+    "handheld",
+    "keyboard",
+    "acceleration",
+    "gamepad",
+    "handle"
+  ],
+  "topics": [
+    "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-pointer-input.json",
+    "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-node-events-api.json",
+    "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-touch-state.json"
+  ],
+  "platformTouchQueries": [
+    "touch-start",
+    "touch-move",
+    "touch-end",
+    "touch-restart",
+    "touch-cancel"
+  ],
+  "lifecycle": {
+    "native": "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-main39\\results.json",
+    "frozenWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "retiredSurface": "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-special\\results.json",
+  "desktop": "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 298,
+    "end": 149,
+    "gap": 148,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-direct\\stdout.log",
+    "cli": "native\\tests\\2d-poc\\build\\r7-pointer-source-ingress-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installPointerSources"
+  ]
+}

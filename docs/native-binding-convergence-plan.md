@@ -788,6 +788,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `cdb277f906` 删除 `_installPointerDispatcher`、Director 的 `_pointerDispatcher` 分派和私有脚本派发器的描述符替换。Node 事件绑定直接登记 C++ 指针处理器，C++ Input 在原 UI 优先级处理显式输入，并保留传播、原始异常和失败恢复。真实设备输入沿用 Native Director。[指针派发验收](acceptance/native-r7-20261207/pointer-dispatcher-installer-retirement.json)
 
+`737faaead7` 删除 `_installPointerSources` 的鼠标、触摸描述符和输入源参数协议，并移除 JSB 队列镜像。鼠标、触摸和窗口边界由 C++ 入队，Native Director 每帧派发。现有 Input 单例接入仍负责非指针队列。坐标视图的默认方法由现行 View 初始化发布。窗口与回调对象初始化仍有同名入口的调用方。[指针源验收](acceptance/native-r7-20261207/pointer-source-ingress-retirement.json)
+
 当前生产源码仍有 4 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
