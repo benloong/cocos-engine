@@ -23,7 +23,7 @@
 import { EDITOR, EDITOR_NOT_IN_PREVIEW, SUPPORT_JIT, DEBUG } from 'internal:constants';
 import { cclegacy, VERSION } from '../core/global-exports';
 import debugInfos from '../../DebugInfos';
-import { errorID, getError, warnID } from '../core/platform/debug';
+import { errorID, getError } from '../core/platform/debug';
 import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
 import { componentMatchIntrinsics, directUIComponentName, isUnsupportedNativeComponent, registerNativeDeclaration } from '../core/utils/component-class.jsb';
 import { bindCamera } from '../misc/camera-component.jsb';
@@ -379,7 +379,6 @@ const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]
 let restoringNodes: Map<Node, Component[]> | undefined;
 const serializationState: { node: Node | undefined } = { node: undefined };
 
-const legacyObjectDestroy = CCObject.prototype.destroy;
 const nativePreDestroy = nativeDestruction && n2d.Component?.prototype._onPreDestroy;
 
 if (nativeDestruction) {
@@ -1904,12 +1903,4 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             commitComponents = native.restore.commit;
         }
     } else jsb.Node._installNativeShell(getters);
-}
-
-
-if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { objectDestruction: {
-        prototype: CCObject.prototype, descriptors: Object.getOwnPropertyDescriptors(CCObject.prototype), legacy: legacyObjectDestroy, warn: warnID,
-        commit: { editor: EDITOR_NOT_IN_PREVIEW, error: errorID },
-    } });
 }

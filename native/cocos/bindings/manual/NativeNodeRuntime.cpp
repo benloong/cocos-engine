@@ -146,10 +146,7 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
-              ASSET_OBJECT_DESTROY,
-              ASSET_LEGACY_DESTROY,
               CONSTANT_GET,
-              OBJECT_DESTROY_IMMEDIATE,
               FIELD_GET,
               NODE_BATCH,
               NODE_SYNC,
@@ -213,7 +210,6 @@ struct NativeGeometryView {
 };
 std::vector<NativeGeometryView> nativeGeometryViews;
 bool nativeComponentCleanup = false;
-bool nativeObjectCleanup = false;
 v8::Global<v8::Private> methodKey;
 v8::Global<v8::Private> rootPoolViewKey;
 struct RootFactoryType {
@@ -3199,36 +3195,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == OBJECT_DESTROY_IMMEDIATE) {
-        Value setup;
-        int32_t flags;
-        if (!capture(1, setup) || !get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
-        if (flags & 1) return get(setup, "error", method) && call(method, undefined(), {v8::Integer::New(isolate(), 5000)}, ignored);
-        if (!get(receiver, "_onPreDestroy", method)) return false;
-        if (!method->IsNullOrUndefined() && !call(method, receiver, {}, ignored)) return false;
-        if (!get(setup, "editor", value)) return false;
-        if (!truth(value)) {
-            if (!get(receiver, "destruct", value)) return false;
-            if (truth(value) && !dynamic(receiver, "destruct", {}, ignored)) return false;
-            if (!dynamic(receiver, "_destruct", {}, ignored)) return false;
-        }
-        return get(receiver, "_objFlags", value) && value->Int32Value(context()).To(&flags) && set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 1));
-    }
     if (kind == CONSTANT_GET) return capture(1, result);
-    if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
-        int32_t flags;
-        result = v8::False(isolate());
-        if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
-        if (kind == ASSET_LEGACY_DESTROY) {
-            if (flags & 1) return capture(1, method) && call(method, undefined(), {v8::Integer::New(isolate(), 5000)}, ignored);
-            if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags)) return false;
-            if (flags & 4) return true;
-        } else if (flags & 5)
-            return true;
-        if (!get(receiver, "_objFlags", value) || !value->Int32Value(context()).To(&flags) || !set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 4)) || !input("_requestDestruction", {receiver, v8::False(isolate())}, ignored) || !dynamic(receiver, "_destroy", {}, ignored)) return false;
-        result = v8::True(isolate());
-        return true;
-    }
     if (kind == ENTITY_SHARED_BUFFER) return entitySharedBuffer(receiver);
     if (kind == MASK_FIELD_GET || kind == MASK_FIELD_SET) {
         if (!get(receiver, "_native", value)) return false;
@@ -3477,7 +3444,6 @@ void initialize() {
         for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
         for (auto* value : {&componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
-        nativeObjectCleanup = false;
         cloneComponentFactories.setUndefined();
         geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
@@ -3831,29 +3797,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
         response = proxy;
     }
-    if (!get(metadata, "objectDestruction", setup)) return false;
-    if (setup->IsObject()) {
-        Value original, descriptor, previous, warn;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(descriptors, "destroy", descriptor) || !get(descriptor, "value", original) || !get(setup, "legacy", previous) || !get(setup, "warn", warn)) return false;
-        for (const auto& entry : {std::pair<Value, Method>{original, ASSET_OBJECT_DESTROY}, {previous, ASSET_LEGACY_DESTROY}}) {
-            if (!entry.first->IsObject()) return false;
-            const auto data = v8::Array::New(isolate(), 2);
-            data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), entry.second)).Check();
-            data->CreateDataProperty(context(), 1, warn).Check();
-            if (!entry.first.As<v8::Object>()->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false)) return false;
-        }
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "destroy", ASSET_OBJECT_DESTROY, 0, false, NO_SETTER, {}, false, true)) return false;
-        if (!get(setup, "commit", value)) return false;
-        if (value->IsObject()) {
-            se::Value object, members;
-            root(prototype, object);
-            root(descriptors, members);
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_destroyImmediate", OBJECT_DESTROY_IMMEDIATE, 0, false, NO_SETTER, {value}, true, true) ||
-                !cc::bindings::installObjectFieldDestructor(object, members, fail)) return false;
-            nativeObjectCleanup = true;
-            cc::bindings::enableImmediateObjectCleanup();
-        }
-    }
     if (!get(metadata, "sprite", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
@@ -4202,7 +4145,7 @@ bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Va
     return ok;
 }
 bool finish_native_component_wrapper(se::Object* receiver, cc::bindings::WrapperCleanup stage, se::Object* owner, bool& handled) {
-    handled = stage == cc::bindings::WrapperCleanup::IMMEDIATE ? nativeObjectCleanup : nativeComponentCleanup;
+    handled = nativeComponentCleanup;
     if (!handled) return true;
     return cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, cc::bindings::raiseComponentTypeError);
 }

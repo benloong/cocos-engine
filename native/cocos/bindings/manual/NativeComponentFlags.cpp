@@ -2635,18 +2635,6 @@ bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const cha
            createStrictSetterHandler(bound, handler) && instantiateStateGetter(handler, "_destruct", result);
 }
 
-bool installObjectFieldDestructor(const Value &prototype, const Value &descriptors,
-                                  bool (*raiseTypeError)(const char *)) {
-    Value descriptor;
-    if (!selectComponentMember(prototype, descriptors, "_destruct", "value", descriptor)) return false;
-    if (!descriptor.isObject()) return true;
-    Value method, defined;
-    return createFieldDestructor(true, raiseTypeError, method) &&
-           descriptor.toObject()->defineOwnProperty("value", method) &&
-           accessors.reflectDefine.toObject()->call({prototype, Value("_destruct"), descriptor}, nullptr, &defined) &&
-           defined.isBoolean() && defined.toBoolean();
-}
-
 bool createFieldCleanupExecutor(const Value &plan, bool enumerate, Value &result) {
     se::HandleObject callbacks(se::Object::createPlainObject());
     Value apply, construct, target, handler, applied, constructed, prototype;

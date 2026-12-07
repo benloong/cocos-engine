@@ -18,7 +18,6 @@ Value preDestroy;
 Value operations;
 Value restoredNodes;
 Value legacyOperations;
-bool immediateEnabled{false};
 
 struct Cleanup : ScriptValueSlots {
     Cleanup(se::Object *intrinsics, bool (*raiseTypeError)(const char *) = nullptr)
@@ -87,13 +86,8 @@ bool rememberComponentPreDestroy(se::Object *prototype) {
         restoredNodes.setUndefined();
         operations.setUndefined();
         legacyOperations.setUndefined();
-        immediateEnabled = false;
     });
     return true;
-}
-
-void enableImmediateObjectCleanup() {
-    immediateEnabled = true;
 }
 
 bool installComponentCleanup(const Value &intrinsics, const Value &state) {
@@ -105,7 +99,7 @@ bool installComponentCleanup(const Value &intrinsics, const Value &state) {
 }
 
 bool dispatchComponentCleanup(se::Object *receiver, WrapperCleanup stage, se::Object *owner, bool &handled) {
-    handled = operations.isObject() && (stage != WrapperCleanup::IMMEDIATE || immediateEnabled);
+    handled = operations.isObject();
     if (!handled) return true;
     Cleanup cleanup(operations.toObject());
     return cleanup.initialize() && cleanup.finish(Value(receiver), stage, owner ? Value(owner) : Value::Null, restoredNodes);

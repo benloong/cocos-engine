@@ -43,7 +43,6 @@ bool installNodeDestructionShell(const se::Value &prototype, const se::Value &de
 bool configureFieldCleanup(const se::Value &setup, const se::Value &legacy, bool (*raiseTypeError)(const char *));
 bool getFieldClassAttrs(const se::Value &ctor, se::Value &result);
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), se::Value &result);
-bool installObjectFieldDestructor(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool resetNodeShellFields(const se::Value &owner, const se::Value &runtimeViews, const char *const *runtimeNames,
                           const std::vector<se::Value> &runtimeGetters, const se::Value &hook, bool &invokedCustom);
 bool readOptionalNodeDestruct(const se::Value &owner, se::Value &method, bool &missing);
