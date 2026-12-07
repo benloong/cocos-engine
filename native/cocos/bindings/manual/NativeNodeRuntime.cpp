@@ -802,13 +802,6 @@ bool cloneColor(const char* name, Value& result) {
     Value color;
     return get(js(componentColor), name, color) && dynamic(color, "clone", {}, result);
 }
-bool rendererColorView(Value receiver) {
-    const auto slot = v8::Array::New(isolate(), 1);
-    if (!slot->CreateDataProperty(context(), 0, receiver).FromMaybe(false)) return false;
-    se::Value owner;
-    root(slot, owner);
-    return cc::bindings::installRendererColorView(owner);
-}
 bool entitySharedBuffer(Value receiver) {
     Value native, buffer, type, view;
     if (!get(receiver, "_nativeObj", native) || !dynamic(native, "getEntitySharedBufferForJS", {}, buffer)) return false;
@@ -853,14 +846,13 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
     if (type->StrictEquals(key("UIRenderer"))) {
         for (const char* name : {"_postAssembler", "_assembler", "_renderData", "_customMaterial"})
             if (!set(receiver, name, v8::Null(isolate()))) return false;
-        if (!rendererColorView(receiver)) return false;
         for (const char* name : {"_instanceMaterialType", "_dirtyVersion", "_internalId"})
             if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
         return set(receiver, "_renderFlag", v8::True(isolate())) && get(metadata, "bind", method) && call(method, undefined(), {receiver}, ignored);
     }
     for (const char* name : {"_lastParent", "_postAssembler", "_assembler", "_renderData", "_customMaterial"})
         if (!set(receiver, name, v8::Null(isolate()))) return false;
-    if (!rendererColorView(receiver) || !get(metadata, "src", value) || !set(receiver, "_srcBlendFactorCache", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactorCache", value) || !set(receiver, "_dstBlendFactor", value) || !get(metadata, "disabled", value) || !set(receiver, "_stencilStage", value) || !get(metadata, "fill", value) || !set(receiver, "_fillColorType", value) || !set(receiver, "_renderFlag", v8::True(isolate()))) return false;
+    if (!get(metadata, "src", value) || !set(receiver, "_srcBlendFactorCache", value) || !set(receiver, "_srcBlendFactor", value) || !get(metadata, "dst", value) || !set(receiver, "_dstBlendFactorCache", value) || !set(receiver, "_dstBlendFactor", value) || !get(metadata, "disabled", value) || !set(receiver, "_stencilStage", value) || !get(metadata, "fill", value) || !set(receiver, "_fillColorType", value) || !set(receiver, "_renderFlag", v8::True(isolate()))) return false;
     for (const char* name : {"_flagChangedVersion", "_internalId", "_dirtyVersion", "_instanceMaterialType"})
         if (!set(receiver, name, v8::Integer::New(isolate(), -1))) return false;
     if (!get(metadata, "sorting", value)) return false;
@@ -4184,14 +4176,10 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     }
     if (!get(metadata, "colorOwner", setup)) return false;
     if (setup->IsObject()) {
-        Value create, write;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "create", create) || !get(setup, "write", write)) return false;
-        se::Value target, snapshot, makeColor, writeColor;
+        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+        se::Value target, snapshot;
         root(prototype, target);
         root(descriptors, snapshot);
-        root(create, makeColor);
-        root(write, writeColor);
-        if (!cc::bindings::installRendererColorAccessors(target, snapshot, makeColor, writeColor, cc::bindings::raiseComponentTypeError)) return false;
         if (!installRendererRestoration(prototype, descriptors, key("UIRenderer"), undefined(), undefined())) return false;
         Value cleanup;
         if (!get(setup, "cleanup", cleanup)) return false;
@@ -4209,21 +4197,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(calls, methods);
         root(backend, descriptors);
         if (!cc::bindings::configureSpriteBackendFacade(methods, descriptors)) return false;
-    }
-    if (!get(metadata, "colorView", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "valueTypes", value) || !configureComponentValues(value) || !get(setup, "bindings", value) || !value->IsObject()) return false;
-        se::Value bindings, writes, create, write, detach;
-        root(value, bindings);
-        if (!get(setup, "writes", value) || !value->IsObject()) return false;
-        root(value, writes);
-        const auto packet = v8::Object::New(isolate());
-        const cc::bindings::RendererColorViewTypes colorTypes{componentColor, componentValueType, objectPrototype, reflectPrototype};
-        if (!cc::bindings::configureRendererColorViews(colorTypes, bindings, writes, create, write, detach, cc::bindings::raiseComponentTypeError) ||
-            !packet->CreateDataProperty(context(), key("create"), js(create)).FromMaybe(false) ||
-            !packet->CreateDataProperty(context(), key("write"), js(write)).FromMaybe(false) ||
-            !packet->CreateDataProperty(context(), key("detach"), js(detach)).FromMaybe(false)) return false;
-        response = packet;
     }
     if (!get(metadata, "fieldCleanup", setup)) return false;
     if (setup->IsObject()) {

@@ -34,17 +34,6 @@ bool installRendererCleanup(const se::Value &prototype, const se::Value &descrip
                             bool (*raiseTypeError)(const char *));
 bool installSpriteCleanup(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup, const se::Value &getPrototype,
                           RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *));
-struct RendererColorViewTypes {
-    se::Value color;
-    se::Value base;
-    se::Value objectPrototype;
-    se::Value getPrototype;
-};
-bool configureRendererColorViews(const RendererColorViewTypes &types, const se::Value &bindings, const se::Value &writes,
-                                 se::Value &create, se::Value &write, se::Value &detach, bool (*raiseTypeError)(const char *));
-bool installRendererColorView(const se::Value &ownerSlot);
-bool installRendererColorAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &create,
-                                   const se::Value &write, bool (*raiseTypeError)(const char *));
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                                  const char *name, const char *field, const char *backend, bool (*raiseTypeError)(const char *),
                                  bool (*missingMath)());

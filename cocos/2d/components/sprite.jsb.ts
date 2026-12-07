@@ -37,7 +37,6 @@ import { Vec2 } from '../../core/math/vec2';
 import { SpriteFrame } from '../assets/sprite-frame';
 import { UIRenderer } from '../framework/ui-renderer';
 import { nativeBindingDescriptors } from '../framework/native-component-backend.jsb';
-import { nativeColorView } from '../framework/native-ui-color.jsb';
 import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots, syncNativeMaterialSlots } from '../framework/native-ui-materials';
 
 declare const n2d: any;
@@ -400,7 +399,6 @@ function installBoundSprite (): typeof TSSprite {
             get () { return this._native?.getFrame() ?? null; },
             set (frame: SpriteFrame | null) { this._native?.setFrame(frame); },
         });
-        this._color = nativeColorView(this);
         this._srcBlendFactor = BlendFactor.SRC_ALPHA;
         this._dstBlendFactor = BlendFactor.ONE_MINUS_SRC_ALPHA;
         this._priority = info.priority;

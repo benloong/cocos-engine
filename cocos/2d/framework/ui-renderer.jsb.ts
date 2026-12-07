@@ -46,7 +46,6 @@ export function bindUIRenderer (declaration: any): any {
         self._materials = [];
         self._materialInstances = [];
         self._customMaterial = self._renderData = self._assembler = self._postAssembler = null;
-        self._color = nativeColorView(self);
         self._internalId = self._dirtyVersion = self._instanceMaterialType = -1;
         self._renderFlag = true;
         bindNativeMaterialSlots(self);
@@ -62,7 +61,10 @@ export function bindUIRenderer (declaration: any): any {
     Object.defineProperties(proto, {
         _color: {
             configurable: true,
-            get () { return this._colorValue; },
+            get () {
+                if (!this._colorValue && this._native) this._colorValue = nativeColorView(this);
+                return this._colorValue;
+            },
             set (value: Color) {
                 if (!this._colorValue) this._colorValue = nativeColorView(this);
                 writeNativeColor(this._colorValue, value);
@@ -86,7 +88,7 @@ export function bindUIRenderer (declaration: any): any {
     proto._restoreNativeProperties = function () { bindNativeMaterialSlots(this); };
     if (jsb.Node._installNativeShell?.length === 5) {
         jsb.Node._installNativeShell(undefined, { colorOwner: {
-            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), create: nativeColorView, write: writeNativeColor,
+            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
             cleanup: { type, parent: Component, detach: detachNativeColor, release: releaseNativeMaterialSlots },
         } });
     }

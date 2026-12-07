@@ -3,7 +3,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
-    'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services',
+    'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -195,6 +195,29 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ shared, published, bound, cleared }));
         }
         return { case: caseName, status: 'observed', trace: [shared, published, bound, cleared], states: {} };
+    }
+
+    if (caseName === 'r7-renderer-color-view') {
+        const traces = [cc.Sprite, cc.Label, cc.Graphics].map(Type => {
+            const owner = new cc.Node('Color owner');
+            const renderer = owner.addComponent(Type);
+            const view = renderer.color;
+            renderer.color = new cc.Color(11, 22, 33, 44);
+            const identity = renderer.color === view;
+            view.r = 77;
+            view._data.set([81, 82], 1);
+            const channels = [view.r, view.g, view.b, view.a];
+            const native = renderer._native.getColorBits() === (77 | (81 << 8) | (82 << 16) | (44 << 24));
+            renderer.destroy();
+            cc.CCObject._deferredDestroy();
+            view.r = 19;
+            const detached = !cc.isValid(renderer) && view.r === 19 && view.g === 81;
+            if (!identity || JSON.stringify(channels) !== '[77,81,82,44]' || !native || !detached) {
+                throw new Error(JSON.stringify({ type: Type.name, identity, channels, native, detached }));
+            }
+            return [Type.name, identity, channels, native, detached];
+        });
+        return { case: caseName, status: 'observed', trace: traces, states: {} };
     }
 
     if (caseName === 'r7-native-touch-values') {

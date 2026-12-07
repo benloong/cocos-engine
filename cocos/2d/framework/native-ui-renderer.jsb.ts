@@ -3,7 +3,6 @@
 */
 
 import { USE_SORTING_2D } from 'internal:constants';
-import { nativeColorView } from './native-ui-color.jsb';
 import { Vec2 } from '../../core/math/vec2';
 import { BlendFactor } from '../../gfx';
 import { SortingLayers } from '../../sorting/sorting-layers';
@@ -24,7 +23,6 @@ export function registerUIRenderer<T extends typeof Component> (
         instance._materials = [];
         instance._materialInstances = [];
         instance._customMaterial = instance._renderData = instance._assembler = instance._postAssembler = instance._lastParent = null;
-        instance._color = nativeColorView(instance);
         instance._srcBlendFactor = instance._srcBlendFactorCache = BlendFactor.SRC_ALPHA;
         instance._dstBlendFactor = instance._dstBlendFactorCache = BlendFactor.ONE_MINUS_SRC_ALPHA;
         instance._stencilStage = Stage.DISABLED;
