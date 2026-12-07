@@ -11,7 +11,7 @@ class TouchEventElement{type=null;changedTouches=[];windowId=0}class TouchEventC
 
 const nativeTouchSourceMetadata = {
     prototype: TouchInputSource.prototype,
-    screenAdapter, Vec2, ValueType, vectorSet: Vec2.prototype.set, eventClass: EventTouch,
+    screenAdapter, Vec2, ValueType, vectorSet: Vec2.prototype.set, eventClass: EventTouch, service: touchManager,
     methods: [TouchInputSource.prototype.on, TouchInputSource.prototype._ccprivate$_createEventCacheCallback,
         TouchInputSource.prototype._ccprivate$_registerEvent, TouchInputSource.prototype.dispatchEventsInCache,
         TouchInputSource.prototype._ccprivate$_getLocation, TouchInputSource.prototype._ccprivate$_dispatchEvent],
