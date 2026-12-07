@@ -764,6 +764,17 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `ad915fd662` 删除 `Director._installPointerCaches` 的脚本注册和旧双参数输入启动分支。指针缓存由 C++ 输入启动路径初始化，当前 SDK 仍调用 `_installPointerSources`。输入启动与 VM 重建、39 项纯内置主表、Windows 实窗输入和正式包零入口已复验。[验收记录](acceptance/native-r7-20261207/pointer-cache-installer-retirement.json)
 
+本轮删除了 `_installFrameStages`、`_installComponentFrames`、`_installFrameMaintenance`、`_installSceneAdapter`、`_installUISiblingOrder`、`_installInputPointerRoute` 和 `_installUITransformSignals`。Director 帧驱动、组件帧调度、Scene 所有权接线、UI 排序与布局信号由 Native 初始化。容器沿用已有的登记入口。Scene 与 Prefab 仍由 JSB 组装，序列化类查询直接读取 JSB 的类注册表，移除了 `_installNativeShell` 的 `classQueryExports` 安装包。[实现与验收记录](acceptance/native-r7-20261207/native-installers-retirement.json)
+
+当前生产源码仍有 15 个不同的 `_install*` 名称。按实际调用方归并如下。
+
+| 调用方 | 仍在使用的安装入口 |
+| --- | --- |
+| Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
+| Node 和 Component 对象流转 | `_installComponentActivation`、`_installDestruction`。退出脚本启动回调前核对激活、计时器、延迟销毁和对象包装清理。 |
+| Widget 初始尺寸与管理器 | `_installNativeWidgets`。核对首次布局、窗口调整及已公开的对齐接口。 |
+| 输入、指针、触摸和显式调用的事件错误处理 | `_installEventPrototype`、`_installInputDispatch`、`_installInputFrame`、`_installNativeEventContext`、`_installNativeTouch`、`_installNativeTouchManager`、`_installNodePointerMethods`、`_installPointerDispatcher`、`_installPointerSources`、`_installPointerTouchMethods`、`_installPointerTransformMethods`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。

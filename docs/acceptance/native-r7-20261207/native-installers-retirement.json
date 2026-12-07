@@ -1,0 +1,119 @@
+{
+  "profile": "Windows Release, Native Component API and Director ON",
+  "work": [
+    {
+      "commit": "642dfb0206",
+      "removed": [
+        "_installFrameStages",
+        "_installComponentFrames",
+        "_installFrameMaintenance"
+      ],
+      "results": "native\\tests\\2d-poc\\build\\r7-frame-installers-main39\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-frame-installers-desktop.json"
+    },
+    {
+      "commit": "4e9fd596cb",
+      "removed": [
+        "_installSceneAdapter",
+        "_installUISiblingOrder"
+      ],
+      "results": "native\\tests\\2d-poc\\build\\r7-scene-order-installers-main39\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-scene-order-installers-desktop-correct.json"
+    },
+    {
+      "commit": "9fc7dce520",
+      "removed": [
+        "_installInputPointerRoute"
+      ],
+      "results": "native\\tests\\2d-poc\\build\\r7-pointer-route-main39\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-pointer-route-desktop.json"
+    },
+    {
+      "commit": "8ba78932ae",
+      "removed": [
+        "_installUITransformSignals"
+      ],
+      "results": "native\\tests\\2d-poc\\build\\r7-layout-signals-installer-main39\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-layout-signals-installer-desktop.json"
+    },
+    {
+      "commit": "e37bf0a94b",
+      "removed": [],
+      "results": "native\\tests\\2d-poc\\build\\r7-class-query-packet-main39\\results.json",
+      "desktop": "native\\tests\\2d-poc\\build\\r7-class-query-packet-desktop.json"
+    }
+  ],
+  "pureWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+  "pureNative": {
+    "equalTraces": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "specialized": {
+    "containers": {
+      "report": "native\\tests\\2d-poc\\build\\r7-frame-installers-shrink.json",
+      "frames": 208,
+      "pool": {
+        "before": 40,
+        "after": 16
+      },
+      "vmEntries": {
+        "min": 0,
+        "max": 0
+      }
+    },
+    "scene": {
+      "report": "native\\tests\\2d-poc\\build\\r7-scene-order-installers-scene\\results.json",
+      "baseline": "native\\tests\\2d-poc\\build\\r7-shell-scene-material-scene-transition\\results.json",
+      "matching": 11
+    },
+    "pointer": {
+      "report": "native\\tests\\2d-poc\\build\\r7-pointer-route-special.json",
+      "vms": 2
+    },
+    "uiAndClassRegistry": {
+      "report": "native\\tests\\2d-poc\\build\\r7-class-query-packet-special\\results.json",
+      "cases": [
+        "r7-native-sibling-order",
+        "r7-native-layout-signals",
+        "r7-retired-installers",
+        "r7-jsb-class-registry"
+      ]
+    }
+  },
+  "formalPackage": {
+    "cliLog": "native\\tests\\2d-poc\\build\\r7-class-query-packet-cli.log",
+    "raw": "native\\tests\\2d-poc\\build\\r7-class-query-packet-direct\\stdout.log",
+    "prefabCacheWrite": 3,
+    "filesIdenticalToExport": true,
+    "playerSHA256": "480aa95121ed64ae46c248bf8b0fdefd77f40baa23df8563bd55b780e0539fc8",
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 302,
+    "end": 153,
+    "gap": 152,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "residualProductionInstallerNames": [
+    "_installComponentActivation",
+    "_installDestruction",
+    "_installEventPrototype",
+    "_installInputDispatch",
+    "_installInputFrame",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installNativeTouch",
+    "_installNativeTouchManager",
+    "_installNativeWidgets",
+    "_installNodePointerMethods",
+    "_installPointerDispatcher",
+    "_installPointerSources",
+    "_installPointerTouchMethods",
+    "_installPointerTransformMethods"
+  ],
+  "note": "The existing frame maintenance registration remains. Only the obsolete installer for that job was removed. classQueryExports was removed from the still-active _installNativeShell."
+}
