@@ -410,8 +410,7 @@ bool installShell(se::State& state) {
         bool generatedFirst = false;
         if (!install_native_node_event_apis(metadata->_getJSObject()) || !installNodeAccessors(se::Value(metadata)) ||
             !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) ||
-            !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst) ||
-            !installNativeSceneShell(se::Value(metadata), shell.reflectGet)) return false;
+            !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst)) return false;
         se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
         if (state.args()[0].isUndefined()) {
             return true;

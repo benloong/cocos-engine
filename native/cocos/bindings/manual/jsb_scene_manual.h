@@ -61,7 +61,6 @@ bool usesGeneratedRootPools();
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods();
 namespace cc::bindings {
-bool installNativeSceneShell(const se::Value &metadata, const se::Value &reflectGet);
 } // namespace cc::bindings
 #endif
 

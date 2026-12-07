@@ -218,8 +218,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATERIAL_SHARED_SET,
               MATERIAL_INSTANCES_GET,
               MATERIAL_INSTANCES_SET,
-              MATERIAL_PASSES_UPDATE,
-              MATERIAL_CTOR,
               MATERIAL_INSTANCE_CTOR,
               ASSET_DERIVED_CTOR,
               ASSET_CACHE_GET,
@@ -8752,12 +8750,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return true;
     }
-    if (kind == MATERIAL_CTOR || kind == MATERIAL_INSTANCE_CTOR) {
+    if (kind == MATERIAL_INSTANCE_CTOR) {
         Value original, binding, type, prototype, constructor, invoker;
         if (!capture(1, original)) return false;
-        if (!passive(context()->Global(), "jsb", binding) || !passive(binding, kind == MATERIAL_CTOR ? "Asset" : "Material", type) || !passive(type, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
+        if (!passive(context()->Global(), "jsb", binding) || !passive(binding, "Material", type) || !passive(type, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
         if (!call(constructor, receiver, arguments, ignored)) return false;
-        if (kind == MATERIAL_CTOR) return set(receiver, "_props", v8::Array::New(isolate())) && set(receiver, "_passes", v8::Array::New(isolate())) && dynamic(receiver, "_registerPassesUpdatedListener", {}, ignored) && set(receiver, "_isCtorCalled", v8::True(isolate()));
         if (!dynamic(receiver, "_registerListeners", {}, ignored)) return false;
         value = undefined();
         if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "parent", value)) return false;
@@ -8772,7 +8769,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "subModelIdx", value)) return false;
         return set(receiver, "_subModelIdx", truth(value) ? value : Value(v8::Integer::New(isolate(), 0))) && dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
     }
-    if (kind == MATERIAL_PASSES_UPDATE) return dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
     if (kind == MATERIAL_VIEW) return materialView(arg(0), arg(1), result);
     if (kind == MATERIAL_VIEW_DEFINE) {
         Value binding, slots, shared, index, removed, previous, reflect;
@@ -10722,15 +10718,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uploadData", TEXTURE_UPLOAD, 1, false, NO_SETTER, {services}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onAfterAssignImage", TEXTURE_AFTER_IMAGE, 1, false, NO_SETTER, {services}, false, true) || !get(services, "dependencyPrototype", dependencyPrototype) || !dependencyPrototype->IsObject() || !get(services, "dependencyDescriptors", dependencyDescriptors) || !dependencyDescriptors->IsObject() || !get(services, "cachePrototype", cachePrototype) || !cachePrototype->IsObject() || !get(services, "cacheDescriptors", cacheDescriptors) || !cacheDescriptors->IsObject() || !installMember(dependencyPrototype.As<v8::Object>(), dependencyDescriptors.As<v8::Object>(), "getDeps", ASSET_DEPENDENCIES_GET, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "has", ASSET_CACHE_HAS, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "get", ASSET_CACHE_LOOKUP, 1, false, NO_SETTER, {}, true, true)) return false;
             }
         }
-    }
-    if (!get(metadata, "materialInitialization", setup)) return false;
-    if (setup->IsObject()) {
-        Value descriptor, original;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", MATERIAL_CTOR, 0, false, NO_SETTER, {original}, false, true)) return false;
-    }
-    if (!get(metadata, "materialPassCache", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPassesUpdated", MATERIAL_PASSES_UPDATE, 0, false, NO_SETTER, {}, false, true)) return false;
     }
     if (!get(metadata, "materialAPI", setup)) return false;
     if (setup->IsObject()) {

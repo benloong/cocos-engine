@@ -286,14 +286,6 @@ materialProto._onPassesUpdated = function () {
     this._passes = this.getPasses();
 };
 
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { materialPassCache: {
-        prototype: materialProto, descriptors: Object.getOwnPropertyDescriptors(materialProto),
-    }, materialInitialization: {
-        prototype: materialProto, descriptors: Object.getOwnPropertyDescriptors(materialProto),
-    } });
-}
-
 Object.defineProperty(materialProto, 'passes', {
     enumerable: true,
     configurable: true,
