@@ -66,10 +66,6 @@ using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
 enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               NO_SETTER,
-              BUFFER_GET,
-              BUFFER_SET,
-              BIT_GET,
-              BIT_SET,
               CONTROL_CLASS_NAME,
               CLONE_NESTED,
               CONSTANT_GET,
@@ -1612,50 +1608,54 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
     }
     auto* node = cc::CCObject::cast<cc::Node>(instance);
     if (!node || prefabNativeObject(receiver) != node) return false;
-    Method operation = BUFFER_SET;
     const char* bufferName = nullptr;
-    int offset = 0, index = 0, mask = 0;
+    const char* fieldName = nullptr;
+    int offset = 0, index = 0;
     switch (field) {
         case Native::NODE_ACTIVE:
-            operation = BIT_SET;
+            fieldName = "_active";
             bufferName = "_sharedUint8Arr";
             offset = 16;
-            mask = 2;
             break;
         case Native::NODE_STATIC:
-            operation = BIT_SET;
+            fieldName = "_static";
             bufferName = "_sharedUint8Arr";
             offset = 16;
-            mask = 4;
             break;
         case Native::NODE_LAYER:
+            fieldName = "_layer";
             bufferName = "_sharedUint32Arr";
             index = 1;
             break;
         case Native::NODE_SKEW_TYPE:
+            fieldName = "_skewType";
             bufferName = "_sharedUint8Arr";
             offset = 16;
             index = 1;
             break;
         case Native::NODE_SKEW_X:
+            fieldName = "_skewX";
             bufferName = "_sharedFloat32Arr";
             offset = 20;
             break;
         case Native::NODE_SKEW_Y:
+            fieldName = "_skewY";
             bufferName = "_sharedFloat32Arr";
             offset = 20;
             index = 1;
             break;
         default: return false;
     }
-    Value setter, data, kind, captured, selected;
-    if (!passiveProperty(receiver, name, "set", setter) || !tagged(setter, data) || !data->IsArray() ||
-        !get(data, "0", kind) || !kind->StrictEquals(v8::Integer::New(isolate(), operation)) ||
-        !get(data, "1", captured) || !captured->StrictEquals(key(bufferName)) ||
-        !get(data, "2", captured) || !captured->StrictEquals(v8::Integer::New(isolate(), index))) return false;
-    if (mask && (!get(data, "3", captured) || !captured->StrictEquals(v8::Integer::New(isolate(), mask)))) return false;
-    // The original native setter can still read a user-supplied view. Only
-    // bypass it when its data property points at this node's actual memory.
+    Value setter, selected;
+    if (!passiveProperty(receiver, name, "set", setter) || !legacy.isObject()) return false;
+    se::Value binding, internal, matches, result;
+    root(setter, binding);
+    if (!binding.isObject() || !binding.toObject()->isFunction() ||
+        !legacy.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
+        !internal.toObject()->getProperty("matchesPrefabNodeScalarSetter", &matches) || !matches.isObject() ||
+        !matches.toObject()->call({se::Value(fieldName), binding}, internal.toObject(), &result) ||
+        !result.isBoolean() || !result.toBoolean()) return false;
+    // Only bypass a standard accessor whose view still points at this Node.
     if (!passiveProperty(receiver, key(bufferName), "value", selected) || !selected->IsArrayBufferView() || selected->IsProxy()) return false;
     if ((field == Native::NODE_LAYER && !selected->IsUint32Array()) ||
         ((field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y) && !selected->IsFloat32Array()) ||
@@ -1725,25 +1725,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind >= NATIVE_GEOMETRY_CACHE_GET && kind <= NATIVE_GEOMETRY_SCALAR_SET) return nativeGeometryViewCall(kind, data, receiver, arguments, result);
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
-    Value value, other, name, method, ignored;
+    Value name;
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
-    if (kind == BUFFER_GET || kind == BUFFER_SET || kind == BIT_GET || kind == BIT_SET) {
-        Value index, bit;
-        if (!capture(1, name) || !capture(2, index) || !get(receiver, name, value)) return false;
-        if (kind == BUFFER_GET) return get(value, index, result);
-        if (kind == BUFFER_SET) return set(value, index, arg(0));
-        int32_t number, mask;
-        if (!capture(3, bit) || !get(value, index, other) || !other->Int32Value(context()).To(&number) || !bit->Int32Value(context()).To(&mask)) return false;
-        if (kind == BIT_GET) {
-            result = v8::Boolean::New(isolate(), (number & mask) != 0);
-            return true;
-        }
-        // A compound assignment retains its selected typed-array reference.
-        return set(value, index, v8::Integer::New(isolate(), truth(arg(0)) ? number | mask : number & ~mask));
-    }
     return false;
 }
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
@@ -2114,17 +2100,6 @@ bool initialize_native_component_class_lookup() {
     return true;
 }
 
-bool configure_native_node_views(Object metadata) {
-    Value setup, type, prototype, descriptors;
-    if (!get(metadata, "nodeViews", setup) || !setup->IsObject() ||
-        !get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() ||
-        !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-    const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-    return installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) &&
-           installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}) &&
-           installMember(proto, snapshot, "_static", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 4)}) &&
-           installMember(proto, snapshot, "_skewType", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 1)});
-}
 bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second) {
     if (!legacy.isObject()) return false;
     v8::TryCatch catcher(isolate());

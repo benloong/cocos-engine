@@ -353,12 +353,9 @@ bool installShell(se::State& state) {
                 return configureNativeNodeViews(runtime, shell.reflectGet, state.rval());
             }
         }
-        if (!state.args()[1].isObject() || !configure_native_node_views(state.args()[1].toObject()->_getJSObject())) return false;
-        if (state.args()[0].isUndefined()) {
-            return true;
-        }
+        return false;
     }
-    if (state.args().empty() || state.args().size() > 2 || !state.args()[0].isObject()) return false;
+    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
     std::vector<se::Value> getters;
     for (auto* name : NODE_RUNTIME_FIELDS) {
         se::Value value;

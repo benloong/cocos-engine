@@ -1855,6 +1855,13 @@ patch_cc_Node({
     Layers
 });
 
+// The Prefab cache can write these original shared-buffer fields directly.
+// Accessor replacements retain normal script assignment during assembly.
+const prefabScalarSetters = new Map<string, ((value: unknown) => void) | undefined>(
+    ['_layer', '_active', '_static', '_skewType'].map((key) => [key, Object.getOwnPropertyDescriptor(nodeProto, key)?.set]),
+);
+cclegacy.internal.matchesPrefabNodeScalarSetter = (key: string, setter: unknown): boolean => prefabScalarSetters.get(key) === setter;
+
 if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getChildrenView === 'function') {
     if (typeof nodeProto._destructShell === 'function') nodeProto._destruct = function (): void { this._destructShell(); };
     Object.defineProperty(nodeProto, '_children', {
@@ -1876,7 +1883,5 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     };
     if (nativeNodeRuntime) Object.assign(getters, runtimeViews.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
-    if (nativeNodeRuntime) {
-        jsb.Node._installNativeShell(getters, { nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto) } });
-    } else jsb.Node._installNativeShell(getters);
+    jsb.Node._installNativeShell(getters);
 }
