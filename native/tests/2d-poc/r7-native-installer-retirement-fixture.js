@@ -2,7 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
-    'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values',
+    'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -88,6 +88,25 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-public-material-slots') {
+        const sprite = new Node('material target').addComponent(cc.Sprite);
+        const material = new cc.Material();
+        sprite.setSharedMaterial(material, 0);
+        const view = sprite.sharedMaterials;
+        const shared = view === sprite.sharedMaterials && sprite.getSharedMaterial(0) === material;
+        view[1] = material;
+        const published = sprite.getSharedMaterial(1) === material;
+        const instance = sprite.getMaterialInstance(0);
+        const instanceView = sprite.materials;
+        const bound = instance.parent === material && instance.owner === sprite && sprite.getRenderMaterial(0) === instance;
+        sprite.sharedMaterials = [];
+        const cleared = view.length === 0 && instanceView.length === 0 && instance.owner === null;
+        if (!shared || !published || !bound || !cleared) {
+            throw new Error(JSON.stringify({ shared, published, bound, cleared }));
+        }
+        return { case: caseName, status: 'observed', trace: [shared, published, bound, cleared], states: {} };
+    }
+
     if (caseName === 'r7-native-touch-values') {
         const { Touch, Vec2, v2 } = cc;
         const touch = new Touch(2, 3, 4);

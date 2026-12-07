@@ -162,20 +162,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ENTITY_SHARED_BUFFER,
               MASK_FIELD_GET,
               MASK_FIELD_SET,
-              MATERIAL_PARENT_GET,
-              MATERIAL_OWNER_GET,
-              MATERIAL_VIEW,
-              MATERIAL_VIEW_DEFINE,
-              MATERIAL_VIEW_DELETE,
-              MATERIAL_GET_SHARED,
-              MATERIAL_SET_SHARED,
-              MATERIAL_GET_INSTANCE,
-              MATERIAL_SET_INSTANCE,
-              MATERIAL_GET_RENDER,
-              MATERIAL_SHARED_GET,
-              MATERIAL_SHARED_SET,
-              MATERIAL_INSTANCES_GET,
-              MATERIAL_INSTANCES_SET,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
               CONSTANT_GET,
@@ -980,12 +966,6 @@ bool initializeRichText(Value receiver) {
     }
     return colorValue(channels, color) && set(receiver, "_fontColor", color) && set(receiver, "_listening", v8::False(isolate()));
 }
-bool materialIndexBefore(double index, Value limit, bool& result) {
-    double number;
-    if (!limit->NumberValue(context()).To(&number)) return false;
-    result = index < number;
-    return true;
-}
 bool syncMaterials(Value owner) {
     const auto slot = v8::Array::New(isolate(), 1);
     if (!slot->CreateDataProperty(context(), 0, owner).FromMaybe(false)) return false;
@@ -1006,72 +986,6 @@ bool releaseMaterials(Value owner) {
     se::Value receiver;
     root(slot, receiver);
     return cc::bindings::releaseRendererMaterialViews(receiver, cc::bindings::raiseComponentTypeError);
-}
-bool materialSlotIndex(Value property, Value& result) {
-    result = v8::Integer::New(isolate(), -1);
-    if (!property->IsString()) return true;
-    Value type, index, method, valid, string;
-    if (!get(context()->Global(), "Number", type) || !call(type, undefined(), {property}, index) || !get(context()->Global(), "Number", type) || !get(type, "isInteger", method) || !call(method, type, {index}, valid)) return false;
-    if (!truth(valid)) return true;
-    double number;
-    if (!index->NumberValue(context()).To(&number)) return false;
-    if (!(number >= 0)) return true;
-    if (!index->NumberValue(context()).To(&number)) return false;
-    if (!(number < 4294967295.0)) return true;
-    if (!get(context()->Global(), "String", type) || !call(type, undefined(), {index}, string)) return false;
-    if (string->StrictEquals(property)) result = index;
-    return true;
-}
-bool detachMaterialInstances(Value binding, Value slots, Value removed) {
-    return each(removed, [&](Value instance) {
-        Value owner, value, index, current, alias;
-        if (!truth(instance)) return true;
-        if (!get(binding, "owner", owner)) return false;
-        if (!truth(owner)) return true;
-        if (!get(instance, "_owner", value) || !get(binding, "owner", owner)) return false;
-        if (!value->StrictEquals(owner)) return true;
-        if (!get(instance, "_subModelIdx", index) || !get(slots, index, current)) return false;
-        if (current->StrictEquals(instance)) return true;
-        if (!dynamic(slots, "indexOf", {instance}, alias)) return false;
-        double number;
-        if (!alias->NumberValue(context()).To(&number)) return false;
-        return number < 0 ? set(instance, "_owner", v8::Null(isolate())) : set(instance, "_subModelIdx", alias);
-    });
-}
-bool publishMaterialSlot(Value binding, Value slots, Value shared, Value property) {
-    Value owner, native, current, index, method, value, ignored;
-    if (!get(binding, "owner", owner)) return false;
-    if (owner->IsNullOrUndefined()) return true;
-    if (!get(owner, "_native", native)) return false;
-    if (!truth(native)) return true;
-    if (!get(owner, truth(shared) ? "_materials" : "_materialInstances", current)) return false;
-    if (!slots->StrictEquals(current)) return true;
-    if (property->StrictEquals(key("length"))) return get(owner, "_native", native) && get(native, "resizeMaterialArray", method) && get(slots, "length", value) && call(method, native, {shared, value}, ignored);
-    if (!materialSlotIndex(property, index)) return false;
-    double number;
-    if (!index->NumberValue(context()).To(&number)) return false;
-    if (!(number >= 0)) return true;
-    if (!get(owner, "_native", native) || !get(native, "writeMaterialSlot", method) || !get(slots, index, value)) return false;
-    if (value->IsNullOrUndefined()) value = v8::Null(isolate());
-    return call(method, native, {shared, index, value}, ignored);
-}
-bool materialView(Value owner, Value shared, Value& result) {
-    Value slots, binding, type, method, ignored;
-    if (!get(owner, truth(shared) ? "_materials" : "_materialInstances", slots) || !dynamic(js(materialViews), "get", {slots}, binding)) return false;
-    if (truth(binding)) return get(binding, "view", result);
-    const auto state = v8::Object::New(isolate());
-    state->CreateDataProperty(context(), key("owner"), owner).Check();
-    state->CreateDataProperty(context(), key("view"), slots).Check();
-    if (!get(context()->Global(), "Proxy", type)) return false;
-    const auto handler = v8::Object::New(isolate());
-    if (!make(MATERIAL_VIEW_DEFINE, "defineProperty", 3, {state, slots, shared}, method) || !handler->CreateDataProperty(context(), key("defineProperty"), method).FromMaybe(false) || !make(MATERIAL_VIEW_DELETE, "deleteProperty", 2, {state, slots, shared}, method) || !handler->CreateDataProperty(context(), key("deleteProperty"), method).FromMaybe(false) || !construct(type, {slots, handler}, type, result) || !set(state, "view", result)) return false;
-    return dynamic(js(materialViews), "set", {slots, state}, ignored);
-}
-bool resizeMaterials(Value owner, Value size) {
-    Value native, shared, instances, ignored;
-    if (!get(owner, "_native", native)) return false;
-    if (truth(native)) return get(owner, "_native", native) && dynamic(native, "resizeMaterials", {size}, ignored) && syncMaterials(owner);
-    return get(owner, "_materials", shared) && get(owner, "_materialInstances", instances) && set(instances, "length", size) && set(shared, "length", size);
 }
 bool cloneColor(const char* name, Value& result) {
     Value color;
@@ -4104,184 +4018,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::True(isolate());
         return true;
     }
-    if (kind == MATERIAL_VIEW) return materialView(arg(0), arg(1), result);
-    if (kind == MATERIAL_VIEW_DEFINE) {
-        Value binding, slots, shared, index, removed, previous, reflect;
-        if (!capture(1, binding) || !capture(2, slots) || !capture(3, shared) || !materialSlotIndex(arg(1), index)) return false;
-        double number;
-        if (!index->NumberValue(context()).To(&number)) return false;
-        removed = v8::Array::New(isolate());
-        if (!truth(shared) && number >= 0) {
-            if (!get(arg(0), index, previous)) return false;
-            const auto values = v8::Array::New(isolate(), 1);
-            values->CreateDataProperty(context(), 0, previous).Check();
-            removed = values;
-        }
-        if (!truth(shared) && arg(1)->StrictEquals(key("length"))) {
-            Value length;
-            double nextLength, oldLength;
-            if (!get(arg(2), "value", value) || !get(arg(0), "length", length) || !value->NumberValue(context()).To(&nextLength) || !length->NumberValue(context()).To(&oldLength)) return false;
-            if (nextLength < oldLength && (!get(arg(0), "slice", method) || !get(arg(2), "value", value) || !call(method, arg(0), {value}, removed))) return false;
-        }
-        if (!get(context()->Global(), "Reflect", reflect) || !get(reflect, "defineProperty", method) || !call(method, reflect, {arg(0), arg(1), arg(2)}, value)) return false;
-        result = v8::False(isolate());
-        if (!truth(value)) return true;
-        if (!publishMaterialSlot(binding, slots, shared, arg(1)) || !detachMaterialInstances(binding, slots, removed) || !get(arg(2), "value", value)) return false;
-        if (!truth(shared)) {
-            if (!index->NumberValue(context()).To(&number)) return false;
-            if (number >= 0 && !value->IsNullOrUndefined()) {
-                if (!get(value, "parent", other)) return false;
-                if (truth(other)) {
-                    if (!get(value, "_owner", other)) return false;
-                    if (!truth(other)) {
-                        Value owner, object;
-                        if (!get(binding, "owner", owner)) return false;
-                        if (truth(owner)) {
-                            if (!objectMethod("assign", object, method) || !get(binding, "owner", owner)) return false;
-                            const auto fields = v8::Object::New(isolate());
-                            fields->CreateDataProperty(context(), key("_owner"), owner).Check();
-                            fields->CreateDataProperty(context(), key("_subModelIdx"), index).Check();
-                            if (!call(method, object, {value, fields}, ignored)) return false;
-                        }
-                    }
-                }
-            }
-        }
-        result = v8::True(isolate());
-        return true;
-    }
-    if (kind == MATERIAL_VIEW_DELETE) {
-        Value binding, slots, shared, object, prototype, has, invoker, present, previous, reflect;
-        if (!capture(1, binding) || !capture(2, slots) || !capture(3, shared) || !get(context()->Global(), "Object", object) || !get(object, "prototype", prototype) || !get(prototype, "hasOwnProperty", has) || !get(has, "call", invoker) || !invokeCall(has, invoker, arg(0), {arg(1)}, present)) return false;
-        previous = v8::Null(isolate());
-        if (truth(present) && !truth(shared)) {
-            if (!get(context()->Global(), "Reflect", reflect) || !get(reflect, "get", method) || !call(method, reflect, {arg(0), arg(1)}, previous)) return false;
-        }
-        if (!get(context()->Global(), "Reflect", reflect) || !get(reflect, "deleteProperty", method) || !call(method, reflect, {arg(0), arg(1)}, value)) return false;
-        result = v8::False(isolate());
-        if (!truth(value)) return true;
-        if (truth(present) && !publishMaterialSlot(binding, slots, shared, arg(1))) return false;
-        if (truth(previous)) {
-            const auto removed = v8::Array::New(isolate(), 1);
-            removed->CreateDataProperty(context(), 0, previous).Check();
-            if (!detachMaterialInstances(binding, slots, removed)) return false;
-        }
-        result = v8::True(isolate());
-        return true;
-    }
-    if (kind >= MATERIAL_GET_SHARED && kind <= MATERIAL_GET_RENDER) {
-        Value base, native, index = arg(0)->IsUndefined() ? Value(v8::Integer::New(isolate(), 0)) : arg(0), material = arg(0);
-        if (!capture(1, base)) return false;
-        const bool write = kind == MATERIAL_SET_SHARED || kind == MATERIAL_SET_INSTANCE;
-        if (write) index = arg(1)->IsUndefined() && kind == MATERIAL_SET_INSTANCE ? Value(v8::Integer::New(isolate(), 0)) : arg(1);
-        if (kind == MATERIAL_SET_INSTANCE && material->IsNumber()) {
-            if (!capture(3, method) || !call(method, undefined(), {v8::Integer::New(isolate(), 12007)}, ignored)) return false;
-            material = index;
-            index = arg(0);
-        }
-        if (!get(receiver, "_native", native)) return false;
-        const char* name = kind == MATERIAL_GET_SHARED ? "getSharedMaterial" : kind == MATERIAL_SET_SHARED ? "setSharedMaterial"
-                                                                           : kind == MATERIAL_GET_INSTANCE ? "getMaterialInstance"
-                                                                           : kind == MATERIAL_SET_INSTANCE ? "setMaterialInstance"
-                                                                                                           : "getRenderMaterial";
-        const auto force = arg(2)->IsUndefined() ? Value(v8::False(isolate())) : arg(2);
-        const Arguments passed = !write ? Arguments{index} : kind == MATERIAL_SET_SHARED ? Arguments{material, index, force}
-                                                                                         : Arguments{material, index};
-        if (!truth(native)) return componentCall(base, name, receiver, passed, write ? ignored : result);
-        if (!get(receiver, "_native", native) || !dynamic(native, name, passed, write ? ignored : result)) return false;
-        if (kind == MATERIAL_SET_SHARED) {
-            if (!get(receiver, "_materials", value) || !set(value, index, material)) return false;
-        }
-        if (kind == MATERIAL_GET_INSTANCE || write) return syncMaterials(receiver);
-        if (kind != MATERIAL_GET_SHARED || !result->IsNull()) return true;
-        double number, length;
-        if (!index->NumberValue(context()).To(&number)) return false;
-        if (!(number >= 0)) return true;
-        if (!get(receiver, "_materials", value) || !get(value, "length", other) || !index->NumberValue(context()).To(&number) || !other->NumberValue(context()).To(&length)) return false;
-        if (!(number < length)) return true;
-        if (!get(receiver, "_materials", value) || !get(value, index, other)) return false;
-        if (!other->IsUndefined()) return true;
-        return get(receiver, "_materials", value) && get(value, index, result);
-    }
-    if (kind == MATERIAL_SHARED_GET || kind == MATERIAL_INSTANCES_GET) {
-        Value native;
-        if (!get(receiver, "_native", native)) return false;
-        if (truth(native) && !syncMaterials(receiver)) return false;
-        if (kind == MATERIAL_SHARED_GET) {
-            if (!capture(2, value)) return false;
-            if (!truth(value)) return materialView(receiver, v8::True(isolate()), result);
-            return get(receiver, "_materials", value) && dynamic(value, "slice", {}, result);
-        }
-        for (double i = 0;; ++i) {
-            bool before;
-            if (!get(receiver, "_materials", value) || !get(value, "length", other) || !materialIndexBefore(i, other, before)) return false;
-            if (!before) break;
-            const auto index = v8::Number::New(isolate(), i);
-            if (!get(receiver, "_native", native)) return false;
-            if (!truth(native)) {
-                if (!get(receiver, "_materialInstances", value) || !dynamic(receiver, "getMaterialInstance", {index}, other) || !set(value, index, other)) return false;
-            } else {
-                if (!get(receiver, "_materials", value) || !get(value, index, other) || !get(receiver, "_native", native)) return false;
-                if (truth(other)) {
-                    if (!dynamic(native, "getMaterialInstance", {index}, ignored)) return false;
-                } else if (!dynamic(native, "writeMaterialSlot", {v8::False(isolate()), index, v8::Null(isolate())}, ignored))
-                    return false;
-            }
-        }
-        if (!get(receiver, "_native", native)) return false;
-        if (truth(native) && !syncMaterials(receiver)) return false;
-        for (double i = 0;; ++i) {
-            bool before;
-            if (!get(receiver, "_materials", value) || !get(value, "length", other) || !materialIndexBefore(i, other, before)) return false;
-            if (!before) break;
-            const auto index = v8::Number::New(isolate(), i);
-            if (!get(receiver, "_materialInstances", value) || !get(value, index, other)) return false;
-            if (other->IsNullOrUndefined() && !set(value, index, v8::Null(isolate()))) return false;
-        }
-        return materialView(receiver, v8::False(isolate()), result);
-    }
-    if (kind == MATERIAL_SHARED_SET || kind == MATERIAL_INSTANCES_SET) {
-        Value source, native;
-        if (!dynamic(arg(0), "slice", {}, source) || !get(receiver, "_native", native)) return false;
-        if (truth(native) && !syncMaterials(receiver)) return false;
-        const bool shared = kind == MATERIAL_SHARED_SET;
-        const auto write = [&](double i, bool clear) {
-            Value method, material, ignored;
-            if (!get(receiver, shared ? "setSharedMaterial" : "setMaterialInstance", method)) return false;
-            if (clear)
-                material = v8::Null(isolate());
-            else if (!get(source, v8::Number::New(isolate(), i), material))
-                return false;
-            return call(method, receiver, {material, v8::Number::New(isolate(), i)}, ignored);
-        };
-        const auto replace = [&]() {
-            for (double i = 0;; ++i) {
-                bool before;
-                Value length;
-                if (!get(source, "length", length) || !materialIndexBefore(i, length, before)) return false;
-                if (!before) return true;
-                if (!write(i, false)) return false;
-            }
-        };
-        const auto clear = [&]() {
-            Value length;
-            double i;
-            if (!get(source, "length", length) || !length->NumberValue(context()).To(&i)) return false;
-            for (;; ++i) {
-                bool before;
-                if (!get(receiver, "_materials", value) || !get(value, "length", length) || !materialIndexBefore(i, length, before)) return false;
-                if (!before) return true;
-                if (!write(i, true)) return false;
-            }
-        };
-        if (shared ? (!replace() || !clear()) : (!clear() || !replace())) return false;
-        return get(source, "length", value) && resizeMaterials(receiver, value);
-    }
-    if (kind == MATERIAL_OWNER_GET) return get(receiver, "_owner", result);
-    if (kind == MATERIAL_PARENT_GET) {
-        Value invoker;
-        return capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
-    }
     if (kind == ENTITY_SHARED_BUFFER) return entitySharedBuffer(receiver);
     if (kind == MASK_FIELD_GET || kind == MASK_FIELD_SET) {
         if (!get(receiver, "_native", value)) return false;
@@ -5130,21 +4866,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         if (!cc::bindings::installNativePrefabBinding(setup, response)) return false;
     }
-    if (!get(metadata, "materialAPI", setup)) return false;
-    if (setup->IsObject()) {
-        Value base, editor, warn;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "base", base) || !get(setup, "editor", editor) || !get(setup, "warn", warn)) return false;
-        const Arguments captures{base, editor, warn};
-        const struct {
-            const char* name;
-            Method kind;
-            int length;
-        } methods[]{
-            {"getSharedMaterial", MATERIAL_GET_SHARED, 0}, {"setSharedMaterial", MATERIAL_SET_SHARED, 2}, {"getMaterialInstance", MATERIAL_GET_INSTANCE, 0}, {"setMaterialInstance", MATERIAL_SET_INSTANCE, 1}, {"getRenderMaterial", MATERIAL_GET_RENDER, 0}};
-        for (const auto& entry : methods)
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, captures, true, true)) return false;
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "sharedMaterials", MATERIAL_SHARED_GET, 0, true, MATERIAL_SHARED_SET, captures, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "materials", MATERIAL_INSTANCES_GET, 0, true, MATERIAL_INSTANCES_SET, captures, false, true)) return false;
-    }
     if (!get(metadata, "materialSlots", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "views", value) || !value->IsObject()) return false;
@@ -5156,9 +4877,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         const auto packet = v8::Object::New(isolate());
         if (!packet->CreateDataProperty(context(), key("bind"), js(bind)).FromMaybe(false) ||
             !packet->CreateDataProperty(context(), key("sync"), js(sync)).FromMaybe(false) ||
-            !packet->CreateDataProperty(context(), key("release"), js(release)).FromMaybe(false) ||
-            !make(MATERIAL_VIEW, "materialView", 2, {}, value, true) ||
-            !packet->CreateDataProperty(context(), key("view"), value).FromMaybe(false)) return false;
+            !packet->CreateDataProperty(context(), key("release"), js(release)).FromMaybe(false)) return false;
         response = packet;
     }
     if (!get(metadata, "sprite", setup)) return false;

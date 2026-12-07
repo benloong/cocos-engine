@@ -236,21 +236,15 @@ export function patchNativeMaterialAPIs (Component: typeof UIRenderer, fallback?
             },
         },
     });
-    if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { materialAPI: {
-            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), base, editor: EDITOR, warn: warnID,
-        } });
-    }
 }
 
 if (jsb.Node._installNativeShell?.length === 5) {
     const native = jsb.Node._installNativeShell(undefined, { materialSlots: {
-        views: materialViews, functions: { bind: bindNativeMaterialSlots, sync: syncNativeMaterialSlots, release: releaseNativeMaterialSlots, view: materialView },
+        views: materialViews,
     } });
     if (native) {
         bindNativeMaterialSlots = native.bind;
         syncNativeMaterialSlots = native.sync;
         releaseNativeMaterialSlots = native.release;
-        if (native.view) materialView = native.view;
     }
 }
