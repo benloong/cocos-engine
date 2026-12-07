@@ -16,9 +16,10 @@ enum class Cleanup { TIMERS,
                      PRE_DESTROY,
                      RELEASE,
                      REMOVED,
+#if !defined(CC_NATIVE_COMPONENT_API)
                      DESTRUCT,
-                     CHECK_OWNER_ON_REQUEST,
-                     REMOVE_WITHOUT_OWNER };
+#endif
+};
 struct Callbacks {
     // true includes an intentional no-op. false stops the lifecycle caller;
     // it must neither commit completion nor enter another script callback.
@@ -29,9 +30,11 @@ struct Callbacks {
     // runtimes publish the node event directly when this hook is absent.
     bool (*nativeNodeEvents)(){nullptr};
     void (*reportMissingEntry)(){nullptr};
+#if !defined(CC_NATIVE_COMPONENT_API)
     // An installed script hook owns the call to its base. A missing receiver
     // leaves handled false so native teardown can finish without the VM.
     bool (*scriptPreDestroy)(Component *, bool &handled){nullptr};
+#endif
 };
 void install(const Callbacks *callbacks);
 const Callbacks *runtime();

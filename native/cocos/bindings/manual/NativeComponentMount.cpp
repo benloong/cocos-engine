@@ -175,17 +175,6 @@ AdditionIntrinsics addition;
 const Value &restoreOperations(const Value &operations) {
     return operations.isObject() ? operations : addition.restoreOperations;
 }
-struct FrameGetter {
-    const char *property;
-    const char *method;
-    uint8_t hook;
-    Value installed;
-};
-FrameGetter frameGetters[]{
-    {"internalStart", "start", Component::START, {}},
-    {"internalUpdate", "update", Component::UPDATE, {}},
-    {"internalLateUpdate", "lateUpdate", Component::LATE_UPDATE, {}},
-};
 const NodeAdditionAdapters *additionAdapters = nullptr;
 const WritableComponentAdapters *writableAdapters = nullptr;
 const ComponentSnapshotAdapters *restoreSnapshotAdapters = nullptr;
@@ -436,7 +425,6 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         legacyRestoreInstanceOf.setUndefined();
         legacyClassMatchers.setUndefined();
         addition = {};
-        resetComponentFrameGetters();
         additionAdapters = nullptr;
         writableAdapters = nullptr;
         restoreSnapshotAdapters = nullptr;
@@ -483,82 +471,6 @@ bool rememberComponentShellState(se::Object *prototype) {
 
 bool rememberNodeSetActive(se::Object *prototype) {
     return prototype->getProperty("setActive", &nativeSetActive) && nativeSetActive.isObject() && nativeSetActive.toObject()->isFunction();
-}
-
-void rememberComponentFrameGetter(const char *name, const Value &getter) {
-    for (auto &entry : frameGetters) {
-        if (entry.property == std::string_view(name)) {
-            entry.installed = getter;
-            return;
-        }
-    }
-}
-
-void resetComponentFrameGetters() {
-    for (auto &entry : frameGetters) entry.installed.setUndefined();
-}
-
-namespace {
-// Only inspect descriptors on ordinary objects. A fallback must still see
-// the original receiver without any user getter or Proxy trap having run.
-bool findFrameProperty(Value owner, const char *name, Value &descriptor) {
-    while (owner.isObject()) {
-        if (owner.toObject()->isProxy() || !addition.describe.toObject()->call({owner, Value(name)}, nullptr, &descriptor)) return false;
-        if (descriptor.isObject()) return true;
-        Value prototype;
-        if (!addition.getPrototype.toObject()->call({owner}, nullptr, &prototype)) return false;
-        owner = std::move(prototype);
-    }
-    descriptor.setUndefined();
-    return true;
-}
-
-bool readFrameProperty(const Value &descriptor, const char *name, Value &value, bool &present) {
-    Value own;
-    if (!addition.hasOwn.toObject()->call({Value(name)}, descriptor.toObject(), &own)) return false;
-    present = own.toBoolean();
-    return !present || descriptor.toObject()->getProperty(name, &value);
-}
-
-bool readFrameHook(const Value &receiver, const FrameGetter &entry, bool &callable) {
-    Value descriptor, method, getter;
-    bool data = false;
-    if (!findFrameProperty(receiver, entry.property, descriptor)) return false;
-    if (descriptor.isObject()) {
-        if (!readFrameProperty(descriptor, "value", method, data)) return false;
-        if (!data) {
-            bool hasGetter = false;
-            if (!readFrameProperty(descriptor, "get", getter, hasGetter) || !hasGetter || !getter.isObject() ||
-                !getter.toObject()->strictEquals(entry.installed.toObject()) ||
-                !findFrameProperty(receiver, entry.method, descriptor) ||
-                (descriptor.isObject() && (!readFrameProperty(descriptor, "value", method, data) || !data))) return false;
-        }
-    }
-    callable = method.isObject() && method.toObject()->isFunction();
-    return true;
-}
-} // namespace
-
-bool readComponentFrameHooks(const Value &receiver, uint8_t &hooks) {
-    uint8_t found = 0;
-    for (const auto &entry : frameGetters) {
-        bool callable = false;
-        if (!entry.installed.isObject() || !readFrameHook(receiver, entry, callable)) return false;
-        if (callable) found |= entry.hook;
-    }
-    hooks = found;
-    return true;
-}
-
-bool readLiveComponentFrameHooks(const Value &receiver, uint8_t &hooks) {
-    uint8_t found = 0;
-    for (const auto &entry : frameGetters) {
-        Value method;
-        if (!addition.get.toObject()->call({receiver, Value(entry.property)}, nullptr, &method)) return false;
-        if (method.isObject() && method.toObject()->isFunction()) found |= entry.hook;
-    }
-    hooks = found;
-    return true;
 }
 
 bool resolveNamedComponent(const Value &operations, const Value &registry, const Value &nameSlot, Value &constructor, bool &found) {
@@ -675,33 +587,6 @@ ComponentClassMatch matchScriptComponentClass(const Value &operations, const Val
         if (!lookup.member(parent, parentSlot, "constructor", currentSlot) || !lookup.unpack(currentSlot, current, present)) return Match::SCRIPT_ERROR;
         if (!present) return Match::NO_MATCH;
     }
-}
-
-namespace {
-constexpr struct {
-    const char *name;
-    Component::Hook hook;
-} componentMountHooks[] = {
-    {"__preload", Component::PRELOAD},
-    {"onLoad", Component::LOAD},
-    {"onEnable", Component::ENABLE},
-    {"start", Component::START},
-    {"update", Component::UPDATE},
-    {"lateUpdate", Component::LATE_UPDATE},
-    {"onDisable", Component::DISABLE},
-    {"onDestroy", Component::DESTROY},
-};
-} // namespace
-
-bool readComponentMountHooks(const Value &get, const Value &component, uint8_t &hooks) {
-    uint8_t found = 0;
-    for (const auto &entry : componentMountHooks) {
-        Value method;
-        if (!get.toObject()->call({component, Value(entry.name)}, nullptr, &method)) return false;
-        if (method.isObject() && method.toObject()->isFunction()) found |= entry.hook;
-    }
-    hooks = found;
-    return true;
 }
 
 bool invokeComponentMount(const Value &operations, const Value &node, const Value &component, uint8_t hooks, bool &attached) {
@@ -1477,17 +1362,6 @@ bool raiseRestoreDiagnostic(const ComponentCalls &ops, const Value &node, const 
            raiseRestoreSlot(exception, 0);
 }
 
-bool readRestoredComponentHooks(const ComponentCalls &ops, const ComponentRestoreAdapters &adapters, const Value &component,
-                                const Value &componentSlot, uint8_t &hooks) {
-    if (component.isObject()) return readComponentMountHooks(adapters.getHook, component, hooks);
-    for (const auto &entry : componentMountHooks) {
-        Value slot, method;
-        if (!ops.member(component, componentSlot, entry.name, slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
-        if (method.isObject() && method.toObject()->isFunction()) hooks |= entry.hook;
-    }
-    return true;
-}
-
 bool mountRestoredComponentValue(const ComponentCalls &ops, const Value &node, const Value &nodeSlot,
                                  const Value &component, const Value &componentSlot, uint8_t hooks, bool &attached) {
     if (node.isObject() && component.isObject()) return invokeComponentMount(Value(ops.packet), node, component, hooks, attached);
@@ -1510,18 +1384,9 @@ bool mountRestoredComponent(const Value &node, const Value &componentSlot, const
         !ops.member(component, componentSlot, "constructor", typeSlot) || !typeSlot.toObject()->getArrayElement(0, &type)) return false;
     bool restore = false;
     if (!useComponentRestore(ops, adapters, type, typeSlot, restore)) return false;
-    uint8_t hooks = 0;
-    if (restore) {
-        if (!runComponentRestore(ops, adapters, component, componentSlot, type, typeSlot)) return false;
-    } else {
-        Value direct;
-        if (!ops.member(component, componentSlot, "constructor", typeSlot) ||
-            !ops.read(adapters.restore, "direct", method) ||
-            !ops.invokeWithSlots(method, Value::Undefined, addition.undefinedArgument, typeSlot, "truth", direct) ||
-            (!direct.toBoolean() && !readRestoredComponentHooks(ops, adapters, component, componentSlot, hooks))) return false;
-    }
+    if (restore && !runComponentRestore(ops, adapters, component, componentSlot, type, typeSlot)) return false;
     bool attached = false;
-    if (!mountRestoredComponentValue(ops, node, nodeSlot, component, componentSlot, hooks, attached)) return false;
+    if (!mountRestoredComponentValue(ops, node, nodeSlot, component, componentSlot, 0, attached)) return false;
     if (!attached) return raiseRestoreDiagnostic(ops, node, "Cannot mount component on ", nodeSlot);
 
     Value owners;
@@ -2361,7 +2226,10 @@ bool rememberRestorePrototypeConstructor(const Value &target, const Value &repla
     if (!prototype.isObject()) return true;
     if (!addition.describe.toObject()->call({prototype, name}, nullptr, &descriptor)) return false;
     if (!descriptor.isObject()) return true;
-    if (!readFrameProperty(descriptor, "value", constructor, present)) return false;
+    Value own;
+    if (!addition.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &own)) return false;
+    present = own.toBoolean();
+    if (present && !descriptor.toObject()->getProperty("value", &constructor)) return false;
     if (!present || !sameComponentMethod(constructor, target)) return true;
     return descriptor.toObject()->defineOwnProperty("value", replacement) &&
            addition.define.toObject()->call({prototype, name, descriptor}, nullptr, &installed) && installed.toBoolean();

@@ -44,57 +44,12 @@ const nativeActivation = typeof jsb.Node._componentActivation === 'function';
 let nativeFlagAccessors = false;
 const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';
 
-// Shares the hook bits recorded when Node mounts a ScriptComponent.
 const enum FrameHook { Start = 1 << 3, Update = 1 << 4, LateUpdate = 1 << 5 }
-let frameDispatch: unknown;
-let frameBatchDispatch: unknown;
-
 if (nativeFrames) {
-    const dispatch = (receiver: Component, hook: number, dt: number): number => {
-        try {
-            switch (hook) {
-            case 0:
-                return (typeof receiver.internalStart === 'function' ? FrameHook.Start : 0)
-                    | (typeof receiver.internalUpdate === 'function' ? FrameHook.Update : 0)
-                    | (typeof receiver.internalLateUpdate === 'function' ? FrameHook.LateUpdate : 0);
-            case FrameHook.Start: receiver.internalStart!(); break;
-            case FrameHook.Update: receiver.internalUpdate!(dt); break;
-            case FrameHook.LateUpdate: receiver.internalLateUpdate!(dt); break;
-            }
-        } catch (error) {
-            legacyCC._throw(error);
-        }
-        return 0;
-    };
-    // C++ supplies one contiguous run. A queue mutation synchronously interrupts
-    // it before changing its cursor, including when a callback enters another phase.
-    let entered = 0;
-    dispatch.invokeBatch = function (hook: FrameHook, dt: number, receivers?: Component[]): number {
-        if (!receivers) {
-            const count = entered;
-            entered = 0;
-            return count;
-        }
-        for (let i = 0; i < receivers.length; ++i) {
-            entered = i + 1;
-            const receiver = receivers[i];
-            try {
-                if (hook === FrameHook.Update) receiver.internalUpdate!(dt);
-                else receiver.internalLateUpdate!(dt);
-            } catch (error) {
-                legacyCC._throw(error);
-            }
-            if (entered === 0) break;
-        }
-        entered = 0;
-        return 0;
-    };
-    frameDispatch = dispatch;
-    frameBatchDispatch = dispatch.invokeBatch;
-    if (!jsb.Node._installComponentFrames(dispatch, dispatch.invokeBatch)) {
+    // Keep the former single-dispatcher registration signature for older players.
+    if (!jsb.Node._installComponentFrames(() => 0)) {
         throw new Error('Native component frame registration failed');
     }
-
     // Only the Director's scheduler advances the native scene. A separately
     // constructed scheduler (including its constructor's reset) is independent.
     const proto = ComponentScheduler.prototype;
@@ -119,7 +74,6 @@ if (nativeFrames) {
 
 // Direct script activation errors have to cross the native call with their original identity.
 const activationState: { caller: { error?: unknown } | undefined } = { caller: undefined };
-let activationDispatch: unknown;
 function activate (target: Component | Node, enabled?: boolean, changeLocal = false): void {
     const previous = activationState.caller;
     const result: { error?: unknown } = {};
@@ -135,7 +89,7 @@ function activate (target: Component | Node, enabled?: boolean, changeLocal = fa
 
 // Version 1 event codes are shared with jsb_scene_manual.cpp. Keep accepting
 // strings so this thin shell also works with native binaries predating the codes.
-const enum ActivationEvent { Preload = 0, Load = 1, Enable = 2, Disable = 3, Destroy = 4, Schedule = 5, PostActivate = 6 }
+const enum ActivationEvent { Schedule = 5, PostActivate = 6 }
 
 const tracksComponentTimers = nativeFrames && typeof jsb.Node._trackComponentTimers === 'function';
 if (tracksComponentTimers) {
@@ -173,8 +127,6 @@ if (nativeActivation) {
         try {
             if (event === ActivationEvent.PostActivate || event === 'postActivate') {
                 receiver._onPostActivated(value);
-            } else if (event === ActivationEvent.Destroy || event === 'onDestroy') {
-                receiver.internalOnDestroy?.();
             } else if (event === ActivationEvent.Schedule || event === 'schedule') {
                 if (nativeFrames) {
                     const timers = legacyCC.director.getScheduler();
@@ -185,33 +137,15 @@ if (nativeActivation) {
                     if (value) scheduler._onEnabled(receiver);
                     else scheduler._onDisabled(receiver);
                 }
-            } else if (typeof event === 'string') {
-                receiver[event]();
-            } else {
-                // Read the method only when this receiver's callback is entered.
-                switch (event) {
-                case ActivationEvent.Preload: receiver.__preload(); break;
-                case ActivationEvent.Load: receiver.onLoad(); break;
-                case ActivationEvent.Enable: receiver.onEnable(); break;
-                case ActivationEvent.Disable: receiver.onDisable(); break;
-                default: return false;
-                }
             }
             return true;
         } catch (error) {
-            // The old preload/load batch reports a failing item and continues.
-            if (value && (event === ActivationEvent.Preload || event === '__preload'
-                || event === ActivationEvent.Load || event === 'onLoad')) {
-                legacyCC._throw(error);
-                return true;
-            }
             if (activationState.caller) activationState.caller.error = error;
             else throw error;
             return false;
         }
     };
     // Registration passes values, so Native never probes optional properties.
-    activationDispatch = dispatch;
     if (!jsb.Node._installComponentActivation(dispatch, 1, tracksComponentTimers)) {
         throw new Error('Native component activation registration failed');
     }
@@ -249,7 +183,7 @@ const nativeComponentState = jsb.Node._installNativeShell?.length === 5
     ? jsb.Node._installNativeShell(undefined, { componentState: {
         nativeNamespace: n2d, restoredNodes, activationState, nativeActivation, nativeFlagAccessors,
         requestInstallers: true, api: true,
-        dispatch: activationDispatch, frames: nativeFrames, frameDispatch, frameBatchDispatch, legacy: legacyCC,
+        frames: nativeFrames, legacy: legacyCC,
         prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype),
         activation: { prototype: NodeActivator.prototype, descriptors: Object.getOwnPropertyDescriptors(NodeActivator.prototype) },
     } }) : undefined;

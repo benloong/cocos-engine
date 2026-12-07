@@ -28,7 +28,6 @@
     #include "bindings/manual/NativeComponentCleanup.h"
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeComponentQuery.h"
-    #include "bindings/manual/NativeScriptComponentConstructor.h"
     #include "bindings/manual/NativeSpriteConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
@@ -48,7 +47,6 @@
     #include "core/assets/Material.h"
     #include "core/assets/Prefab.h"
     #include "core/assets/PrefabCacheClaim.h"
-    #include "core/component/ScriptComponent.h"
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
     #include "core/scene-graph/NodeCloneContext.h"
@@ -1272,50 +1270,6 @@ bool captureComponentScriptValue(Value thrown, se::Value& supplied) {
     root(args, supplied);
     return true;
 }
-bool reportComponentHookError(Value thrown) {
-    se::Value supplied;
-    return captureComponentScriptValue(thrown, supplied) &&
-           cc::bindings::reportComponentActivationFailure(componentState, supplied, fail);
-}
-template <class Work>
-bool withFrameHookErrorReporter(Work work) {
-    v8::TryCatch catcher(isolate());
-    const bool ok = work();
-    if (!catcher.HasCaught()) return ok;
-    const auto thrown = catcher.Exception();
-    catcher.Reset();
-    const bool reported = reportComponentHookError(thrown);
-    if (catcher.HasCaught()) catcher.ReThrow();
-    return reported;
-}
-bool invokeFrameHookWithReporter(const se::Value& receiver, const char* name, const se::ValueArray& arguments, const se::Value* reader) {
-    return withFrameHookErrorReporter([&] { return cc::bindings::invokeComponentHook(receiver, name, arguments, fail, reader); });
-}
-bool queryFrameHooksWithReporter(const se::Value& receiver, uint8_t& hooks) {
-    hooks = 0;
-    return withFrameHookErrorReporter([&] { return cc::bindings::readLiveComponentFrameHooks(receiver, hooks); });
-}
-bool invokeActivationHookWithCaller(const se::Value& receiver, const char* name, cc::bindings::ComponentActivationHookMode mode) {
-    v8::TryCatch catcher(isolate());
-    const bool ok = cc::bindings::invokeComponentActivationHook(receiver, name, mode, fail);
-    if (!catcher.HasCaught()) return ok;
-
-    const auto thrown = catcher.Exception();
-    catcher.Reset();
-    if (mode == cc::bindings::ComponentActivationHookMode::REPORT_FAILURE) {
-        const bool reported = reportComponentHookError(thrown);
-        if (catcher.HasCaught()) catcher.ReThrow();
-        return reported;
-    }
-    // Deliver the exception before the activator unwinds its current transition.
-    se::Value supplied;
-    bool rethrowOriginal = false;
-    if (captureComponentScriptValue(thrown, supplied) &&
-        cc::bindings::deliverComponentActivationError(componentState, supplied, rethrowOriginal, fail) &&
-        rethrowOriginal) isolate()->ThrowException(thrown);
-    if (catcher.HasCaught()) catcher.ReThrow();
-    return false;
-}
 bool activateComponent(const se::Value& arguments) {
     cc::bindings::ComponentActivationScope scope;
     if (!cc::bindings::beginComponentActivation(componentState, scope, fail)) return false;
@@ -1910,7 +1864,7 @@ void prepareScriptNodeShell(se::Object* object) {
 bool loopLength(Value list, uint32_t index, bool& inside);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
-        componentClassOperations, componentClasses, componentRestore, reflectGet, callBuiltin, componentState,
+        componentClassOperations, componentClasses, componentRestore, callBuiltin, componentState,
         cc::bindings::raiseComponentTypeError,
     };
     return adapters;
@@ -2995,17 +2949,14 @@ bool cloneForIn(Value source, const std::function<bool(Value)>& body) {
     }
     return true;
 }
-bool cloneEnumerate(Value source, Value target, Value parent, unsigned nativePayload = 0) {
+bool cloneEnumerate(Value source, Value target, Value parent, bool nativeNodePayload = false) {
     if (!cloneMark(source, target, true)) return false;
     Value constructor;
     bool supported;
     if (!get(source, "constructor", constructor) || !cloneClass(constructor, supported)) return false;
     const auto nativeProperty = [&](Value name, bool& skip) {
         skip = false;
-        if (nativePayload == 1) {
-            for (const auto* field : {"node", "_enabled", "_objFlags", "_id", "__prefab", "_sceneGetter"})
-                if (name->StrictEquals(key(field))) skip = true;
-        } else if (nativePayload == 2) {
+        if (nativeNodePayload) {
             for (const auto* field : fields)
                 if (name->StrictEquals(key(field))) skip = true;
             for (const auto* field : {"_id", "_scene", "_parentRef", "_originalSceneId", "_registeredNodeEventTypeMask"})
@@ -3223,18 +3174,6 @@ Value nativeCloneSource(const cc::CCObject* object) {
     auto* wrapper = se::NativePtrToObjectMap::findFirst(const_cast<cc::CCObject*>(object));
     return wrapper ? Value(wrapper->_getJSObject()) : undefined();
 }
-cc::ScriptComponent* createNativeCloneScript(void*, const cc::ScriptComponent* source, cc::NodeCloneContext&) {
-    Value original = nativeCloneSource(source), constructor, target;
-    if (!original->IsObject() || !get(original, "constructor", constructor) || !construct(constructor, {}, constructor, target)) return nullptr;
-    auto* wrapper = se::internal::getPrivate(isolate(), target);
-    auto* script = wrapper ? cc::Component::cast<cc::ScriptComponent>(get_native_bound_component(wrapper)) : nullptr;
-    if (!script || script == source || script->getNode() || !cc::isObjectValid(script, true)) {
-        fail("User component constructor did not return a fresh native ScriptComponent");
-        return nullptr;
-    }
-    script->addRef();
-    return script;
-}
 bool prepareNativeClone(void*, cc::NodeCloneContext& context) {
     return context.visitObjects(nullptr, [](void*, const cc::CCObject* source, cc::CCObject* target) {
         Value wrapper;
@@ -3320,7 +3259,7 @@ bool copyNativeCloneNode(void* data, const cc::Node* source, cc::Node* target, c
     if (!get(from, "constructor", constructor) || !get(js(legacy), "Node", base)) return false;
     if (constructor->StrictEquals(base)) return true;
     binding.copying = true;
-    const bool copied = cloneEnumerate(from, to, binding.source, 2);
+    const bool copied = cloneEnumerate(from, to, binding.source, true);
     binding.copying = false;
     return copied;
 }
@@ -3340,22 +3279,6 @@ bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Compo
     if (cc::Component::cast<cc::Button>(target) && !nativeCloneMetadata(from, to, "clickEvents", binding)) return false;
     if ((cc::Component::cast<cc::Toggle>(target) || cc::Component::cast<cc::ToggleContainer>(target)) && !nativeCloneMetadata(from, to, "checkEvents", binding)) return false;
     return true;
-}
-bool copyNativeCloneScript(void* data, const cc::ScriptComponent* source, cc::ScriptComponent* target, cc::NodeCloneContext&) {
-    auto& binding = *static_cast<NativeCloneBinding*>(data);
-    const auto from = nativeCloneSource(source);
-    Value to;
-    if (!from->IsObject() || !nativeCloneValue(target, to)) return false;
-    binding.copying = true;
-    const bool copied = cloneEnumerate(from, to, binding.source, 1);
-    binding.copying = false;
-    if (!copied) return false;
-    uint8_t hooks = 0;
-    se::Value wrapper;
-    root(to, wrapper);
-    if (!cc::bindings::readComponentMountHooks(reflectGet, wrapper, hooks)) return false;
-    target->setLifecycleHooks(hooks);
-    return clearRestoredComponent(to);
 }
 bool prepareNativeCloneSource(cc::Node* node) {
     se::Value pending;
@@ -3406,7 +3329,7 @@ bool cloneNativeNode(Value source, Value& result) {
     Value thrown;
     bool ok = false;
     {
-        cc::NodeCloneContext graph({&binding, copyNativeCloneScript, createNativeCloneScript, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
+        cc::NodeCloneContext graph({&binding, nullptr, nullptr, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
         binding.context = &graph;
         if (auto* target = graph.clone(static_cast<cc::Node*>(wrapper->getPrivateData()))) {
             ok = nativeCloneValue(target, result);
@@ -8490,7 +8413,7 @@ cc::Node* cloneNativePrefab(cc::Node* source, cc::NodeCloneContext& graph, bool&
     NativeCloneBinding binding(nativeCloneSource(source));
     binding.context = &graph;
     v8::TryCatch catcher(isolate());
-    auto* result = graph.cloneWithAdapter(source, {&binding, copyNativeCloneScript, createNativeCloneScript, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
+    auto* result = graph.cloneWithAdapter(source, {&binding, nullptr, nullptr, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
     if (catcher.HasCaught()) {
         const auto thrown = catcher.Exception();
         catcher.Reset();
@@ -11246,7 +11169,6 @@ void initialize() {
         for (auto& value : runtimeGetters) value.setUndefined();
         for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &nodeCtorFunction, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
-        cc::bindings::resetScriptComponentClassIds();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
         renderResizeForceGetter.setUndefined();
@@ -11801,16 +11723,6 @@ bool configure_native_node_runtime_accessors(Object metadata) {
         }
     }
     return true;
-}
-bool installScriptComponentConstructor(Value setup, Object packet) {
-    se::Value construction, intrinsics, registration;
-    root(setup, construction);
-    root(packet, registration);
-    if (!reflectGet.toObject()->call({construction, se::Value("operations")}, nullptr, &intrinsics)) return false;
-    const bool legacyConstructor = !intrinsics.isObject();
-    if (legacyConstructor && !cc::bindings::createLegacyScriptConstructorIntrinsics(intrinsics, cc::bindings::raiseComponentScriptValue)) return false;
-    return cc::bindings::installScriptComponentConstructor(construction, intrinsics, componentClasses, componentState,
-                                                           registration, legacyConstructor);
 }
 bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
     response = undefined();
@@ -13149,24 +13061,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!get(setup, name, value) || !state->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         }
         root(state, componentState);
-        Value frameDispatch, frameBatchDispatch;
-        if (!get(setup, "frameDispatch", frameDispatch) || !get(setup, "frameBatchDispatch", frameBatchDispatch)) return false;
-        se::Value frames, batchFrames;
-        if (frameDispatch->IsFunction()) root(frameDispatch, frames);
-        if (frameBatchDispatch->IsFunction()) root(frameBatchDispatch, batchFrames);
-        cc::bindings::configureScriptFrameHooks(frames, batchFrames, invokeFrameHookWithReporter, queryFrameHooksWithReporter);
         Value activation, nativeActivation;
         if (!get(setup, "activation", activation) || !get(setup, "nativeActivation", nativeActivation)) return false;
         if (truth(nativeActivation) && activation->IsObject()) {
             Value owner, snapshot;
             if (!get(activation, "prototype", owner) || !owner->IsObject() || !get(activation, "descriptors", snapshot) || !snapshot->IsObject() ||
                 !installMember(owner.As<v8::Object>(), snapshot.As<v8::Object>(), "activateComp", COMPONENT_ACTIVATE, 1, false, NO_SETTER, {}, true, true)) return false;
-            Value dispatch, callerState;
-            if (!get(setup, "dispatch", dispatch) || !get(state, "activationState", callerState)) return false;
-            se::Value dispatcher, caller;
-            if (dispatch->IsFunction()) root(dispatch, dispatcher);
-            if (callerState->IsObject()) root(callerState, caller);
-            cc::bindings::configureComponentActivationHooks(dispatcher, caller, invokeActivationHookWithCaller);
         }
         if (!get(setup, "prototype", prototype)) return false;
         if (prototype->IsObject()) {
@@ -13174,19 +13074,12 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             se::Value componentPrototype, componentDescriptors;
             root(prototype, componentPrototype);
             root(descriptors, componentDescriptors);
-            se::Value destroyGetter;
             if (!cc::bindings::installComponentUuidGetter(componentPrototype, componentDescriptors) ||
-                !cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors) ||
-                !cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, "internalOnDestroy", "onDestroy", destroyGetter)) return false;
+                !cc::bindings::installComponentHierarchyGetter(componentPrototype, componentDescriptors)) return false;
             Value api;
             if (!get(setup, "api", api)) return false;
             if (truth(api)) {
                 if (!cc::bindings::installComponentPublicAdapters(componentPrototype, componentDescriptors, componentState, componentStateOperations())) return false;
-                for (const auto& entry : {std::pair<const char*, const char*>{"internalUpdate", "update"}, {"internalLateUpdate", "lateUpdate"}, {"internalPreload", "__preload"}, {"internalOnLoad", "onLoad"}, {"internalStart", "start"}, {"internalOnEnable", "onEnable"}, {"internalOnDisable", "onDisable"}}) {
-                    se::Value installed;
-                    if (!cc::bindings::installComponentLifecycleGetter(componentPrototype, componentDescriptors, entry.first, entry.second, installed)) return false;
-                    cc::bindings::rememberComponentFrameGetter(entry.first, installed);
-                }
             }
         }
         if (!get(setup, "requestInstallers", value)) return false;
@@ -13195,9 +13088,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             se::Value helpers;
             root(packet, helpers);
             if (!cc::bindings::installComponentStateHelpers(helpers, componentState, componentClassOperations, componentStateOperations())) return false;
-            Value construction;
-            if (!get(setup, "construction", construction)) return false;
-            if (construction->IsObject() && !installScriptComponentConstructor(construction, packet)) return false;
             response = packet;
         }
     }
@@ -13564,7 +13454,7 @@ bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handl
 }
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled) {
     const std::string name(stage);
-    handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed" || name == "destruct"));
+    handled = (nativeObjectCleanup && name == "immediate") || (nativeComponentCleanup && (name == "timers" || name == "preDestroy" || name == "release" || name == "removed"));
     if (!handled) return true;
     return cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, cc::bindings::raiseComponentTypeError);
 }

@@ -37,8 +37,21 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         states.publicAPI = owner.getComponent(UIOpacity) === opacity && owner.components[0].opacity === 83;
         const sprite = owner.addComponent(cc.Sprite);
         states.spriteBindingConstructor = owner.getComponent(cc.Sprite) === sprite;
+        let hookReads = 0;
+        const hookNames = ['__preload', 'onLoad', 'onEnable', 'onDisable', 'onDestroy', 'start', 'update', 'lateUpdate',
+            'internalStart', 'internalUpdate', 'internalLateUpdate', 'internalOnDestroy'];
+        for (const name of hookNames) {
+            Object.defineProperty(opacity, name, { configurable: true, get () {
+                ++hookReads;
+                throw Error('Native component read a script lifecycle hook: ' + name);
+            } });
+        }
+        director.getScene().addChild(owner);
+        opacity.enabled = false;
+        opacity.enabled = true;
         owner.destroy();
         ObjectType._deferredDestroy();
+        states.noScriptHookQueries = hookReads === 0;
     } else {
         const current = director.getScene();
         const originalChildren = [...current.children];

@@ -64,15 +64,13 @@ struct Cleanup : ScriptValueSlots {
             return hasFlag(receiver, CCObject::Flags::DESTROYED, destroyed) && (destroyed || invoke(receiver, "_destroyImmediate"));
         }
         if (owner.isObject()) {
-            if (stage != "destruct" && !invoke(owner, "_shellState", {Value(1), Value::Undefined})) return false;
+            if (!invoke(owner, "_shellState", {Value(1), Value::Undefined})) return false;
             // Older SDKs read the live restoredNodes property after _shellState.
             if (raiseTypeError ? !storeRestoredComponentNode(restored, receiver, owner, raiseTypeError)
                                : !invoke(restored, "set", {receiver, owner})) return false;
-            if (stage != "destruct") {
-                bool destroying = false;
-                if (!hasFlag(owner, CCObject::Flags::DESTROYING, destroying) ||
-                    (!destroying && !invoke(owner, "emit", {Value("component-removed"), receiver}))) return false;
-            }
+            bool destroying = false;
+            if (!hasFlag(owner, CCObject::Flags::DESTROYING, destroying) ||
+                (!destroying && !invoke(owner, "emit", {Value("component-removed"), receiver}))) return false;
         }
         return stage == "removed" || invoke(receiver, "_destruct");
     }
@@ -110,7 +108,7 @@ bool installComponentCleanup(const Value &intrinsics, const Value &state) {
 bool dispatchComponentCleanup(se::Object *receiver, const char *stage, se::Object *owner, bool &handled) {
     const std::string_view name(stage);
     handled = operations.isObject() && ((name == "immediate" && immediateEnabled) || name == "timers" || name == "preDestroy" ||
-                                        name == "removed" || name == "release" || name == "destruct");
+                                        name == "removed" || name == "release");
     if (!handled) return true;
     Cleanup cleanup(operations.toObject());
     return cleanup.initialize() && cleanup.finish(Value(receiver), name, owner ? Value(owner) : Value::Null, restoredNodes);

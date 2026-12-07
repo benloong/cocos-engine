@@ -2879,6 +2879,15 @@ void testOwnedComponents() {
         cc::Node host("mixed");
         check(host.attachComponent(held) && held->getRefCount() == 2, "Node retains a factory component exactly once");
         auto *sprite = host.addComponent<cc::Sprite>();
+#if defined(CC_NATIVE_COMPONENT_API)
+        auto *first = host.addComponent<Component>();
+        auto *second = host.addComponent<Component>();
+        check(!host.addScriptComponent("Player") && !host.getScriptComponent("Player"), "native runtime rejects user components");
+        check(sprite && first && second && host.getComponents() == ccstd::vector<cc::IntrusivePtr<Component>>{held, sprite, first, second},
+              "ordered native component array");
+        check(host.getUIComponent(cc::Sprite::TYPE_ID) == sprite && host.getComponent<cc::UIRenderer>() == sprite,
+              "query uses native component ancestry");
+#else
         auto *first = host.addScriptComponent("Player", Component::LOAD | Component::UPDATE, -7);
         auto *second = host.addScriptComponent("Player");
         check(sprite && first && second, "native and script factories attach to the same Node");
@@ -2890,6 +2899,7 @@ void testOwnedComponents() {
               first->getKind() == Component::Kind::Script && sprite->getKind() == Component::Kind::Native && sprite->getExecutionOrder() == 110 &&
               first->getExecutionOrder() == -7 && first->getLifecycleHooks() == (Component::LOAD | Component::UPDATE),
               "script metadata is independent of stable per-instance identity");
+#endif
         borrowed.setNode(&host);
         const auto version = host.getComponentVersion();
         struct AlreadyAttached final : Component {
@@ -2920,7 +2930,7 @@ void testOwnedComponents() {
         check(held->isEnabledInHierarchy() && !held->enables, "storage does not invoke activation callbacks");
         first->addRef();
         check(host.removeComponent(first) && !first->getNode() && first->getRefCount() == 1 &&
-              host.getScriptComponent("Player") == second && host.getComponentVersion() == version + 1,
+              host.getComponents().back().get() == second && host.getComponentVersion() == version + 1,
               "remove releases only the Node reference and preserves sibling order");
         first->release();
         check(host.removeComponent(held) && !held->getNode() && host.attachComponent(held) &&
@@ -3142,7 +3152,6 @@ void testOwnedUIComponents() {
 }
 
 void testNativeFrameScheduler() {
-    using Hook = cc::Component::Hook;
     cc::ComponentScheduler frames;
     cc::NodeActivator runtime({
         [](cc::Component *, bool) { return true; },
@@ -3165,17 +3174,22 @@ void testNativeFrameScheduler() {
             calls += 'L';
         }
     };
-    cc::ScriptComponent::setFrameCallbacks({nullptr, [](cc::ScriptComponent *, Hook hook, double dt) {
-        if (hook == Hook::START) calls += 's';
-        else {
-            check(dt == 0.25, "script frame delta");
-            calls += hook == Hook::UPDATE ? 'u' : 'l';
+    struct LateOrderProbe final : cc::Component {
+        uint8_t getLifecycleHooks() const override { return START | UPDATE | LATE_UPDATE; }
+        int32_t getExecutionOrder() const override { return 3; }
+        void invokeStart() override { calls += 's'; }
+        void invokeUpdate(float dt) override {
+            check(dt == 0.25F, "native update receives dt");
+            calls += 'u';
         }
-        return true;
-    }});
-    cc::Node host("mixed frame callbacks");
-    auto *script = host.addScriptComponent("FrameProbe", Hook::START | Hook::UPDATE | Hook::LATE_UPDATE, 3);
+        void invokeLateUpdate(float dt) override {
+            check(dt == 0.25F, "native lateUpdate receives dt");
+            calls += 'l';
+        }
+    };
+    cc::Node host("native frame callbacks");
     auto *native = host.addComponent<NativeProbe>();
+    auto *late = host.addComponent<LateOrderProbe>();
     auto *noHooks = host.addComponent<cc::Component>();
     runtime.setFrameScheduler(&frames);
     cc::NodeActivator::setRuntime(&runtime);
@@ -3183,12 +3197,12 @@ void testNativeFrameScheduler() {
     frames.startPhase();
     frames.updatePhase(0.25);
     frames.lateUpdatePhase(0.25);
-    check(calls == "SsUuLl" && noHooks->getRefCount() == 1, "mixed native and script phases skip absent hooks");
+    check(calls == "SsUuLl" && noHooks->getRefCount() == 1, "native phases preserve order and skip absent hooks");
     native->resetOnUpdate = &frames;
     frames.startPhase();
     frames.updatePhase(0.25);
     frames.lateUpdatePhase(0.25);
-    check(calls == "SsUuLlU" && native->getRefCount() == 1 && script->getRefCount() == 1,
+    check(calls == "SsUuLlU" && native->getRefCount() == 1 && late->getRefCount() == 1,
           "reset inside callback cancels pending work and releases its references");
     struct RegisteringProbe final : cc::Component {
         mutable cc::Component *toggle{nullptr};
@@ -3222,9 +3236,9 @@ void testNativeFrameScheduler() {
     cc::CCObject::deferredDestroy();
     runtime.activateNode(&host, false);
     cc::NodeActivator::setRuntime(nullptr);
-    cc::ScriptComponent::setFrameCallbacks({});
 }
 
+#if !defined(CC_NATIVE_COMPONENT_API)
 void testMixedScriptFrameRuns() {
     using Hook = cc::Component::Hook;
     static std::string calls;
@@ -3274,6 +3288,8 @@ void testMixedScriptFrameRuns() {
     cc::NodeActivator::setRuntime(nullptr);
     cc::ScriptComponent::setFrameCallbacks({});
 }
+
+#endif
 
 struct DeferredDestroyProbe final : cc::Component {
     CC_DECLARE_COMPONENT_CLASS(DeferredDestroyProbe)
@@ -4467,7 +4483,9 @@ int main(int argc, char **argv) {
                 testOwnedComponents();
                 testNativeActivation();
                 testNativeFrameScheduler();
+#if !defined(CC_NATIVE_COMPONENT_API)
                 testMixedScriptFrameRuns();
+#endif
                 testNativeDeferredDestroy();
             }
             testJsBindings(scriptEngine, true);
@@ -4541,7 +4559,9 @@ int main(int argc, char **argv) {
         testNativeActivation();
         testOwnedUIComponents();
         testNativeFrameScheduler();
+#if !defined(CC_NATIVE_COMPONENT_API)
         testMixedScriptFrameRuns();
+#endif
         testNativeDeferredDestroy();
         testComponentEnableDispatch();
         testUIOpacity();

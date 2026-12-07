@@ -23,6 +23,7 @@ public:
     bool startPhase();
     bool updatePhase(double dt);
     bool lateUpdatePhase(double dt);
+#if !defined(CC_NATIVE_COMPONENT_API)
     bool hasActiveScriptRun() const { return _runningRun != nullptr; }
     enum class BatchResult {
         UNAVAILABLE, // No callback entered; individual dispatch is permitted.
@@ -41,6 +42,7 @@ public:
         _scriptBatch = callbacks;
         return true;
     }
+#endif
 
 private:
     // Entries each own one reference. next is the index after the item
@@ -64,6 +66,7 @@ private:
     bool registerHooks(Component *component, uint64_t registration);
     bool invoke(Groups &groups, Component::Hook hook, double dt);
     bool startDeferred();
+#if !defined(CC_NATIVE_COMPONENT_API)
     BatchResult invokeScriptRun(Group &group, Component::Hook hook, double dt);
     friend class Component; // A pending destroy can invalidate a queued target before its removal.
     bool interruptScriptRun();
@@ -77,6 +80,7 @@ private:
     };
     ScriptBatch _scriptBatch{};
     ScriptRun *_runningRun{nullptr};
+#endif
     Groups _start;
     Groups _update;
     Groups _lateUpdate;

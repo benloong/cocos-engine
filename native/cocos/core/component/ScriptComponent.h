@@ -17,6 +17,7 @@ protected:
 #endif
 
 public:
+#if !defined(CC_NATIVE_COMPONENT_API)
     // The adapter catches/reports only at the same boundary as Web. A false
     // result propagates immediately; the core neither inspects nor clears it.
     using ActivationCallback = bool (*)(ScriptComponent *, Hook, bool batch);
@@ -26,19 +27,18 @@ public:
     };
     static void setFrameCallbacks(FrameCallbacks callbacks) { _frame = callbacks; }
     static void setActivationCallback(ActivationCallback callback) { _activationCallback = callback; }
-#ifndef SWIG
-    bool setEnabledAndNotify(bool enabled) { return setEnabledInternal(enabled); }
 #endif
     const ccstd::string &getScriptClassId() const { return _scriptClassId; }
+#if !defined(CC_NATIVE_COMPONENT_API)
     uint8_t getLifecycleHooks() const override { return _hooks; }
-    // Instance fields can install hooks after the base constructor runs.
-    void setLifecycleHooks(uint8_t hooks) { _hooks = hooks; }
+#endif
     int32_t getExecutionOrder() const override { return _order; }
 
 private:
     Component *createCloneInstance() const override {
         return Component::create<ScriptComponent>(_scriptClassId, _hooks, _order);
     }
+#if !defined(CC_NATIVE_COMPONENT_API)
     bool getFrameHooks(uint8_t &hooks) const override {
         if (_frame.hooks) return _frame.hooks(this, hooks);
         hooks = _hooks;
@@ -54,6 +54,7 @@ private:
         return !_activationCallback || _activationCallback(this, hook, batch);
     }
     inline static ActivationCallback _activationCallback{nullptr};
+#endif
     friend class Component;
     ScriptComponent(const ccstd::string &scriptClassId, uint8_t hooks, int32_t order)
     : Component(Kind::Script), _scriptClassId(scriptClassId), _hooks(hooks), _order(order) {}

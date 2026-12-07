@@ -61,7 +61,7 @@ bool ComponentScheduler::registerHooks(Component *component, uint64_t registrati
     const auto generation = _generation;
     uint8_t hooks = 0;
     if (!component->getFrameHooks(hooks)) return false;
-    // A script accessor can disable or detach the component during lookup.
+    // Hook discovery may change the scheduling state.
     if (generation != _generation || registration != component->_frameRegistration ||
         !component->getNode() || !isObjectValid(component, true) || !(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) return true;
     const auto group = groupIndex(component->getExecutionOrder());
@@ -72,7 +72,9 @@ bool ComponentScheduler::registerHooks(Component *component, uint64_t registrati
 }
 
 bool ComponentScheduler::enable(Component *component) {
+#if !defined(CC_NATIVE_COMPONENT_API)
     if (!invalidateScriptRuns()) return false;
+#endif
     const auto registration = ++component->_frameRegistration;
     if (_updating) {
         _deferred.entries.push_back({component, registration});
@@ -82,7 +84,9 @@ bool ComponentScheduler::enable(Component *component) {
 }
 
 bool ComponentScheduler::remove(Component *component) {
+#if !defined(CC_NATIVE_COMPONENT_API)
     if (!invalidateScriptRuns()) return false;
+#endif
     const auto group = groupIndex(component->getExecutionOrder());
     ++component->_frameRegistration;
     auto &pending = _deferred.entries;
@@ -100,7 +104,9 @@ bool ComponentScheduler::remove(Component *component) {
 }
 
 bool ComponentScheduler::reset() {
+#if !defined(CC_NATIVE_COMPONENT_API)
     if (!invalidateScriptRuns()) return false;
+#endif
     ++_generation;
     _updating = false;
     _deferred.entries.clear();
@@ -110,6 +116,7 @@ bool ComponentScheduler::reset() {
     return true;
 }
 
+#if !defined(CC_NATIVE_COMPONENT_API)
 bool ComponentScheduler::invalidateScriptRuns() {
     if (!interruptScriptRun()) return false;
     if (_scriptBatch.invalidateReceivers) _scriptBatch.invalidateReceivers();
@@ -157,8 +164,11 @@ ComponentScheduler::BatchResult ComponentScheduler::invokeScriptRun(Group &group
     return result;
 }
 
+#endif
 bool ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
+#if !defined(CC_NATIVE_COMPONENT_API)
     if (!interruptScriptRun()) return false;
+#endif
     const auto generation = _generation;
     for (auto &group : groups) {
         if (hook == Hook::START && &group != &groups[1]) {
@@ -166,12 +176,14 @@ bool ComponentScheduler::invoke(Groups &groups, Hook hook, double dt) {
         }
         group.next = 0;
         while (group.next < group.entries.size()) {
+#if !defined(CC_NATIVE_COMPONENT_API)
             if (hook != Hook::START && _scriptBatch.invoke) {
                 const auto result = invokeScriptRun(group, hook, dt);
                 if (result == BatchResult::FAILED) return false;
                 if (generation != _generation) return true;
                 if (result != BatchResult::UNAVAILABLE) continue;
             }
+#endif
             const auto component = group.entries[group.next++];
             if (!isObjectValid(component, true)) continue;
             if (hook == Hook::START && !!(component->_objFlags & Flags::IS_START_CALLED)) continue;

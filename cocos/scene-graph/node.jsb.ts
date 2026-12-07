@@ -398,10 +398,6 @@ if (nativeDestruction) {
             break;
         case 'timers': receiver.unscheduleAllCallbacks(); break;
         case 'preDestroy': receiver._onPreDestroy(); break;
-        case 'destruct':
-            if (owner) retainDetachedNode(receiver, owner);
-            receiver._destruct();
-            break;
         case 'removed':
         case 'release':
             if (owner) {
@@ -440,21 +436,15 @@ function readComponents (node): ComponentSnapshot {
     return fresh;
 }
 
-const lifecycleHooks = ['__preload', 'onLoad', 'onEnable', 'start', 'update', 'lateUpdate', 'onDisable', 'onDestroy'] as const;
 
 function mountComponent (node, component: Component): void {
     assertScriptComponentBase(component.constructor);
-    let hooks = 0;
     const type = component.constructor;
     if (type === n2d.Sprite || type === n2d.Label || type === n2d.Graphics || type === n2d.RichText || type === jsb.CameraComponent
         || (type === n2d.UIRenderer && directUIComponentName(type))) {
         type.prototype._restoreNativeProperties.call(component);
-    } else if (!directUIComponentName(component.constructor)) {
-        for (let i = 0; i < lifecycleHooks.length; ++i) {
-            if (typeof component[lifecycleHooks[i]] === 'function') hooks |= 1 << i;
-        }
     }
-    if (!node._mountComponent(component, hooks)) throw new Error('Cannot mount component on ' + node.name);
+    if (!node._mountComponent(component, 0)) throw new Error('Cannot mount component on ' + node.name);
     clearRestoredNode(component);
 }
 

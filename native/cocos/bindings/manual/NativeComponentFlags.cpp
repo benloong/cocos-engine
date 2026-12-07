@@ -53,14 +53,10 @@ struct FlagAccessors {
     se::Value generated;
     se::Value generatedActivation;
     bool (*activate)(se::State &){nullptr};
-    se::Value activationDispatcher;
-    se::Value activationCallerState;
-    ComponentActivationHook invokeActivationWithCompatibility{nullptr};
     se::Value activationState;
     se::Value callerReader;
     se::Value callerWriter;
     se::Value reflectGet;
-    se::Value frameLookup;
     se::Value reflectSet;
     se::Value reflectApply;
     se::Value reflectConstruct;
@@ -127,7 +123,6 @@ struct FlagAccessors {
     se::Value weakGet;
     se::Value weakSet;
     const ComponentStateOperations *stateOperations{nullptr};
-    bool (*throwScriptValue)(const se::Value &){nullptr};
     FieldCleanupMetadata fields;
     se::Value nodeProcessorBase;
     se::Value scriptNodeLegacy;
@@ -1083,7 +1078,7 @@ bool initializeComponentFlagAccessors(se::Object *node) {
         !getFunction(functionPrototype.toObject(), "call", accessors.callFunction) || !getFunction(global, "Boolean", accessors.boolean) ||
         !getFunction(global, "Object", object) || !object.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
         !getFunction(node, "_componentFlags", accessors.generated) || !global->getProperty("Reflect", &reflect) || !reflect.isObject() ||
-        !getFunction(reflect.toObject(), "get", accessors.reflectGet) || !bindTarget(accessors.reflectGet, accessors.frameLookup) ||
+        !getFunction(reflect.toObject(), "get", accessors.reflectGet) ||
         !getFunction(reflect.toObject(), "set", accessors.reflectSet) ||
         !getFunction(reflect.toObject(), "apply", accessors.reflectApply) ||
         !getFunction(reflect.toObject(), "construct", accessors.reflectConstruct) ||
@@ -1148,93 +1143,6 @@ bool createComponentCleanupIntrinsics(Value &result) {
         !operations->defineOwnProperty("bind", accessors.bind) ||
         !operations->defineOwnProperty("capture", accessors.captureValue) ||
         !operations->defineOwnProperty("int32", accessors.int32)) return false;
-    result.setObject(operations, true);
-    return true;
-}
-
-bool accessScriptComponentOwner(const Value &receiver, bool remove) {
-    Value ownerSlot, owner;
-    if (!captureProperty(receiver, "node", ownerSlot) || !ownerSlot.toObject()->getArrayElement(0, &owner)) return false;
-    const char *member = remove ? "_removeComponent" : "activeInHierarchy";
-    bool undefined = false;
-    if (owner.isUndefined()) {
-        Value absent;
-        if (!accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, ownerSlot}, nullptr, &absent)) return false;
-        undefined = absent.toBoolean();
-    }
-    if (owner.isNull() || undefined) {
-        const auto message = ccstd::string("Cannot read properties of ") + (undefined ? "undefined" : "null") + " (reading '" + member + "')";
-        return raiseAccessorTypeError(message.c_str());
-    }
-    Value ignored;
-    if (!remove) return capturePropertyFromSlot(ownerSlot, member, ignored);
-    Value arguments;
-    return makeValueSlot(receiver, arguments) && captureNamedInvocation(ownerSlot, member, arguments, ignored, raiseAccessorTypeError);
-}
-
-namespace {
-bool readLegacyConstructorProperty(se::State &state) {
-    const auto &args = state.args();
-    return args.size() == 2 && args[0].isObject() && args[1].isString() &&
-           captureStrictProperty(args[0], args[1].toString().c_str(), state.rval(), accessors.stateOperations->raiseTypeError);
-}
-SE_BIND_FUNC(readLegacyConstructorProperty)
-
-bool callLegacyConstructorProperty(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 3 || !args[0].isObject() || !args[1].isString()) return false;
-    Value arguments, returned;
-    bool truthy = false;
-    if (!makeValueSlot(args[2], arguments) ||
-        !captureNamedInvocation(args[0], args[1].toString().c_str(), arguments, returned, accessors.stateOperations->raiseTypeError) ||
-        !slotTruthy(returned, truthy)) return false;
-    state.rval().setBoolean(truthy);
-    return true;
-}
-SE_BIND_FUNC(callLegacyConstructorProperty)
-
-bool rejectLegacyConstructor(se::State &state) {
-    const auto &args = state.args();
-    const auto raiseTypeError = accessors.stateOperations->raiseTypeError;
-    if (args.empty() || !args[0].isString()) return false;
-    if (args.size() == 1) return raiseTypeError(args[0].toString().c_str());
-    if (args.size() != 2 || !args[1].isObject() || !accessors.throwScriptValue) return false;
-
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    se::HandleObject messageArgs(se::Object::createArrayObject(2));
-    se::HandleObject constructArgs(se::Object::createArrayObject(3));
-    Value name, primitive, message, constructor, thrown;
-    return messageArgs && constructArgs && captureProperty(args[1], "name", name) &&
-           capturePrimitiveValue(name, "default", primitive, raiseTypeError) &&
-           copySlotValue(primitive, Value(messageArgs), "0") && messageArgs->defineOwnProperty("1", args[0]) &&
-           captureInvocation(accessors.concat, accessors.emptyString, Value(messageArgs), message) &&
-           captureProperty(global, "TypeError", constructor) && copySlotValue(constructor, Value(constructArgs), "0") &&
-           constructArgs->defineOwnProperty("1", message) && copySlotValue(constructor, Value(constructArgs), "2") &&
-           captureInvocation(accessors.reflectConstruct, accessors.emptyString, Value(constructArgs), thrown) &&
-           accessors.throwScriptValue(thrown);
-}
-SE_BIND_FUNC(rejectLegacyConstructor)
-} // namespace
-
-bool createLegacyScriptConstructorIntrinsics(Value &result, bool (*throwScriptValue)(const Value &)) {
-    if (!accessors.stateOperations) return false;
-    accessors.throwScriptValue = throwScriptValue;
-    se::HandleObject operations(se::Object::createPlainObject());
-    if (!operations || !operations->defineOwnProperty("get", accessors.reflectGet) ||
-        !operations->defineOwnProperty("set", accessors.reflectSet) ||
-        !operations->defineOwnProperty("apply", accessors.reflectApply) ||
-        !operations->defineOwnProperty("construct", accessors.reflectConstruct) ||
-        !operations->defineOwnProperty("bind", accessors.bind) ||
-        !operations->defineOwnProperty("boolean", accessors.boolean) ||
-        !operations->defineOwnProperty("isUndefined", accessors.isUndefined) ||
-        !operations->defineOwnProperty("capture", accessors.captureValue) ||
-        !operations->defineOwnProperty("truth", accessors.testValue) ||
-        !operations->defineOwnProperty("descriptor", accessors.descriptor) ||
-        !operations->defineOwnProperty("define", accessors.defineProperty) ||
-        !operations->defineOwnProperty("defineData", accessors.reflectDefine) ||
-        !operations->defineFunction("reject", _SE(rejectLegacyConstructor)) ||
-        !operations->defineFunction("primitiveProperty", _SE(readLegacyConstructorProperty)) ||
-        !operations->defineFunction("primitiveMethodTruthy", _SE(callLegacyConstructorProperty))) return false;
     result.setObject(operations, true);
     return true;
 }
@@ -3028,10 +2936,6 @@ bool installComponentHierarchyGetter(const Value &prototype, const Value &descri
                                   Value::Undefined, accessors.hierarchyGetter);
 }
 
-bool installComponentLifecycleGetter(const Value &prototype, const Value &descriptors, const char *name, const char *field, Value &installed) {
-    return installComponentGetter(prototype, descriptors, name, StateGetter::LIFECYCLE, Value(field), installed);
-}
-
 bool isComponentHierarchyGetter(const se::Value &getter) {
     return getter.isObject() && accessors.hierarchyGetter.isObject() &&
            getter.toObject()->strictEquals(accessors.hierarchyGetter.toObject());
@@ -3040,115 +2944,6 @@ bool isComponentHierarchyGetter(const se::Value &getter) {
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &)) {
     accessors.activate = callback;
     return getFunction(node, "_componentActivation", accessors.generatedActivation);
-}
-
-void configureComponentActivationHooks(const Value &dispatcher, const Value &callerState,
-                                       ComponentActivationHook invokeWithCompatibility) {
-    accessors.activationDispatcher = dispatcher;
-    accessors.activationCallerState = callerState;
-    accessors.invokeActivationWithCompatibility = invokeWithCompatibility;
-}
-
-static bool canPropagateActivationFailure(bool &direct) {
-    direct = false;
-    const auto &state = accessors.activationCallerState;
-    if (!state.isObject() || state.toObject()->isProxy()) return true;
-
-    // Classify the caller slot without invoking a getter on the success path.
-    // Accessors and inherited slots keep the compatibility delivery contract.
-    Value descriptor;
-    if (!accessors.descriptor.toObject()->call({state, Value("caller")}, nullptr, &descriptor)) return false;
-    if (!descriptor.isObject()) return true;
-    Value ownsValue;
-    if (!accessors.hasOwn.toObject()->call({Value("value")}, descriptor.toObject(), &ownsValue)) return false;
-    if (!ownsValue.toBoolean()) return true;
-    Value slot;
-    bool hasCaller = false;
-    if (!captureProperty(descriptor, "value", slot) || !slotTruthy(slot, hasCaller)) return false;
-    direct = !hasCaller;
-    return true;
-}
-
-bool dispatchComponentActivationHook(const Value &dispatcher, const Value &receiver, const char *name,
-                                     ComponentActivationHookMode mode, bool &handled) {
-    handled = accessors.invokeActivationWithCompatibility && accessors.activationDispatcher.isObject() && dispatcher.isObject() &&
-              dispatcher.toObject()->strictEquals(accessors.activationDispatcher.toObject());
-    if (!handled) return true;
-    bool direct = false;
-    if (mode != ComponentActivationHookMode::REPORT_FAILURE && !canPropagateActivationFailure(direct)) return false;
-    return direct ? invokeComponentActivationHook(receiver, name, mode, raiseAccessorTypeError)
-                  : accessors.invokeActivationWithCompatibility(receiver, name, mode);
-}
-
-bool invokeComponentActivationHook(const Value &receiver, const char *name, ComponentActivationHookMode mode,
-                                   bool (*raiseTypeError)(const char *)) {
-    if (mode == ComponentActivationHookMode::DESTROY) {
-        Value slot, converted, flags;
-        bool present = false;
-        if (!captureProperty(receiver, name, slot) || !slotTruthy(slot, present)) return false;
-        if (!present) return true;
-        // The getter can mutate the load flag. Only then select the method to call.
-        if (!captureProperty(receiver, "_objFlags", slot) ||
-            !accessors.reflectApply.toObject()->call({accessors.int32, Value::Undefined, slot}, nullptr, &converted) ||
-            !readProperty(converted, "0", flags) || !flags.isNumber()) return false;
-        if (!(flags.toInt32() & static_cast<int32_t>(CCObject::Flags::IS_ON_LOAD_CALLED))) return true;
-    }
-    return invokeComponentHook(receiver, name, {}, raiseTypeError);
-}
-
-bool bindComponentHookReader(const Value &receiver, const Value &name, Value &reader) {
-    return accessors.bind.toObject()->call({Value::Undefined, receiver, name}, accessors.frameLookup.toObject(), &reader) &&
-           reader.isObject();
-}
-
-bool invokeComponentHook(const Value &receiver, const char *name, const se::ValueArray &arguments,
-                         bool (*raiseTypeError)(const char *), const Value *reader) {
-    Value method;
-    if (reader ? !reader->toObject()->call({}, nullptr, &method) : !readProperty(receiver, name, method)) return false;
-    if (!method.isObject() || !method.toObject()->isFunction()) {
-        return raiseTypeError((ccstd::string("receiver.") + name + " is not a function").c_str());
-    }
-    return method.toObject()->call(arguments, receiver.toObject());
-}
-
-bool deliverComponentActivationError(const Value &state, const Value &thrown,
-                                     bool &rethrowOriginal, bool (*raiseTypeError)(const char *)) {
-    rethrowOriginal = false;
-    Value activation, caller;
-    bool hasCaller = false;
-    if (!captureProperty(state, "activationState", activation) ||
-        !captureStrictProperty(activation, "caller", caller, raiseTypeError) ||
-        !slotTruthy(caller, hasCaller)) return false;
-    if (!hasCaller) {
-        rethrowOriginal = true;
-        return true;
-    }
-
-    // The first read tests for a caller. A getter can return a different
-    // receiver on the second read used for the assignment.
-    Value target;
-    if (!captureStrictProperty(activation, "caller", caller, raiseTypeError) ||
-        !caller.toObject()->getArrayElement(0, &target)) return false;
-    if (target.isObject()) {
-        se::HandleObject source(se::Object::createPlainObject());
-        // Object.assign performs a strict write, including inherited setters
-        // and Proxy traps. Copy the descriptor without converting the error.
-        return source && copyArgument(thrown, "0", Value(source), "error") &&
-               accessors.assign.toObject()->call({target, Value(source)}, nullptr);
-    }
-
-    Value undefined(false);
-    if (target.isUndefined() &&
-        !accessors.reflectApply.toObject()->call({accessors.isUndefined, Value::Undefined, caller}, nullptr, &undefined)) return false;
-    if (target.isNull() || undefined.toBoolean()) return raiseTypeError("Cannot convert undefined or null to object");
-    return writeStrictProperty(caller, "error", thrown, raiseTypeError);
-}
-
-bool reportComponentActivationFailure(const Value &state, const Value &arguments, bool (*raiseTypeError)(const char *)) {
-    Value reporter, method;
-    if (!readProperty(state, "legacy", reporter) || !readProperty(reporter, "_throw", method)) return false;
-    if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("legacyCC._throw is not a function");
-    return accessors.reflectApply.toObject()->call({method, reporter, arguments}, nullptr);
 }
 
 ComponentFlagInstallResult installComponentFlagProperty(const se::Value &receiver) {

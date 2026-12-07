@@ -2324,8 +2324,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeComponentMount.h
     cocos/bindings/manual/NativeComponentFlags.h
     cocos/bindings/manual/ScriptValueSlots.h
-    cocos/bindings/manual/NativeScriptComponentConstructor.h
-    cocos/bindings/manual/NativeScriptComponentConstructor.cpp
     cocos/bindings/manual/NativeSpriteConstructor.cpp
     cocos/bindings/manual/NativeSpriteConstructor.h
     cocos/bindings/manual/NativePipelineInflater.h

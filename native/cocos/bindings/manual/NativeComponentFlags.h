@@ -21,31 +21,10 @@ bool installComponentHierarchyGetter(const se::Value &prototype, const se::Value
 bool installComponentUuidGetter(const se::Value &prototype, const se::Value &descriptors);
 bool getComponentClassName(const se::Value &input, se::Value &result, bool (*raiseTypeError)(const char *));
 bool createComponentCleanupIntrinsics(se::Value &result);
-bool accessScriptComponentOwner(const se::Value &receiver, bool remove);
-bool createLegacyScriptConstructorIntrinsics(se::Value &result, bool (*throwScriptValue)(const se::Value &));
 bool storeRestoredComponentNode(const se::Value &state, const se::Value &component, const se::Value &owner,
                                 bool (*raiseTypeError)(const char *));
-bool installComponentLifecycleGetter(const se::Value &prototype, const se::Value &descriptors,
-                                    const char *name, const char *field, se::Value &installed);
 bool isComponentHierarchyGetter(const se::Value &getter);
 bool rememberComponentActivation(se::Object *node, bool (*callback)(se::State &));
-enum class ComponentActivationHookMode { REQUIRED,
-                                         REPORT_FAILURE,
-                                         DESTROY };
-using ComponentActivationHook = bool (*)(const se::Value &, const char *, ComponentActivationHookMode);
-void configureComponentActivationHooks(const se::Value &dispatcher, const se::Value &callerState,
-                                       ComponentActivationHook invokeWithCompatibility);
-bool dispatchComponentActivationHook(const se::Value &dispatcher, const se::Value &receiver, const char *name,
-                                     ComponentActivationHookMode mode, bool &handled);
-bool invokeComponentActivationHook(const se::Value &receiver, const char *name, ComponentActivationHookMode mode,
-                                   bool (*raiseTypeError)(const char *));
-bool invokeComponentHook(const se::Value &receiver, const char *name, const se::ValueArray &arguments,
-                         bool (*raiseTypeError)(const char *), const se::Value *reader = nullptr);
-bool bindComponentHookReader(const se::Value &receiver, const se::Value &name, se::Value &reader);
-bool reportComponentActivationFailure(const se::Value &state, const se::Value &arguments,
-                                      bool (*raiseTypeError)(const char *));
-bool deliverComponentActivationError(const se::Value &state, const se::Value &thrown,
-                                     bool &rethrowOriginal, bool (*raiseTypeError)(const char *));
 enum class ComponentFlagInstallResult { INSTALLED,
                                         NOT_CALLABLE,
                                         SCRIPT_ERROR };

@@ -50,7 +50,6 @@
     #include "2d/framework/UIOpacity.h"
     #include "core/component/ComponentScheduler.h"
     #include "core/component/NodeActivator.h"
-    #include "core/component/ScriptComponent.h"
     #include "core/data/DeferredDestroy.h"
 #endif
 #include "core/Director.h"
@@ -1129,8 +1128,6 @@ bool cc::bindings::getComponentBindingInfo(const se::Value &receiver, se::Value 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 namespace {
 using cc::bindings::boundComponent;
-// Own the receiver for a queued standalone script destruction request.
-ccstd::unordered_map<const cc::Component *, se::Value> pendingScriptDestruction;
 
 se::Object *findComponentReceiver(const cc::Component *component) {
     return se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(const_cast<cc::Component *>(component)) : nullptr;
@@ -1147,60 +1144,18 @@ se::Value spriteFactoryEntry;
 bool activationEventCodes{false};
 bool tracksComponentTimers{false};
 enum class ActivationEvent : uint32_t {
-    PRELOAD = 0,
-    LOAD = 1,
-    ENABLE = 2,
-    DISABLE = 3,
-    DESTROY = 4,
     SCHEDULE = 5,
     POST_ACTIVATE = 6,
 };
 
 const char *activationEventName(ActivationEvent event) {
     switch (event) {
-        case ActivationEvent::PRELOAD: return "__preload";
-        case ActivationEvent::LOAD: return "onLoad";
-        case ActivationEvent::ENABLE: return "onEnable";
-        case ActivationEvent::DISABLE: return "onDisable";
-        case ActivationEvent::DESTROY: return "onDestroy";
         case ActivationEvent::SCHEDULE: return "schedule";
         case ActivationEvent::POST_ACTIVATE: return "postActivate";
     }
     return "";
 }
 
-se::Value frameCallback;
-se::Value frameBatchCallback;
-    #if defined(CC_NATIVE_DIRECTOR)
-se::Value sdkFrameCallback;
-se::Value sdkFrameBatchCallback;
-cc::bindings::ScriptFrameHook scriptFrameHook{nullptr};
-cc::bindings::ScriptFrameHookQuery scriptFrameHookQuery{nullptr};
-size_t *enteredNativeFrameCallbacks{nullptr};
-
-bool useNativeFrameCallback() {
-    return scriptFrameHook && sdkFrameCallback.isObject() && frameCallback.isObject() &&
-           sdkFrameCallback.toObject()->strictEquals(frameCallback.toObject());
-}
-
-bool useNativeFrameBatch() {
-    return useNativeFrameCallback() && sdkFrameBatchCallback.isObject() && frameBatchCallback.isObject() &&
-           sdkFrameBatchCallback.toObject()->strictEquals(frameBatchCallback.toObject());
-}
-    #endif
-struct ScriptRunReceivers final : cc::RefCounted {
-    std::vector<cc::Component *> order;
-    se::Value array;
-    #if defined(CC_NATIVE_DIRECTOR)
-    se::ValueArray native;
-    se::ValueArray readers;
-    #endif
-};
-// One receiver snapshot per contiguous run and phase. The scheduler owns membership.
-ccstd::unordered_map<cc::Component *, cc::IntrusivePtr<ScriptRunReceivers>> frameReceivers[2];
-void clearFrameReceivers() {
-    for (auto &runs : frameReceivers) runs.clear();
-}
 cc::ComponentScheduler frameScheduler;
 
     #if defined(CC_NATIVE_DIRECTOR)
@@ -1546,37 +1501,7 @@ bool notifyComponent(cc::Component *component, ActivationEvent event, bool value
     if (!wrapper) return true;
     se::AutoHandleScope scope;
     se::Value receiver(wrapper, true);
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (activationEventCodes && event <= ActivationEvent::DESTROY) {
-        using Mode = cc::bindings::ComponentActivationHookMode;
-        Mode mode = Mode::REQUIRED;
-        const char *name = activationEventName(event);
-        if (event == ActivationEvent::DESTROY) {
-            name = "internalOnDestroy";
-            mode = Mode::DESTROY;
-        } else if (value && (event == ActivationEvent::PRELOAD || event == ActivationEvent::LOAD)) {
-            mode = Mode::REPORT_FAILURE;
-        }
-        bool handled = false;
-        const bool ok = cc::bindings::dispatchComponentActivationHook(activationCallback, receiver, name, mode, handled);
-        if (handled) return ok;
-    }
-    if (event == ActivationEvent::DESTROY &&
-        (!(component->_objFlags & cc::CCObject::Flags::IS_ON_LOAD_CALLED) || !(component->getLifecycleHooks() & cc::Component::DESTROY))) return true;
-    #endif
     return notifyActivation(receiver, event, value);
-}
-
-bool invokeScriptActivation(cc::ScriptComponent *component, cc::Component::Hook hook, bool batch) {
-    using Hook = cc::Component::Hook;
-    switch (hook) {
-        case Hook::PRELOAD: return notifyComponent(component, ActivationEvent::PRELOAD, batch);
-        case Hook::LOAD: return notifyComponent(component, ActivationEvent::LOAD, batch);
-        case Hook::ENABLE: return notifyComponent(component, ActivationEvent::ENABLE, batch);
-        case Hook::DISABLE: return notifyComponent(component, ActivationEvent::DISABLE, batch);
-        case Hook::DESTROY: return notifyComponent(component, ActivationEvent::DESTROY, false);
-        default: return false;
-    }
 }
 
 cc::NodeActivator activator({
@@ -1614,7 +1539,6 @@ bool installComponentActivation(se::State &s) {
     activationEventCodes = args.size() == 3 && args[1].toDouble() == 1;
     tracksComponentTimers = args.size() == 3 && args[2].toBoolean();
     activationCallback.setObject(args[0].toObject(), true);
-    cc::ScriptComponent::setActivationCallback(invokeScriptActivation);
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
     cc::Canvas::setViewBridge([](cc::Canvas *canvas, cc::Component::Hook hook) {
@@ -1722,154 +1646,9 @@ bool cc::bindings::trackComponentTimers(se::State &s) {
 
 namespace {
 
-bool scriptFrameHooks(const cc::ScriptComponent *component, uint8_t &result) {
-    result = 0;
-    auto *wrapper = findComponentReceiver(component);
-    if (!wrapper) return true;
-    se::AutoHandleScope scope;
-    const se::Value receiver(wrapper, true);
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (useNativeFrameCallback()) {
-        // Hold the receiver while a getter can synchronously remove its component.
-        return scriptFrameHookQuery(receiver, result);
-    }
-    if (cc::bindings::readComponentFrameHooks(receiver, result)) return true;
-    #endif
-    se::Value hooks;
-    if (!frameCallback.isObject() || !frameCallback.toObject()->call({receiver, se::Value(0)}, nullptr, &hooks) || !hooks.isNumber()) return false;
-    result = hooks.toUint8();
-    return true;
-}
-
-bool invokeScriptFrame(cc::ScriptComponent *component, cc::Component::Hook hook, double dt) {
-    auto *wrapper = findComponentReceiver(component);
-    if (!wrapper) return true;
-    se::AutoHandleScope scope;
-    const se::Value receiver(wrapper, true);
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (useNativeFrameCallback()) {
-        switch (hook) {
-            case cc::Component::START: return scriptFrameHook(receiver, "internalStart", {}, nullptr);
-            case cc::Component::UPDATE: return scriptFrameHook(receiver, "internalUpdate", {se::Value(dt)}, nullptr);
-            case cc::Component::LATE_UPDATE: return scriptFrameHook(receiver, "internalLateUpdate", {se::Value(dt)}, nullptr);
-            default: return false;
-        }
-    }
-    #endif
-    return frameCallback.toObject()->call({receiver, se::Value(static_cast<uint32_t>(hook)), se::Value(dt)}, nullptr);
-}
-
-cc::ComponentScheduler::BatchResult invokeScriptBatch(cc::Component *const *components, size_t count, cc::Component::Hook hook, double dt) {
-    using Result = cc::ComponentScheduler::BatchResult;
-    se::AutoHandleScope scope;
-    #if defined(CC_NATIVE_DIRECTOR)
-    const auto invoke = useNativeFrameBatch() ? scriptFrameHook : nullptr;
-    const char *method = hook == cc::Component::UPDATE ? "internalUpdate" : "internalLateUpdate";
-    struct NativeFrameBatch {
-        size_t entered{0};
-        ~NativeFrameBatch() {
-            if (enteredNativeFrameCallbacks == &entered) enteredNativeFrameCallbacks = nullptr;
-        }
-    } batch;
-    if (invoke) enteredNativeFrameCallbacks = &batch.entered;
-    #endif
-    auto &runs = frameReceivers[hook == cc::Component::UPDATE ? 0 : 1];
-    const auto found = runs.find(components[0]);
-    // A running batch keeps its receivers even if a callback invalidates the cache.
-    cc::IntrusivePtr<ScriptRunReceivers> snapshot = found == runs.end() ? nullptr : found->second;
-    bool canReuse = snapshot && snapshot->order.size() == count &&
-                    std::equal(snapshot->order.begin(), snapshot->order.end(), components);
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (canReuse) canReuse = invoke ? !snapshot->native.empty() : snapshot->array.isObject();
-    #endif
-    if (!canReuse) {
-        se::ValueArray receivers;
-        receivers.reserve(count);
-        for (size_t i = 0; i < count; ++i) {
-            auto *receiver = findComponentReceiver(components[i]);
-            if (!receiver) return Result::UNAVAILABLE;
-            receivers.emplace_back(receiver, true);
-        }
-        snapshot.reset(new ScriptRunReceivers());
-    #if defined(CC_NATIVE_DIRECTOR)
-        if (invoke) {
-            snapshot->native = std::move(receivers);
-            const se::Value name(method);
-            snapshot->readers.reserve(count);
-            for (const auto &receiver : snapshot->native) {
-                if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
-                // Bind the receiver and key. Each call still reads the live property.
-                se::Value reader;
-                if (!cc::bindings::bindComponentHookReader(receiver, name, reader)) return Result::FAILED;
-                snapshot->readers.emplace_back(std::move(reader));
-            }
-        } else
-    #endif
-        {
-            se::HandleObject array(se::Object::createArrayObject(count));
-            if (!array) return Result::FAILED;
-            for (size_t i = 0; i < count; ++i) {
-                if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
-                // Own array entries must not invoke a user setter on Array.prototype.
-                if (!array->defineOwnProperty(std::to_string(i).c_str(), receivers[i])) return Result::FAILED;
-            }
-            snapshot->array.setObject(array, true);
-        }
-        // Allocation may have invalidated both the queue and the cached snapshot.
-        if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
-        snapshot->order.assign(components, components + count);
-        runs.insert_or_assign(components[0], snapshot);
-    }
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (invoke) {
-        const se::ValueArray arguments{se::Value(dt)};
-        for (size_t i = 0; i < count; ++i) {
-            if (!frameScheduler.hasActiveScriptRun()) return Result::CANCELLED;
-            batch.entered = i + 1;
-            if (!invoke(snapshot->native[i], method, arguments, &snapshot->readers[i])) return Result::FAILED;
-            if (batch.entered == 0) return Result::CANCELLED;
-        }
-        return Result::COMPLETED;
-    }
-    #endif
-    return frameBatchCallback.toObject()->call({se::Value(static_cast<uint32_t>(hook)), se::Value(dt), snapshot->array}, nullptr)
-               ? Result::COMPLETED
-               : Result::FAILED;
-}
-
-bool interruptScriptBatch(size_t &count) {
-    se::AutoHandleScope scope;
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (enteredNativeFrameCallbacks) {
-        count = *enteredNativeFrameCallbacks;
-        *enteredNativeFrameCallbacks = 0;
-        enteredNativeFrameCallbacks = nullptr;
-        return true;
-    }
-    #endif
-    se::Value entered;
-    if (!frameBatchCallback.toObject()->call({}, nullptr, &entered) || !entered.isNumber()) return false;
-    count = entered.toUint32();
-    return true;
-}
-
 bool installComponentFrames(se::State &s) {
-    const auto &args = s.args();
-    s.rval().setBoolean(false);
-    if ((args.size() != 1 && args.size() != 2) || !args[0].isObject() || !args[0].toObject()->isFunction()) return true;
-    const bool explicitMetadata = args.size() == 2;
-    if (explicitMetadata && !args[1].isNull() && (!args[1].isObject() || !args[1].toObject()->isFunction())) return true;
-    if (!frameScheduler.setScriptBatch({})) return true;
-    #if defined(CC_NATIVE_DIRECTOR)
-    cc::bindings::resetComponentFrameGetters();
-    #endif
-    frameCallback.setObject(args[0].toObject(), true);
-    frameBatchCallback.setUndefined();
-    if (explicitMetadata && args[1].isObject()) {
-        frameBatchCallback.setObject(args[1].toObject(), true);
-        if (!frameScheduler.setScriptBatch({invokeScriptBatch, interruptScriptBatch, clearFrameReceivers})) return true;
-    }
-    cc::ScriptComponent::setFrameCallbacks({scriptFrameHooks, invokeScriptFrame});
+    // Older SDKs still provide one or two dispatchers. Frame hooks are native.
+    if (s.args().size() > 2) return false;
     activator.setFrameScheduler(&frameScheduler);
     s.rval().setBoolean(true);
     return true;
@@ -1924,12 +1703,7 @@ bool cc::bindings::componentActivation(se::State &s) {
     if (node) {
         ok = activator.activateNode(node, args[1].toBoolean());
     } else if (args[2].toBoolean()) {
-        const bool enabled = args[1].toBoolean();
-        if (component->getKind() == cc::Component::Kind::Script) {
-            ok = static_cast<cc::ScriptComponent *>(component)->setEnabledAndNotify(enabled);
-        } else {
-            component->setEnabled(enabled);
-        }
+        component->setEnabled(args[1].toBoolean());
     } else if (args[1].isBoolean()) {
         ok = activator.setEffectiveEnabled(component, args[1].toBoolean());
     } else {
@@ -1972,32 +1746,11 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
         case cc::deferred::Cleanup::TIMERS: return notifyDestruction(receiver, "timers");
         case cc::deferred::Cleanup::PRE_DESTROY: return notifyDestruction(receiver, "preDestroy");
         case cc::deferred::Cleanup::REMOVED: return notifyDestruction(receiver, "removed", owner ? findLiveNodeWrapper(owner) : nullptr);
-        case cc::deferred::Cleanup::CHECK_OWNER_ON_REQUEST:
-        case cc::deferred::Cleanup::REMOVE_WITHOUT_OWNER:
-    #if defined(CC_NATIVE_DIRECTOR)
-            return cc::bindings::accessScriptComponentOwner(receiver, stage == cc::deferred::Cleanup::REMOVE_WITHOUT_OWNER);
-    #else
-            return true;
-    #endif
-        case cc::deferred::Cleanup::DESTRUCT:
-            if (!notifyDestruction(receiver, "destruct", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
-            // A script override that skipped super is still in the Node list.
-            if (owner) return true;
-            break;
         case cc::deferred::Cleanup::RELEASE:
             if (!notifyDestruction(receiver, "release", owner ? findLiveNodeWrapper(owner) : nullptr)) return false;
             break;
     }
-    pendingScriptDestruction.erase(component);
     return true;
-}
-
-bool scriptPreDestroy(cc::Component *component, bool &handled) {
-    auto *engine = se::ScriptEngine::getInstance();
-    if (engine->isInCleanup() || engine->isGarbageCollecting()) return true;
-    auto *wrapper = findComponentReceiver(component);
-    handled = wrapper != nullptr;
-    return !handled || notifyDestruction(se::Value(wrapper, true), "preDestroy");
 }
 
 cc::deferred::Callbacks destruction{
@@ -2036,7 +1789,6 @@ bool cc::bindings::installDestruction(se::State &s) {
     const auto &args = s.args();
     if (args.empty() || args.size() > 2 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
     if (args.size() == 2 && !args[1].isBoolean()) return false;
-    destruction.scriptPreDestroy = args.size() == 2 && args[1].toBoolean() ? scriptPreDestroy : nullptr;
     destructionCallback.setObject(args[0].toObject(), true);
     cc::deferred::install(&destruction);
     return true;
@@ -2108,12 +1860,6 @@ bool cc::bindings::requestNodeDestruction(se::State &s) {
     }
     if (args.size() != 2 || !args[0].isObject() || !args[1].isBoolean()) return false;
     if (auto *component = boundComponent(args[0])) {
-        // A standalone script can request destruction before it ever mounts.
-        if (component->getKind() == cc::Component::Kind::Script && !component->getNode() &&
-            cc::isObjectValid(component, true) && !cc::deferred::isCommitting(component) &&
-            pendingScriptDestruction.find(component) == pendingScriptDestruction.end()) {
-            pendingScriptDestruction.emplace(component, se::Value(args[0].toObject(), true));
-        }
         if (args[1].toBoolean())
             return component->destroyImmediate();
         else
@@ -2125,16 +1871,6 @@ bool cc::bindings::requestNodeDestruction(se::State &s) {
     }
     return true;
 }
-
-    #if defined(CC_NATIVE_DIRECTOR)
-void cc::bindings::configureScriptFrameHooks(const se::Value &dispatcher, const se::Value &batchDispatcher,
-                                             ScriptFrameHook invoke, ScriptFrameHookQuery query) {
-    sdkFrameCallback = dispatcher;
-    sdkFrameBatchCallback = batchDispatcher;
-    scriptFrameHook = invoke;
-    scriptFrameHookQuery = query;
-}
-    #endif
 
 bool cc::bindings::mountComponent(Node *node, const se::Value &receiver, int32_t /*hooks*/, bool &attached) {
     auto *component = boundComponent(receiver);
@@ -2353,15 +2089,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         activator.reset();
         activator.setFrameScheduler(nullptr);
         frameScheduler.reset();
-        frameScheduler.setScriptBatch({});
-        frameBatchCallback.setUndefined();
-        cc::ScriptComponent::setFrameCallbacks({});
-        frameCallback.setUndefined();
-    #if defined(CC_NATIVE_DIRECTOR)
-        cc::bindings::configureScriptFrameHooks(se::Value::Undefined, se::Value::Undefined, nullptr, nullptr);
-        enteredNativeFrameCallbacks = nullptr;
-    #endif
-        cc::ScriptComponent::setActivationCallback(nullptr);
         activationCallback.setUndefined();
         activationInstaller.setUndefined();
         frameInstaller.setUndefined();
@@ -2369,7 +2096,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         spriteFactoryEntry.setUndefined();
         activationEventCodes = false;
         tracksComponentTimers = false;
-        pendingScriptDestruction.clear();
     });
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), cc::bindings::componentActivation)) return false;

@@ -177,8 +177,7 @@ bool NodeActivator::componentWillUnmount(Component *component) {
         task->load.cancel(Flags::IS_ON_LOAD_STARTED, component);
         task->enable.cancel(Flags::ZERO, component);
     }
-    // A script may unmount itself from onDisable. Unregister its timer and
-    // frame target while the mounted receiver is still rooted.
+    // Reentrant unmount during onDisable must unregister the timer and frame target.
     if (Transition::contains(_transition, component, false) && !!(component->_objFlags & Flags::IS_ON_ENABLE_CALLED)) {
         component->_objFlags &= ~Flags::IS_ON_ENABLE_CALLED;
         return schedule(component, false);
