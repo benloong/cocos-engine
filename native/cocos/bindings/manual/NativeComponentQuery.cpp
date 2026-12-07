@@ -456,7 +456,7 @@ bool rememberComponentView(const se::Value &view) {
 bool validateScriptComponentBase(const se::Value &classes, const se::Value &operations, const se::Value &type,
                                  const char *const *names, size_t count) {
     Query ops(operations.toObject());
-    se::Value binding, node, enabled, excluded, has, found, boolean;
+    se::Value binding, node, enabled, boolean;
     const auto read = [&](const se::Value &owner, const char *key, se::Value &result) {
         return ops.get.toObject()->call({owner, se::Value(key)}, nullptr, &result);
     };
@@ -466,16 +466,6 @@ bool validateScriptComponentBase(const se::Value &classes, const se::Value &oper
     if (!ops.initialize() || !read(classes, "binding", binding) || !read(binding, "Node", node) ||
         !capability("_createScriptComponent")) return false;
     if (!enabled.toBoolean() || !type.isObject() || !type.toObject()->isFunction()) return true;
-    if (!read(classes, "excluded", excluded) || !read(excluded, "has", has)) return false;
-    if (!has.isObject() || !has.toObject()->isFunction()) {
-        ops.call("reject", {se::Value("Node runtime method is not callable")});
-        return false;
-    }
-    se::HandleObject arguments(se::Object::createArrayObject(1));
-    if (!arguments || !arguments->defineOwnProperty("0", type) ||
-        !ops.evaluate(ops.apply, {se::Value::Undefined, has, excluded, se::Value(arguments)}, "truth", found)) return false;
-    if (found.toBoolean()) return true;
-
     const auto resolve = [&](const char *name, se::Value &owner, const char *&key) {
         const bool camera = std::string_view(name) == "Camera";
         key = camera ? "CameraComponent" : name;

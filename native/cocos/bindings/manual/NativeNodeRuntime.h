@@ -24,6 +24,7 @@ void retain_native_root_pool_view(cc::Root *root, cc::scene::Light *light);
 // Binding-private setup and dispatch. These functions are not script exports.
 cc::Component* get_native_bound_component(se::Object* receiver);
 bool register_native_builtin_2d_binding(se::Object *jsb);
+bool initialize_native_component_class_lookup();
 bool register_native_geometry_binding(se::Object *jsb);
 bool register_native_canvas_dimensions_binding(se::Object *jsb);
 bool register_native_model_constructor_binding(se::Object *jsb);

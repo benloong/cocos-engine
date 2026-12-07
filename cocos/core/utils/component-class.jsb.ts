@@ -123,31 +123,3 @@ export const componentMatchIntrinsics = {
     capture: Array.prototype.map.bind(seed), truth: Array.prototype.some.bind(seed),
     matcherArgs: Object.freeze({ 1: Symbol.hasInstance, length: 2 }), ordinary: Function.prototype[Symbol.hasInstance],
 };
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    const BuiltinTypeError = TypeError;
-    const native = jsb.Node._installNativeShell(undefined, { componentClasses: {
-        namespace: n2d, binding: jsb, excluded: excludedDeclarations,
-        operations: {
-            ...componentMatchIntrinsics, boolean: Boolean,
-            // The getter for @@hasInstance has already run. Let the VM handle
-            // an absent or non-callable method without observing the getter twice.
-            otherMatcher: (method: [unknown], rhs: Function, lhs: [unknown]) => {
-                if (method[0] == null && typeof rhs === 'function') {
-                    return Reflect.apply(componentMatchIntrinsics.ordinary, rhs, lhs);
-                }
-                return lhs[0] instanceof ({ [Symbol.hasInstance]: method[0] } as Function);
-            },
-            invalidOperand: () => { throw new BuiltinTypeError('Right-hand side of instanceof is not an object'); },
-            reject: (suffix: string, ctor?: Function) => {
-                const message = ctor ? ctor.name + suffix : suffix;
-                throw new TypeError(message);
-            },
-        },
-        direct: directUIComponentName, assert: assertScriptComponentBase,
-    } });
-    if (native) {
-        directUIComponentName = native.direct;
-        assertScriptComponentBase = native.assert;
-    }
-}

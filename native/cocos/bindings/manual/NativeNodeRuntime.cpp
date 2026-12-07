@@ -3484,7 +3484,7 @@ void initialize() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
         for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
-        for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
+        for (auto* value : {&componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
         cloneComponentFactories.setUndefined();
@@ -3794,20 +3794,33 @@ void cc::bindings::publishSharedNodeRuntimeTypes(const se::Value &nodeNamespace,
     valueType = base;
 }
 
+bool initialize_native_component_class_lookup() {
+    auto *engine = se::ScriptEngine::getInstance();
+    auto *global = engine->getGlobalObject();
+    se::Value scene, native2D;
+    se::HandleObject namespaces(se::Object::createPlainObject());
+    if (!namespaces || !global->getProperty("jsb", &scene) || !scene.isObject() ||
+        !global->getProperty("n2d", &native2D) || !native2D.isObject() ||
+        !namespaces->defineOwnProperty("binding", scene) ||
+        !namespaces->defineOwnProperty("namespace", native2D)) {
+        return false;
+    }
+    const auto &operations = cc::bindings::componentClassMatchOperations();
+    if (!operations.isObject()) {
+        return false;
+    }
+    componentClasses.setObject(namespaces.get(), true);
+    componentClassOperations.setObject(operations.toObject(), true);
+    engine->addBeforeCleanupHook([] {
+        componentClasses.setUndefined();
+        componentClassOperations.setUndefined();
+    });
+    return true;
+}
+
 bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
-    if (!get(metadata, "componentClasses", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        root(setup, componentClasses);
-        Value operations;
-        if (!get(setup, "operations", operations)) return false;
-        root(operations, componentClassOperations);
-        se::Value packet;
-        if (!cc::bindings::installComponentClassDispatch(componentClasses, componentClassOperations, packet)) return false;
-        response = js(packet);
-    }
     if (!get(metadata, "instantiateRuntime", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -3914,14 +3927,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (truth(api)) {
                 if (!cc::bindings::installComponentPublicAdapters(componentPrototype, componentDescriptors, componentState, componentStateOperations())) return false;
             }
-        }
-        if (!get(setup, "requestInstallers", value)) return false;
-        if (truth(value)) {
-            const auto packet = v8::Object::New(isolate());
-            se::Value helpers;
-            root(packet, helpers);
-            if (!cc::bindings::installComponentStateHelpers(helpers, componentState, componentClassOperations, componentStateOperations())) return false;
-            response = packet;
         }
     }
     if (!get(metadata, "componentCleanup", setup)) return false;

@@ -9,7 +9,7 @@
 namespace cc::bindings {
 
 bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass);
-bool installComponentClassDispatch(const se::Value &classes, const se::Value &operations, se::Value &result);
+const se::Value &componentClassMatchOperations();
 bool rememberComponentShellState(se::Object *prototype);
 bool rememberNodeSetActive(se::Object *prototype);
 bool resolveNamedComponent(const se::Value &operations, const se::Value &registry, const se::Value &nameSlot,

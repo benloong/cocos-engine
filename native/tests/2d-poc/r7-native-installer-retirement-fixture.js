@@ -4,7 +4,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
-    'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors',
+    'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -104,6 +104,29 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         return { case: caseName, status: 'observed', trace: [names, id], states: {} };
     }
 
+    if (caseName === 'r7-native-component-class') {
+        const owner = new cc.Node('Native component classes');
+        const sprite = owner.addComponent('cc.Sprite');
+        const named = sprite instanceof cc.Sprite && owner.getComponent('cc.Sprite') === sprite;
+        const inherited = sprite instanceof cc.UIRenderer && owner.getComponent(cc.UIRenderer) === sprite;
+        const count = owner.components.length;
+        class Unsupported extends cc.Component {}
+        class DerivedSprite extends cc.Sprite {}
+        const rejected = [Unsupported, DerivedSprite].map(Type => {
+            try {
+                owner.addComponent(Type);
+                return false;
+            } catch (error) {
+                return error instanceof TypeError;
+            }
+        });
+        const unmodified = owner.components.length === count;
+        if (!named || !inherited || !unmodified || rejected.some(value => !value)) {
+            throw new Error(JSON.stringify({ named, inherited, rejected, unmodified }));
+        }
+        return { case: caseName, status: 'observed', trace: [named, inherited, rejected, unmodified], states: {} };
+    }
+
     if (caseName === 'r7-retired-installers') {
         const names = [
             [jsb.Node, '_installComponentFrames'],
@@ -126,6 +149,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_pointerDispatcher'],
             [jsb.Director, '_installPointerSources'],
             [jsb.Director, '_installInputDispatch'],
+            [jsb.Director, '_installNativeEventContext'],
             [jsb.Director, '_inputForward'],
             [jsb.Director, '_inputTarget'],
             [jsb.Director, '_dispatchInput'],

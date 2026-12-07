@@ -2209,6 +2209,9 @@ bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value
 bool register_native_component_state_methods() {
     if (!cc::bindings::rememberComponentPreDestroy(__jsb_cc_Component_proto) ||
         !cc::bindings::rememberComponentGetters(__jsb_cc_Component_proto)) return false;
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    if (!initialize_native_component_class_lookup()) return false;
+#endif
     se::Value method;
     return __jsb_cc_Component_proto->getProperty("setEnabled", &method) && method.isObject() &&
            cc::bindings::markComponentPrefabSetter(method, cc::Prefab::CacheNativeField::COMPONENT_ENABLED);
