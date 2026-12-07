@@ -25,8 +25,6 @@ bool register_native_node_runtime_method(se::Object* owner, const char* name, bo
 bool remember_native_root_factories();
 bool remember_native_pipeline_math(se::Object* global);
 bool remember_native_render_frame_methods(se::Object* global);
-bool is_native_frame_callback_bridge(se::Object* callback);
-bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager, bool registered);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
 namespace cc::bindings {
 // Shared backend operations for legacy runtime calls with raw script values.

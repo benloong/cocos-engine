@@ -11,7 +11,7 @@
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativeNodeRuntime.h"
+    #include "bindings/manual/NativeFrameMaintenanceCompatibility.h"
     #include "bindings/manual/NativeLegacyBinding.h"
     #include "core/Director.h"
     #include "core/FrameMaintenance.h"
@@ -275,8 +275,8 @@ bool installMaintenance(se::State &s, bool registered) {
     manager.setObject(args[0].toObject(), true);
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
-    nativeCallbacks = registered ? args[9].toBoolean() : is_native_frame_callback_bridge(args[6].toObject());
-    if (!install_native_pool_lifecycle(args[0].toObject(), args[3].toObject(), &methods[0], &methods[1], registered)) return false;
+    nativeCallbacks = registered ? args[9].toBoolean() : cc::bindings::frame_maintenance_compat::usesLegacyCallbackBridge(args[6].toObject());
+    if (!cc::bindings::frame_maintenance_compat::installPoolLifecycle(args[0].toObject(), args[3].toObject(), &methods[0], &methods[1], registered)) return false;
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;
