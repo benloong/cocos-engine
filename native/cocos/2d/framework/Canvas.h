@@ -28,10 +28,6 @@ public:
     void setViewMetrics(float screenHeight, float visibleHeight);
     void alignCamera();
     void ensureRenderRoot();
-#ifndef SWIG
-    bool isViewListening() const { return _viewListening; }
-    void setViewListening(bool value) { _viewListening = value; }
-#endif
     using ViewBridge = void (*)(Canvas *, Hook);
     static void setViewBridge(ViewBridge bridge) { _viewBridge = bridge; }
 
@@ -53,7 +49,6 @@ private:
     CameraComponent *_camera{nullptr};
     ccstd::string _rootId;
     bool _align{true};
-    bool _viewListening{false};
     int32_t _renderMode{0};
     float _screenHeight{0.F};
     float _visibleHeight{0.F};

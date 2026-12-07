@@ -1762,17 +1762,15 @@ void notifyTransform(cc::UITransform *transform, cc::UITransform::Change change)
 void configureComponentActivation() {
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
+#if !defined(CC_NATIVE_DIRECTOR)
     cc::Canvas::setViewBridge([](cc::Canvas *canvas, cc::Component::Hook hook) {
         se::AutoHandleScope scope;
         se::Value receiver;
         if (!native_ptr_to_seval(canvas, &receiver)) return;
-    #if defined(CC_NATIVE_DIRECTOR)
-        bool handled;
-        if (!invoke_native_canvas_view(receiver.toObject(), static_cast<unsigned>(hook), handled) || handled) return;
-    #endif
         se::Value phase(static_cast<uint32_t>(hook));
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_syncCanvasView", 1, &phase);
     });
+#endif
     cc::CameraComponent::setEventListener([](cc::CameraComponent *camera, cc::CameraComponent::Event event) {
         if (!camera->getNode() || !findLiveNodeWrapper(camera->getNode())) return;
         se::AutoHandleScope scope;
@@ -2302,7 +2300,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         pendingNodes.clear();
         cc::Node::setComponentAddedCallback(nullptr);
         cc::UITransform::setChangeListener(nullptr);
+#if !defined(CC_NATIVE_DIRECTOR)
         cc::Canvas::setViewBridge(nullptr);
+#endif
         cc::CameraComponent::setEventListener(nullptr);
         cc::RichText::setTouchListenerChange(nullptr);
         cc::RichText::setTouchCallbacks({});

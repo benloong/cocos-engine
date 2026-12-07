@@ -6,6 +6,8 @@
 #include "2d/framework/CameraComponent.h"
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UITransform.h"
+#include "2d/framework/Widget.h"
+#include "core/Director.h"
 #include "core/component/NodeActivator.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
@@ -82,14 +84,25 @@ void Canvas::ensureRenderRoot() {
 void Canvas::invokePreload() {
     ensureRenderRoot();
     if (_camera) _camera->createCamera();
+#if defined(CC_NATIVE_DIRECTOR)
+    if (_node) {
+        if (auto *widget = _node->getComponent<Widget>()) widget->updateAlignment();
+    }
+    Director::getInstance()->applyCanvasView(*this);
+#else
     if (_viewBridge) _viewBridge(this, PRELOAD);
+#endif
     alignCamera();
 }
 
 void Canvas::onEnable() {
     ensureRenderRoot();
     if (auto *root = ownedRoot()) root->setEnabled(true);
+#if defined(CC_NATIVE_DIRECTOR)
+    Director::getInstance()->applyCanvasView(*this);
+#else
     if (_viewBridge) _viewBridge(this, ENABLE);
+#endif
 }
 
 void Canvas::onDisable() {
@@ -101,7 +114,9 @@ void Canvas::onDisable() {
             if (auto *runtime = NodeActivator::getRuntime()) runtime->setEffectiveEnabled(root, false);
         }
     }
+#if !defined(CC_NATIVE_DIRECTOR)
     if (_viewBridge) _viewBridge(this, DISABLE);
+#endif
 }
 
 void Canvas::onDetach() {

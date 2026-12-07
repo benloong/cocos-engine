@@ -1,7 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
-    'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values',
+    'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -87,6 +87,33 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-canvas-view') {
+        const { Camera, Canvas, ResolutionPolicy, screen, view } = cc;
+        const scene = new Scene('Canvas view metrics');
+        const canvasNode = new Node('Canvas');
+        const cameraNode = new Node('Camera');
+        scene.addChild(canvasNode);
+        scene.addChild(cameraNode);
+        const canvas = canvasNode.addComponent(Canvas);
+        const camera = cameraNode.addComponent(Camera);
+        camera.projection = Camera.ProjectionType.ORTHO;
+        canvas.cameraComponent = camera;
+        canvas.alignCanvasWithScreen = true;
+        view.setDesignResolutionSize(640, 480, ResolutionPolicy.SHOW_ALL);
+        director.runSceneImmediate(scene);
+        const heightMatches = () => Math.abs(camera.orthoHeight - screen.windowSize.height / view.getScaleY() / 2) < 0.001;
+        const initial = canvas.enabledInHierarchy && heightMatches();
+        canvas.enabled = false;
+        view.setDesignResolutionSize(320, 240, ResolutionPolicy.SHOW_ALL);
+        canvas.enabled = true;
+        const reenabled = canvas.enabledInHierarchy && heightMatches();
+        const callbacks = ['_syncCanvasView', '_onResizeCamera', '_viewListening'].filter(name => name in canvas);
+        if (!initial || !reenabled || callbacks.length) {
+            throw new Error(JSON.stringify({ initial, reenabled, callbacks, cameraHeight: camera.orthoHeight, scale: view.getScaleY() }));
+        }
+        return { case: caseName, status: 'observed', trace: [initial, reenabled], states: {} };
+    }
+
     if (caseName === 'r7-vec3-values') {
         const { Vec3, js, v3 } = cc;
         const first = v3(1, 2, 3);

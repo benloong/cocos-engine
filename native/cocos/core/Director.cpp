@@ -172,9 +172,7 @@ void Director::setViewResizePolicy(ViewScaleMode mode, double width, double heig
     const auto size = window->getViewSize();
     const double pixelRatio = Device::getDevicePixelRatio();
     const double ratio = pixelRatio > 0 ? pixelRatio : 1;
-    const auto layout = getWindowLayout(size.width, size.height, ratio);
-    _widgets.setVisibleRect(0, 0, layout.visibleWidth, layout.visibleHeight);
-    _widgets.onResized(_scene);
+    applyViewLayout(getWindowLayout(size.width, size.height, ratio));
 }
 
 ViewResize Director::getWindowLayout(double width, double height, double ratio) const {
@@ -189,10 +187,20 @@ bool Director::resizeWindow(uint32_t width, uint32_t height, uint32_t windowId, 
     if (windowId > 1 || !(_designWidth > 0 && _designHeight > 0)) return false;
 
     layout = getWindowLayout(width, height, ratio);
+    applyViewLayout(layout);
+    return true;
+}
+
+void Director::applyViewLayout(const ViewResize &layout) {
+    _canvasScreenHeight = static_cast<float>(layout.screenHeight);
+    _canvasVisibleHeight = static_cast<float>(layout.visibleHeight);
     _widgets.setVisibleRect(0, 0, layout.visibleWidth, layout.visibleHeight);
     _widgets.onResized(_scene);
     if (_scene) resizeCanvases(_scene, layout);
-    return true;
+}
+
+void Director::applyCanvasView(Canvas &canvas) const {
+    canvas.setViewMetrics(_canvasScreenHeight, _canvasVisibleHeight);
 }
 
 Director::~Director() {
@@ -371,6 +379,8 @@ void Director::shutdown() {
     _platformMousePacket = {};
     _platformKeyboard.clear();
     _pressedPlatformKeys.clear();
+    _canvasScreenHeight = 0.F;
+    _canvasVisibleHeight = 0.F;
     _pointerInput.reset();
     _pointerInput.configure(nullptr, nullptr);
     setEngineDriven(false);

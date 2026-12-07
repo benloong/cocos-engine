@@ -19,6 +19,7 @@ namespace core {
 class Scheduler;
 }
 class ComponentScheduler;
+class Canvas;
 class Root;
 class Scene;
 class Node;
@@ -121,12 +122,15 @@ public:
     void shutdown();
 
 private:
+    friend class Canvas;
     friend class Input;
     Director() = default;
     ~Director();
     bool stage(Stage event, double dt);
     bool pumpPlatformKeyboard();
     ViewResize getWindowLayout(double width, double height, double ratio) const;
+    void applyViewLayout(const ViewResize &layout);
+    void applyCanvasView(Canvas &canvas) const;
     Scene *_scene{nullptr};
     Root *_root{nullptr};
     void (*_rootOwnership)(Root *){nullptr};
@@ -138,6 +142,8 @@ private:
     double _designWidth{0};
     double _designHeight{0};
     ViewScaleMode _viewScaleMode{};
+    float _canvasScreenHeight{0.F};
+    float _canvasVisibleHeight{0.F};
     PointerEventDispatcher _pointerEvents;
     input::PointerInput _pointerInput;
     input::PointerInput _platformPointerInput;
