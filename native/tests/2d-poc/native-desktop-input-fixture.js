@@ -1,5 +1,5 @@
 function installNativeDesktopInput(cc, observeResizeNotification) {
-    const { director, Node, Scene, Layers, Camera, RenderRoot2D, UITransform, Button, Sprite, Widget, Color, screen, view } = cc;
+    const { director, Node, Scene, Layers, Camera, RenderRoot2D, UITransform, Button, Sprite, Widget, Color, screen, view, input, Touch } = cc;
     const loadScene = director.loadScene;
     const check = (value, reason) => { if (!value) throw Error(reason); };
     const abort = error => { console.error('R6_DESKTOP_FAILED ' + error.stack); cc.game.end(); };
@@ -52,6 +52,22 @@ function installNativeDesktopInput(cc, observeResizeNotification) {
             view.setDesignResolutionSize(480, 320, cc.ResolutionPolicy.FIXED_HEIGHT);
 
             const result = { native: Button === n2d.Button && Widget === n2d.Widget, samples: {} };
+            let platformTouch;
+            const checkTouchQuery = (name) => {
+                if (!jsb.Input || !name.startsWith('touch-')) return;
+                const current = input.getTouch(19);
+                const all = input.getAllTouches();
+                if (name === 'touch-end' || name === 'touch-cancel') {
+                    check(current === undefined && all.length === 0 && input.getTouchCount() === 0, name + ' should release the active touch');
+                    platformTouch = undefined;
+                } else {
+                    check(current instanceof Touch && all.length === 1 && all[0] === current &&
+                        input.getTouchCount() === 1, name + ' should expose the Native touch');
+                    if (name === 'touch-move') check(current === platformTouch, 'move changed the active touch identity');
+                    platformTouch = current;
+                }
+                (result.touchQueries ??= []).push(name);
+            };
             const publicTypes = ['Asset', 'Component', 'Node', 'Prefab', 'Scene', 'SceneAsset', 'Texture2D',
                 'SpriteFrame', 'SpriteAtlas', 'Sprite', 'Camera', 'Canvas'];
             result.bindingSurface = {
@@ -103,6 +119,7 @@ function installNativeDesktopInput(cc, observeResizeNotification) {
                     console.log('R6_DESKTOP_END ' + name);
                     try {
                         result.samples[name] = snapshot();
+                        checkTouchQuery(name);
                         after();
                     } catch (error) { abort(error); }
                 }, 850);

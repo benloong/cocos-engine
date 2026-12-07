@@ -28,7 +28,6 @@ public:
     // A binding can preserve live changed-touch array edits between iterations.
     using SelectTouch = bool (*)(PointerEvent&, size_t);
     struct TouchEntry { double id; Touch* touch; };
-    using TouchTableObserver = void (*)(PointerInput&);
     struct MouseState { double x{0}, y{0}; bool pressed{false}, simulateMove{false}; };
     ~PointerInput();
     PointerInput() = default;
@@ -52,21 +51,12 @@ public:
     Touch* getOrCreateTouch(double id, double x, double y, const Environment& environment);
     void releaseTouch(double id);
     const std::vector<TouchEntry>& touchEntries() const { return _touches; }
-    void replaceTouches(const std::vector<TouchEntry>& entries);
-    void setTouchTableObserver(TouchTableObserver observer) { _tableObserver = observer; }
-    bool inTouchBatch() const { return _batchDepth != 0; }
     std::vector<Touch*> getAllTouches() const;
     size_t touchCount() const { return _touches.size(); }
     size_t mouseQueueSize() const { return _mouse.size(); }
     size_t touchQueueSize() const { return _touch.size(); }
     void reset();
 private:
-    struct BatchScope {
-        PointerInput& owner;
-        explicit BatchScope(PointerInput& input) : owner(input) { ++owner._batchDepth; }
-        ~BatchScope() { --owner._batchDepth; owner.changedTouches(); }
-    };
-    void changedTouches() { if (_tableObserver) _tableObserver(*this); }
     bool mouse(const MousePacket& packet);
     bool touch(const TouchPacket& packet);
     bool simulate(PointerEvent& mouse, const Environment& environment, Deliver batchDeliver = nullptr);
@@ -74,8 +64,6 @@ private:
     PointerPacketCache<MousePacket> _mouse;
     PointerPacketCache<TouchPacket> _touch;
     std::vector<TouchEntry> _touches; // Insertion order matches the former Map.
-    TouchTableObserver _tableObserver{nullptr};
-    size_t _batchDepth{0};
     ReadEnvironment _environment{nullptr}; Deliver _deliver{nullptr}; SelectTouch _select{nullptr}; Deliver _source{nullptr};
     double _previousX{0}, _previousY{0};
     bool _pressed{false}, _simulateMove{false};

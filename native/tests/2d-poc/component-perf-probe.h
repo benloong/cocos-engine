@@ -20,7 +20,6 @@
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_pointer_cache.h"
 #include "bindings/manual/jsb_touch.h"
-#include "bindings/manual/jsb_touch_manager.h"
 #include "core/Director.h"
 #include "core/Root.h"
 #include "core/Scheduler.h"
@@ -718,7 +717,6 @@ static bool runNativeNodeTouch(se::State& s) {
 }
 SE_BIND_FUNC(runNativeNodeTouch)
 static bool pointerEnvironment(uint32_t windowId, cc::input::PointerInput::Environment& result) {
-    if (!prepare_native_touch_manager(&result)) return false;
     auto* window = CC_GET_PLATFORM_INTERFACE(cc::ISystemWindowManager)->getWindow(windowId);
     if (!window) return false;
     result.height = window->getViewSize().height;

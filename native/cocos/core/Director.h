@@ -118,6 +118,7 @@ public:
     void shutdown();
 
 private:
+    friend class Input;
     Director() = default;
     ~Director();
     bool stage(Stage event, double dt);

@@ -19,7 +19,7 @@
     #include "bindings/manual/jsb_input_frame.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_cache.h"
-    #include "bindings/manual/jsb_touch_manager.h"
+    #include <chrono>
     #include "core/Director.h"
     #include "platform/BasePlatform.h"
     #include "platform/interfaces/modules/Device.h"
@@ -300,7 +300,7 @@ bool simulateRole(Object event) {
     Value owner, method, ignored, type, window;
     if (!get(model.toObject()->_getJSObject(), "input", owner) || !owner->IsObject() || !get(owner.As<v8::Object>(), "_simulateEventTouch", method)) return false;
     cc::PointerEvent mouse;
-    if (method->StrictEquals(simulateDispatch.toObject()->_getJSObject()) && active && sameCommonMethod(event, "getLocationX", 5) && sameCommonMethod(event, "getLocationY", 6) && data(event, "type", type) && type->IsString() && number(event, "_x", mouse.x) && number(event, "_y", mouse.y) && data(event, "windowId", window) && windowId(window, mouse.windowId) && prepare_native_touch_manager(&active->environment)) {
+    if (method->StrictEquals(simulateDispatch.toObject()->_getJSObject()) && active && sameCommonMethod(event, "getLocationX", 5) && sameCommonMethod(event, "getLocationY", 6) && data(event, "type", type) && type->IsString() && number(event, "_x", mouse.x) && number(event, "_y", mouse.y) && data(event, "windowId", window) && windowId(window, mouse.windowId)) {
         v8::String::Utf8Value name(v8::Isolate::GetCurrent(), type);
         mouse.type = *name;
         if (mouse.type == "mouse-down" || mouse.type == "mouse-up" || mouse.type == "mouse-move")
@@ -425,22 +425,6 @@ bool finish(Context& state) {
     }
     return writeFlag(state.list, "containCanceled", false);
 }
-bool admission(const std::vector<Input::Contact>& contacts, bool release, const Input::Environment& env) {
-    std::vector<double> ids;
-    for (const auto& entry : input().touchEntries()) ids.push_back(entry.id);
-    const double maximum = env.multiTouch ? env.maxTouches : 1;
-    for (const auto& contact : contacts) {
-        const auto found = std::find_if(ids.begin(), ids.end(), [&](double id) { return id == contact.id || (std::isnan(id) && std::isnan(contact.id)); });
-        if (found == ids.end()) {
-            // Capacity diagnostics and unusual admission retain the manager's
-            // actual adapter before any contact in this packet is changed.
-            if (!(ids.size() < maximum)) return false;
-            if (!release) ids.push_back(contact.id);
-        } else if (release)
-            ids.erase(found);
-    }
-    return true;
-}
 bool environment(Object source, uint32_t id, Input::Environment& result) {
     const auto settings = model.toObject()->_getJSObject();
     Value manager, expected;
@@ -461,6 +445,19 @@ bool environment(Object source, uint32_t id, Input::Environment& result) {
     result.wheelFactorY = factor.As<v8::Number>()->Value();
     if (!get(settings, "simulate", factor)) return false;
     result.simulateMouseTouch = factor->IsTrue();
+    result.frameTime = cc::Director::getInstance()->getFrameStartTime();
+    auto *engine = se::ScriptEngine::getInstance();
+    result.now = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - engine->getStartTime()).count();
+    se::Value legacy, macro, value;
+    if (engine->getGlobalObject()->getProperty("cc", &legacy) && legacy.isObject() &&
+        legacy.toObject()->getProperty("macro", &macro) && macro.isObject()) {
+        if (macro.toObject()->getProperty("ENABLE_MULTI_TOUCH", &value) && value.isBoolean()) {
+            result.multiTouch = value.toBoolean();
+        }
+        if (macro.toObject()->getProperty("TOUCH_TIMEOUT", &value) && value.isNumber()) {
+            result.touchTimeout = value.toDouble();
+        }
+    }
     return true;
 }
 void fieldGet(const v8::FunctionCallbackInfo<v8::Value>& args) {
@@ -840,7 +837,6 @@ static bool dispatchSource(se::Object* owner, const se::Value& method, const se:
             }
         }
         if (!environment(owner->_getJSObject(), touches.windowId, scope.environment)) return true;
-        if (!touches.contacts.empty() && (!prepare_native_touch_manager(&scope.environment) || !admission(touches.contacts, touches.type == Input::TouchType::END || touches.type == Input::TouchType::CANCEL, scope.environment))) return true;
     } else {
         if (type == "mouse-down")
             mouse.type = Input::MouseType::DOWN;
@@ -868,9 +864,6 @@ static bool dispatchSource(se::Object* owner, const se::Value& method, const se:
                 if (mouse.type == Input::MouseType::WHEEL && (!number(raw, "wheelDeltaX", mouse.wheelX) || !number(raw, "wheelDeltaY", mouse.wheelY))) return true;
             }
             if (!environment(owner->_getJSObject(), mouse.windowId, scope.environment)) return true;
-            const bool simulate = (mouse.type == Input::MouseType::DOWN || mouse.type == Input::MouseType::UP) ? scope.environment.simulateMouseTouch
-                                                                                                               : mouse.type == Input::MouseType::MOVE && input().mouseState().simulateMove;
-            if (simulate && (!prepare_native_touch_manager(&scope.environment) || !admission({{0, 0, 0}}, mouse.type == Input::MouseType::UP, scope.environment))) return true;
         }
     }
     handled = true;

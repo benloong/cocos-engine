@@ -35,7 +35,12 @@ function installPointerInputFixture(cc, native) {
             input._touchInput._ccprivate$_dispatchEvent(type, raw, 1); return input.getTouchCount();
         };
         check(send('silentStart', 'touch-start', [[61, 0, 0], [62, 3, 0]]) === 2, 'silent map insertion');
+        const touches = input.getAllTouches();
+        check(input.getTouchCount() === 2 && touches.length === 2 && touches[0] instanceof Touch &&
+            touches[0] === input.getTouch(61) && touches[1] === input.getTouch(62), 'public touch queries share active peers in packet order');
         check(send('silentEnd', 'touch-end', [[61, 0, 0], [62, 3, 0]]) === 0, 'silent map release');
+        check(input.getTouchCount() === 0 && input.getAllTouches().length === 0 && input.getTouch(61) === undefined,
+            'public queries release completed contacts');
         cases.silent = true;
         const record = event => {
             check(event instanceof EventTouch && event.touch instanceof Touch && event.getTouches().length === 2, 'native batch event class/list');

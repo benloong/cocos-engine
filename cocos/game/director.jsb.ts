@@ -32,10 +32,8 @@ import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
 import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
-import { touchManager } from '../../pal/input/touch-manager';
 import { macro } from '../core/platform/macro';
 import { Root } from '../root';
-import { installLegacyNativeTouchManager } from './native-touch-manager.legacy';
 
 import * as js from '../core/utils/js';
 import { ComponentScheduler, LifeCycleInvoker, OneOffInvoker } from '../scene-graph/component-scheduler';
@@ -128,9 +126,6 @@ export function installNativeDirector (): void {
 
     if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
         const native = jsb.Director.getInstance();
-        const setupTouchManager = jsb.Director._installNativeTouchManager;
-        if (setupTouchManager?.length === 2) setupTouchManager(touchManager, macro);
-        else if (typeof setupTouchManager === 'function') installLegacyNativeTouchManager();
         installNativePointerSources();
         if (typeof jsb.Director._registerFrameMaintenance === 'function') {
             const manager = scalableContainerManager as any;

@@ -20,7 +20,6 @@
     #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_touch_state.h"
     #include "bindings/manual/jsb_touch.h"
-    #include "bindings/manual/jsb_touch_manager.h"
     #include "core/Director.h"
     #include "core/input/NodePointerProcessor.h"
     #include "core/scene-graph/Node.h"
@@ -1034,7 +1033,6 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     if (!context->Global()->Get(context, key("Reflect")).ToLocal(&reflect) || !rawGet(reflect, "get", method)) return false;
     se::internal::jsToSeValue(isolate, method, &getBuiltin);
     if (!register_native_touch()) return false;
-    if (!register_native_touch_manager(directorClass)) return false;
     if (!register_pointer_touch_state(directorClass)) return false;
     cc::NodeEventProcessor::setPointerDelivery([](cc::Node* node, cc::PointerEvent& event) {
         se::AutoHandleScope scope;

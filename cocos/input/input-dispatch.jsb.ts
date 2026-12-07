@@ -1,9 +1,16 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
-import { input } from './input';
+import { Input, input } from './input';
 import { CCObject, CCObjectFlags, isCCObject, isValid } from '../core/data/object';
 import { callNativeEvent, eventIdentity, invokeScriptEvent, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 
 declare const jsb: any;
+
+if (jsb.Input) {
+    const nativeInput = jsb.Input.getInstance();
+    Input.prototype.getTouch = (id): ReturnType<Input['getTouch']> => typeof id === 'number' ? nativeInput.getTouch(id) : undefined;
+    Input.prototype.getAllTouches = (): ReturnType<Input['getAllTouches']> => nativeInput.getAllTouches();
+    Input.prototype.getTouchCount = (): number => nativeInput.getTouchCount();
+}
 
 if (typeof jsb.Director?._installInputDispatch === 'function') {
     const native = jsb.Director;

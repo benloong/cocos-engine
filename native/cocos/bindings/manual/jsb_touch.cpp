@@ -15,10 +15,9 @@
 namespace {
 se::Class* touchClass{nullptr};
 se::Class* pointClass{nullptr};
-se::Value touchPrototype, idMethod, locationMethod;
+se::Value idMethod, locationMethod;
 se::Value pointNamespace;
-se::Value pointMethod, previousMethod, infoMethod, currentGetter, modifiedGetter, publicModifiedGetter, pointGetters[2];
-void (*peerObserver)(cc::input::Touch*, se::Object*){nullptr};
+se::Value currentGetter, pointGetters[2];
 using Touch = cc::input::Touch;
 using Point = cc::input::TouchPoint;
 bool propertyPart(v8::Local<v8::Object> object, const char* name, bool getter, v8::Local<v8::Value>& result) {
@@ -243,7 +242,6 @@ bool configure_native_touch_vectors(se::Object* vec2Prototype) {
     se::Value location;
     if (!prototype->getProperty("getLocation", &location) || !location.isObject()) return false;
     locationMethod.setObject(location.toObject(), true);
-    if (!capturePart(prototype, "lastModified", publicModifiedGetter, true)) return false;
     se::Value object, setPrototype;
     auto* global = se::ScriptEngine::getInstance()->getGlobalObject();
     auto* pointPrototype = pointClass->getProto();
@@ -266,14 +264,6 @@ bool has_native_touch_location(se::Object* object) {
     auto* point = se::NativePtrToObjectMap::findFirst(touch->point());
     return !point || (matchesPart(point, "x", pointGetters[0], true) && matchesPart(point, "y", pointGetters[1], true));
 }
-bool has_native_touch_update(se::Object* object) {
-    return has_native_touch_location(object) && hasTouchMethod(object, "setPoint", pointMethod) && hasTouchMethod(object, "setPrevPoint", previousMethod);
-}
-bool has_native_touch_expiry(se::Object* object) {
-    return has_native_touch_id(object) && matchesPart(object, "lastModified", publicModifiedGetter, true) && matchesPart(object, "_lastModified", modifiedGetter, true);
-}
-bool native_touch_creation_is_default() { return touchPrototype.isObject() && matchesPart(touchPrototype.toObject(), "setTouchInfo", infoMethod); }
-void set_native_touch_peer_observer(void (*observer)(cc::input::Touch*, se::Object*)) { peerObserver = observer; }
 bool native_touch_to_se(cc::input::Touch* touch, se::Value& value) {
     if (!touch) {
         value.setNull();
@@ -281,15 +271,13 @@ bool native_touch_to_se(cc::input::Touch* touch, se::Value& value) {
     }
     if (auto* peer = se::NativePtrToObjectMap::findFirst(touch)) {
         value.setObject(peer, true);
-        if (peerObserver) peerObserver(touch, peer);
         return true;
     }
-    if (!touchClass || !touchPrototype.isObject()) return false;
+    if (!touchClass) return false;
     auto* object = se::Object::createObjectWithClass(touchClass);
     touch->addRef();
     object->setRawPrivateData(touch);
     value.setObject(object, true);
-    if (peerObserver) peerObserver(touch, object);
     return true;
 }
 bool register_native_touch() {
@@ -307,14 +295,13 @@ bool register_native_touch() {
     touchClass->defineProperty("_lastModified", _SE(lastModified), nullptr);
     se::Value method;
     if (!touchClass->install() || !touchClass->getProto()->getProperty("getID", &method)) return false;
-    touchPrototype.setObject(touchClass->getProto(), true);
     {
         se::Value constructor;
         if (!ns.toObject()->getProperty("Touch", &constructor) || !constructor.isObject()) return false;
         if (!constructor.toObject()->_getJSObject()->DefineOwnProperty(v8::Isolate::GetCurrent()->GetCurrentContext(), v8::String::NewFromUtf8Literal(v8::Isolate::GetCurrent(), "length"), v8::Integer::New(v8::Isolate::GetCurrent(), 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false)) return false;
     }
     idMethod.setObject(method.toObject(), true);
-    if (!capturePart(touchClass->getProto(), "setPoint", pointMethod) || !capturePart(touchClass->getProto(), "setPrevPoint", previousMethod) || !capturePart(touchClass->getProto(), "setTouchInfo", infoMethod) || !capturePart(touchClass->getProto(), "_point", currentGetter, true) || !capturePart(touchClass->getProto(), "_lastModified", modifiedGetter, true)) return false;
+    if (!capturePart(touchClass->getProto(), "_point", currentGetter, true)) return false;
     {
         se::HandleObject value(se::Object::createPlainObject());
         pointNamespace.setObject(value.get(), true);
@@ -326,10 +313,10 @@ bool register_native_touch() {
     if (!pointClass->install()) return false;
     if (!capturePart(pointClass->getProto(), "x", pointGetters[0], true) || !capturePart(pointClass->getProto(), "y", pointGetters[1], true)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        peerObserver = nullptr;
         pointNamespace.setUndefined();
-        for (auto* value : {&touchPrototype, &idMethod, &locationMethod, &pointMethod, &previousMethod, &infoMethod, &currentGetter,
-                            &modifiedGetter, &publicModifiedGetter, &pointGetters[0], &pointGetters[1]}) value->setUndefined();
+        for (auto *value : {&idMethod, &locationMethod, &currentGetter, &pointGetters[0], &pointGetters[1]}) {
+            value->setUndefined();
+        }
         touchClass = pointClass = nullptr;
     });
     return true;
@@ -340,9 +327,5 @@ bool configure_native_touch_vectors(se::Object*) { return true; }
 cc::input::Touch* get_native_touch(se::Object*) { return nullptr; }
 bool has_native_touch_id(se::Object*) { return false; }
 bool has_native_touch_location(se::Object*) { return false; }
-bool has_native_touch_update(se::Object*) { return false; }
-bool has_native_touch_expiry(se::Object*) { return false; }
-bool native_touch_creation_is_default() { return false; }
-void set_native_touch_peer_observer(void (*)(cc::input::Touch*, se::Object*)) {}
 bool native_touch_to_se(cc::input::Touch*, se::Value&) { return false; }
 #endif

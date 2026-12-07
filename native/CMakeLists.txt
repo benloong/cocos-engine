@@ -2299,8 +2299,6 @@ cocos_source_files(
     cocos/bindings/manual/NativePointerConstructors.cpp
     cocos/bindings/manual/jsb_input_dispatch.h
     cocos/bindings/manual/jsb_input_dispatch.cpp
-    cocos/bindings/manual/jsb_touch_manager.h
-    cocos/bindings/manual/jsb_touch_manager.cpp
     cocos/bindings/manual/jsb_pointer_dispatcher.h
     cocos/bindings/manual/jsb_pointer_dispatcher.cpp
     cocos/bindings/manual/jsb_touch.h
@@ -2365,6 +2363,8 @@ cocos_source_files(
     cocos/core/input/PointerInput.h
     cocos/core/input/PointerPacketCache.h
     cocos/core/input/PointerInput.cpp
+    cocos/core/input/Input.h
+    cocos/core/input/Input.cpp
     cocos/core/scene-graph/NodeEventProcessor.h
     cocos/core/scene-graph/NodeEnum.h
     cocos/core/scene-graph/Scene.cpp
@@ -3584,7 +3584,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_input_dispatch.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_dispatcher.cpp
                         ${CWD}/cocos/bindings/manual/jsb_touch.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_touch_manager.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_touch_state.cpp
                         ${CWD}/cocos/bindings/manual/jsb_native_batcher.cpp
                         ${CWD}/cocos/bindings/event/EventDispatcher.cpp

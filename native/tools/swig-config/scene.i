@@ -82,9 +82,30 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 #endif
 
 #ifdef CC_SWIG_NATIVE_DIRECTOR
+%insert(header_file) %{
+#include "core/input/Input.h"
+%}
 %{
 #include "bindings/manual/NativeComponentMount.h"
+#include "bindings/manual/jsb_touch.h"
 %}
+
+%typemap(out) cc::input::Touch * {
+    if ($1 && !native_touch_to_se($1, s.rval())) return false;
+}
+%typemap(out) std::vector<cc::input::Touch *> {
+    se::HandleObject touches(se::Object::createArrayObject($1.size()));
+    if (!touches) return false;
+    uint32_t index = 0;
+    for (auto *touch : $1) {
+        se::Value wrapped;
+        if (!native_touch_to_se(touch, wrapped) || !touches->setArrayElement(index++, wrapped)) return false;
+    }
+    s.rval().setObject(touches.get());
+}
+%nodefaultctor cc::Input;
+%nodefaultdtor cc::Input;
+%include "core/input/Input.h"
 #endif
 
 %typemap(out, func_only=1) cc::MaterialProperty %{
