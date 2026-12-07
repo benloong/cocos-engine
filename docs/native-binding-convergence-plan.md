@@ -848,12 +848,14 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `fe1118cd23` 删除 `mathViews` 安装角色及重复的数学值访问器和 setter 分派，复用原有 Native 数学视图与共享缓冲区。Mat4 缓冲区双向写入、Vec3、Node 世界坐标、两次 VM 几何对照、3 项 Prefab 组装、39 项主表和实窗通过。正式包 217 个非空帧、216 个帧间区间均为零引擎 JS、零 VM API 入口。[数学视图验收](acceptance/native-r7-20261207/math-views-retirement.json)
 
-当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
+`83d00b1851` 删除 UITransform 和 Node UI 属性的两个安装角色。销毁后保留的 UITransform 向量视图、布局信号、命中测试、3 项 Prefab、39 项主表和实窗通过。正式包 149 个非空帧与 148 个帧间区间均为零引擎 JS、零 VM API 入口。[UITransform 验收](acceptance/native-r7-20261207/ui-transform-retirement.json)
+
+当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
 | --- | --- |
 | Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
-| 输入和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`。默认 OS 输入继续 Native 直派，显式输入与回调异常按实际调用方验证。 |
+| 显式调用的事件错误处理 | `_installNativeEventContext`。默认 OS 输入继续 Native 直派，显式事件与回调异常按实际调用方验证。 |
 
 #### R7 历史检查点
 
