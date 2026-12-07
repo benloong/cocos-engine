@@ -1,0 +1,108 @@
+{
+  "status": "passed",
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "159669e0986040b381ffbcfccdbdbe304d3125ed",
+  "playerSHA256": "cb3a018b6f5c1fdfc87a7216ea77660985ef46640c9323fe80e1e93f60f2e9f5",
+  "engineSHA256": "4d534d4f53fa01fe26c4cdb2eb0272c59a33c7e012f369b7ddeb7531a7fe5efb",
+  "webImplementationChanged": false,
+  "bindings": {
+    "config": {
+      "path": "native/tools/swig-config/scene.i",
+      "sha256": "c6785275420e114d57517330b37c0680eb966e3fca6e8e1a44fa234fe5ee40e7"
+    },
+    "generated": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-player/jsb_scene_auto.cpp",
+      "sha256": "781212b860870ba5a051eb505a140ae13de1877e0d7674c93bd37f4605459679"
+    },
+    "currentBorrowedGetterUsesExistingSe": true,
+    "legacyOwnerEdgeRetained": true
+  },
+  "currentSDK": {
+    "build": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-sdk.log",
+      "sha256": "941649cc689b3df965ab3c611f60cc3ba412ac37abd57decb2572632d76459e6"
+    },
+    "nativeBuild": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-build.log",
+      "sha256": "8b356dab540d99af88774b9a886ca8968d7731607651ad8ab03d4c214c1de04d"
+    },
+    "tests": {
+      "pipeline-setup": {
+        "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-pipeline-setup.json",
+        "sha256": "8e5f5e11efe6f4b6342c13af78e13790e25c4043a9e2d3010103fd6e8c008980"
+      },
+      "pipeline-build": {
+        "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-pipeline-build.json",
+        "sha256": "0bd0b1c36ef73fde39c2b8a639d786faaa44d210699104203362d130a46a2827"
+      },
+      "frame-maintenance": {
+        "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-frame-maintenance.json",
+        "sha256": "22edd875d9ee3dee858cc8b7a50099c8f68730f524d335457e0d2ee921902388"
+      },
+      "builtin-render": {
+        "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-builtin-render.json",
+        "sha256": "9228c3b81352f1f27f8616551ca98a0776b9d707701aceaa1317bb01359500bc"
+      }
+    },
+    "batcherRootRelease": {
+      "invalidated": true,
+      "retainedWrapper": true,
+      "repeatedAccess": true,
+      "gc": true
+    }
+  },
+  "legacySDK": {
+    "tests": {
+      "pipeline-setup": {
+        "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-legacy-pipeline-setup.json",
+        "sha256": "1edbd2270fe706c2a429d619341606284f849f6bb63efdeecf6a5819a9a2b5f6"
+      },
+      "pipeline-build": {
+        "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-legacy-pipeline-build.json",
+        "sha256": "adfb5f12c82d6a66c01dbd78453c31da36c02518bd00600c13e8a3a3b13d0e16"
+      }
+    }
+  },
+  "mainTable": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-main/results.json",
+      "sha256": "68b566be6de58d4f7aaf099ab75225417fb9c51a1419155af8af5f86333f9a67"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "zeroEntry": {
+    "desktop": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-desktop.json",
+      "sha256": "f2d9c74fe91a9858481115913eece02a27636f91584979f93c0912bcf72365ed"
+    },
+    "actions": [
+      "press",
+      "release",
+      "resize",
+      "touch-start",
+      "touch-move",
+      "touch-end",
+      "touch-restart",
+      "touch-cancel"
+    ],
+    "nonempty": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-frame.json",
+      "sha256": "df4dc346133b1592af3f0e98678b8c206c261aec7294b5b79b6a60d61f2201af"
+    },
+    "frames": 209,
+    "afterCalibration": 10,
+    "engineJSInvocations": 0,
+    "vmAPIEntries": 0
+  }
+}
