@@ -194,9 +194,3 @@ export declare namespace EffectAsset {
 
 // handle meta data, it is generated automatically
 patch_cc_EffectAsset({EffectAsset})
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'EffectAsset', prototype: effectAssetProto, descriptors: Object.getOwnPropertyDescriptors(effectAssetProto),
-    } });
-}

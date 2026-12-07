@@ -42,23 +42,5 @@ export interface IRaycastResult {
     distance: number;
 }
 
-const renderSceneProto = jsb.RenderScene.prototype;
-
-const mainLightDescriptor = {
-    enumerable: true,
-    configurable: true,
-    get (this: { getMainLight (): JsbRenderScene['mainLight'] }) {
-        return this.getMainLight();
-    },
-};
-Object.defineProperty(renderSceneProto, 'mainLight', mainLightDescriptor);
 export const RenderScene: typeof JsbRenderScene = jsb.RenderScene;
 export type RenderScene = JsbRenderScene;
-
-jsb.Node._installNativeShell?.length === 5 && jsb.Node._installNativeShell(undefined, {
-    renderSceneView: {
-        prototype: renderSceneProto,
-        descriptors: Object.getOwnPropertyDescriptors(renderSceneProto),
-        mainLightDefault: mainLightDescriptor.get,
-    },
-});

@@ -29,6 +29,12 @@ runCCObjectLifecycleCase = function (cc, caseName) {
 
     const states = {};
     if (globalThis.jsb && !fromSerialized) {
+        const renderScene = prepared.renderScene;
+        const light = new jsb.DirectionalLight();
+        renderScene.setMainLight(light);
+        if (renderScene.mainLight !== light || renderScene.getMainLight() !== light) throw Error('RenderScene mainLight did not read the native light');
+        renderScene.setMainLight(null);
+        if (renderScene.mainLight != null) throw Error('RenderScene mainLight did not clear');
         const probe = new SceneAsset();
         const replacement = new Scene('Replacement');
         probe.scene = prepared;

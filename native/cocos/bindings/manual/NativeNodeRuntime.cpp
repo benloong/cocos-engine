@@ -341,7 +341,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               FRAMEWORK_FLOAT_SUPPORT,
               ROOT_PIPELINE_CHANGED,
               ROOT_BUILD_CALLBACK,
-              RENDER_SCENE_MAIN_GET,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
@@ -408,11 +407,9 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               GEOMETRY_AABB,
               GEOMETRY_PLANE,
               GEOMETRY_FRUSTUM,
-              BASE_CONSTRUCT,
               BASE_CONSTRUCTOR_CALL,
               DIRECTOR_CONSTRUCT,
               DIRECTOR_CONSTRUCTOR_CALL,
-              ID_BOOTSTRAP,
               UI_VIEW_GET,
               UI_VIEW_SET,
               UI_SCALAR_GET,
@@ -861,14 +858,6 @@ bool directorActivator(Value setup, Value& result) {
     Value type, method, expected, ignored;
     if (!get(setup, "activator", type) || !allocate(type, result) || !get(result, "reset", method) || !get(setup, "reset", expected)) return false;
     return method->StrictEquals(expected) ? set(result, "_activatingStack", v8::Array::New(isolate())) : call(method, result, {}, ignored);
-}
-bool initializeID(Value receiver, Value category) {
-    Value math, random, product, prefix;
-    int32_t id;
-    if (!assetGlobal("Math", math) || !dynamic(math, "random", {}, random) || !multiply_native_pointer_values(random, v8::Integer::New(isolate(), 998), product) || !product->Int32Value(context()).To(&id) || !set(receiver, "id", v8::Integer::New(isolate(), id))) return false;
-    prefix = key("");
-    if (truth(category) && !add_native_pointer_values(category, key("."), prefix)) return false;
-    return set(receiver, "prefix", prefix);
 }
 bool math(bool rotation, bool scale, Value& result) {
     se::Value view;
@@ -7948,7 +7937,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         Value legacy, director;
         return capture(1, legacy) && get(legacy, "director", director) && dynamic(director, "buildRenderPipeline", {}, ignored);
     }
-    if (kind == RENDER_SCENE_MAIN_GET) return dynamic(receiver, "getMainLight", {}, result);
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
         Value setup, state, force;
         if (!capture(1, setup) || !capture(2, state)) return false;
@@ -8081,17 +8069,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         v8::String::Utf8Value name(isolate(), value);
         return fail((std::string("Class constructor ") + *name + " cannot be invoked without 'new'").c_str());
     }
-    if (kind == BASE_CONSTRUCT) {
-        Value generator;
-        if (!capture(1, generator) || !allocate(arg(2), result)) return false;
-        if (!truth(generator)) return set(result, "_id", key("")) && set(result, "_priority", v8::Integer::New(isolate(), 0)) && set(result, "_executeInEditMode", v8::False(isolate()));
-        Value category;
-        category = undefined();
-        if (arg(1).As<v8::Array>()->Length() != 0 && !get(arg(1), v8::Integer::New(isolate(), 0), category)) return false;
-        return initializeID(result, category);
-    }
-    if (kind == ID_BOOTSTRAP) return allocate(arg(0), result) && initializeID(result, arg(1));
-    if (kind == RICH_LISTEN_CHANGE) return dynamic(receiver, truth(arg(0)) ? "_addEventListeners" : "_removeEventListeners", {}, ignored);
     if (kind == RICH_LISTEN_ADD || kind == RICH_LISTEN_REMOVE) {
         auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
         if (wrapper && wrapper->_getClass() == __jsb_cc_RichText_class) {
@@ -8764,8 +8741,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (type->StrictEquals(key("TextureBase"))) return set(receiver, "_gfxSampler", v8::Null(isolate())) && set(receiver, "_samplerInfo", v8::Null(isolate())) && set(receiver, "_textureHash", v8::Integer::New(isolate(), 0)) && dynamic(receiver, "_registerGFXSamplerUpdatedListener", {}, ignored);
         if (type->StrictEquals(key("SimpleTexture"))) return set(receiver, "_gfxTexture", v8::Null(isolate())) && dynamic(receiver, "_registerListeners", {}, ignored);
         if (type->StrictEquals(key("Texture2D"))) return set(receiver, "_mipmaps", v8::Array::New(isolate()));
-        if (type->StrictEquals(key("EffectAsset"))) return set(receiver, "hideInEditor", v8::False(isolate()));
-        if (type->StrictEquals(key("SpriteFrame"))) return set(receiver, "vertices", v8::Null(isolate()));
         if (type->StrictEquals(key("ImageAsset"))) {
             if (!set(receiver, "_width", v8::Integer::New(isolate(), 0)) || !set(receiver, "_height", v8::Integer::New(isolate(), 0))) return false;
             const auto source = v8::Object::New(isolate());
@@ -9956,23 +9931,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!cc::bindings::installComponentClassDispatch(componentClasses, componentClassOperations, packet)) return false;
         response = js(packet);
     }
-    if (!get(metadata, "renderSceneView", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value descriptor, getter, registration = undefined();
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() ||
-            !get(setup, "descriptors", descriptors) || !descriptors->IsObject() ||
-            !get(descriptors, "mainLight", descriptor) || !get(descriptor, "get", getter)) return false;
-        if (!setup->IsProxy() &&
-            !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("mainLightDefault")).ToLocal(&registration)) return false;
-        Value registeredGetter;
-        const bool isDefault = registration->IsUndefined()
-                                   ? functionSource(getter, "get(){returnthis.getMainLight();}", true)
-                                   : registration->IsObject() && own(registration.As<v8::Object>(), "value", registeredGetter) &&
-                                         registeredGetter->IsFunction() && !registeredGetter->IsProxy() && getter->StrictEquals(registeredGetter);
-        if (isDefault && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "mainLight",
-                                        RENDER_SCENE_MAIN_GET, 0, true, NO_SETTER, {}, true, true, false, "get")) return false;
-    }
     if (!get(metadata, "mathViews", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -10051,13 +10009,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!get(setup, name, value) || !services->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
         }
         root(services, directorServices);
-    }
-    if (!get(metadata, "idGeneratorBootstrap", value)) return false;
-    if (truth(value)) {
-        initialize();
-        const auto packet = v8::Object::New(isolate());
-        if (!make(ID_BOOTSTRAP, "createGlobal", 2, {}, value) || !packet->CreateDataProperty(context(), key("create"), value).FromMaybe(false)) return false;
-        response = packet;
     }
     if (!get(metadata, "directorConstructor", setup)) return false;
     if (!setup->IsObject() && !get(metadata, "directorBootstrap", setup)) return false;
@@ -10335,26 +10286,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             if (!get(setup, name, registry) || !get(registry, "cc.Color", current)) return false;
             if (current->StrictEquals(type) && !set(registry, "cc.Color", proxy)) return false;
         }
-        response = packet;
-    }
-    if (!get(metadata, "baseConstructor", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value generator, constructTrap, applyTrap, current;
-        if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "idGenerator", generator)) return false;
-        const auto handler = v8::Object::New(isolate()), packet = v8::Object::New(isolate());
-        v8::Local<v8::Proxy> proxy;
-        if (!make(BASE_CONSTRUCT, "construct", 3, {generator}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key(truth(generator) ? "IDGenerator" : "System")}, applyTrap) || !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) || !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-        if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-        Value original, writable, enumerable, configurable;
-        if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-            if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-            v8::PropertyDescriptor descriptor(proxy, truth(writable));
-            descriptor.set_enumerable(truth(enumerable));
-            descriptor.set_configurable(truth(configurable));
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), descriptor).FromMaybe(false)) return false;
-        }
-        if (!packet->CreateDataProperty(context(), key("type"), proxy).FromMaybe(false)) return false;
         response = packet;
     }
     if (!get(metadata, "windowResizeState", setup)) return false;
