@@ -217,6 +217,8 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 
 Native 平台交付纯内置运行时。C++ 持有对象图并执行内置组件生命周期、场景提交、系统、输入、事件、渲染和帧末维护。JSB 负责序列化、反序列化、未激活的 Scene／Prefab 组装和公开 API。普通脚本可通过现有 API 创建、查询和操作已公开的内置对象。
 
+所有获准对脚本公开的 Native 对象均由 SWIG 生成绑定，每类通过一个对应的 `XXX.jsb.ts` 薄壳提供脚本 API。薄壳接入原型、序列化及 API 参数，C++ 持有对象并执行业务。注册、队列、排序、引用计数和状态写入归 C++。脚本回调和值转换复用现有 se、SWIG typemap 或生成入口调用的 Native 服务。内部类和实现接口留在 C++。
+
 **现行支持范围（2026-12-07）。** Native 平台取消用户自定义组件支持，覆盖继承、注册、构造、挂载、恢复、生命周期 hook 及组件脚本事件绑定。含此类组件或绑定的旧 Scene、Prefab 和整包退出兼容发布范围。准备阶段应明确报告不支持的类型或绑定目标，释放临时对象图并保留当前场景。未迁移的内置组件在对应 C++ 实现验收后进入发布范围。Web 沿用原有行为。已完成的 ScriptComponent、混合场景及性能记录保留真实范围，作为历史证据。
 
 实现必须同时满足三项条件：原生对象模型成立、脚本边界与后端无关、用户公开接口主要由 SWIG 生成。单纯把 TS 算法改写为操作 V8 对象的 C++，不能作为完成条件。
@@ -674,6 +676,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 **当前包接线门禁。** 对每个入口记录当前 SDK 到 Native 宿主的实际调用链。常规绑定须从 SWIG 生成，确需脚本对象、回调或异常原值的边界复用现有 se 服务。通过禁用对应旧安装入口或计数验证当前 SDK 已绕开旧协议。只迁移 C++ 实现、方法标签或描述符的归属，记录为兼容代码归位。该记录不关闭当前包直连门禁。帧内零 VM 入口单独验收。
 
+**手写入口退场门禁。** 全部对脚本公开的 Native 对象以 SWIG 和一个 `.jsb.ts` 薄壳交付。按模块登记待替换的手写类注册、方法绑定、旧方法标签、描述符安装及原始值分派，逐项记录还在调用的当前和旧 SDK。生成入口通过专项验证后，删除对应手写入口与描述符、标签及分派代码。旧包的仍用入口要先接到等价 API 并复验，或有结束支持的证据后退场。手写兼容代码归位、生成一个转发到旧分派器的入口，以及零 VM 帧验收，都不能单独关闭此门禁。
+
 #### C++ 文件
 
 `.*` 在本表指同名 `.h/.cpp`。除特别注明的文件外，路径相对于 `native/cocos/bindings/manual/`。
@@ -812,6 +816,14 @@ Windows Release 在当前包、getter 覆写和旧包的首次及重建 VM 对�
 产品提交 `79b68bd64f` 在 `scene.i` 声明四个内部入口。`_registerSystems`、`_addSystem`、`_unregisterSystem` 和 `_getSystems` 由 SWIG 生成，直接调用处理 `se::State` 的 System 绑定。当前 SDK 使用原有 TS System 构造及公开属性，省去 Node 壳构造代理、System 方法安装和 Director 系统登记的标签分派。Director 的公开查找读生成绑定提供的列表。旧包继续使用其原安装协议，System 兼容方法及共享分派仍受该协议约束。
 
 从当前源码重新构建 Windows Native SDK。专项在首次及重建 VM 主动拒绝旧 System 安装、旧登记及 System 元数据，且对照了原优先级、回调顺序和原始异常。旧包、System 和 Scheduler 帧专项均通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型两端均无测试入口。实窗八项及非空场景 278 帧和校准后 10 帧均通过帧内、帧间零入口。变动的生成文件为 `jsb_scene_auto.cpp` 及生成中间副本，其余 42 份一致。[验收记录](acceptance/native-r7-20261207/system-generated-registration.json)
+
+#### 2026-12-07 当前 SDK 的 Director 与 Scheduler 直连接入
+
+产品提交 `39bdad976e` 通过 SWIG 的 `_registerScheduler` 和 `_bindScheduler` 注册 C++ Scheduler，并把它交给 Director。当前包省去 Scheduler 构造代理、目标身份、组件计时器和 Director 事件的旧安装元数据。Director 的 tick、Scheduler 替换、场景状态、暂停状态、常驻节点和控制方法使用其薄壳已有的生成入口。Scheduler 的回调、优先级和定时队列继续在 C++ 执行。
+
+这一步完成了当前包的登记和替换直连。Scheduler 的 `_Scheduler` 手写控制器及操作绑定仍需换成生成入口，Director 的构图和 Root 就绪接线仍依赖旧运行时，`director-export.jsb.ts` 仍需随初始化依赖收口并入唯一薄壳。旧包使用的标签和描述符适配继续登记为待退场入口，按上文门禁逐个替换后删除。
+
+Windows Release 使用从源码重新构建的 SDK。专项在首次及重建 VM 拒绝旧 Scheduler 安装、替换和相关元数据，对照定时器、系统顺序和原始异常。旧包 System 专项继续通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型两端均无入口。八项实窗及 Native 触摸操作、非空场景 277 帧及校准后 10 帧保持帧内和帧间零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/director-scheduler-generated-registration.json)
 
 ### R8 纯内置发布验收
 
