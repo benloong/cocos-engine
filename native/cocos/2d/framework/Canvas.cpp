@@ -84,25 +84,25 @@ void Canvas::ensureRenderRoot() {
 void Canvas::invokePreload() {
     ensureRenderRoot();
     if (_camera) _camera->createCamera();
-#if defined(CC_NATIVE_DIRECTOR)
-    if (_node) {
-        if (auto *widget = _node->getComponent<Widget>()) widget->updateAlignment();
+    if (_viewBridge) {
+        _viewBridge(this, PRELOAD);
+    } else {
+        if (_node) {
+            if (auto *widget = _node->getComponent<Widget>()) widget->updateAlignment();
+        }
+        Director::getInstance()->applyCanvasView(*this);
     }
-    Director::getInstance()->applyCanvasView(*this);
-#else
-    if (_viewBridge) _viewBridge(this, PRELOAD);
-#endif
     alignCamera();
 }
 
 void Canvas::onEnable() {
     ensureRenderRoot();
     if (auto *root = ownedRoot()) root->setEnabled(true);
-#if defined(CC_NATIVE_DIRECTOR)
-    Director::getInstance()->applyCanvasView(*this);
-#else
-    if (_viewBridge) _viewBridge(this, ENABLE);
-#endif
+    if (_viewBridge) {
+        _viewBridge(this, ENABLE);
+    } else {
+        Director::getInstance()->applyCanvasView(*this);
+    }
 }
 
 void Canvas::onDisable() {
@@ -114,9 +114,7 @@ void Canvas::onDisable() {
             if (auto *runtime = NodeActivator::getRuntime()) runtime->setEffectiveEnabled(root, false);
         }
     }
-#if !defined(CC_NATIVE_DIRECTOR)
     if (_viewBridge) _viewBridge(this, DISABLE);
-#endif
 }
 
 void Canvas::onDetach() {

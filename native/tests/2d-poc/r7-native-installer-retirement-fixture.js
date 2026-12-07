@@ -109,7 +109,9 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const reenabled = canvas.enabledInHierarchy && heightMatches();
         const callbacks = ['_syncCanvasView', '_onResizeCamera', '_viewListening'].filter(name => name in canvas);
         if (!initial || !reenabled || callbacks.length) {
-            throw new Error(JSON.stringify({ initial, reenabled, callbacks, cameraHeight: camera.orthoHeight, scale: view.getScaleY() }));
+            throw new Error(JSON.stringify({ initial, reenabled, callbacks, enabled: canvas.enabledInHierarchy,
+                attachedCamera: canvas.cameraComponent === camera, aligned: canvas.alignCanvasWithScreen, cameraHeight: camera.orthoHeight,
+                scale: view.getScaleY(), screenHeight: screen.windowSize.height, nativeView: typeof jsb.View }));
         }
         return { case: caseName, status: 'observed', trace: [initial, reenabled], states: {} };
     }
