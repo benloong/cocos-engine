@@ -1,6 +1,6 @@
 function installNativeWidgetsFixture(cc, expectedNative) {
     const { director, DirectorEvent: E, Node, UITransform, Widget, Component } = cc;
-    const native = typeof jsb.Director._installNativeWidgets === 'function';
+    const native = typeof jsb.Director.prototype.adoptFrameDriver === 'function';
     const restartMark = jsb.fileUtils.getWritablePath() + 'widget-restart-pending';
     const restarted = jsb.fileUtils.isFileExist(restartMark);
     if (native !== expectedNative) throw Error('Wrong native Widget configuration');
@@ -15,7 +15,7 @@ function installNativeWidgetsFixture(cc, expectedNative) {
     };
     async function run() {
         director.pause();
-        const scene = director.getScene(), manager = cc.widgetManager;
+        const scene = director.getScene();
         const refresh = () => director.emit(E.AFTER_UPDATE);
         const parent = new Node('widget parent'); scene.addChild(parent);
         const targetLayout = parent.addComponent(UITransform); targetLayout.setContentSize(300, 200);
@@ -33,18 +33,22 @@ function installNativeWidgetsFixture(cc, expectedNative) {
             check(jsb.Node._componentBindingInfo(widget).id === widget.uuid, 'native component identity');
             check(!widget.getLastX && !widget.getAlignFlags && !Widget.AlignmentState, 'internal generated entry points leaked');
             class Forbidden extends Widget {}
+            console.log('NATIVE_WIDGETS_REJECT_BEGIN');
             for (const attempt of [() => new Forbidden(), () => node.addComponent(Forbidden),
                 () => cc.js.setClassName('ForbiddenWidget', Forbidden), () => cc._decorator.ccclass('ForbiddenWidget')(Forbidden)]) {
                 let rejected = false;
                 try { attempt(); } catch (error) { rejected = error instanceof TypeError && error.message.includes('Widget'); }
                 check(rejected, 'native Widget inheritance accepted');
             }
+            console.log('NATIVE_WIDGETS_REJECT_END');
         }
         widget.isAlignLeft = widget.isAlignBottom = true; widget.left = 10; widget.bottom = 20;
         node.active = true; const lastPos = widget._lastPos, lastSize = widget._lastSize;
         refresh(); check(close(node.position.x, -90) && close(node.position.y, -30), 'initial alignment');
         targetLayout.width = 400; check(!widget._dirty, 'window mode target size');
-        manager.onResized(); refresh(); check(close(node.position.x, -140), 'resize alignment');
+        const designSize = cc.view.getDesignResolutionSize();
+        cc.view.setDesignResolutionSize(designSize.width, designSize.height, cc.view.getResolutionPolicy());
+        refresh(); check(close(node.position.x, -140), 'resize alignment');
         widget.alignMode = Widget.AlignMode.ALWAYS; refresh();
         node.setPosition(123, 456, 7); check(widget._dirty, 'own transform dirties ALWAYS'); refresh();
         widget.alignMode = Widget.AlignMode.ONCE; refresh();

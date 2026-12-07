@@ -86,8 +86,8 @@ export function directUIComponentName (ctor: Function): string | undefined {
     if (ctor === n2d.RenderRoot2D) return 'RenderRoot2D';
     if (ctor === n2d.UITransform) return 'UITransform';
     if (ctor === n2d.UIRenderer && typeof jsb.Director?._enableNativeUIQueue === 'function') return 'UIRenderer';
-    if (ctor === n2d.Widget && typeof jsb.Director?._installNativeWidgets === 'function') return 'Widget';
-    if (typeof jsb.Director?._installNativeWidgets === 'function') {
+    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
+        if (ctor === n2d.Widget) return 'Widget';
         if (ctor === n2d.Button) return 'Button';
         if (ctor === n2d.Toggle) return 'Toggle';
         if (ctor === n2d.ToggleContainer) return 'ToggleContainer';

@@ -539,27 +539,16 @@ bool resolveDirectComponent(const Value &operations, const Value &classes, const
             return true;
         }
     }
-    for (const auto &entry : {std::pair{"UIRenderer", "_enableNativeUIQueue"}, std::pair{"Widget", "_installNativeWidgets"}}) {
-        if (!match(entry.first, same)) return false;
-        if (!same) continue;
+    if (!match("UIRenderer", same)) return false;
+    if (same) {
         bool enabled = false;
-        if (!supports(entry.second, enabled)) return false;
+        if (!supports("_enableNativeUIQueue", enabled)) return false;
         if (enabled) {
-            name = entry.first;
+            name = "UIRenderer";
             return true;
         }
     }
-    if (!supports("_installNativeWidgets", available)) return false;
-    if (available) {
-        for (const char *key : {"Button", "Toggle", "ToggleContainer"}) {
-            if (!match(key, same)) return false;
-            if (same) {
-                name = key;
-                return true;
-            }
-        }
-    }
-    for (const char *key : {"Label", "Mask", "RichText", "Graphics", "UIOpacity"}) {
+    for (const char *key : {"Widget", "Button", "Toggle", "ToggleContainer", "Label", "Mask", "RichText", "Graphics", "UIOpacity"}) {
         if (!match(key, same)) return false;
         if (same) {
             name = key;

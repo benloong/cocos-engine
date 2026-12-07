@@ -10,7 +10,4 @@ bool install_native_screen_adapter_methods(v8::Local<v8::Object> metadata);
 bool install_native_screen_facade_methods(v8::Local<v8::Object> metadata);
 bool install_native_view_methods(v8::Local<v8::Object> metadata);
 bool default_native_screen_pixel_ratio(v8::Local<v8::Object> screen);
-bool invoke_native_window_method(v8::Local<v8::Value> owner, v8::Local<v8::Value> method,
-                                 const std::vector<v8::Local<v8::Value>>& arguments,
-                                 v8::Local<v8::Value>& result, bool& handled);
 #endif

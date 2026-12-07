@@ -149,11 +149,13 @@ if (jsb.Node._createUIComponent) {
     jsb.CameraComponent = n2d.CameraComponent;
     registerNativeDeclaration('cc.Camera', bindCamera);
     registerNativeDeclaration('cc.Canvas', bindCanvas);
-    if (typeof jsb.Director?._installNativeWidgets === 'function') registerNativeDeclaration('cc.Widget', bindWidget);
-    if (typeof jsb.Director?._installNativeWidgets === 'function' && n2d.Button && n2d.Toggle && n2d.ToggleContainer) {
-        registerNativeDeclaration('cc.Button', bindButton);
-        registerNativeDeclaration('cc.Toggle', bindToggle);
-        registerNativeDeclaration('cc.ToggleContainer', bindToggleContainer);
+    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
+        registerNativeDeclaration('cc.Widget', bindWidget);
+        if (n2d.Button && n2d.Toggle && n2d.ToggleContainer) {
+            registerNativeDeclaration('cc.Button', bindButton);
+            registerNativeDeclaration('cc.Toggle', bindToggle);
+            registerNativeDeclaration('cc.ToggleContainer', bindToggleContainer);
+        }
     }
     if (typeof jsb.Director?._enableNativeUIQueue === 'function') {
         registerNativeDeclaration('cc.UIRenderer', bindUIRenderer);

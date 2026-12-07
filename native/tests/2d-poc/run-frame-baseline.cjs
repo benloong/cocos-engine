@@ -228,7 +228,9 @@ async function main() {
         return;
     }
     if (widgets) {
-        assert.doesNotMatch(log, /NATIVE_WIDGETS_FAILED|\[ERROR\]/);
+        const checkedLog = log.replace(/NATIVE_WIDGETS_REJECT_BEGIN[\s\S]*?NATIVE_WIDGETS_REJECT_END/g, section =>
+            section.replace(/^.*\[ERROR\]: \[SE_ERROR\][^\r\n]*Invoking function \([0-9a-f]+\) failed!\r?\n[^\r\n]*\[ERROR\] Failed to invoke (?:js_cc_Node__dispatchComponentAddition_static|dispatchComponentClassMethod)\r?$/gim, ''));
+        assert.doesNotMatch(checkedLog, /NATIVE_WIDGETS_FAILED|\[ERROR\]/);
         const runs = [...log.matchAll(/NATIVE_WIDGETS (\{[^\r\n]+\})/g)].map(match => JSON.parse(match[1]));
         assert.equal(runs.length, scenario[0] === '--widgets' ? 2 : 1, 'missing Widget VM result');
         for (const run of runs) {

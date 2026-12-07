@@ -39,6 +39,6 @@ export { SafeArea } from './safe-area';
 export { UICoordinateTracker } from './ui-coordinate-tracker';
 export { BlockInputEvents } from './block-input-events';
 export { SubContextView } from './sub-context-view';
-export { widgetManager } from './widget-manager.jsb';
+import './widget-manager.jsb';
 export * from './view';
 export * from './deprecated';

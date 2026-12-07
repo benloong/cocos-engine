@@ -1524,55 +1524,6 @@ se::Value spriteFactoryEntry;
 cc::ComponentScheduler frameScheduler;
 
     #if defined(CC_NATIVE_DIRECTOR)
-bool installNativeWidgets(se::State &) {
-    cc::Director::getInstance()->getWidgets().install(cc::Director::getInstance()->getEvents());
-    return true;
-}
-SE_BIND_FUNC(installNativeWidgets)
-
-bool nativeWidgetManager(se::State &s) {
-    const auto &args = s.args();
-    if (args.empty() || !args[0].isString()) return false;
-    const auto operation = args[0].toString();
-    auto *director = cc::Director::getInstance();
-    auto &manager = director->getWidgets();
-    if (operation == "metrics" && args.size() == 5) {
-        for (unsigned i = 1; i < 5; ++i)
-            if (!args[i].isNumber()) return false;
-        manager.setVisibleRect(args[1].toDouble(), args[2].toDouble(), args[3].toDouble(), args[4].toDouble());
-    } else if ((operation == "align" || operation == "resize") && args.size() == 2) {
-        cc::Node *node = nullptr;
-        if (!sevalue_to_native(args[1], &node, s.thisObject())) return false;
-        if (operation == "align")
-            manager.updateAlignment(node);
-        else
-            manager.onResized(node);
-    } else if ((operation == "add" || operation == "remove" || operation == "offsets") && args.size() >= 2) {
-        auto *widget = cc::Component::cast<cc::Widget>(boundComponent(args[1]));
-        if (!widget) return false;
-        if (operation == "add")
-            manager.add(widget);
-        else if (operation == "remove")
-            manager.remove(widget);
-        else {
-            if (args.size() != 3 || !args[2].isNumber()) return false;
-            widget->updateOffsetsToStayPut(args[2].toUint32());
-        }
-    } else if (operation == "resize" && args.size() == 1)
-        manager.onResized(director->getScene());
-    else if (operation == "refresh" && args.size() == 1)
-        manager.refresh(director->getScene());
-    else if (operation == "aligning") {
-        if (args.size() == 2 && args[1].isBoolean()) manager.setAligning(args[1].toBoolean());
-        s.rval().setBoolean(manager.isAligning());
-    } else if (operation == "orderDirty") {
-        if (args.size() == 2 && args[1].isBoolean()) manager.setOrderDirty(args[1].toBoolean());
-        s.rval().setBoolean(manager.isOrderDirty());
-    } else
-        return false;
-    return true;
-}
-SE_BIND_FUNC(nativeWidgetManager)
 struct QueuedParentReceiver {
     se::Value receiver;
     unsigned references{0};
@@ -2294,9 +2245,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
-    directorVal.toObject()->defineFunction("_installNativeWidgets", _SE(installNativeWidgets));
     nodeVal.toObject()->setProperty("_nativeActivationSignals", se::Value(true));
-    directorVal.toObject()->defineFunction("_widgetManager", _SE(nativeWidgetManager));
     directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));
     directorVal.toObject()->defineFunction("_clearUISiblingOrder", _SE(clearUISiblingOrder));
     directorVal.toObject()->defineFunction("_applyUISiblingOrder", _SE(applyUISiblingOrder));

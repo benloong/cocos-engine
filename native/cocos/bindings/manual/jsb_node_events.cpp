@@ -19,7 +19,6 @@
     #include "bindings/manual/NativeCallbackStorage.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativeScreenAdapter.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
@@ -616,8 +615,6 @@ bool call(Value method, Value receiver, Arguments arguments, Value &result) {
     if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!invoke_native_callback_method(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
-    if (!invoke_native_window_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!project_native_callback_storage(receiver)) return false;
     for (auto argument : arguments)

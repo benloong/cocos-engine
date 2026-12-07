@@ -313,6 +313,7 @@ void Director::end() {
 void Director::initialize(ComponentScheduler *components, StageCallback callback) {
     _components = components;
     _stageCallback = callback;
+    _widgets.install(_events);
     _platformPointerInput.configure(readPlatformPointerEnvironment, dispatchPlatformPointer);
 }
 

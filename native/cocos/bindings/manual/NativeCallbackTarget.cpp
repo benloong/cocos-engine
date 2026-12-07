@@ -2,7 +2,6 @@
 #include "bindings/manual/NativeCallbackTarget.h"
 #include "bindings/manual/NativeCallbackStorage.h"
 #include "bindings/manual/NativeLegacyBinding.h"
-#include "bindings/manual/NativeScreenAdapter.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_pointer_dispatcher.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -127,8 +126,6 @@ bool call(Value method, Value receiver, std::vector<Value> arguments, Value& res
     if (!invoke_native_node_processor_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
-    if (!invoke_native_window_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!native_callback_storage_push(method, receiver, arguments, result, handled)) return false;
     if (handled) return true;
