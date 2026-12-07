@@ -651,12 +651,20 @@ Windows x64 Release 复跑五组渲染专项，每组覆盖首次启动和 VM �
 | 剩余入口 | 真实调用方及处置 |
 | --- | --- |
 | SDK 和项目内置管线模块指纹 | [V8 脚本编译](../native/cocos/bindings/jswrapper/v8/ScriptEngine.cpp#L821)仍通知 NativeNodeRuntime 记下匹配的 script ID。`setCustomPipeline` 注册名为 `Builtin` 的构建器时，已登记默认 2D 与旧包兼容安装分开。旧版 Forward、反射、Bloom、后处理及几何缓存仍有指纹、源码或 script ID 调用。保留旧包入口，未扩展名单。 |
-| 管线布局解码 | `PIPELINE_INIT` 处理压缩布局时，`decodeLayout` 识别 SDK 的 Inflate 构造器、decompress 和内建类型，未匹配时执行原用户可覆盖的路径。构造器和解压方法可从 Native 薄壳显式交付，内建 TypedArray、Symbol species 和属性布局仍需保留原值检查。 |
+| 管线布局解码 | `PIPELINE_INIT` 处理压缩布局时，当前包显式登记 Inflate 构造器和 decompress。旧包仍可走源码识别。两条路径均检查内建 TypedArray、Symbol species 和属性布局，未匹配时执行原用户可覆盖的路径。 |
 | Prefab 和诊断函数 | `configurePrefabExpansion` 检查组装工具的源码及 script ID，涵盖目标表、覆盖及 JIT/非 JIT 创建。渲染诊断断言和格式化仍识别 SDK 实现及其内建依赖。后续可给引擎自有闭包显式登记，分别保留可覆盖路径。Prefab 的加载、组装和序列化职责仍在 JSB。 |
 | 现有兼容登记 | Root 转发、Model、Canvas 尺寸、容器与已登记的几何路径仍留缺少登记的旧包入口。旧帧回调经 `jsb_frame_maintenance` 调用 `is_native_frame_callback_bridge` 识别旧桥；新包已显式交付。用户脚本事件回桥仍归 ScriptComponent 最终验收。 |
 | 直接 V8 手写边界 | `NativeNodeRuntime` 的描述符、函数身份与异常处理仍直接使用 V8，`NativeScreenAdapter` 保留窗口与 View 兼容分派，`NativeCallbackStorage` 仍在识别 Array.push 内建项，输入、事件与 Prefab 兼容模块仍有原始值及异常边界。现有 se 缺少被动自有描述符查询，无法直接代换后维持 getter、Proxy 和失败合同。R7 后端无关整体验收继续开放。 |
 
 Windows x64 Release 的登记、项目覆盖及旧包专项各通过两个 VM。验证实际 RenderScene、借用 getter、动态方法读取、原异常以及渲染和相机回调顺序。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均不可用。八项实窗操作与非空场景 260 帧及校准后 10 帧的帧内、帧间均为零引擎 JS、零 VM API 入口，触摸由 C++ 平台事件入口注入。八份 SWIG 生成文件逐字节一致。当前包使用已有 Native 导出的副本，另对 RenderScene 薄壳做了 TypeScript 转译。[验收记录](acceptance/native-r7-20261206/render-scene-main-light-registration.json)
+
+### R7 管线布局解码登记
+
+Native 渲染薄壳在已有的 `renderPipelineServices` 安装包中交付默认 Inflate 构造器和 decompress。C++ 在安装时保存这对引用，解码前核对实际构造器及方法的身份。保留对内建类型、继承字段、访问器和 Proxy 的原有保护。缺少登记的旧包继续使用原源码识别，登记不完整的当前包走原脚本解压。自定义解压保留返回缓冲区、取值顺序及原异常，Native 解码拒绝的输入仍由原解压器给出错误。
+
+Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证两个 VM。每个 VM 的 514 个布局样本中，473 个有效样本的字节摘要与缓冲容量一致，覆盖未观察到引擎 JS。41 个损坏样本的原错误一致。专项也覆盖自定义 decompress、构造器 Proxy、TypedArray 及继承访问器、登记快照和 Factory 取值顺序。登记读取与内建类型检查仍沿用现有 V8 安装及解码边界，se 与 SWIG 接口未改。
+
+39 项纯内置主表中 36 项与冻结 Web 基线一致，其余三个资产类型在两端均不可用。八项实窗操作与非空场景的 192 帧及校准后 10 帧均保持帧内、帧间零引擎 JS 和零 VM API 入口，触摸由 C++ 平台事件入口注入。八份 SWIG 生成文件逐字节一致。当前夹具基于已有 Native 导出的副本，并单独转译了渲染薄壳。[验收记录](acceptance/native-r7-20261207/layout-codec-registration.json)
 
 ### ScriptComponent 最终实现与混合验收
 

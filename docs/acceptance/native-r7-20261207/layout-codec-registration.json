@@ -1,0 +1,273 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "source": "221f42ef8d38353dfc6ab7af89a26acf52222c0b",
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "22b24f5f9f84927d66d27a1fce2f3beda7dacd65245c1a2a2cc168317bf522ae",
+  "engineJSSHA256": "fda15addc3ab54cc6ab1bdf73e397a194b7d5d52eb342bfc259799c2249c6908",
+  "webImplementationChanged": false,
+  "seApiChanged": false,
+  "swigInterfacesChanged": false,
+  "mixedOrUserComponentsTested": false,
+  "fixture": {
+    "registeredBase": "r7-main-light-data",
+    "scope": "Native export copy with equivalent source changes in the bundled Inflate constructor and decompress method plus explicit registration. The rendering index TypeScript source also transpiled. No fresh Creator export."
+  },
+  "lifecycle": {
+    "report": "r7-layout-codec-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ]
+  },
+  "desktop": {
+    "report": "r7-layout-codec-desktop.json",
+    "rawLog": "frame-baseline-20ORaA/player.log",
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 20,
+        "gaps": 21
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 19,
+        "gaps": 20
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 20,
+        "gaps": 21
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 20,
+        "gaps": 21
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 21,
+        "gaps": 22
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 21,
+        "gaps": 22
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 21,
+        "gaps": 22
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 20,
+        "gaps": 21
+      }
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0,
+    "jsbEvents": []
+  },
+  "nonemptyScene": {
+    "report": "r7-layout-codec-shrink.json",
+    "rawLog": "frame-baseline-1jag7D/player.log",
+    "measuredFrames": 192,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "specialized": [
+    {
+      "report": "r7-layout-registered-codec.json",
+      "rawLog": "pipeline-decode-0dRuOE/player.log",
+      "fixture": "r7-layout-codec-data",
+      "engineJSSHA256": "fda15addc3ab54cc6ab1bdf73e397a194b7d5d52eb342bfc259799c2249c6908",
+      "vmRuns": 2,
+      "corpusSHA256": "85830f330154797dac944bc4e4afafddb90792a9afafdb609a23fdceeb27d1a6",
+      "coverageRecords": 1056,
+      "summary": {
+        "valid": 946,
+        "malformed": 82,
+        "startup": 2,
+        "snapshot": 2,
+        "other": {
+          "bufferGetterOrder": "no-engine-codec",
+          "typedSetOverride": "engine-codec-observed",
+          "subarrayGetterFailure": "engine-codec-observed",
+          "typedSpeciesOverride": "engine-codec-observed",
+          "numberGlobalGetter": "engine-codec-observed",
+          "decompressGetter": "engine-codec-observed",
+          "inflaterFieldSetter": "engine-codec-observed",
+          "inheritedOptionGetter": "engine-codec-observed",
+          "inflaterProxy": "engine-codec-observed",
+          "nativeConstructorOverride": "no-engine-codec",
+          "decompressDataOverride": "engine-codec-observed",
+          "codecAccessorFallback": "engine-codec-observed"
+        }
+      },
+      "command": "node native/tests/2d-poc/run-pipeline-decode.cjs <player> native/tests/2d-poc/build/r7-layout-codec-data <report> ON --registered-codec"
+    },
+    {
+      "report": "r7-layout-registered-codec-getter.json",
+      "rawLog": "pipeline-decode-u2Gf2D/player.log",
+      "fixture": "r7-layout-codec-data",
+      "engineJSSHA256": "fda15addc3ab54cc6ab1bdf73e397a194b7d5d52eb342bfc259799c2249c6908",
+      "vmRuns": 2,
+      "corpusSHA256": "85830f330154797dac944bc4e4afafddb90792a9afafdb609a23fdceeb27d1a6",
+      "coverageRecords": 1056,
+      "summary": {
+        "valid": 946,
+        "malformed": 82,
+        "startup": 2,
+        "snapshot": 2,
+        "other": {
+          "bufferGetterOrder": "no-engine-codec",
+          "typedSetOverride": "engine-codec-observed",
+          "subarrayGetterFailure": "engine-codec-observed",
+          "typedSpeciesOverride": "engine-codec-observed",
+          "numberGlobalGetter": "engine-codec-observed",
+          "decompressGetter": "engine-codec-observed",
+          "inflaterFieldSetter": "engine-codec-observed",
+          "inheritedOptionGetter": "engine-codec-observed",
+          "inflaterProxy": "engine-codec-observed",
+          "nativeConstructorOverride": "no-engine-codec",
+          "decompressDataOverride": "engine-codec-observed",
+          "codecAccessorFallback": "engine-codec-observed"
+        }
+      },
+      "command": "node native/tests/2d-poc/run-pipeline-decode.cjs <player> native/tests/2d-poc/build/r7-layout-codec-data <report> ON --registered-codec-getter"
+    },
+    {
+      "report": "r7-layout-legacy-codec.json",
+      "rawLog": "pipeline-decode-2kltXZ/player.log",
+      "fixture": "r5-closeout-data",
+      "engineJSSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "vmRuns": 2,
+      "corpusSHA256": "85830f330154797dac944bc4e4afafddb90792a9afafdb609a23fdceeb27d1a6",
+      "coverageRecords": 1054,
+      "summary": {
+        "valid": 946,
+        "malformed": 82,
+        "startup": 2,
+        "snapshot": 0,
+        "other": {
+          "bufferGetterOrder": "no-engine-codec",
+          "typedSetOverride": "engine-codec-observed",
+          "subarrayGetterFailure": "engine-codec-observed",
+          "typedSpeciesOverride": "engine-codec-observed",
+          "numberGlobalGetter": "engine-codec-observed",
+          "decompressGetter": "engine-codec-observed",
+          "inflaterFieldSetter": "engine-codec-observed",
+          "inheritedOptionGetter": "engine-codec-observed",
+          "inflaterProxy": "engine-codec-observed",
+          "nativeConstructorOverride": "no-engine-codec",
+          "decompressDataOverride": "engine-codec-observed",
+          "codecAccessorFallback": "engine-codec-observed"
+        }
+      },
+      "command": "node native/tests/2d-poc/run-pipeline-decode.cjs <player> native/tests/2d-poc/build/r5-closeout-data <report> ON --legacy-codec"
+    }
+  ],
+  "swig": {
+    "reference": "docs/acceptance/native-r7-20261205/installer-and-public-surface.json",
+    "unchangedGeneratedFiles": [
+      {
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "jsb_scene_auto.cpp",
+        "sha256": "a16d584cd553885d49c9e37c47bf0c6fb35e43f5b87e73627b329beb29b54547"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+      },
+      {
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ]
+  },
+  "reproduction": {
+    "workingDirectory": "repository root",
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1",
+    "commands": [
+      "node native/tests/2d-poc/prepare-layout-codec-fixture.cjs native/tests/2d-poc/build/r7-main-light-data native/tests/2d-poc/build/r7-layout-codec-data",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> native/tests/2d-poc/build/r7-layout-codec-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs <player> native/tests/2d-poc/build/r7-layout-codec-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs <player> native/tests/2d-poc/build/r7-layout-codec-data <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
