@@ -418,7 +418,8 @@ bool Director::stage(Stage event, double dt) {
                 return false;
             }
         }
-        return _inputFrame ? _inputFrame() : pumpPlatformKeyboard();
+        if (_inputFrame) return _inputFrame();
+        if (!pumpPlatformKeyboard()) return false;
     }
     if (_frameMaintenance && event == Stage::FRAME_CLEANUP) return _frameMaintenance(dt);
     if (_nativeUIQueue && event == Stage::PREPARE_RENDER) return true;
