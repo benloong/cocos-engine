@@ -14,9 +14,9 @@
 
 现有 manual 中的 V8 业务分派、函数标记、原型补丁与源码/SDK 指纹选择属于待收口实现。已测区间零引擎 JS 只证明执行位置，不等于独立 Native 对象模型或后端无关性；既有 P0–P7 及分批验收不自动关闭本次 R0–R8 门禁。保留通过审查的 Component、NodeActivator、ComponentScheduler、Node 数组和复制核心，不重写已验证能力。
 
-按[总计划 R0–R8 顺序](native-binding-convergence-plan.md#实施顺序与阶段门禁)交付纯内置 Native。R3–R7 复验内置对象、Director、输入和渲染。R8 汇总适用阶段证据，复跑纯内置发布、回退和稳定性。用户自定义组件、组件脚本事件和混合场景退出计划。
+按[总计划 R0–R8 顺序](native-binding-convergence-plan.md#实施顺序与阶段门禁)交付纯内置 Native。R3–R7 复验内置对象、Director、输入和渲染，并删除旧包、旧 SDK 与回退入口。R8 从当前导出链产出的无用户自定义脚本包正式启动，验收冷启动、Scene／Prefab 加载和稳定性。下文涉及旧包、用户组件、混合场景和回退的日期记录保留为历史。
 
-默认平台输入、窗口变化和 Node／Director 运行时事件由 C++ 派发。JSB 保留序列化、组装、公开 API。普通脚本可以显式操作公开的内置对象，既有独立脚本回调单列验证。早期用户组件事件证据按历史保留。
+默认平台输入、窗口变化和 Node／Director 运行时事件由 C++ 派发。JSB 使用现有 TS 序列化器和类薄壳，经 SWIG 创建对象并组装未激活的 Scene／Prefab，组装后的运行时场景由 Native Director 提交和激活。普通脚本仍可显式操作公开的内置对象，既有公开回调单列验证。
 
 用户已恢复实施，当前推进 R0；[C++ 所有权与语言约束](native-r0-cpp-constraints-audit.md)、[脚本边界](native-r0-script-boundary-audit.md)及[候选补丁复核/当前基线](native-r0-candidate-baseline-review.md)已落档，运行时未改。当前源码完成7组构建、178项原队列、8项候选专项和22项核心/集成；各夹具断言通过，但旧队列比较仍有3项行为/嵌套覆盖、371项引擎执行首差分，Vec3 另有缓存释放后的存活观察变化。完整发布、真实非 V8 与架构门禁未关闭，旧完整发布基线仍为 `1a53408485`。历史“下一步”按各检查点时点理解，当前顺序以本节及 R0–R8 为准。
 
@@ -528,7 +528,7 @@ JS 回调放在所属 Node 包装对象的 V8 私有数据表中，未增加逐�
 
 ### 旧 EventDispatcher 的移除条件
 
-阶段 3 接管 Tick，阶段 4 接管输入传播。待阶段 5 完成 RAF、定时器和异步任务的按需交付后，可移除 `Tick → gameTick`。触摸、鼠标、键盘和手柄直接送入原生输入系统；窗口尺寸、方向、前后台、低内存、关闭和 VM 重启交给对应的原生服务。默认派发由原生服务消费。已有显式公开通知和受支持旧包入口分别核对调用方与兼容合同。[现有事件订阅和清理](../native/cocos/bindings/event/EventDispatcher.cpp)
+阶段 3 接管 Tick，阶段 4 接管输入传播。待阶段 5 完成 RAF、定时器和异步任务的按需交付后，可移除 `Tick → gameTick`。触摸、鼠标、键盘和手柄直接送入原生输入系统；窗口尺寸、方向、前后台、低内存、关闭和 VM 重启交给对应的原生服务。默认派发由原生服务消费。现行显式公开通知通过正式 API 验收，旧包事件入口随 R7 删除。[现有事件订阅和清理](../native/cocos/bindings/event/EventDispatcher.cpp)
 
 删除整个类前还需迁移 Java XR 对 `doDispatchJsEvent` 的直接调用，覆盖手柄和头显姿态、XR 事件、左右眼渲染开始与结束。新桥接须在 VM 清理前释放脚本句柄，重启后避免重复订阅。阶段 6 按受支持配置验证这些路径、已有公开脚本通知和测试宿主后，移除 Engine 的 init/destroy、总头文件与平台 include、CMake 源清单以及旧实现。原生事件总线继续服务 C++ 订阅者。[XR 调用点](../native/cocos/platform/java/modules/XRInterface.cpp) · [Engine](../native/cocos/engine/Engine.cpp) · [构建清单](../native/CMakeLists.txt)
 
