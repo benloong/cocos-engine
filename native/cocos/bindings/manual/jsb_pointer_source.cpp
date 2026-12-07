@@ -16,6 +16,7 @@
     #include "bindings/manual/NativeScreenAdapter.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_input_dispatch.h"
+    #include "bindings/manual/jsb_input_frame.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_pointer_cache.h"
     #include "bindings/manual/jsb_touch_manager.h"
@@ -651,9 +652,7 @@ bool bootstrapCaches(Object mouse, Object touch) {
             if (written.IsNothing() || !written.FromJust()) return false;
         }
     }
-    Object director;
-    if (!member(ns, "Director", director)) return false;
-    return director->Delete(context, key("_installPointerSources")).FromMaybe(false);
+    return true;
 }
 bool install(se::State& state) {
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "callbacks-invoker") {
@@ -768,6 +767,13 @@ bool install(se::State& state) {
     }
     if (!settings->CreateDataProperty(context, key("state"), rows).FromMaybe(false)) return false;
     if (!bootstrapCaches(mouseSource, touchSource)) return false;
+    se::Value mouseValue, touchValue;
+    se::internal::jsToSeValue(isolate, mouseSource, &mouseValue);
+    se::internal::jsToSeValue(isolate, touchSource, &touchValue);
+    if (!bind_input_frame(state.args()[0].toObject(), mouseValue.toObject(), touchValue.toObject())) return false;
+    Object ns, director;
+    if (!member(context->Global(), "jsb", ns) || !member(ns, "Director", director) ||
+        !director->Delete(context, key("_installPointerSources")).FromMaybe(false)) return false;
     nativeSetup = true;
     state.rval().setBoolean(true);
     return true;

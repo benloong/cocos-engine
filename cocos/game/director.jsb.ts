@@ -15,7 +15,6 @@ import { createMap } from '../core/utils/js-typed';
 import * as assetUtilities from '../core/utils/js';
 import { setTimeoutRAF } from '../../pal/utils';
 import { Director as SharedDirector, director } from './director.legacy';
-import { input } from '../input';
 import '../input/input-dispatch.jsb';
 import { installNativePointerSources } from '../input/pointer-source.jsb';
 import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
@@ -132,25 +131,7 @@ export function installNativeDirector (): void {
         const setupTouchManager = jsb.Director._installNativeTouchManager;
         if (setupTouchManager?.length === 2) setupTouchManager(touchManager, macro);
         else if (typeof setupTouchManager === 'function') installLegacyNativeTouchManager();
-        if (typeof jsb.Director._installInputFrame === 'function') {
-            installNativePointerSources();
-            const source = input as any;
-            const mouse = source._mouseInput;
-            const touch = source._touchInput;
-            jsb.Director._installInputFrame(input, {
-                frame: input._frameDispatchEvents,
-                clear: input._clearEvents,
-                mouseDispatch: mouse.dispatchEventsInCache,
-                mouseForEach: mouse._ccprivate$_cache.forEach,
-                mouseClear: mouse._ccprivate$_cache.clear,
-                touchDispatch: touch.dispatchEventsInCache,
-                touchForEach: touch._ccprivate$_cache.forEach,
-                touchClear: touch._ccprivate$_cache.clear,
-            }, nativeEventCalls ? Function.prototype : (receiver, method, args: unknown[], failed: boolean): boolean => invoke(() => {
-                if (failed) throw method;
-                Reflect.apply(method, receiver, args);
-            }));
-        }
+        installNativePointerSources();
         if (typeof jsb.Director._registerFrameMaintenance === 'function') {
             const manager = scalableContainerManager as any;
             const elapsed = manager._lastShrinkPassed;

@@ -26,6 +26,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installSceneAdapter'],
             [jsb.Director, '_installUISiblingOrder'],
             [jsb.Director, '_installInputPointerRoute'],
+            [jsb.Director, '_installInputFrame'],
             [jsb.Director, '_installPointerTouchMethods'],
             [jsb.Node, '_installUITransformSignals'],
         ];

@@ -7,6 +7,7 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/jswrapper/v8/Utils.h"
+#include <array>
 #include <initializer_list>
 #include "core/Director.h"
 #include "bindings/manual/jsb_input_dispatch.h"
@@ -22,7 +23,8 @@ using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 // These are the singleton's script payloads, not native Node or component roots.
 se::Value input;
-se::Value defaults;
+enum FrameMethod { FRAME, CLEAR, MOUSE_DISPATCH, MOUSE_FOR_EACH, MOUSE_CLEAR, TOUCH_DISPATCH, TOUCH_FOR_EACH, TOUCH_CLEAR, METHOD_COUNT };
+std::array<se::Value, METHOD_COUNT> defaults;
 bool scriptFrame{false}; // The diagnostic entry can be nested in a JS call.
 unsigned frameDepth{0};
 
@@ -46,9 +48,8 @@ bool length(Object owner, const char* name, double& result) {
     Value value;
     return get(owner, name, value) && value->NumberValue(v8::Isolate::GetCurrent()->GetCurrentContext()).To(&result);
 }
-bool same(Value method, const char* name) {
-    Value expected;
-    return get(defaults.toObject()->_getJSObject(), name, expected) && method->StrictEquals(expected);
+bool same(Value method, FrameMethod name) {
+    return method->StrictEquals(defaults[name].toObject()->_getJSObject());
 }
 bool invoke(Object receiver, Value method, std::initializer_list<Value> values = {}) {
     auto* isolate = v8::Isolate::GetCurrent();
@@ -104,7 +105,7 @@ bool dispatchList(Object owner, const char* name) {
 bool clearEvents(Object owner) {
     Value method;
     if (!get(owner, "_clearEvents", method)) return false;
-    if (!same(method, "clear")) return invoke(owner, method);
+    if (!same(method, CLEAR)) return invoke(owner, method);
     // The legacy clear deliberately excludes the handheld list. Preserve this
     // observable behavior during migration, including exception recovery.
     for (const auto* name : {"_eventKeyboardList", "_eventAccelerationList", "_eventGamepadList", "_eventHandleList", "_eventHMDList"}) {
@@ -122,22 +123,18 @@ bool nativeSource(Object owner, Value method, Value type, Value payload, Value w
 bool dispatchCache(Object owner, bool touch) {
     Value method;
     if (!get(owner, "dispatchEventsInCache", method)) return false;
-    if (!same(method, touch ? "touchDispatch" : "mouseDispatch")) return invoke(owner, method);
+    const auto dispatchMethod = touch ? TOUCH_DISPATCH : MOUSE_DISPATCH;
+    if (!same(method, dispatchMethod)) return invoke(owner, method);
     Object cache;
     if (!object(owner, "_ccprivate$_cache", cache) || !get(cache, "forEach", method)) return false;
-    if (!same(method, touch ? "touchForEach" : "mouseForEach")) {
-        Value original;
-        if (!get(defaults.toObject()->_getJSObject(), touch ? "touchDispatch" : "mouseDispatch", original)) return false;
-        return invoke(owner, original);
-    }
+    if (!same(method, touch ? TOUCH_FOR_EACH : MOUSE_FOR_EACH))
+        return invoke(owner, defaults[dispatchMethod].toObject()->_getJSObject());
     double count;
     se::Value cacheValue, sourceValue;
     se::internal::jsToSeValue(v8::Isolate::GetCurrent(), cache, &cacheValue); se::internal::jsToSeValue(v8::Isolate::GetCurrent(), owner, &sourceValue);
     const auto mode = native_pointer_cache_mode(cacheValue.toObject(), touch, count);
-    if (mode == PointerCacheMode::SCRIPT) {
-        Value original; if (!get(defaults.toObject()->_getJSObject(), touch ? "touchDispatch" : "mouseDispatch", original)) return false;
-        return invoke(owner, original);
-    }
+    if (mode == PointerCacheMode::SCRIPT)
+        return invoke(owner, defaults[dispatchMethod].toObject()->_getJSObject());
     if (mode == PointerCacheMode::NONE && !length(cache, "_ccprivate$_length", count)) return false;
     for (uint32_t index = 0; index < count; ++index) {
         Object events; Value value;
@@ -187,7 +184,7 @@ bool dispatchCache(Object owner, bool touch) {
         }
     }
     if (!get(cache, "clear", method)) return false;
-    if (!same(method, touch ? "touchClear" : "mouseClear")) return invoke(cache, method);
+    if (!same(method, touch ? TOUCH_CLEAR : MOUSE_CLEAR)) return invoke(cache, method);
     bool handled = false;
     return native_pointer_cache_clear(cacheValue.toObject(), touch, handled) && (handled || reset(cache, "_ccprivate$_length"));
 }
@@ -198,7 +195,7 @@ bool pumpEvents() {
     const auto dispatch = [&] {
         Value method;
         if (!get(owner, "_frameDispatchEvents", method)) return false;
-        if (!same(method, "frame")) return invoke(owner, method);
+        if (!same(method, FRAME)) return invoke(owner, method);
         if (!dispatchList(owner, "_eventHMDList") || !dispatchList(owner, "_eventHandheldList")) return false;
         Object mouse, touch;
         if (!object(owner, "_mouseInput", mouse) || !dispatchCache(mouse, false)
@@ -229,27 +226,38 @@ bool pump() {
     if (!fromScript) isolate->PerformMicrotaskCheckpoint();
     return result;
 }
-bool install(se::State& state) {
-    if (state.args().size() != 3 || !state.args()[0].isObject() || !state.args()[1].isObject()
-        || !state.args()[2].isObject() || !state.args()[2].toObject()->isFunction()) return false;
-    const auto table = state.args()[1].toObject();
-    for (const auto* name : {"frame", "clear", "mouseDispatch", "mouseForEach", "mouseClear", "touchDispatch", "touchForEach", "touchClear"}) {
-        se::Value method;
-        if (!table->getProperty(name, &method) || !method.isObject() || !method.toObject()->isFunction()) return false;
-    }
-    input.setObject(state.args()[0].toObject(), true); defaults.setObject(table, true);
-    cc::Director::getInstance()->setInputFrame(pump); return true;
 }
-SE_BIND_FUNC(install)
+
+bool bind_input_frame(se::Object* owner, se::Object* mouse, se::Object* touch) {
+    std::array<se::Value, METHOD_COUNT> methods;
+    const auto capture = [&](FrameMethod slot, se::Object* target, const char* name) {
+        se::Value method;
+        if (!target->getProperty(name, &method) || !method.isObject() || !method.toObject()->isFunction()) return false;
+        methods[slot].setObject(method.toObject(), true);
+        return true;
+    };
+    se::Value mouseCache, touchCache;
+    if (!capture(FRAME, owner, "_frameDispatchEvents") || !capture(CLEAR, owner, "_clearEvents") ||
+        !capture(MOUSE_DISPATCH, mouse, "dispatchEventsInCache") ||
+        !mouse->getProperty("_ccprivate$_cache", &mouseCache) || !mouseCache.isObject() ||
+        !capture(MOUSE_FOR_EACH, mouseCache.toObject(), "forEach") || !capture(MOUSE_CLEAR, mouseCache.toObject(), "clear") ||
+        !capture(TOUCH_DISPATCH, touch, "dispatchEventsInCache") ||
+        !touch->getProperty("_ccprivate$_cache", &touchCache) || !touchCache.isObject() ||
+        !capture(TOUCH_FOR_EACH, touchCache.toObject(), "forEach") || !capture(TOUCH_CLEAR, touchCache.toObject(), "clear")) return false;
+    input.setObject(owner, true);
+    defaults = std::move(methods);
+    cc::Director::getInstance()->setInputFrame(pump);
+    return true;
 }
 bool register_input_frame(se::Object* directorClass) {
     if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass)) return false;
     register_native_pointer_cache_cleanup();
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
-        input.setUndefined(); defaults.setUndefined();
+        input.setUndefined();
+        for (auto &method : defaults) method.setUndefined();
     });
-    return directorClass->defineFunction("_installInputFrame", _SE(install));
+    return true;
 }
 bool dispatch_input_frame() {
     const bool previous = scriptFrame; scriptFrame = true;
@@ -258,6 +266,7 @@ bool dispatch_input_frame() {
 bool clear_input_frame_events() { return input.isObject() && clearEvents(input.toObject()->_getJSObject()); }
 #else
 bool register_input_frame(se::Object*) { return false; }
+bool bind_input_frame(se::Object*, se::Object*, se::Object*) { return false; }
 bool dispatch_input_frame() { return false; }
 bool clear_input_frame_events() { return false; }
 #endif

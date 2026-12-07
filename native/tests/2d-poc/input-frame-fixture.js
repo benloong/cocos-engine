@@ -1,7 +1,8 @@
 function installInputFrameFixture(cc, native) {
     const input = cc.input, director = cc.director;
     const check = (value, message) => { if (!value) throw Error(message); };
-    check(native === (typeof jsb.Director._installInputFrame === 'function'), 'input frame configuration');
+    check(native === (typeof jsb.Director?.prototype.adoptFrameDriver === 'function'), 'input frame configuration');
+    check(!('_installInputFrame' in (jsb.Director || {})), 'input frame installer was exported');
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load;
