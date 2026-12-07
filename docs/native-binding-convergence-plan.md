@@ -806,6 +806,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `3b8ec5ff75` 删除 `_installNativeShell` 的渲染工厂角色及内置构图的旧源码识别、替换和分派。公开 `createCustomPipeline()` 直接调用生成绑定的 `Factory.createPipeline()`。默认构图仍由 C++ 执行，自定义构图和布局解压沿现有接口执行。[渲染工厂验收](acceptance/native-r7-20261207/render-factory-retirement.json)
 
+`2bf79afe8f` 删除 `_installNativeShell` 的渲染命名空间角色，以及几何、Root 模型构造和容器的旧 SDK 指纹识别。几何沿用显式登记，专项验证运算、描述符及 VM 重建，并修复上一批清理遗漏的几何分派。纯内置主表 36 项轨迹与 Web 一致、3 项两端均不可用，正式包和实窗通过零入口检查。[几何登记与渲染命名空间验收](acceptance/native-r7-20261207/geometry-namespace-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
