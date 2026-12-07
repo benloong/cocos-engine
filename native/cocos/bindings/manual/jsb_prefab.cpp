@@ -633,6 +633,7 @@ bool cc::bindings::installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Lo
     } methods[]{
         {"validate", PREFAB_VALIDATE, 0}, {"createNode", PREFAB_CREATE_NODE, 1}, {"compileCreateFunction", PREFAB_COMPILE, 0}, {"_doInstantiate", PREFAB_DO_INSTANTIATE, 1}, {"_instantiate", PREFAB_INSTANTIATE, 0}, {"initDefault", PREFAB_INIT_DEFAULT, 1}, {"onLoaded", PREFAB_ON_LOADED, 0}};
     for (const auto& entry : methods) {
+        if (transactionalAssembly->IsTrue() && entry.kind == PREFAB_ON_LOADED) continue;
         Value descriptor;
         if (!get(snapshot, entry.name, descriptor) || !descriptor->IsObject() || !defineProperty(prototype, key(entry.name), descriptor.As<v8::Object>()) ||
             !installMember(proto, snapshot.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {setup}, true, true)) return false;

@@ -16,6 +16,20 @@
 
 原生类经各自的 `.jsb.ts` 接入 TS 序列化系统。普通属性复用元数据，自定义格式在薄壳补齐。JSB 负责组装，C++ 组件只暴露运行时字段和引用。
 
+## 当前 Native 导出盘点
+
+本表核对 Native 构建重定向、实际 JSB 模块和 SWIG 配置。模块已接入表示可以定位正在使用的薄壳，直接加载新包仍按总计划逐项验收。下方旧表保留当时的范围与缺口。
+
+| 顺序 | 已有 Native 薄壳 | 生成绑定及当前检查项 |
+| --- | --- | --- |
+| 1 对象图与模板 | Node、Component、Scene、SceneGlobals、Prefab、SceneAsset | `scene.i` 与 `assets.i`。SceneGlobals 的 AmbientInfo、SkyboxInfo、FogInfo、ShadowsInfo、OctreeInfo、LightProbeInfo、SkinInfo、PostSettingsInfo 共用 `scene-globals.jsb.ts`。Prefab 实例化和 Node 恢复的存量分派单列。 |
+| 2 共享 Asset | Asset、BufferAsset、TextAsset、EffectAsset、Material、ImageAsset、TextureBase、SimpleTexture、Texture2D、TextureCube、RenderTexture、RenderingSubMesh、Mesh、Skeleton | `assets.i` 及对应渲染、3D 绑定。重点核对类 ID、属性、依赖引用、回收和冷启动。JsonAsset 从 JSB 聚合入口导出 TS 实现，当前没有同名 Native 薄壳。CCObject 的 JSB 入口适配有效性，当前没有对应的独立对象薄壳。 |
+| 3 2D Asset | SpriteFrame、SpriteAtlas、Font、TTFFont、BitmapFont、LabelAtlas | `assets.i`、`2d.i`。核对自定义字段、共享纹理和字体引用。 |
+| 4 内置 Component | UITransform、UIRenderer、RenderRoot2D、Canvas、Camera（组件）、Sprite、Label、RichText、Mask、Graphics、UIOpacity、Widget、Button、Toggle、ToggleContainer | `2d.i`、`scene.i`。Camera 组件薄壳为 `camera-component.jsb.ts`，渲染 Camera 使用另一绑定。核对实际 Native 继承、类 ID 和依赖挂载。 |
+| 5 已接入的运行支撑 | Root、Director、Scheduler、System；渲染 Camera、RenderScene、RenderWindow、Model、MorphModel、SkinningModel、BakedSkinningModel、SubModel、MaterialInstance、Pass | `scene.i`、`render.i` 及相应 Native 服务。渲染内部对象仅按当前入口清理，逐类序列化验收限于前四组内需要进入导出图的类型。 |
+
+Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.jsb.ts`、`instantiate.jsb.ts`、`prefab/utils.native.ts`、`assembly-transaction.native.ts` 和 Director 的提交入口。正式启动、字段和资源恢复、未激活的图组装、C++ 提交及稳态运行分别验证。
+
 ## 2. 基础对象与渲染公共基类
 
 | 类 | 当前继承 | 与 2D 的关系 | 薄壳范围 |

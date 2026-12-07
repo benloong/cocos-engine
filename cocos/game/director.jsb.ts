@@ -30,7 +30,7 @@ import { SceneAsset } from '../asset/assets/scene-asset';
 import assetManager from '../asset/asset-manager/asset-manager';
 import { Scene } from '../scene-graph/scene';
 import { NodeEventType } from '../scene-graph/node-event';
-import { warnID, assertID, errorID, error } from '../core/platform/debug';
+import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
 import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
@@ -319,10 +319,8 @@ export function installNativeDirector (): void {
         director.runSceneImmediate = function (scene, before?, launched?): void {
             if (scene instanceof SceneAsset) scene = scene.scene!;
             assertID(scene instanceof Scene, 1216);
-            const prepared = typeof native._commitPreparedScene === 'function';
-            if (prepared) scene._load();
-            const commit = prepared ? native._commitPreparedScene : native._runSceneImmediate;
-            callNative(() => commit.call(native, scene,
+            scene._load();
+            callNative(() => native._commitPreparedScene(scene,
                 before ? () => invoke(before) : undefined,
                 launched ? (value: Scene) => invoke(() => launched(null, value)) : undefined));
         };
@@ -368,8 +366,6 @@ export function installNativeDirector (): void {
             tick: nativeTickFallback,
             runtime: { descriptors: Object.getOwnPropertyDescriptors(director), ensure: ensureNativeScheduler,
                 scheduler: Scheduler, warn: warnID, legacy: cclegacy },
-            scenes: typeof jsb.Director.prototype._commitPreparedScene === 'function' ? undefined
-                : { asset: SceneAsset, scene: Scene, events: DirectorEvent, manager: assetManager, assert: assertID, warn: warnID, errorID, error },
             initialization: typeof jsb.Director._registerRenderPipeline === 'function' ? undefined : { root: Root, devices: deviceManager, scheduler: Scheduler, macro, legacy: cclegacy, events: DirectorEvent },
         } });
         jsb.Node._installNativeShell(undefined, { assetManagement: {

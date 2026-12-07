@@ -5,7 +5,6 @@ import { CCON } from './ccon';
 import { Details, deserialize as deserializeObjects, isCompiledJson } from './deserialize';
 
 type ClassFinder = deserializeObjects.ClassFinder;
-declare const jsb: any;
 
 // The compiled and packed formats share the class table at index 3.
 const sharedClasses = 3;
@@ -70,7 +69,6 @@ export function prepareNativeSerializedGraph (input: unknown): void {
 export const deserialize: typeof deserializeObjects = Object.assign((
     data: Parameters<typeof deserializeObjects>[0], details?: Details, options?: Parameters<typeof deserializeObjects>[2],
 ) => {
-    if (typeof jsb.Node._createScriptComponent !== 'function') return deserializeObjects(data, details, options);
     const input = typeof data === 'string' ? JSON.parse(data) : data;
     const document = input instanceof CCON ? input.document : input;
     const graph = isGraph(document);

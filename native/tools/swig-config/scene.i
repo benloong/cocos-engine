@@ -282,7 +282,11 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %rename(_updateInstancedAttributes) cc::scene::Model::updateInstancedAttributes;
 %rename(_updateWorldBoundDescriptors) cc::scene::Model::updateWorldBoundDescriptors;
 
+#ifdef CC_SWIG_NATIVE_DIRECTOR
+%rename(_finishAssembly) cc::Scene::load;
+#else
 %rename(_load) cc::Scene::load;
+#endif
 %rename(_activate) cc::Scene::activate;
 
 %rename(_updatePassHash) cc::scene::Pass::updatePassHash;

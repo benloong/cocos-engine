@@ -34,19 +34,6 @@ export type SceneAsset = JsbSceneAsset;
 cclegacy.SceneAsset = SceneAsset;
 
 const sceneAssetProto: any = SceneAsset.prototype;
-const generatedScene = Object.getOwnPropertyDescriptor(sceneAssetProto, 'scene');
-
-if (!generatedScene) {
-    Object.defineProperty(sceneAssetProto, 'scene', {
-        enumerable: true,
-        configurable: true,
-        get () { return this.getScene(); },
-        set (value) {
-            if (value == null || value instanceof jsb.Scene) this.setScene(value);
-        },
-    });
-}
-
 sceneAssetProto._ctor = function () {
     jsb.Asset.prototype._ctor.apply(this, arguments);
 };
@@ -54,7 +41,7 @@ sceneAssetProto._ctor = function () {
 // handle meta data, it is generated automatically
 patch_cc_SceneAsset({SceneAsset});
 
-if (generatedScene && jsb.Node._installNativeShell?.length === 5) {
+if (jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { assetRuntime: {
         name: 'SceneAsset', prototype: sceneAssetProto, descriptors: Object.getOwnPropertyDescriptors(sceneAssetProto),
     } });

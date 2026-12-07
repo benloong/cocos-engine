@@ -11,6 +11,7 @@ import * as utils from './utils';
 import { Node } from '../node';
 import { nativePrefabUtilityBindings } from './utils-bindings.jsb';
 import { withPrefabAssembly } from './assembly-transaction.native';
+import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
@@ -27,9 +28,14 @@ if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {
     } });
     if (binding === jsb.Prefab) {
         PublicPrefab = binding;
-        const load = binding.prototype.onLoaded;
         binding.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
-            withPrefabAssembly(() => load.call(this));
+            withPrefabAssembly(() => {
+                const root = this.data;
+                utils.expandNestedPrefabInstanceNode(root);
+                utils.applyTargetOverrides(root);
+                updateChildrenForDeserialize(root);
+                root.walk((node) => { void node.components; });
+            });
         };
         js.unregisterClass(LegacyPrefab);
         for (const [name, value] of [['data', null], ['optimizationPolicy', 0], ['persistent', false]] as const) {

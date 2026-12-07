@@ -106,8 +106,7 @@ sceneProto._onBatchCreated = function (dontSyncChildPrefab: boolean) {
     }
 };
 
-const oldLoad = sceneProto._load;
-function loadScene (this: any): void {
+function assembleScene (this: any): void {
     this._scene = this;
     if (!this._inited) {
         if (TEST) {
@@ -121,13 +120,12 @@ function loadScene (this: any): void {
         this._inited = true;
     }
     updateChildrenForDeserialize(this);
-    oldLoad.call(this);
+    this._finishAssembly();
 }
 
-const preparesSceneInJSB = typeof jsb.Director?.prototype?._commitPreparedScene === 'function';
-sceneProto._load = preparesSceneInJSB ? function (this: JsbScene): void {
-    withPrefabAssembly(() => loadScene.call(this));
-} : loadScene;
+sceneProto._load = function (this: JsbScene): void {
+    withPrefabAssembly(() => assembleScene.call(this));
+};
 
 sceneProto._activate = function (active: boolean) {
     active = (active !== false);
@@ -150,10 +148,6 @@ sceneProto._instantiate = function(): void {};
 // handle meta data, it is generated automatically
 patch_cc_Scene({Scene, SceneGlobals});
 
-if (jsb.Node._installNativeShell?.length === 4 || jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { scene: {
-        prototype: sceneProto, descriptors: Object.getOwnPropertyDescriptors(sceneProto), node: Node,
-        loading: preparesSceneInJSB ? undefined : { load: oldLoad, expand: expandNestedPrefabInstanceNode, overrides: applyTargetOverrides,
-            children: updateChildrenForDeserialize, editor: EDITOR, test: TEST, assert },
-    } });
-}
+jsb.Node._installNativeShell(undefined, { scene: {
+    prototype: sceneProto, descriptors: Object.getOwnPropertyDescriptors(sceneProto), node: Node,
+} });
