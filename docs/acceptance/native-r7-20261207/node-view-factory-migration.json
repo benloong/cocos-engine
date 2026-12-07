@@ -1,0 +1,379 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "source": "0cd61b8901ca2431b78fac8780df259230579210",
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "523ad4d82df664e485e1cb9fdeac5d243ff4f43db6b4eafa9ba2dd60312b0c7c",
+  "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+  "webImplementationChanged": false,
+  "swigInterfacesChanged": false,
+  "migration": {
+    "owner": "native/cocos/bindings/manual/jsb_node_views.cpp",
+    "moved": [
+      "lazy Node views and per-VM registration",
+      "Node event processor constructor",
+      "child view accessors",
+      "coordinate and vector accessors shared with Widget"
+    ],
+    "retained": [
+      "shared compatibility call and property operations",
+      "tag dispatch for already-bound methods",
+      "shared type identities for renderer and Prefab compatibility",
+      "existing old Scene loader and asset adapters"
+    ]
+  },
+  "swig": {
+    "generatedHeadersAndSources": 44,
+    "matchingSHA256": true,
+    "baselineHashes": "r7-borrowed-api-generated-before.json"
+  },
+  "nodeShellProfiles": [
+    {
+      "profile": "default",
+      "beforeReport": "r7-node-shell-default.json",
+      "report": "r7-node-views-default.json",
+      "sdkSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "vmRuns": 2,
+      "coveredOperations": 126,
+      "beforeLog": {
+        "path": "native/tests/2d-poc/build/node-runtime-BPkvjG/player.log",
+        "sha256": "f459b1bf9c5f17ce9835abdaa06b24b2419914f8a618d6b15f313524928064ae"
+      },
+      "afterLog": {
+        "path": "native/tests/2d-poc/build/node-runtime-gV67lX/player.log",
+        "sha256": "3b1b23dc0613a3365211528ee52faf39fa23a8d1d95929a0292ec9122766a23f"
+      }
+    },
+    {
+      "profile": "getter",
+      "beforeReport": "r7-node-shell-getter.json",
+      "report": "r7-node-views-getter.json",
+      "sdkSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "vmRuns": 2,
+      "coveredOperations": 126,
+      "beforeLog": {
+        "path": "native/tests/2d-poc/build/node-runtime-0iwVny/player.log",
+        "sha256": "b0085dcd4293b041e885911045e7859745e5c5bcf317f8731227106ec9740d1f"
+      },
+      "afterLog": {
+        "path": "native/tests/2d-poc/build/node-runtime-BgsB1K/player.log",
+        "sha256": "25a85f7a1218c2c174bacac2288fe082275f36475677bba94496d9064819d47e"
+      }
+    },
+    {
+      "profile": "legacy",
+      "beforeReport": "r7-node-shell-legacy.json",
+      "report": "r7-node-views-legacy.json",
+      "sdkSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "vmRuns": 2,
+      "coveredOperations": 126,
+      "beforeLog": {
+        "path": "native/tests/2d-poc/build/node-runtime-b6TQv5/player.log",
+        "sha256": "fb9ac0f9a4e585c3de737fdcbe56b549abd57f2ace9e7ca85f1c35eeb60c16b8"
+      },
+      "afterLog": {
+        "path": "native/tests/2d-poc/build/node-runtime-BUx4C7/player.log",
+        "sha256": "9f54cd3bfacceecc5752f921576c17a688ad38d484cf94abd7efdc4c38faaa42"
+      }
+    }
+  ],
+  "widget": {
+    "beforeReport": "r7-node-views-widget-before.json",
+    "report": "r7-node-views-widget.json",
+    "vmRuns": 2,
+    "coveredOperations": 338,
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/widget-properties-VbMeUG/player.log",
+      "sha256": "fd541203c893218cd5b49324ccd0e1edc0ce4ed45ae1be449841a750871d6981"
+    }
+  },
+  "r5": [
+    {
+      "profile": "transition",
+      "report": "r7-node-views-transition/results.json",
+      "reference": "r5-closeout-accepted-transition/results.json",
+      "cases": [
+        {
+          "name": "r5-scene-persistent-order",
+          "logSHA256": "dc8089c4caf6f91e9cc7d64ef1224153d7f23a13854577c15e3580959113dcf7"
+        },
+        {
+          "name": "r5-scene-persistent-registration-reentry",
+          "logSHA256": "4ca35ad12935d2d6fd7d99bd7136281efa1886b788507377229778bc11df2d23"
+        },
+        {
+          "name": "r5-scene-load-failure",
+          "logSHA256": "26512ec23c24fa658c1b85039a5ebf4f22f9c2d38c88453c4dcf7b8e7f3eff0e"
+        },
+        {
+          "name": "r5-scene-persist-failure",
+          "logSHA256": "b56a65d3bad82be2dfca83a34b00cc046067e5265aaf8372f5debf153d224146"
+        },
+        {
+          "name": "r5-scene-persist-attach-failure",
+          "logSHA256": "c15abf776d7ac00a5a9afd35fc1f21b3e92dc008b2f06023e1d16dfb8f98011a"
+        },
+        {
+          "name": "r5-scene-before-reentry",
+          "logSHA256": "d848f81582d776df9aa5650ac833fb578358b8adffc24024af97ab43ae976c53"
+        },
+        {
+          "name": "r5-scene-launched-reentry",
+          "logSHA256": "35b90873cc52d0642d086b2190f073f1c64123c5ecc3f12050018ccff27b571e"
+        },
+        {
+          "name": "r5-scene-launch-failures",
+          "logSHA256": "2e9478e69533174ff4c2239bf37271d00d9225711cd4d872737ff583399272e4"
+        },
+        {
+          "name": "r5-scene-frame-queue",
+          "logSHA256": "66a63fbeecea2af6aa2d5fb91d62163d063ee25a4f5a2fbc8fba9ff7febd4a3a"
+        },
+        {
+          "name": "r5-scene-prefab-load",
+          "logSHA256": "2eaf6d8d7ab28933a6d2e07eac796b34d92f0d390587b36fd5b5983a19a14f7c"
+        },
+        {
+          "name": "r5-scene-bundle-retry",
+          "logSHA256": "a23af983b131ddb5b34785d64892b8bc9c3e10c3d5feb1b4fecc2a51d9f3790c"
+        }
+      ]
+    },
+    {
+      "profile": "serialization",
+      "report": "r7-node-views-serialization/results.json",
+      "reference": "r5-closeout-accepted-roundtrip/results.json",
+      "cases": [
+        {
+          "name": "r5-prefab-roundtrip",
+          "logSHA256": "55ea7ea914e4edfec2bd7417b2f5c76915b266c4b69f2e80f1ea122c27cd0695"
+        },
+        {
+          "name": "r5-scene-roundtrip",
+          "logSHA256": "48b757cf24a757c80e4e9806cda911883df03b8b38406b681b14af02ef9329ad"
+        },
+        {
+          "name": "r5-scene-globals-roundtrip",
+          "logSHA256": "e896984343bd61ba63a05a286fc4ad23646ebb9c0b37b9b8a62f064e8565bef7"
+        }
+      ]
+    },
+    {
+      "profile": "assembly",
+      "report": "r7-node-views-assembly/results.json",
+      "reference": "r5-closeout-accepted-prefab/results.json",
+      "cases": [
+        {
+          "name": "r5-prefab-nested",
+          "logSHA256": "40bf91386c6ba1be568808cc2cf1a3fcc26c0c413dce7ba124927ccaf104a6bc"
+        },
+        {
+          "name": "r5-prefab-override-failure",
+          "logSHA256": "eac2ddfe262c9eaeef3425008cb80cf0f76986d7c23d01b08272216a25a652be"
+        },
+        {
+          "name": "r5-prefab-target-failure",
+          "logSHA256": "75dfe31eebc775a15d1e39fa9784eaafb3457002f2c5e40385faea0e861b1c19"
+        }
+      ]
+    }
+  ],
+  "legacyScene": {
+    "report": "r7-node-views-legacy-scene/results.json",
+    "reference": "r7-node-shell-legacy-scene/results.json",
+    "name": "r7-legacy-scene-shell",
+    "status": "observed",
+    "trace": [
+      [
+        "expand",
+        true
+      ],
+      [
+        "overrides",
+        true
+      ],
+      [
+        "expand",
+        true
+      ],
+      [
+        "overrides",
+        true
+      ],
+      [
+        "batch",
+        true,
+        false,
+        0
+      ],
+      [
+        "children",
+        true
+      ],
+      [
+        "load",
+        true
+      ],
+      [
+        "children",
+        true
+      ],
+      [
+        "load",
+        true
+      ]
+    ],
+    "states": {
+      "preservedError": true,
+      "retryable": true,
+      "initialized": true,
+      "sceneIdentity": true,
+      "globalsIdentity": true
+    },
+    "logSHA256": "4452f8c711c97f92bbdf2922cc123d9f2afabcda844302d1e80bfdf9934c2616"
+  },
+  "lifecycle": {
+    "report": "r7-node-views-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ]
+  },
+  "desktop": {
+    "report": "r7-node-views-desktop.json",
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-905ebk/player.log",
+      "sha256": "d07320ef1ba1f1454df36ea2b7d6b36a0ad7d3ef45d21357d378ae28fc5b576c"
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 18,
+        "gaps": 19
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 18,
+        "gaps": 19
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 19,
+        "gaps": 20
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 20,
+        "gaps": 21
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": "r7-node-views-shrink.json",
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-gtXsSz/player.log",
+      "sha256": "dd40b7f9ec759b1ac848a018d04432b69a8231f24bde4adbdf59a0ec99300784"
+    },
+    "measuredFrames": 172,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyData": "native/tests/2d-poc/build/r7-borrowed-api-legacy-data",
+    "legacyFixture": "Copy of the R5 export and its existing SDK. Only the project script preload module is emptied for pure built-in boot.",
+    "previousAcceptance": "docs/acceptance/native-r7-20261207/node-scene-shell-migration.json",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/prepare-native-only-data.cjs native/tests/2d-poc/build/r5-closeout-data native/tests/2d-poc/build/r5-closeout-data/src/cocos-js native/tests/2d-poc/build/r7-borrowed-api-legacy-data",
+      "node native/tests/2d-poc/run-widget-properties.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-node-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-node-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-borrowed-api-legacy-data <report> ON",
+      "node native/tests/2d-poc/run-node-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON --prototype-getter",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-borrowed-api-legacy-data --extension=ccobject-r7-legacy-scene-shell-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --extension=ccobject-r5-scene-transition-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --extension=ccobject-r5-serialization-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --extension=ccobject-r5-prefab-assembly-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
