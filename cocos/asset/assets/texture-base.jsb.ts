@@ -29,7 +29,6 @@ import { TextureFilter, PixelFormat, WrapMode } from './asset-enum';
 import './asset';
 import { patch_cc_TextureBase } from '../../native-binding/decorators';
 import type { TextureBase as JsbTextureBase } from './texture-base';
-import type { Batcher2D } from '../../2d/renderer/batcher-2d';
 
 declare const jsb: any;
 
@@ -123,18 +122,6 @@ textureBaseProto.getSamplerInfo = function () {
     return this._samplerInfo;
 };
 
-const oldDestroy = textureBaseProto.destroy;
-const nativeTextureDestroy = Object.prototype.hasOwnProperty.call(textureBaseProto, '_destroy');
-if (!nativeTextureDestroy) {
-    textureBaseProto.destroy = function () {
-        // Older players release their cache through the JSB batcher.
-        if (cclegacy.director.root?.batcher2D) {
-            (cclegacy.director.root.batcher2D as Batcher2D)._releaseDescriptorSetCache(this.getGFXTexture(), this.getGFXSampler());
-        }
-        return oldDestroy.call(this);
-    };
-}
-
 textureBaseProto._onGFXSamplerUpdated = function (gfxSampler, samplerInfo) {
     this._gfxSampler = gfxSampler;
     this._samplerInfo = samplerInfo;
@@ -144,10 +131,3 @@ cclegacy.TextureBase = jsb.TextureBase;
 
 // handle meta data, it is generated automatically
 patch_cc_TextureBase({TextureBase, TextureFilter, WrapMode, PixelFormat});
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'TextureBase', prototype: textureBaseProto, descriptors: Object.getOwnPropertyDescriptors(textureBaseProto), methods: { getGFXSampler: oldGetGFXSampler, getHash: oldGetHash, getSamplerInfo: oldGetSamplerInfo },
-        transfer: nativeTextureDestroy ? undefined : { destroyed: oldDestroy, legacy: cclegacy },
-    } });
-}

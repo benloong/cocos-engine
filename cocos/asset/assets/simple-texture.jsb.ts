@@ -22,8 +22,6 @@
  THE SOFTWARE.
 */
 import { TextureFilter, PixelFormat, WrapMode } from './asset-enum';
-import Cache from '../asset-manager/cache';
-import { fastRemoveAt } from '../../core/utils/array';
 import dependUtil from '../asset-manager/depend-util';
 import { js, macro, cclegacy } from '../../core';
 import './texture-base';
@@ -90,12 +88,3 @@ simpleTextureProto._onAfterAssignImage = function (image) {
 patch_cc_SimpleTexture({SimpleTexture});
 
 cclegacy.SimpleTexture = jsb.SimpleTexture;
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'SimpleTexture', prototype: simpleTextureProto, descriptors: Object.getOwnPropertyDescriptors(simpleTextureProto), methods: { getGFXTexture: oldGetGFXTexture },
-        transfer: { window: jsbWindow, upload: oldUpdateDataFunc, macro, depends: dependUtil, utilities: js, remove: fastRemoveAt,
-            dependencyPrototype: Object.getPrototypeOf(dependUtil), dependencyDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(dependUtil)),
-            cachePrototype: Cache.prototype, cacheDescriptors: Object.getOwnPropertyDescriptors(Cache.prototype) },
-    } });
-}

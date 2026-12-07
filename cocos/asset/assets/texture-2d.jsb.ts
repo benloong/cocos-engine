@@ -140,10 +140,3 @@ cclegacy.Texture2D = jsb.Texture2D;
 
 // handle meta data, it is generated automatically
 patch_cc_Texture2D({Texture2D, ImageAsset});
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetRuntime: {
-        name: 'Texture2D', prototype: texture2DProto, descriptors: Object.getOwnPropertyDescriptors(texture2DProto), parent: SimpleTexture,
-        transfer: { initialized: oldInitDefault, loaded: oldOnLoaded },
-    } });
-}

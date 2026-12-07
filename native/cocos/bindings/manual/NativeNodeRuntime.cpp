@@ -204,33 +204,9 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATERIAL_INSTANCES_GET,
               MATERIAL_INSTANCES_SET,
               MATERIAL_INSTANCE_CTOR,
-              ASSET_DERIVED_CTOR,
-              ASSET_CACHE_GET,
-              ASSET_CACHE_UPDATE,
-              MATERIAL_PASSES_GET,
-              MATERIAL_LOADED,
               MATERIAL_REBUILD,
               MATERIAL_INSTANCE_DESTROY,
               ASSET_NOOP,
-              IMAGE_BITMAP_FEATURE,
-              IMAGE_PLATFORM_FEATURE,
-              IMAGE_NATIVE_GET,
-              IMAGE_NATIVE_SET,
-              IMAGE_DATA_GET,
-              IMAGE_WIDTH_GET,
-              IMAGE_HEIGHT_GET,
-              IMAGE_RESET,
-              IMAGE_SYNC,
-              IMAGE_RAW_ASSET,
-              IMAGE_DESTROY,
-              TEXTURE_UPLOAD,
-              TEXTURE_AFTER_IMAGE,
-              TEXTURE_INIT_DEFAULT,
-              TEXTURE_LOADED,
-              TEXTURE_IMAGE_GET,
-              TEXTURE_IMAGE_SET,
-              TEXTURE_MIPMAPS_GET,
-              TEXTURE_MIPMAPS_SET,
               ASSET_DEPENDENCIES_GET,
               ASSET_CACHE_HAS,
               ASSET_CACHE_LOOKUP,
@@ -1304,22 +1280,6 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
            cc::bindings::installSpriteCenterMethods(owner, snapshot);
 }
 
-bool removeLegacyTextureDestroy(const se::Value &prototype, const se::Value &descriptors) {
-    se::Value object, describe, expected, current, before, now, configurable;
-    const se::Value name("destroy");
-    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-    if (!global->getProperty("Object", &object) || !object.isObject() ||
-        !object.toObject()->getProperty("getOwnPropertyDescriptor", &describe) || !describe.isObject() ||
-        !descriptors.toObject()->getProperty("destroy", &expected) ||
-        !describe.toObject()->call({prototype, name}, nullptr, &current)) return false;
-    if (!expected.isObject() || !current.isObject()) return true;
-    if (!expected.toObject()->getProperty("value", &before) ||
-        !current.toObject()->getProperty("value", &now) ||
-        !current.toObject()->getProperty("configurable", &configurable)) return false;
-    if (!configurable.isBoolean() || !configurable.toBoolean() || !before.isObject() || !now.isObject() ||
-        !before.toObject()->strictEquals(now.toObject())) return true;
-    return prototype.toObject()->deleteProperty("destroy");
-}
 bool initializeUITransform(Value receiver) {
     Value size, anchor;
     if (!uiMath(true, size) || !uiMath(false, anchor)) return false;
@@ -1493,52 +1453,6 @@ bool assetParentApply(Value constructor, Value& invoker) {
         }
     }
     return passive(constructor, "apply", invoker) && invoker->StrictEquals(js(applyBuiltin));
-}
-bool imageInstance(Value source, Value window, const char* name, bool& result) {
-    Value type;
-    if (!get(window, name, type)) return false;
-    if (!type->IsObject()) return fail("Invalid image constructor");
-    return source->InstanceOf(context(), type.As<v8::Object>()).To(&result);
-}
-bool imageBitmap(Value setup, Value source, bool& result) {
-    Value sys, method, features, feature, supported, type;
-    result = false;
-    if (!get(setup, "sys", sys) || !get(sys, "hasFeature", method) || !get(sys, "Feature", features) || !get(features, "IMAGE_BITMAP", feature) || !call(method, sys, {feature}, supported)) return false;
-    if (!truth(supported)) return true;
-    bool exists;
-    if (!context()->Global()->Has(context(), key("ImageBitmap")).To(&exists)) return false;
-    if (!exists) {
-        isolate()->ThrowException(v8::Exception::ReferenceError(key("ImageBitmap is not defined")));
-        return false;
-    }
-    if (!get(context()->Global(), "ImageBitmap", type)) return false;
-    if (!type->IsObject()) return fail("Invalid ImageBitmap constructor");
-    return source->InstanceOf(context(), type.As<v8::Object>()).To(&result);
-}
-bool nativeImage(Value setup, Value source, bool& result) {
-    Value option, window, value;
-    if (!get(setup, "alipay", option)) return false;
-    bool mini = truth(option);
-    if (!mini && !get(setup, "xiaomi", option)) return false;
-    mini = mini || truth(option);
-    if (mini) {
-        if (!source->IsObject()) return fail("Invalid native image source");
-        if (!source.As<v8::Object>()->Has(context(), key("_data")).To(&result)) return false;
-        result = !result;
-        return true;
-    }
-    if (!get(setup, "native", option)) return false;
-    if (truth(option)) {
-        if (!get(source, "_compressed", value)) return false;
-        if (value->IsTrue()) {
-            result = false;
-            return true;
-        }
-    }
-    if (!get(setup, "window", window) || !imageInstance(source, window, "HTMLImageElement", result)) return false;
-    if (result) return true;
-    if (!imageInstance(source, window, "HTMLCanvasElement", result)) return false;
-    return result || imageBitmap(setup, source, result);
 }
 bool removeImageDependency(Value array, Value index) {
     Value length, last, value;
@@ -5482,225 +5396,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::True(isolate());
         return true;
     }
-    if (kind == IMAGE_BITMAP_FEATURE) return capture(1, value) && dynamic(value, "hasFeature", {arg(0)}, result);
-    if (kind == IMAGE_PLATFORM_FEATURE) return get(receiver, "_ccprivate$_featureMap", value) && get(value, arg(0), result);
-    if (kind == IMAGE_NATIVE_GET) return get(receiver, "_nativeData", result);
-    if (kind == IMAGE_WIDTH_GET || kind == IMAGE_HEIGHT_GET) {
-        if (!get(receiver, "_nativeData", value)) return false;
-        other = undefined();
-        if (!value->IsNullOrUndefined() && !get(value, kind == IMAGE_WIDTH_GET ? "width" : "height", other)) return false;
-        if (truth(other)) {
-            result = other;
-            return true;
-        }
-        return get(receiver, kind == IMAGE_WIDTH_GET ? "_width" : "_height", result);
-    }
-    if (kind == IMAGE_DATA_GET) {
-        Value setup;
-        bool native;
-        if (!capture(1, setup) || !get(receiver, "_nativeData", value)) return false;
-        if (truth(value)) {
-            if (!get(receiver, "_nativeData", value) || !nativeImage(setup, value, native)) return false;
-            if (native) return get(receiver, "_nativeData", result);
-        }
-        if (!get(receiver, "_nativeData", result)) return false;
-        return !truth(result) || (get(receiver, "_nativeData", value) && get(value, "_data", result));
-    }
-    if (kind == IMAGE_NATIVE_SET) {
-        Value setup, window;
-        bool matches;
-        if (!capture(1, setup) || !get(setup, "window", window) || !imageInstance(arg(0), window, "HTMLElement", matches)) return false;
-        if (!matches) {
-            if (!imageBitmap(setup, arg(0), matches)) return false;
-            if (!matches) {
-                if (!get(arg(0), "format", value)) return false;
-                if (!truth(value) && !get(receiver, "format", value)) return false;
-                if (!set(arg(0), "format", value)) return false;
-            }
-        }
-        return dynamic(receiver, "reset", {arg(0)}, ignored);
-    }
-    if (kind == IMAGE_RESET) {
-        if (!set(receiver, "_nativeData", arg(0)) || !get(arg(0), "format", value)) return false;
-        if (!value->IsUndefined()) {
-            if (!dynamic(receiver, "isFormatFixed", {}, value)) return false;
-            if (!truth(value) && (!get(arg(0), "format", value) || !set(receiver, "format", value))) return false;
-        }
-        return dynamic(receiver, "_syncDataToNative", {}, ignored);
-    }
-    if (kind == IMAGE_RAW_ASSET) {
-        if (!arg(1)->IsFalse()) return set(receiver, "_native", truth(arg(0)) ? arg(0) : Value(key("")));
-        v8::Local<v8::String> suffix;
-        return arg(0)->ToString(context()).ToLocal(&suffix) && set(receiver, "_native", v8::String::Concat(isolate(), key("/"), suffix));
-    }
-    if (kind == IMAGE_SYNC) {
-        Value setup, source, window;
-        bool matches;
-        if (!capture(1, setup) || !get(receiver, "_nativeData", source) || !get(source, "width", value) || !set(receiver, "_width", value) || !get(source, "height", value) || !set(receiver, "_height", value)) return false;
-        if (!get(receiver, "setWidth", method) || !get(receiver, "_width", value) || !call(method, receiver, {value}, ignored) || !get(receiver, "setHeight", method) || !get(receiver, "_height", value) || !call(method, receiver, {value}, ignored) || !get(receiver, "nativeUrl", value) || !set(receiver, "url", value) || !get(setup, "window", window) || !imageInstance(source, window, "HTMLCanvasElement", matches)) return false;
-        if (matches) return get(receiver, "setData", method) && get(source, "_data", value) && get(value, "data", value) && call(method, receiver, {value}, ignored);
-        if (!imageInstance(source, window, "HTMLImageElement", matches)) return false;
-        if (matches) {
-            if (!get(receiver, "setData", method) || !get(source, "_data", value) || !call(method, receiver, {value}, ignored) || !get(source, "_mipmapLevelDataSize", value)) return false;
-            return !truth(value) || (get(receiver, "setMipmapLevelDataSize", method) && get(source, "_mipmapLevelDataSize", value) && call(method, receiver, {value}, ignored));
-        }
-        if (!get(receiver, "_nativeData", value) || !get(value, "_data", value)) return false;
-        if (!truth(value)) {
-            Value console;
-            v8::Local<v8::String> text;
-            return get(context()->Global(), "console", console) && get(console, "error", method) && get(receiver, "_nativeData", value) && value->ToString(context()).ToLocal(&text) && call(method, console, {v8::String::Concat(isolate(), key("[ImageAsset] setData bad argument "), text)}, ignored);
-        }
-        if (!get(receiver, "setData", method) || !get(receiver, "_nativeData", value) || !get(value, "_data", value) || !call(method, receiver, {value}, ignored) || !get(receiver, "_nativeData", value) || !get(value, "mipmapLevelDataSize", value)) return false;
-        return !truth(value) || (get(receiver, "setMipmapLevelDataSize", method) && get(receiver, "_nativeData", value) && get(value, "mipmapLevelDataSize", value) && call(method, receiver, {value}, ignored));
-    }
-    if (kind == IMAGE_DESTROY) {
-        Value setup, window, invoker;
-        bool matches = false;
-        if (!capture(1, setup) || !get(setup, "window", window) || !get(receiver, "data", value)) return false;
-        if (truth(value) && (!get(receiver, "data", value) || !imageInstance(value, window, "HTMLImageElement", matches))) return false;
-        if (matches) {
-            if (!get(receiver, "data", value) || !set(value, "src", key("")) || !dynamic(receiver, "_setRawAsset", {key("")}, ignored) || !get(receiver, "data", value) || !dynamic(value, "destroy", {}, ignored)) return false;
-        } else {
-            if (!get(receiver, "data", value) || !imageBitmap(setup, value, matches)) return false;
-            if (matches) {
-                if (!get(receiver, "data", value) || !get(value, "close", method)) return false;
-                if (truth(method) && (!get(receiver, "data", value) || !dynamic(value, "close", {}, ignored))) return false;
-            }
-        }
-        return get(setup, "destroyed", method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, result);
-    }
-    if (kind == TEXTURE_UPLOAD) {
-        Value setup, window, source = undefined(), invoker;
-        bool matches;
-        if (!capture(1, setup) || !get(setup, "window", window) || !imageInstance(arg(0), window, "HTMLCanvasElement", matches)) return false;
-        if (matches) {
-            if (!get(arg(0), "data", source)) return false;
-        } else {
-            if (!imageInstance(arg(0), window, "HTMLImageElement", matches)) return false;
-            if (matches) {
-                if (!get(arg(0), "_data", source)) return false;
-            } else {
-                if (!get(context()->Global(), "ArrayBuffer", value) || !dynamic(value, "isView", {arg(0)}, value)) return false;
-                if (truth(value) && !get(arg(0), "buffer", source)) return false;
-            }
-        }
-        return get(setup, "upload", method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {source, arg(1)->IsUndefined() ? Value(v8::Integer::New(isolate(), 0)) : arg(1), arg(2)->IsUndefined() ? Value(v8::Integer::New(isolate(), 0)) : arg(2)}, ignored);
-    }
-    if (kind == TEXTURE_AFTER_IMAGE) {
-        Value setup, macro, depends, index, utilities, array, expected;
-        if (!capture(1, setup) || !get(setup, "macro", macro) || !get(macro, "CLEANUP_IMAGE_CACHE", value)) return false;
-        if (!truth(value)) return true;
-        if (!get(setup, "depends", depends) || !get(depends, "getDeps", method) || !get(receiver, "_uuid", value) || !call(method, depends, {value}, depends) || !get(depends, "indexOf", method) || !get(arg(0), "_uuid", value) || !call(method, depends, {value}, index)) return false;
-        while (!index->StrictEquals(v8::Integer::New(isolate(), -1))) {
-            if (!get(setup, "utilities", utilities) || !get(utilities, "array", array) || !get(array, "fastRemoveAt", method) || !get(setup, "remove", expected)) return false;
-            if (method->StrictEquals(expected)) {
-                if (!removeImageDependency(depends, index)) return false;
-            } else if (!call(method, array, {depends, index}, ignored))
-                return false;
-            if (!dynamic(arg(0), "decRef", {}, ignored) || !get(depends, "indexOf", method) || !get(arg(0), "_uuid", value) || !call(method, depends, {value}, index)) return false;
-        }
-        return true;
-    }
-    if (kind == ASSET_CACHE_HAS || kind == ASSET_CACHE_LOOKUP) {
-        if (!get(receiver, "_map", value)) return false;
-        if (kind == ASSET_CACHE_LOOKUP) return get(value, arg(0), result);
-        if (!value->IsObject()) return fail("Invalid asset cache map");
-        v8::Local<v8::Name> property;
-        bool present;
-        if (!native_pointer_property_key(arg(0), property) || !value.As<v8::Object>()->Has(context(), property).To(&present)) return false;
-        result = v8::Boolean::New(isolate(), present);
-        return true;
-    }
-    if (kind == ASSET_DEPENDENCIES_GET) {
-        if (!get(receiver, "_depends", value) || !dynamic(value, "has", {arg(0)}, value)) return false;
-        if (truth(value)) return get(receiver, "_depends", value) && dynamic(value, "get", {arg(0)}, value) && get(value, "deps", result);
-        result = v8::Array::New(isolate());
-        return true;
-    }
-    if (kind == TEXTURE_INIT_DEFAULT || kind == TEXTURE_LOADED) {
-        Value setup, invoker;
-        if (!capture(1, setup)) return false;
-        if (kind == TEXTURE_LOADED && (!get(receiver, "syncMipmapsForJS", method) || !get(receiver, "_mipmaps", value) || !call(method, receiver, {value}, ignored))) return false;
-        if (!get(setup, kind == TEXTURE_LOADED ? "loaded" : "initialized", method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, kind == TEXTURE_LOADED ? Arguments{} : Arguments{arg(0)}, ignored)) return false;
-        return kind == TEXTURE_LOADED || (dynamic(receiver, "getMipmaps", {}, value) && set(receiver, "_mipmaps", value));
-    }
-    if (kind == TEXTURE_MIPMAPS_GET) return get(receiver, "_mipmaps", result);
-    if (kind == TEXTURE_MIPMAPS_SET) {
-        Value length;
-        if (!get(arg(0), "length", length)) return false;
-        for (double i = 0;; ++i) {
-            bool before;
-            if (!materialIndexBefore(i, length, before)) return false;
-            if (!before) break;
-            if (!get(arg(0), v8::Number::New(isolate(), i), value) || !dynamic(value, "_syncDataToNative", {}, ignored)) return false;
-        }
-        return set(receiver, "_mipmaps", arg(0)) && dynamic(receiver, "setMipmaps", {arg(0)}, ignored);
-    }
-    if (kind == TEXTURE_IMAGE_GET) {
-        if (!get(receiver, "_mipmaps", value) || !get(value, "length", other)) return false;
-        if (other->StrictEquals(v8::Integer::New(isolate(), 0))) {
-            result = v8::Null(isolate());
-            return true;
-        }
-        return get(receiver, "_mipmaps", value) && get(value, v8::Integer::New(isolate(), 0), result);
-    }
-    if (kind == TEXTURE_IMAGE_SET) {
-        const auto values = v8::Array::New(isolate(), truth(arg(0)) ? 1 : 0);
-        if (truth(arg(0))) values->CreateDataProperty(context(), 0, arg(0)).Check();
-        return set(receiver, "mipmaps", values);
-    }
-    if (kind == ASSET_NOOP) return true;
-    if (kind == MATERIAL_REBUILD) {
-        Value owner, index;
-        if (!get(receiver, "_owner", owner)) return false;
-        if (!truth(owner)) return true;
-        return get(receiver, "_owner", owner) && get(owner, "_onRebuildPSO", method) && get(receiver, "_subModelIdx", index) && call(method, owner, {index, receiver}, ignored);
-    }
-    if (kind == MATERIAL_INSTANCE_DESTROY) return dynamic(receiver, "_destroy", {}, result);
-    if (kind == MATERIAL_PASSES_GET) {
-        if (!get(receiver, "_isCtorCalled", value)) return false;
-        if (!truth(value) && (!dynamic(receiver, "_ctor", {}, ignored) || !dynamic(receiver, "getPasses", {}, value) || !set(receiver, "_passes", value))) return false;
-        return get(receiver, "_passes", result);
-    }
-    if (kind == MATERIAL_LOADED) {
-        Value invoker;
-        return get(receiver, "_props", value) && set(receiver, "_propsInternal", value) && capture(1, method) && get(method, "call", invoker) && invokeCall(method, invoker, receiver, {}, ignored);
-    }
-    if (kind == ASSET_CACHE_GET) {
-        Value field, zero, invoker;
-        if (!capture(1, field) || !capture(2, method) || !capture(3, zero) || !get(receiver, field, value)) return false;
-        const bool missing = truth(zero) ? value->StrictEquals(v8::Integer::New(isolate(), 0)) : !truth(value);
-        if (missing && (!get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, value) || !set(receiver, field, value))) return false;
-        return get(receiver, field, result);
-    }
-    if (kind == ASSET_CACHE_UPDATE) {
-        if (!capture(1, name) || !set(receiver, name, arg(0)) || !capture(2, name)) return false;
-        return name->IsUndefined() || set(receiver, name, arg(1));
-    }
-    if (kind == ASSET_DERIVED_CTOR) {
-        Value original, type, parent, binding, prototype, constructor, invoker;
-        if (!capture(1, original) || !capture(2, type) || !capture(3, parent)) return false;
-        if (!parent->IsUndefined()) {
-            if (!passive(parent, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
-        } else {
-            const char* parentName = type->StrictEquals(key("SimpleTexture")) ? "TextureBase" : "Asset";
-            if (!passive(context()->Global(), "jsb", binding) || !passive(binding, parentName, parent) || !passive(parent, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
-        }
-        if (!call(constructor, receiver, arguments, ignored)) return false;
-        if (type->StrictEquals(key("TextureBase"))) return set(receiver, "_gfxSampler", v8::Null(isolate())) && set(receiver, "_samplerInfo", v8::Null(isolate())) && set(receiver, "_textureHash", v8::Integer::New(isolate(), 0)) && dynamic(receiver, "_registerGFXSamplerUpdatedListener", {}, ignored);
-        if (type->StrictEquals(key("SimpleTexture"))) return set(receiver, "_gfxTexture", v8::Null(isolate())) && dynamic(receiver, "_registerListeners", {}, ignored);
-        if (type->StrictEquals(key("Texture2D"))) return set(receiver, "_mipmaps", v8::Array::New(isolate()));
-        if (type->StrictEquals(key("ImageAsset"))) {
-            if (!set(receiver, "_width", v8::Integer::New(isolate(), 0)) || !set(receiver, "_height", v8::Integer::New(isolate(), 0))) return false;
-            const auto source = v8::Object::New(isolate());
-            source->CreateDataProperty(context(), key("_data"), v8::Null(isolate())).Check();
-            for (const char* field : {"width", "height", "format"}) source->CreateDataProperty(context(), key(field), v8::Integer::New(isolate(), 0)).Check();
-            source->CreateDataProperty(context(), key("_compressed"), v8::False(isolate())).Check();
-            source->CreateDataProperty(context(), key("mipmapLevelDataSize"), v8::Array::New(isolate())).Check();
-            return set(receiver, "_nativeData", source) && (arg(0)->IsUndefined() || dynamic(receiver, "reset", {arg(0)}, ignored));
-        }
-        return true;
-    }
     if (kind == MATERIAL_INSTANCE_CTOR) {
         Value original, binding, type, prototype, constructor, invoker;
         if (!capture(1, original)) return false;
@@ -7051,75 +6746,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             cc::bindings::enableImmediateObjectCleanup();
         }
     }
-    if (!get(metadata, "materialRuntime", setup)) return false;
-    if (setup->IsObject()) {
-        Value loaded;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "loaded", loaded) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "passes", MATERIAL_PASSES_GET, 0, true, NO_SETTER, {}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "onLoaded", MATERIAL_LOADED, 0, false, NO_SETTER, {loaded}, false, true)) return false;
-    }
     if (!get(metadata, "cloneDefaults", setup)) return false;
     if (setup->IsObject() && !captureCloneDefaults(setup)) return false;
     if (!get(metadata, "prefab", setup)) return false;
     if (setup->IsObject()) {
         if (!cc::bindings::installNativePrefabBinding(setup, response)) return false;
-    }
-    if (!get(metadata, "assetRuntime", setup)) return false;
-    if (setup->IsObject()) {
-        Value name, parent, descriptor, original, methods;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "name", name) || !get(setup, "parent", parent) || !get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_DERIVED_CTOR, name->StrictEquals(key("ImageAsset")) ? 1 : 0, false, NO_SETTER, {original, name, parent}, false, true)) return false;
-        if (name->StrictEquals(key("TextureBase")) || name->StrictEquals(key("SimpleTexture"))) {
-            if (!get(setup, "methods", methods)) return false;
-            const struct {
-                const char* name;
-                const char* field;
-                bool zero;
-            } entries[]{
-                {"getGFXSampler", "_gfxSampler", false}, {"getHash", "_textureHash", true}, {"getSamplerInfo", "_samplerInfo", false}, {"getGFXTexture", "_gfxTexture", false}};
-            for (const auto& entry : entries) {
-                if (!get(methods, entry.name, original)) return false;
-                if (!original->IsUndefined() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, ASSET_CACHE_GET, 0, false, NO_SETTER, {key(entry.field), original, v8::Boolean::New(isolate(), entry.zero)}, false, true)) return false;
-            }
-            const bool sampler = name->StrictEquals(key("TextureBase"));
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), sampler ? "_onGFXSamplerUpdated" : "_onGFXTextureUpdated", ASSET_CACHE_UPDATE, sampler ? 2 : 1, false, NO_SETTER, {key(sampler ? "_gfxSampler" : "_gfxTexture"), sampler ? Value(key("_samplerInfo")) : undefined()}, false, true)) return false;
-        }
-        Value services;
-        if (!get(setup, "image", services)) return false;
-        if (services->IsObject()) {
-            Value sys, sysDescriptors, platform, platformPrototype, platformDescriptors;
-            if (!get(services, "sys", sys) || !sys->IsObject() || !get(services, "sysDescriptors", sysDescriptors) || !sysDescriptors->IsObject() || !get(services, "platform", platform) || !get(services, "platformPrototype", platformPrototype) || !platformPrototype->IsObject() || !get(services, "platformDescriptors", platformDescriptors) || !platformDescriptors->IsObject() || !installMember(sys.As<v8::Object>(), sysDescriptors.As<v8::Object>(), "hasFeature", IMAGE_BITMAP_FEATURE, 1, false, NO_SETTER, {platform}, true, true) || !installMember(platformPrototype.As<v8::Object>(), platformDescriptors.As<v8::Object>(), "hasFeature", IMAGE_PLATFORM_FEATURE, 1, false, NO_SETTER, {}, true, true)) return false;
-            const struct {
-                const char* name;
-                Method kind;
-                int length;
-                bool getter;
-                Method setter;
-            } entries[]{
-                {"_nativeAsset", IMAGE_NATIVE_GET, 0, true, IMAGE_NATIVE_SET}, {"data", IMAGE_DATA_GET, 0, true, NO_SETTER}, {"width", IMAGE_WIDTH_GET, 0, true, NO_SETTER}, {"height", IMAGE_HEIGHT_GET, 0, true, NO_SETTER}, {"reset", IMAGE_RESET, 1, false, NO_SETTER}, {"_syncDataToNative", IMAGE_SYNC, 0, false, NO_SETTER}, {"_setRawAsset", IMAGE_RAW_ASSET, 1, false, NO_SETTER}, {"destroy", IMAGE_DESTROY, 0, false, NO_SETTER}};
-            for (const auto& entry : entries)
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, entry.setter, {services}, false, true)) return false;
-        }
-        if (!get(setup, "transfer", services)) return false;
-        if (services->IsObject()) {
-            if (name->StrictEquals(key("Texture2D"))) {
-                const struct {
-                    const char* name;
-                    Method kind;
-                    int length;
-                    bool getter;
-                    Method setter;
-                } entries[]{
-                    {"initDefault", TEXTURE_INIT_DEFAULT, 1, false, NO_SETTER}, {"onLoaded", TEXTURE_LOADED, 0, false, NO_SETTER}, {"image", TEXTURE_IMAGE_GET, 0, true, TEXTURE_IMAGE_SET}, {"mipmaps", TEXTURE_MIPMAPS_GET, 0, true, TEXTURE_MIPMAPS_SET}};
-                for (const auto& entry : entries)
-                    if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, entry.setter, {services}, false, true)) return false;
-            } else if (name->StrictEquals(key("TextureBase"))) {
-                se::Value owner, snapshot;
-                root(prototype, owner);
-                root(descriptors, snapshot);
-                if (!removeLegacyTextureDestroy(owner, snapshot)) return false;
-            } else if (name->StrictEquals(key("SimpleTexture"))) {
-                Value dependencyPrototype, dependencyDescriptors, cachePrototype, cacheDescriptors;
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uploadData", TEXTURE_UPLOAD, 1, false, NO_SETTER, {services}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onAfterAssignImage", TEXTURE_AFTER_IMAGE, 1, false, NO_SETTER, {services}, false, true) || !get(services, "dependencyPrototype", dependencyPrototype) || !dependencyPrototype->IsObject() || !get(services, "dependencyDescriptors", dependencyDescriptors) || !dependencyDescriptors->IsObject() || !get(services, "cachePrototype", cachePrototype) || !cachePrototype->IsObject() || !get(services, "cacheDescriptors", cacheDescriptors) || !cacheDescriptors->IsObject() || !installMember(dependencyPrototype.As<v8::Object>(), dependencyDescriptors.As<v8::Object>(), "getDeps", ASSET_DEPENDENCIES_GET, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "has", ASSET_CACHE_HAS, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "get", ASSET_CACHE_LOOKUP, 1, false, NO_SETTER, {}, true, true)) return false;
-            }
-        }
     }
     if (!get(metadata, "materialAPI", setup)) return false;
     if (setup->IsObject()) {
