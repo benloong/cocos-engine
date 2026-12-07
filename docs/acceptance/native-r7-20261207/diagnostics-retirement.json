@@ -1,0 +1,53 @@
+{
+  "implementation": "0d86251a120062f4f6b650e897b93d804982a7e6",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "diagnosticsState",
+    "diagnosticsRuntime",
+    "diagnosticsExports"
+  ],
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-diagnostics-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "diagnostics": "native/tests/2d-poc/build/r7-diagnostics-retirement-special/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-diagnostics-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-diagnostics-retirement-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "diagnostics": {
+    "warningIds": [
+      16377,
+      4500
+    ],
+    "matchedPublicFormatting": 2
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 380,
+    "end": 231,
+    "gap": 230,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "f34cff4a4d5b29f0426d5648c71156f817562c16630a2ab8b8d0a752baae99ae"
+}

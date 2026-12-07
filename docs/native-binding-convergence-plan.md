@@ -830,6 +830,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `dafca305a6` 删除 EventHandler 构造代理，以及 Button、Toggle 和 ToggleContainer 从 Native 向 JSB 派发的组件事件。JSB 继续序列化 `cc.ClickEvent`，普通脚本仍可显式调用 `EventHandler.emit()` 或 `emitEvents()`。Toggle 专项验证 Native 状态切换和显式脚本调用，39 项主表、实窗及正式包通过。实窗夹具改为分段输出以解决 Windows 日志截断。正式包的 222 个非空帧和 221 个帧间区间均为零引擎 JS、零 VM API 入口。[控件事件验收](acceptance/native-r7-20261207/control-event-retirement.json)
 
+`0d86251a12` 删除诊断状态、方法标记和导出安装。脚本显式调用日志与断言时复用原有公共模块，Sprite 和 Graphics 的公开操作仍按原格式报告警告。诊断专项校验 16377 和 4500，并复验 39 项主表、实窗和正式包。正式包的 231 个非空帧和 230 个帧间区间均为零引擎 JS、零 VM API 入口。[诊断验收](acceptance/native-r7-20261207/diagnostics-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
