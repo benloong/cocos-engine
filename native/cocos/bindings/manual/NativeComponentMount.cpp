@@ -379,21 +379,6 @@ bool raiseComponentReferenceError(const char *message) {
     return false;
 }
 
-bool reportComponentWarning(const Value &diagnostics, const Value &urlSlot, unsigned id) {
-    if (!diagnostics.isObject() || !urlSlot.isObject()) return raiseComponentTypeError("Native warning metadata is unavailable");
-    const auto number = std::to_string(id);
-    const Value prefix("Warning " + number + ", please go to ");
-    const Value suffix("#" + number + " to see details.");
-    se::HandleObject arguments(se::Object::createArrayObject(2));
-    Value method, text;
-    if (!arguments || !copyAdditionValue(urlSlot, "0", Value(arguments), "0") ||
-        !arguments->defineOwnProperty("1", suffix) ||
-        !addition.apply.toObject()->call({addition.concat, prefix, Value(arguments)}, nullptr, &text) ||
-        !addition.get.toObject()->call({diagnostics, Value("ccWarn")}, nullptr, &method)) return false;
-    if (!method.isObject() || !method.toObject()->isFunction()) return raiseComponentTypeError("Node runtime method is not callable");
-    return method.toObject()->call({text}, nullptr);
-}
-
 bool runComponentCleanup(const std::function<bool()> &body, const std::function<bool()> &cleanup) {
     auto invokeBody = [&body] { return body(); };
     Value failure;

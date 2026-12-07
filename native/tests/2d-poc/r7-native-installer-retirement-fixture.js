@@ -2,7 +2,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
-    'r7-native-control-events',
+    'r7-native-control-events', 'r7-public-diagnostics',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -88,6 +88,29 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-public-diagnostics') {
+        const { DebugMode, Sprite, Graphics } = cc;
+        const { _resetDebugSetting } = cc.cclegacy.debug;
+        const warn = console.warn;
+        const warnings = [];
+        const node = new Node('diagnostic target');
+        const sprite = node.addComponent(Sprite);
+        const graphics = node.addComponent(Graphics);
+        try {
+            console.warn = (...args) => warnings.push(args);
+            _resetDebugSetting(DebugMode.WARN);
+            sprite.changeSpriteFrameFromAtlas('missing');
+            graphics.activeSubModel(0);
+        } finally {
+            console.warn = warn;
+            _resetDebugSetting(DebugMode.INFO);
+        }
+        const formatted = warnings.length === 2 && warnings[0][0] === cc.getError(16377).replace(/^Error /, 'Warning ')
+            && warnings[1][0] === cc.getError(4500, node.name).replace(/^Error /, 'Warning ');
+        if (!formatted) throw new Error(JSON.stringify(warnings));
+        return { case: caseName, status: 'observed', trace: [formatted], states: { warnings: warnings.length } };
+    }
+
     if (caseName === 'r7-native-control-events') {
         const { EventHandler, Toggle } = cc;
         const scene = new Scene('Native control events');

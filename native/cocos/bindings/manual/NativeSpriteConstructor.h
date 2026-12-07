@@ -19,7 +19,7 @@ bool synchronizeClonedSprite(const Sprite &sprite, se::Object *source, se::Objec
 bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backend);
 bool installSpriteCenterMethods(const se::Value &prototype, const se::Value &descriptors);
 bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
-                              bool (*raiseTypeError)(const char *), bool (*warnMissingAtlas)(unsigned));
+                              bool (*raiseTypeError)(const char *));
 bool installSpriteMaterialSync(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool installSpriteMaterialRefresh(const se::Value &prototype, const se::Value &descriptors, bool (*raiseTypeError)(const char *));
 bool installSpriteRestoration(const se::Value &prototype, const se::Value &descriptors, const se::Value &home,

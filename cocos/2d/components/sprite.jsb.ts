@@ -23,7 +23,7 @@
 */
 
 import { ccclass, displayOrder, executionOrder, help, menu, serializable, type } from 'cc.decorator';
-import { DEBUG, EDITOR } from 'internal:constants';
+import { EDITOR } from 'internal:constants';
 import { ccenum, cclegacy, warnID } from '../../core';
 import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
@@ -430,7 +430,7 @@ function installBoundSprite (): typeof TSSprite {
                 get: Reflect.get, set: Reflect.set, apply: Reflect.apply, bind: Function.prototype.bind, box: Object, create: Object.create,
                 capture: Array.prototype.map.bind(Object.freeze({ 0: 0, length: 1 })), boolean: Boolean,
             },
-            api: { editor: EDITOR, debug: DEBUG, events: SpriteEventType, warn: warnID },
+            api: { editor: EDITOR, events: SpriteEventType, warn: warnID },
         } });
     }
     return binding;

@@ -39,7 +39,6 @@ struct SpriteAccessors {
     Value generatedShell;
     bool (*raisePublicTypeError)(const char *){nullptr};
     bool (*missingMath)(){nullptr};
-    bool (*warnMissingAtlas)(unsigned){nullptr};
 };
 
 SpriteAccessors spriteAccessors;
@@ -1201,9 +1200,6 @@ bool changeSpriteFrameFromAtlas(se::State &state) {
     }
 
     constexpr unsigned MISSING_ATLAS = 16377;
-    bool debug = false;
-    if (!spritePropertyTruthy(setup, "debug", debug)) return false;
-    if (!debug) return spriteAccessors.warnMissingAtlas(MISSING_ATLAS);
     se::HandleObject warning(se::Object::createArrayObject(1));
     return selectSpriteMethod(setup, "warn", method) && warning && warning->defineOwnProperty("0", Value(MISSING_ATLAS)) &&
            invokeSpritePublicMethod(frame.undefinedArgument, method, Value(warning));
@@ -2293,8 +2289,7 @@ bool installSpritePublicMethod(const Value &prototype, const Value &descriptors,
 } // namespace
 
 bool installSpriteAtlasMethod(const Value &prototype, const Value &descriptors, const Value &metadata,
-                              bool (*raiseTypeError)(const char *), bool (*warnMissingAtlas)(unsigned)) {
-    spriteAccessors.warnMissingAtlas = warnMissingAtlas;
+                              bool (*raiseTypeError)(const char *)) {
     return installSpritePublicMethod(prototype, descriptors, "changeSpriteFrameFromAtlas", _SE(changeSpriteFrameFromAtlas),
                                      metadata, raiseTypeError);
 }
