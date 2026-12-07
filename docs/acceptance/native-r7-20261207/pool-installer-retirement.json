@@ -1,0 +1,66 @@
+{
+  "implementation": "194d3e993062b851ea46fef109a4c8b64d17a7bd",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "Pool constructor proxy, registration role and method descriptor replacements"
+  ],
+  "publicPool": {
+    "result": "native/tests/2d-poc/build/r7-pool-installer-retirement-special/results.json",
+    "destructionOrder": [
+      4,
+      3,
+      2,
+      1
+    ]
+  },
+  "nativeShrink": {
+    "result": "native/tests/2d-poc/build/r7-pool-installer-retirement-shrink.json",
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "observedFrames": 276
+  },
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-pool-installer-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-pool-installer-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 380,
+    "end": 231,
+    "gap": 230,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-pool-installer-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-pool-installer-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}
