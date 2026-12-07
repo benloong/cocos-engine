@@ -12,6 +12,7 @@
     #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
+    #include "bindings/manual/jsb_node_views.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_scene_manual.h"
     #include "core/Director.h"
@@ -21,8 +22,6 @@
 
 namespace cc::bindings {
 namespace {
-const char* const runtimeFields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler",
-                                  "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 std::vector<se::Value> runtimeGetters;
 se::Value runtimeAccessorDescriptors;
 se::Value nodeConstructor;
@@ -216,7 +215,7 @@ bool rememberViews(se::State& state) {
     const se::Value owner(state.thisObject());
     se::HandleObject table(se::Object::createPlainObject());
     if (!table) return false;
-    for (const auto *name : runtimeFields) {
+    for (const auto *name : NODE_RUNTIME_FIELDS) {
         se::Value descriptor, getter;
         if (!shell.descriptor.toObject()->call({owner, se::Value(name)}, nullptr, &descriptor)) return false;
         if (!descriptor.isObject()) continue;
@@ -275,7 +274,7 @@ bool resetFields(Node* node) {
     se::Value views;
     bool invokedCustom = false;
     if (shell.read(peer, "runtimeViews", views) &&
-        resetNodeShellFields(se::Value(peer), views, runtimeFields, runtimeGetters, hookCallback, invokedCustom)) return true;
+        resetNodeShellFields(se::Value(peer), views, NODE_RUNTIME_FIELDS, runtimeGetters, hookCallback, invokedCustom)) return true;
     return invokedCustom ? false : reportCaught(catcher);
 }
 bool cleanProcessor(Node* node, const se::Value* resolved = nullptr) {
@@ -341,7 +340,7 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
             !descriptor.toObject()->defineOwnProperty("get", getters[i]) ||
             !descriptor.toObject()->defineOwnProperty("enumerable", se::Value(true)) ||
             !descriptor.toObject()->defineOwnProperty("configurable", se::Value(true)) ||
-            !views.toObject()->defineOwnProperty(runtimeFields[i], descriptor)) return false;
+            !views.toObject()->defineOwnProperty(NODE_RUNTIME_FIELDS[i], descriptor)) return false;
     }
     descriptors.setObject(views.toObject(), true);
     return true;
@@ -355,7 +354,7 @@ bool installNodeConstructor(const se::Value &runtime, const se::Value &legacy) {
                 static_cast<Node *>(owner->getPrivateData())->ensureRuntimeChildSignals();
             }
         },
-        initialize_native_node_runtime_views,
+        initializeScriptNodeViews,
         resolveNativeNodeShellScene,
         raiseComponentTypeError,
     };
@@ -384,7 +383,7 @@ bool installNodeAccessors(const se::Value &metadata) {
             se::Value originalSetter, selectedSetter, getter, setter;
             if (!readOwnData(expected, "set", originalSetter) || !readOwnData(current, "set", selectedSetter) ||
                 !matchesShellMethod(selectedSetter, originalSetter)) continue;
-            if (!create_native_node_children_accessors(getter, setter) ||
+            if (!createNativeNodeChildrenAccessors(getter, setter) ||
                 !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
         }
         se::Value installed;
@@ -397,15 +396,12 @@ bool installNodeAccessors(const se::Value &metadata) {
 bool installShell(se::State& state) {
     if (state.args().size() == 2) {
         if (state.args()[1].isObject()) {
-            v8::Local<v8::Value> runtime;
-            auto* isolate = v8::Isolate::GetCurrent();
-            if (!state.args()[1].toObject()->_getJSObject()->Get(isolate->GetCurrentContext(), key("runtime")).ToLocal(&runtime)) return false;
-            if (runtime->IsObject()) {
-                v8::Local<v8::Value> configured;
+            se::Value runtime;
+            if (!shell.reflectGet.toObject()->call({state.args()[1], se::Value("runtime")}, nullptr, &runtime)) return false;
+            if (runtime.isObject()) {
                 se::Value legacy;
-                if (!configure_native_node_runtime(runtime.As<v8::Object>(), configured, legacy)) return false;
-                se::internal::jsToSeValue(isolate, configured, &state.rval());
-                return installNodeConstructor(state.rval(), legacy);
+                return configureNativeNodeViews(runtime, shell.reflectGet, state.rval(), legacy) &&
+                       installNodeConstructor(state.rval(), legacy);
             }
         }
         v8::Local<v8::Value> response;
@@ -423,7 +419,7 @@ bool installShell(se::State& state) {
     }
     if (state.args().empty() || state.args().size() > 2 || !state.args()[0].isObject()) return false;
     std::vector<se::Value> getters;
-    for (auto* name : runtimeFields) {
+    for (auto* name : NODE_RUNTIME_FIELDS) {
         se::Value value;
         if (!state.args()[0].toObject()->getProperty(name, &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
         getters.emplace_back(value.toObject(), true);
@@ -651,7 +647,7 @@ bool destructNativeNodeShell(Node* node) {
     return true;
 }
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
-    if (!shell.initialize()) return false;
+    if (!shell.initialize() || !initializeNativeNodeViewFactories()) return false;
     installListeners = listeners;
     Node::setChildrenViewObserver(synchronizeNativeChildren);
     Director::getInstance()->getPointerEvents().setHoverObserver([](Node* node) {

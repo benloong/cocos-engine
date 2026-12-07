@@ -3,6 +3,7 @@
 #include "bindings/jswrapper/config.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
+    #include <functional>
     #include <vector>
 namespace se {
 class Object;
@@ -27,9 +28,24 @@ bool remember_native_render_frame_methods(se::Object* global);
 bool is_native_frame_callback_bridge(se::Object* callback);
 bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager, bool registered);
 bool adapt_native_model_constructor(se::Object* receiver, se::Object* method, bool& handled);
-bool configure_native_node_runtime(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& runtime, se::Value& nodeNamespace);
-bool initialize_native_node_runtime_views(se::Object* owner);
-bool create_native_node_children_accessors(se::Value& getter, se::Value& setter);
+namespace cc::bindings {
+// Shared backend operations for legacy runtime calls with raw script values.
+struct NativeNodeViewCompatibility {
+    using Value = v8::Local<v8::Value>;
+    using Arguments = std::vector<Value>;
+    bool (*read)(Value receiver, Value key, Value &result);
+    bool (*write)(Value receiver, Value key, Value value);
+    bool (*call)(Value method, Value receiver, const Arguments &arguments, Value &result);
+    bool (*input)(const char *method, Arguments arguments, Value &result);
+    bool (*define)(Value owner, Value key, v8::Local<v8::Object> descriptor);
+    bool (*dataField)(Value owner, const char *field, Value value);
+    bool (*iterate)(Value iterable, const std::function<bool(Value)> &visit);
+};
+const NativeNodeViewCompatibility &nativeNodeViewCompatibility();
+bool tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::Local<v8::Array> data);
+void publishSharedNodeRuntimeTypes(const se::Value &legacy, const se::Value &vec3,
+                                   const se::Value &quat, const se::Value &valueType);
+} // namespace cc::bindings
 bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response, bool generatedFirst);
 bool install_legacy_native_scene_loading(const se::Value& prototype, const se::Value& descriptors, const se::Value& loading);
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled);

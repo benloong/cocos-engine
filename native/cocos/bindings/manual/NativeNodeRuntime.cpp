@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/jsb_node_views.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <algorithm>
     #include <array>
@@ -64,17 +65,9 @@ namespace {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
-enum Method { FIELD,
+enum Method { NODE_VIEW_COMPATIBILITY,
               COORDINATE_GET,
               COORDINATE_SET,
-              UI_TRANSFORM,
-              ENABLED,
-              SET_ENABLED,
-              REATTACH,
-              DESTROY,
-              COORDINATE_INSTALL,
-              CHILDREN_GET,
-              CHILDREN_SET,
               NO_SETTER,
               UI_TRANSFORM_GET,
               UI_TRANSFORM_SET,
@@ -548,9 +541,8 @@ struct StrictMethod {
     se::Value data;
 };
 std::vector<StrictMethod> strictMethods;
-std::array<se::Value, 10> runtimeGetters;
-se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
-se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype, arrayForEach, arrayIncludes;
+se::Value vec3, quat, valueType;
+se::Value reflectGet, reflectSet, reflectConstruct, reflectExtensible, reflectPreventExtensions, defineProperty, objectPrototype;
 se::Value legacy, classRegistry, serializationState, uiWarning, applyBuiltin;
 se::Value componentState, uiSize, uiVec2, uiValueType, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype, directorAllocator, directorServices;
@@ -657,7 +649,6 @@ struct RootFactoryType {
 };
 std::array<RootFactoryType, 6> rootFactoryTypes;
 se::Value registeredModelCtor, registeredModelDevices;
-const char* const fields[]{"_eventProcessor", "_uiProps", "_lpos", "_lrot", "_lscale", "_euler", "_sharedUint32Arr", "_sharedInt32Arr", "_sharedUint8Arr", "_sharedFloat32Arr"};
 
 auto* isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -1688,39 +1679,6 @@ bool initializeUITransform(Value receiver) {
     return !nativeUILayoutSignals || input("_installUITransformSignals", {receiver, anchor}, ignored);
 }
 bool typedArray(const char* name, Arguments arguments, Value& result);
-bool publishTransformAccessor(Value owner, Value name, const se::Value& getter, const se::Value& setter) {
-    const auto arguments = v8::Array::New(isolate(), 3);
-    se::Value slots;
-    if (!arguments->CreateDataProperty(context(), 0, owner).FromMaybe(false) ||
-        !arguments->CreateDataProperty(context(), 1, name).FromMaybe(false)) return false;
-    root(arguments, slots);
-    return cc::bindings::publishNodeTransformAccessor(slots, getter, setter, fail);
-}
-
-bool visitNodeVectorCoordinates(const se::Value& keys, const se::Value& mapper) {
-    Value selected;
-    if (!js(keys).As<v8::Array>()->Get(context(), 0).ToLocal(&selected)) return false;
-    return each(selected, [&](Value coordinate) {
-        const auto slot = v8::Array::New(isolate(), 1);
-        se::Value raw;
-        if (!slot->CreateDataProperty(context(), 0, coordinate).FromMaybe(false)) return false;
-        root(slot, raw);
-        return mapper.toObject()->call({raw}, nullptr);
-    });
-}
-
-bool installNodeVectorAccessor(Value owner, Value name, Value view, Value keys) {
-    se::Value viewSlot, keySlot, getter, setter;
-    const auto viewArray = v8::Array::New(isolate(), 1);
-    const auto keyArray = v8::Array::New(isolate(), 1);
-    if (!viewArray->CreateDataProperty(context(), 0, view).FromMaybe(false) ||
-        !keyArray->CreateDataProperty(context(), 0, keys).FromMaybe(false)) return false;
-    root(viewArray, viewSlot);
-    root(keyArray, keySlot);
-    return cc::bindings::createNodeVectorAccessors(viewSlot, keySlot, getter, setter, visitNodeVectorCoordinates, fail) &&
-           publishTransformAccessor(owner, name, getter, setter);
-}
-
 bool initializeWidget(Value receiver, Value info) {
     Value buffer, values;
     if (!get(info, "alignment", buffer) || !typedArray("Float64Array", {buffer}, values)) return false;
@@ -1735,80 +1693,9 @@ bool initializeWidget(Value receiver, Value info) {
             if (!keys->CreateDataProperty(context(), i, name).FromMaybe(false) || !accessor(view, name, COORDINATE_GET, COORDINATE_SET,
                                                                                             {values, v8::Integer::New(isolate(), part == 0 ? 0 : 3), v8::Integer::NewFromUnsigned(isolate(), i)})) return false;
         }
-        if (!installNodeVectorAccessor(receiver, key(part == 0 ? "_lastPos" : "_lastSize"), view, keys)) return false;
+        if (!cc::bindings::installNativeNodeVectorAccessor(receiver, key(part == 0 ? "_lastPos" : "_lastSize"), view, keys)) return false;
     }
     return set(receiver, "_lockFlags", v8::Integer::New(isolate(), 0));
-}
-bool installNodeCoordinate(Value view, Value name, Value values, Value offset, Value index) {
-    se::Value buffer, get, set;
-    if (offset->IsUint32() && index->IsUint32()) {
-        root(values, buffer);
-        if (!cc::bindings::createNodeCoordinateAccessors(buffer, offset.As<v8::Uint32>()->Value(),
-                                                        index.As<v8::Uint32>()->Value(), get, set, fail)) return false;
-    } else {
-        Value getter, setter;
-        const Arguments captures{values, offset, index};
-        if (!make(COORDINATE_GET, "get", 0, captures, getter) ||
-            !make(COORDINATE_SET, "set", 1, captures, setter)) return false;
-        root(getter, get);
-        root(setter, set);
-    }
-    return publishTransformAccessor(view, name, get, set);
-}
-
-bool coordinates(Value node, Value values) {
-    const auto entries = v8::Array::New(isolate(), 3);
-    for (int i = 0; i < 3; ++i) {
-        const auto tuple = v8::Array::New(isolate(), 3), names = v8::Array::New(isolate(), i == 1 ? 4 : 3);
-        const char* axes[]{"x", "y", "z", "w"};
-        for (int axis = 0; axis < (i == 1 ? 4 : 3); ++axis) names->CreateDataProperty(context(), axis, key(axes[axis])).Check();
-        tuple->CreateDataProperty(context(), 0, key(fields[i + 2])).Check();
-        tuple->CreateDataProperty(context(), 1, names).Check();
-        tuple->CreateDataProperty(context(), 2, v8::Integer::New(isolate(), i == 0 ? 0 : i == 1 ? 3
-                                                                                                : 7))
-            .Check();
-        entries->CreateDataProperty(context(), i, tuple).Check();
-    }
-    return each(entries, [&](Value tuple) {
-        std::array<Value, 3> parts;
-        Object boxed;
-        Value iteratorMethod, iterator, next;
-        if (!tuple->ToObject(context()).ToLocal(&boxed) || !boxed->Get(context(), v8::Symbol::GetIterator(isolate())).ToLocal(&iteratorMethod) || !call(iteratorMethod, tuple, {}, iterator)) return false;
-        if (!iterator->IsObject()) return fail("Invalid Node transform tuple iterator");
-        if (!get(iterator, "next", next)) return false;
-        bool done = false;
-        for (auto& part : parts) {
-            part = undefined();
-            if (done) continue;
-            Value step, finished;
-            if (!call(next, iterator, {}, step)) return false;
-            if (!step->IsObject()) return fail("Invalid Node transform tuple result");
-            if (!get(step, "done", finished)) return false;
-            done = truth(finished);
-            if (!done && !get(step, "value", part)) return false;
-        }
-        if (!done) {
-            Value closing, ignored;
-            if (!get(iterator, "return", closing)) return false;
-            if (!closing->IsNullOrUndefined()) {
-                if (!call(closing, iterator, {}, ignored)) return false;
-                if (!ignored->IsObject()) return fail("Invalid Node transform tuple close");
-            }
-        }
-        const auto name = parts[0], names = parts[1], offset = parts[2];
-        Value view, method, install, ignored;
-        if (!get(node, name, view) || !get(names, "forEach", method) || !make(COORDINATE_INSTALL, "", 2, {view, values, offset}, install)) return false;
-        if (method->StrictEquals(js(arrayForEach)) && names->IsArray()) {
-            const auto array = names.As<v8::Array>();
-            for (uint32_t i = 0; i < array->Length(); ++i) {
-                Value coordinate;
-                if (!array->Get(context(), i).ToLocal(&coordinate) ||
-                    !installNodeCoordinate(view, coordinate, values, offset, v8::Integer::NewFromUnsigned(isolate(), i))) return false;
-            }
-        } else if (!call(method, names, {install}, ignored))
-            return false;
-        return installNodeVectorAccessor(node, name, view, names);
-    });
 }
 bool typedArray(const char* name, Arguments arguments, Value& result) {
     Value constructor;
@@ -1817,43 +1704,6 @@ bool typedArray(const char* name, Arguments arguments, Value& result) {
     // selected at the same position and receive the original argument list.
     return construct(constructor, std::move(arguments), constructor, result);
 }
-bool installNodeCoordinates(const se::Value& owner, const se::Value& values) {
-    return coordinates(js(owner), js(values));
-}
-bool createNodeProcessor(se::Object* owner, se::Value& result) {
-    se::HandleObject nodeSlot(se::Object::createArrayObject(1));
-    return nodeSlot && nodeSlot->defineOwnProperty("0", se::Value(owner)) &&
-           cc::bindings::createNodeProcessorView(processorTarget, processorConstructor, se::Value(nodeSlot),
-                                                 sharedProcessor, result, fail);
-}
-
-bool createNodeUIProps(se::Value& result) {
-    return cc::bindings::allocateNodeView(uiProperties, result);
-}
-
-bool installNodeUIAccessor(se::Object* object) {
-    const auto owner = object->_getJSObject();
-    Value props;
-    return get(owner, "_uiProps", props) &&
-           accessor(props, key("uiTransformComp"), UI_TRANSFORM, NO_SETTER, {owner}, false, false);
-}
-
-bool installNodeTransformViews(se::Object* object) {
-    return cc::bindings::initializeNodeTransformViews(se::Value(object), vec3, quat, valueType, true, installNodeCoordinates, fail);
-}
-
-bool initializeScriptNodeViews(se::Object* owner) {
-    const cc::bindings::ScriptNodeViewOperations operations{
-        createNodeProcessor, createNodeUIProps, installNodeUIAccessor, installNodeTransformViews};
-    return cc::bindings::initializeScriptNodeRuntimeViews(owner, operations, fail);
-}
-
-bool runtimeViews(Value receiver) {
-    se::Value owner;
-    root(receiver, owner);
-    return owner.isObject() && initializeScriptNodeViews(owner.toObject());
-}
-
 bool loopLength(Value list, uint32_t index, bool& inside);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
@@ -2950,7 +2800,7 @@ bool cloneEnumerate(Value source, Value target, Value parent, bool nativeNodePay
     const auto nativeProperty = [&](Value name, bool& skip) {
         skip = false;
         if (nativeNodePayload) {
-            for (const auto* field : fields)
+            for (const auto* field : cc::bindings::NODE_RUNTIME_FIELDS)
                 if (name->StrictEquals(key(field))) skip = true;
             for (const auto* field : {"_id", "_scene", "_parentRef", "_originalSceneId", "_registeredNodeEventTypeMask"})
                 if (name->StrictEquals(key(field))) skip = true;
@@ -11048,54 +10898,18 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         // A compound assignment retains its selected typed-array reference.
         return set(value, index, v8::Integer::New(isolate(), truth(arg(0)) ? number | mask : number & ~mask));
     }
-    if (kind == CHILDREN_GET) return dynamic(receiver, "_getChildrenView", {}, result);
-    if (kind == CHILDREN_SET) return dynamic(receiver, "_setChildrenView", {arg(0)}, ignored);
-    if (kind == FIELD) {
-        if (!capture(1, name) || !optional(receiver, "_isShellReleased", {}, value)) return false;
-        const auto names = v8::Array::New(isolate(), 3);
-        for (int i = 0; i < 3; ++i) names->CreateDataProperty(context(), i, key(fields[i + 2])).Check();
-        bool releasedMath = false;
-        if (truth(value)) {
-            if (!get(names, "includes", method)) return false;
-            if (method->StrictEquals(js(arrayIncludes)))
-                releasedMath = name->StrictEquals(key("_lpos")) || name->StrictEquals(key("_lrot")) || name->StrictEquals(key("_lscale"));
-            else {
-                if (!call(method, names, {name}, value)) return false;
-                releasedMath = truth(value);
-            }
-        }
-        if (releasedMath) {
-            se::Value owner;
-            if (!each(names, [&](Value field) { v8::String::Utf8Value text(isolate(), field); return dataField(receiver, *text, v8::Null(isolate())); })) return false;
-            root(receiver, owner);
-            if (!cc::bindings::initializeNodeTransformViews(owner, vec3, quat, valueType, false, installNodeCoordinates, fail)) return false;
-        } else {
-            const auto all = v8::Array::New(isolate(), 10);
-            for (int i = 0; i < 10; ++i) all->CreateDataProperty(context(), i, key(fields[i])).Check();
-            if (!each(all, [&](Value field) { v8::String::Utf8Value text(isolate(), field); return dataField(receiver, *text, v8::Null(isolate())); }) || !runtimeViews(receiver)) return false;
-        }
-        return get(receiver, name, result);
-    }
     if (kind == COORDINATE_GET || kind == COORDINATE_SET) {
         Value values, offset, index, property;
         if (!capture(1, values) || !capture(2, offset) || !capture(3, index) || !add_native_pointer_values(offset, index, property)) return false;
         return kind == COORDINATE_GET ? get(values, property, result) : set(values, property, arg(0));
     }
-    if (kind == COORDINATE_INSTALL) {
-        Value view, values, offset;
-        return capture(1, view) && capture(2, values) && capture(3, offset) && installNodeCoordinate(view, arg(0), values, offset, arg(1));
-    }
-    if (kind == UI_TRANSFORM) return capture(1, value) && dynamic(value, "getComponent", {key("cc.UITransform")}, result);
-    if (kind == REATTACH) return true;
-    if (!get(receiver, "node", value)) return false;
-    if (kind == ENABLED) return input("_inputEnabled", {value}, result);
-    if (kind == SET_ENABLED) return input("_setInputEnabled", {value, arg(0), arg(1)->IsUndefined() ? Value(v8::False(isolate())) : arg(1)}, ignored);
-    return dynamic(value, "_destroyShellProcessor", {}, ignored);
+    return false;
 }
 bool run(Object data, Value receiver, const Arguments& arguments, Value& result) {
     Value value;
     if (!data->Get(context(), 0).ToLocal(&value)) return false;
     const auto kind = static_cast<Method>(value.As<v8::Int32>()->Value());
+    if (kind == NODE_VIEW_COMPATIBILITY) return cc::bindings::dispatchNativeNodeViewMethod(data.As<v8::Array>(), receiver, arguments, result);
     if (kind == DIAGNOSTIC_ID) return diagnosticIDCall(data, arguments, result);
     if (kind == DIAGNOSTIC_ASSERT_FAILURE) return diagnosticAssertFailure(data, arguments, result);
     if (kind == DIAGNOSTIC_CALL || kind == DIAGNOSTIC_ASSERT) {
@@ -11150,17 +10964,10 @@ void initialize() {
     root(prototype, objectPrototype);
     get(object, "defineProperty", method);
     root(method, defineProperty);
-    get(context()->Global(), "Array", object);
-    get(object, "prototype", prototype);
-    get(prototype, "forEach", method);
-    root(method, arrayForEach);
-    get(prototype, "includes", method);
-    root(method, arrayIncludes);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         nativeMethods.clear();
         strictMethods.clear();
-        for (auto& value : runtimeGetters) value.setUndefined();
-        for (auto* value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties, &vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &arrayForEach, &arrayIncludes, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView, &sceneLoading}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
@@ -11339,6 +11146,11 @@ bool registerModelConstructor(se::State &state) {
     return true;
 }
 SE_BIND_FUNC(registerModelConstructor)
+
+const cc::bindings::NativeNodeViewCompatibility nodeViewCalls{
+    get, set, call, input, define, dataField,
+    [](Value iterable, const std::function<bool(Value)> &visit) { return each(iterable, visit); },
+};
 } // namespace
 
 bool register_native_builtin_2d_binding(se::Object *jsb) {
@@ -11646,53 +11458,24 @@ bool register_native_node_runtime_method(se::Object* owner, const char* name, bo
     nativeMethods.push_back({se::Value(method.toObject(), true), function, instance, receiverCheck});
     return true;
 }
-bool configure_native_node_runtime(Object metadata, Value& result, se::Value& nodeNamespace) {
+const cc::bindings::NativeNodeViewCompatibility &cc::bindings::nativeNodeViewCompatibility() {
+    return nodeViewCalls;
+}
+
+bool cc::bindings::tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::Local<v8::Array> data) {
+    return data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), NODE_VIEW_COMPATIBILITY)).FromMaybe(false) &&
+           method->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
+}
+
+void cc::bindings::publishSharedNodeRuntimeTypes(const se::Value &nodeNamespace, const se::Value &vector,
+                                                const se::Value &rotation, const se::Value &base) {
     initialize();
-    Value value;
-    for (const auto& entry : {std::pair<const char*, se::Value*>{"processor", &sharedProcessor}, {"ui", &uiProperties}, {"vec3", &vec3}, {"quat", &quat}, {"valueType", &valueType}}) {
-        if (!get(metadata, entry.first, value) || !value->IsFunction()) return fail("Invalid Node runtime metadata");
-        root(value, *entry.second);
-    }
-    if (!get(metadata, "legacy", value) || !value->IsObject()) return fail("Invalid Node legacy namespace");
-    root(value, legacy);
-    nodeNamespace = legacy;
-    se::Value processorPrototype;
-    if (!cc::bindings::createNodeProcessorConstructor(sharedProcessor, processorTarget, processorPrototype,
-                                                     processorConstructor, fail)) return false;
-    const auto prototype = processorPrototype.toObject()->_getJSObject();
-    const struct {
-        const char* name;
-        Method method;
-        int length;
-    } methods[]{{"setEnabled", SET_ENABLED, 1}, {"reattach", REATTACH, 0}, {"destroy", DESTROY, 0}};
-    for (const auto& entry : methods) {
-        if (!make(entry.method, entry.name, entry.length, {}, value) || !prototype->DefineOwnProperty(context(), key(entry.name), value, static_cast<v8::PropertyAttribute>(0)).FromMaybe(false)) return false;
-    }
-    if (!make(ENABLED, "get", 0, {}, value)) return false;
-    v8::PropertyDescriptor enabled(value, undefined());
-    enabled.set_configurable(true);
-    if (!prototype->DefineProperty(context(), key("isEnabled"), enabled).FromMaybe(false)) return false;
-    for (size_t i = 0; i < runtimeGetters.size(); ++i) {
-        if (!make(FIELD, "", 0, {key(fields[i])}, value)) return false;
-        root(value, runtimeGetters[i]);
-    }
-    const auto runtime = v8::Object::New(isolate()), getters = v8::Object::New(isolate());
-    for (size_t i = 0; i < runtimeGetters.size(); ++i) getters->CreateDataProperty(context(), key(fields[i]), js(runtimeGetters[i])).Check();
-    runtime->CreateDataProperty(context(), key("getters"), getters).Check();
-    runtime->CreateDataProperty(context(), key("processor"), js(processorConstructor)).Check();
-    result = runtime;
-    return true;
+    legacy = nodeNamespace;
+    vec3 = vector;
+    quat = rotation;
+    valueType = base;
 }
-bool initialize_native_node_runtime_views(se::Object *owner) {
-    return initializeScriptNodeViews(owner);
-}
-bool create_native_node_children_accessors(se::Value &getter, se::Value &setter) {
-    Value getChildren, setChildren;
-    if (!make(CHILDREN_GET, "get", 0, {}, getChildren) || !make(CHILDREN_SET, "set", 1, {}, setChildren)) return false;
-    root(getChildren, getter);
-    root(setChildren, setter);
-    return true;
-}
+
 bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
