@@ -4,7 +4,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
-    'r7-sprite-cleanup',
+    'r7-sprite-cleanup', 'r7-sprite-backend',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -196,6 +196,24 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ shared, published, bound, cleared }));
         }
         return { case: caseName, status: 'observed', trace: [shared, published, bound, cleared], states: {} };
+    }
+
+    if (caseName === 'r7-sprite-backend') {
+        const owner = new cc.Node('Sprite backend');
+        const sprite = owner.addComponent(cc.Sprite);
+        const frame = new cc.SpriteFrame();
+        sprite.spriteFrame = frame;
+        const frameBound = sprite.spriteFrame === frame && sprite._native.getFrame() === frame;
+        sprite.fillCenter = new cc.Vec2(0.125, 0.875);
+        const fill = sprite._native.getFillCenterX() === 0.125 && sprite._native.getFillCenterY() === 0.875;
+        sprite.grayscale = true;
+        const grayscale = sprite.grayscale;
+        sprite.spriteFrame = null;
+        const cleared = sprite.spriteFrame === null && sprite._native.getFrame() === null;
+        if (!frameBound || !fill || !grayscale || !cleared) {
+            throw new Error(JSON.stringify({ frameBound, fill, grayscale, cleared }));
+        }
+        return { case: caseName, status: 'observed', trace: [frameBound, fill, grayscale, cleared], states: {} };
     }
 
     if (caseName === 'r7-sprite-cleanup') {

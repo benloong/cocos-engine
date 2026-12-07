@@ -16,7 +16,6 @@ bool dispatchSpriteConstruction(const se::Value &handler, const se::Value &targe
                                 const se::Value &newTarget, se::Value &result);
 bool dispatchSpriteShell(const se::Value &metadata, const se::Value &invocation);
 bool synchronizeClonedSprite(const Sprite &sprite, se::Object *source, se::Object *wrapper);
-bool configureSpriteBackendFacade(const se::Value &calls, const se::Value &backend);
 bool installSpriteCenterMethods(const se::Value &prototype, const se::Value &descriptors);
 bool installSpriteAtlasMethod(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                               bool (*raiseTypeError)(const char *));

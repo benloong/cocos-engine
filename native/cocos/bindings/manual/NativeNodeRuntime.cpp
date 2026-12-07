@@ -4035,15 +4035,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "api", api)) return false;
         if (api->IsObject() && !installSpritePublic(proto, snapshot, api)) return false;
     }
-    if (!get(metadata, "backendFacade", setup)) return false;
-    if (setup->IsObject()) {
-        Value calls, backend;
-        if (!get(setup, "calls", calls) || !get(setup, "backend", backend)) return false;
-        se::Value methods, descriptors;
-        root(calls, methods);
-        root(backend, descriptors);
-        if (!cc::bindings::configureSpriteBackendFacade(methods, descriptors)) return false;
-    }
     if (!get(metadata, "fieldCleanup", setup)) return false;
     if (setup->IsObject()) {
         se::Value fieldMetadata;

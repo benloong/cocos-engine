@@ -422,7 +422,7 @@ function installBoundSprite (): typeof TSSprite {
         installBoundState(this);
     };
     if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { backendFacade: { calls: nativeMethods, backend }, sprite: {
+        jsb.Node._installNativeShell(undefined, { sprite: {
             prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), home: Sprite.prototype, initialized, calls, methods: nativeMethods,
             entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
             entityDescriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), vec2: Vec2,
