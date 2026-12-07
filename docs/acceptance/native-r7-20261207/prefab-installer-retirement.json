@@ -1,0 +1,105 @@
+{
+  "implementation": "7f86600987c220a17354621f55556600a3e3cb5a",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "Prefab installer role and its native property and method tags, descriptor setup, and constructor dispatch",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-prefab-installer-final-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "vm": "native/tests/2d-poc/build/r7-prefab-installer-final-vm/results.json",
+    "special": "native/tests/2d-poc/build/r7-prefab-installer-final-special/results.json",
+    "specialBaseline": "native/tests/2d-poc/build/r7-prefab-assembly-shell-special/results.json",
+    "defaults": "native/tests/2d-poc/build/r7-prefab-installer-final-defaults.json",
+    "defaultsBaseline": "native/tests/2d-poc/build/r7-prefab-assembly-shell-defaults.json",
+    "legacyBinding": "native/tests/2d-poc/build/prefab-binding-2BEBKJ/player.log",
+    "prefab": "native/tests/2d-poc/build/r7-prefab-installer-final-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-prefab-installer-final-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-prefab-installer-final-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-prefab-installer-final-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-prefab-installer-final-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": {
+    "equal": 1,
+    "unavailableOnBoth": 0
+  },
+  "vm": [
+    {
+      "name": "r5-closeout-vm-rebuild",
+      "status": "observed",
+      "trace": [
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        },
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        }
+      ],
+      "states": {
+        "restarted": true
+      }
+    }
+  ],
+  "defaults": {
+    "equalVMs": 2,
+    "operations": 34
+  },
+  "legacyBinding": "Built-in sections including class identity and default initialization ran to completion. The fixture stopped at the removed user component registration.",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 371,
+    "end": 222,
+    "gap": 222,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "d61ffdf5fd166c93009cc0fcb0d035785502057a95f35c59c059e8a8e82b5142"
+}
