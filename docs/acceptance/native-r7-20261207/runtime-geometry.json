@@ -1,0 +1,138 @@
+{
+  "implementation": "eaf8b37240523c35ac27eacb3a095d0fd9773478",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "348c962b1c2e30e27763e691fec8d0600466305635aa11bee31d1a9e320007ed",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "scene": 11,
+    "prefab": 3
+  },
+  "observations": {
+    "vm": [
+      {
+        "case": "r5-closeout-vm-rebuild",
+        "status": "observed",
+        "trace": [
+          {
+            "before": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              101,
+              35,
+              true
+            ],
+            "activated": true,
+            "destroyed": true
+          },
+          {
+            "before": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              101,
+              35,
+              true
+            ],
+            "activated": true,
+            "destroyed": true
+          }
+        ],
+        "states": {
+          "restarted": true
+        }
+      }
+    ],
+    "r7-native-geometry-values": [
+      {
+        "case": "r7-native-geometry-values",
+        "status": "observed",
+        "trace": [
+          true,
+          2,
+          3,
+          4,
+          0.5,
+          true,
+          3,
+          4,
+          5,
+          1,
+          2,
+          3,
+          1
+        ],
+        "states": {}
+      }
+    ],
+    "r7-native-transform-hit": [
+      {
+        "case": "r7-native-transform-hit",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          true,
+          17
+        ],
+        "states": {}
+      }
+    ],
+    "r7-instantiate-reentry": [
+      {
+        "case": "r7-instantiate-reentry",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "states": {}
+      }
+    ],
+    "richTextOwnership": {
+      "vmRuns": 2,
+      "operations": 32
+    }
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 368,
+    "end": 219,
+    "gap": 219,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-geometry-"
+}

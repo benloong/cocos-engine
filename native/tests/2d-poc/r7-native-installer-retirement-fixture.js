@@ -20,7 +20,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const transformed = new AABB();
         const matrix = Mat4.fromTranslation(new Mat4(), new Vec3(3, 4, 5));
         const output = AABB.transform(transformed, box, matrix);
-        const plane = new Plane(1, 0, 0, 0);
+        const plane = new Plane(1, 0, 0, 2);
         const trace = [
             sphere.center === center, center.x, center.y, center.z, sphere.radius,
             output === transformed, transformed.center.x, transformed.center.y, transformed.center.z,

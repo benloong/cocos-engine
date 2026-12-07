@@ -918,6 +918,8 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 
 `4e26829049` 删除管理器方法替换和容器维护数字分派。保留 C++ 时钟、容器收缩、显式回调及异常顺序。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 226 帧以及 225 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-frame-maintenance.json)
 
+`eaf8b37240` 删除几何安装入口、通用方法标签和数字分派。几何保留既有公开 API 和原有原生缓冲区。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 219 帧以及 219 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-geometry.json)
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。
