@@ -738,6 +738,25 @@ Windows Release 复验旧 Scene／Prefab 拒绝和回滚，增加内置组件启
 
 39 项纯内置主表复验中，36 项与冻结 Web 基线一致，`TextureBase`、`SimpleTexture`、`MaterialInstance` 在两端均无可用测试入口。八项实窗和 Native 触摸操作、非空场景 179 帧及校准后 10 帧的帧内和帧间均为零引擎 JS、零 VM API 入口。
 
+#### 2026-12-07 Node 包装与 Scene 组装接线迁移
+
+产品提交 `da2099df72` 将脚本构造 Node 时的壳初始化接线、`_ctor` 和 `_children` 描述符安装，以及处理器兼容路径的数据读取交给 `jsb_node_shell.cpp`。原有 se 负责描述符和原型查询，包装身份继续由 se 管理。Scene 壳构造和视图登记交给 `jsb_scene_manual.cpp`。当前包继续在 JSB 完成 Scene／Prefab 组装，再由生成的 `_commitPreparedScene` 提交给 Native Director。旧 `scene.loading` 元数据继续接入原有 V8 兼容分派。Node 视图分派的工厂和 Prefab 旧计划仍有调用方，本批保留。
+
+Windows Release 的 Node 包装专项覆盖当前包、原型 getter 覆写和 R5 旧 SDK，各在首次及重建 VM 对照 126 个观测区间。17 项 Scene 切换、资源往返和 Prefab 组装结果与 R5 基线一致。旧 Scene 安装包另外验证了原始异常、重试、父子与 SceneGlobals 身份。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型仍在两端不可用。八项实窗及 Native 触摸操作、非空场景 186 帧及校准后 10 帧的帧内和帧间均为零引擎 JS、零 VM API 入口。
+
+本次按产品提交的头文件符号、函数指针注册和 CMake 源文件表复核。下表覆盖仍依赖 `NativeNodeRuntime.h` 的生产翻译单元。
+
+| 当前调用方 | 仍使用的接线及退场条件 |
+| --- | --- |
+| `jsb_node_shell.cpp` | 仍依赖运行时视图的创建、处理器构造和子节点访问器函数工厂，以及通用安装包。把视图工厂交给 Node 绑定，并验证新旧包的 getter、重建和任务顺序后，移除该依赖。 |
+| `jsb_scene_manual.cpp` | Scene 旧加载、常驻节点资产交接、组件清理、Canvas 视图、显式 Director 事件和几组模块登记仍在用。当前包使用的接线归各宿主绑定，支持中的旧包保留参数、返回和原始异常。 |
+| `jsb_node_events.cpp`、`jsb_pointer_dispatcher.cpp`、`jsb_pointer_touch_state.cpp` | 冷视图读取、方法身份登记和兼容调用仍在。逐项迁入各自的输入或 Node 事件适配，验证可覆写方法、旧数据包和 VM 重建后，移除通用分派。 |
+| `NativeCallbackTarget.cpp`、`NativePointerMethods.cpp`、`NativePointerSourceMethods.cpp`、`NativeRichTextInput.cpp` | 仍使用原型方法调用、Vec2 构造重定向及组件层级 getter 身份。由各值类型和回调适配接续，逐项验收接收者、覆写及原始异常。 |
+| `jsb_scheduler.cpp`、`jsb_frame_maintenance.cpp` | Scheduler 方法登记、旧帧桥身份和容器维护仍在用。现行帧任务与容器维护交还 C++ 宿主，旧包登记路径通过相同配置复验后才能退场。 |
+| `jsb_geometry_manual.cpp`、`jsb_module_register.cpp`、V8 `HelperMacros.cpp` 和 `ScriptEngine.cpp` | 几何视图、渲染帧注册回调、Model 构造和旧包编译观察仍引用该模块。把现行登记交还几何和渲染模块，把仍需脚本来源信息的旧入口留在明确的后端边界。 |
+
+`native/CMakeLists.txt` 的源文件列表和编译定义仍引用这对文件。栈分析工具及按旧源码哈希核对的历史验证器仍记录原路径。整对文件退场前按上文门禁迁移活动工具，历史证据保持对应版本。[验收记录](acceptance/native-r7-20261207/node-scene-shell-migration.json)
+
 ### R8 纯内置发布验收
 
 - 复跑 39 项纯内置主表及资源、场景、窗口、输入、渲染和维护专项。核对受支持对象的生命周期、顺序和像素。历史三项两端无入口的资产继续记录，有测试入口后补证据。
