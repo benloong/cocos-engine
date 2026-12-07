@@ -1,0 +1,42 @@
+ccObjectLifecycleCaseNames = () => ['r7-native-sibling-order', 'r7-retired-installers'];
+
+runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-retired-installers') {
+        const names = [
+            [jsb.Node, '_installComponentFrames'],
+            [jsb.Director, '_installFrameStages'],
+            [jsb.Director, '_installFrameMaintenance'],
+            [jsb.Director, '_installSceneAdapter'],
+            [jsb.Director, '_installUISiblingOrder'],
+        ];
+        const exposed = names.filter(([owner, name]) => name in owner || name in owner.prototype);
+        if (exposed.length) throw new Error('Unexpected Native installers: ' + exposed.map(([, name]) => name).join(', '));
+        return { case: caseName, status: 'observed', trace: [], states: { checked: names.length } };
+    }
+
+    const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    const scene = new Scene('Native sibling order');
+    const parent = new Node('parent');
+    scene.addChild(parent);
+    const first = new Node('first');
+    const second = new Node('second');
+    parent.addChild(first);
+    parent.addChild(second);
+    first.addComponent(UITransform).priority = 5;
+    second.addComponent(UITransform).priority = 1;
+    director.runSceneImmediate(scene);
+    first.getComponent(UITransform).priority = 6;
+
+    const children = parent.children;
+    const trace = [];
+    const record = (name) => trace.push([name, children.map(child => child.name + '#' + child.siblingIndex).join(',')]);
+    parent.on(Node.EventType.CHILDREN_ORDER_CHANGED, () => record('indices'));
+    parent.on('childrenSiblingOrderChanged', () => record('literal'));
+    director.once(DirectorEvent.AFTER_UPDATE, () => record('afterUpdate'));
+    director.emit(DirectorEvent.AFTER_UPDATE);
+    const expected = ['indices', 'literal', 'afterUpdate'].map(name => [name, 'second#0,first#1']);
+    if (parent.children !== children || JSON.stringify(trace) !== JSON.stringify(expected)) {
+        throw new Error('Unexpected sibling event order: ' + JSON.stringify(trace));
+    }
+    return { case: caseName, status: 'observed', trace, states: { sameView: true } };
+};

@@ -29,7 +29,6 @@ import { releaseManager } from '../asset/asset-manager/release-manager';
 import { SceneAsset } from '../asset/assets/scene-asset';
 import assetManager from '../asset/asset-manager/asset-manager';
 import { Scene } from '../scene-graph/scene';
-import { NodeEventType } from '../scene-graph/node-event';
 import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
@@ -244,26 +243,6 @@ export function installNativeDirector (): void {
             }
         }
         clear.call({ _callbackTable: oldCallbacks } as any);
-        jsb.Director._installSceneAdapter((operation: number, first: any, second: any): boolean => invoke(() => {
-            switch (operation) {
-            case 1: first.emit(NodeEventType.SCENE_CHANGED_FOR_PERSISTS, second.renderScene); break;
-            case 2: {
-                const nodes = Object.create(null);
-                for (const node of native.getPersistRootNodes()) nodes[node.uuid] = node;
-                releaseManager._autoRelease(first, second, nodes);
-                break;
-            }
-            case 3:
-                first._originalSceneId = second ? native.getOriginalSceneId(first) : '';
-                if (second) releaseManager._addPersistNodeRef(first);
-                else releaseManager._removePersistNodeRef(first);
-                break;
-            case 4:
-                if (first) assetManager.releaseAll();
-                else director.getScheduler().unscheduleAll();
-                break;
-            }
-        }));
         director.addPersistRootNode = function (node): void {
             if (!(node instanceof cclegacy.Node)) { warnID(3800); return; }
             callNative(() => {

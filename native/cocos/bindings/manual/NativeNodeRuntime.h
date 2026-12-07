@@ -53,7 +53,11 @@ void publishSharedNodeRuntimeTypes(const se::Value &legacy, const se::Value &vec
                                    const se::Value &quat, const se::Value &valueType);
 } // namespace cc::bindings
 bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response, bool generatedFirst);
-bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled);
+enum class DirectorAssetOperation { PERSISTENT_SCENE_CHANGED,
+                                    RELEASE_SCENE_ASSETS,
+                                    SET_PERSISTENT_REFERENCE,
+                                    PURGE };
+bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second);
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled);
 bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handled);
 bool is_native_component_hierarchy_getter(v8::Local<v8::Value> method);

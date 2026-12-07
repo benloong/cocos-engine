@@ -1,5 +1,4 @@
-// Native queue/ordering with a legacy fallback for older players. Web keeps its
-// original module and listener registration unchanged.
+// The Native Director owns the sibling queue. Component-only builds use the shared sorter.
 import {
     applyUITransformSiblingOrder as legacyApply,
     clearUITransformSiblingOrder as legacyClear,
@@ -8,21 +7,13 @@ import {
 } from './ui-transform-sibling-order';
 import { director, DirectorEvent } from '../../game/director';
 import type { Node } from '../../scene-graph/node';
-import { callNativeEvent, invokeScriptEvent } from '../../core/event/native-event-bridge.jsb';
+import { callNativeEvent } from '../../core/event/native-event-bridge.jsb';
 
 declare const jsb: any;
-const native = typeof jsb.Director?._installUISiblingOrder === 'function';
+const native = typeof jsb.Director?._queueUISiblingOrder === 'function';
 if (native) {
     director.off(DirectorEvent.AFTER_UPDATE, legacyApply);
     director.off(DirectorEvent.BEFORE_SCENE_LAUNCH, legacyClear);
-    jsb.Director._installUISiblingOrder((parent: Node, permutation: Node[]): boolean => invokeScriptEvent(() => {
-        // This compatibility view also keeps the pointer dispatcher's dirty
-        // notification at the original position, before sibling-order events.
-        const children = parent.children;
-        for (let i = 0; i < permutation.length; ++i) children[i] = permutation[i];
-        children.length = permutation.length;
-        parent.eventProcessor.onUpdatingSiblingIndex();
-    }));
 }
 
 export function queueUITransformSiblingOrder (parent: Node | null): void {

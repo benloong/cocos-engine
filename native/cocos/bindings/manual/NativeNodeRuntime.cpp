@@ -11093,26 +11093,24 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     }
     return true;
 }
-bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
-    const bool hasScheduler = cc::bindings::usesGeneratedDirectorScheduler();
-    handled = (assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || hasScheduler))));
-    if (!handled) return true;
+bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second) {
+    if (!assetManagement.isObject()) return false;
     v8::TryCatch catcher(isolate());
     Value a, b, release, ignored;
     se::internal::seToJsValue(isolate(), first, &a);
     se::internal::seToJsValue(isolate(), second, &b);
     const bool ok = [&] {
-        if (operation == 1) {
+        if (operation == DirectorAssetOperation::PERSISTENT_SCENE_CHANGED) {
             Value scene, method;
             return get(a, "emit", method) && get(b, "renderScene", scene) && call(method, a, {key("scene-changed-for-persists"), scene}, ignored);
         }
-        if (operation == 4) {
+        if (operation == DirectorAssetOperation::PURGE) {
             if (first.toBoolean()) return get(js(assetManagement), "manager", release) && dynamic(release, "releaseAll", {}, ignored);
             return get(js(legacy), "director", release) && dynamic(release, "getScheduler", {}, release) && dynamic(release, "unscheduleAll", {}, ignored);
         }
         if (!get(js(assetManagement), "release", release)) return false;
         auto* director = cc::Director::getInstance();
-        if (operation == 3) {
+        if (operation == DirectorAssetOperation::SET_PERSISTENT_REFERENCE) {
             cc::Node* node = nullptr;
             if (!sevalue_to_native(first, &node) || !node) return false;
             return set(a, "_originalSceneId", key(truth(b) ? director->getOriginalSceneId(node).c_str() : "")) && dynamic(release, truth(b) ? "_addPersistNodeRef" : "_removePersistNodeRef", {a}, ignored);

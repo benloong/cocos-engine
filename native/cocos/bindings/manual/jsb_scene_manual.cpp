@@ -1543,7 +1543,6 @@ const char *activationEventName(ActivationEvent event) {
 cc::ComponentScheduler frameScheduler;
 
     #if defined(CC_NATIVE_DIRECTOR)
-se::Value uiSiblingOrderCallback;
 bool installNativeWidgets(se::State &) {
     cc::Director::getInstance()->getWidgets().install(cc::Director::getInstance()->getEvents());
     return true;
@@ -1599,45 +1598,26 @@ struct QueuedParentReceiver {
 };
 std::unordered_map<cc::Node *, QueuedParentReceiver> uiQueuedParents;
 
-bool installUISiblingOrder(se::State &s) {
-    if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
-    uiSiblingOrderCallback.setObject(s.args()[0].toObject(), true);
+void configureUISiblingOrder(cc::Director *director) {
     cc::UITransform::installSiblingOrder(
-        cc::Director::getInstance()->getEvents(), [](cc::Node *parent) {
-        if (cc::bindings::hasNativeNodeShell()) {
-            if (!cc::bindings::synchronizeNativeChildren(parent)) return false;
-            if (!cc::bindings::notifyNativeInputOrder(parent)) return false;
+        director->getEvents(),
+        [](cc::Node *parent) {
+            if (!cc::bindings::synchronizeNativeChildren(parent) || !cc::bindings::notifyNativeInputOrder(parent)) return false;
             cc::NodeEventProcessor::markInputOrderDirty();
             return true;
-        }
-        auto *wrapper = findLiveNodeWrapper(parent);
-        if (!wrapper) return true;
-        se::AutoHandleScope scope;
-        struct Permutation {
-            std::vector<cc::Node *> nodes;
-            ~Permutation() { for (auto *node : nodes) node->release(); }
-        } permutation;
-        for (const auto &child : parent->getChildren()) {
-            child->addRef();
-            permutation.nodes.push_back(child.get());
-        }
-        se::ValueArray args{se::Value(wrapper), se::Value()};
-        if (!std_vector_to_seval(permutation.nodes, &args[1])) return false;
-        se::Value result;
-        return uiSiblingOrderCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean(); }, [](cc::Node *parent, bool retain) {
-        if (retain) {
-            auto &entry = uiQueuedParents[parent];
-            ++entry.references;
-            auto *wrapper = findLiveNodeWrapper(parent);
-            if (!wrapper) return;
-            if (entry.receiver.isUndefined()) entry.receiver.setObject(wrapper, true);
-        } else {
-            const auto found = uiQueuedParents.find(parent);
-            if (found != uiQueuedParents.end() && --found->second.references == 0) uiQueuedParents.erase(found);
-        } });
-    return true;
+        },
+        [](cc::Node *parent, bool retain) {
+            if (retain) {
+                auto &entry = uiQueuedParents[parent];
+                ++entry.references;
+                auto *wrapper = findLiveNodeWrapper(parent);
+                if (wrapper && entry.receiver.isUndefined()) entry.receiver.setObject(wrapper, true);
+            } else {
+                const auto found = uiQueuedParents.find(parent);
+                if (found != uiQueuedParents.end() && --found->second.references == 0) uiQueuedParents.erase(found);
+            }
+        });
 }
-SE_BIND_FUNC(installUISiblingOrder)
 
 bool queueUISiblingOrder(se::State &s) {
     if (s.args().size() != 1) return false;
@@ -1655,22 +1635,11 @@ SE_BIND_FUNC(clearUISiblingOrder)
 bool applyUISiblingOrder(se::State &) { return cc::UITransform::applySiblingOrder(); }
 SE_BIND_FUNC(applyUISiblingOrder)
 se::Value directorSceneReceiver;
-se::Value directorSceneAdapter;
 se::Value directorRawEmit;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
-bool invokeDirectorSceneAdapter(uint32_t operation, const se::Value &first, const se::Value &second) {
-    const se::ValueArray args{se::Value(operation), first, second};
-    se::Value result;
-    return directorSceneAdapter.isObject() && directorSceneAdapter.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
-}
-bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Value &second = se::Value()) {
+bool adaptDirectorScene(DirectorAssetOperation operation, const se::Value &first, const se::Value &second = se::Value()) {
     se::AutoHandleScope scope;
-        #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    bool handled;
-    const bool ok = adapt_native_director_assets(operation, first, second, handled);
-    if (handled || !ok) return ok;
-        #endif
-    return invokeDirectorSceneAdapter(operation, first, second);
+    return adapt_native_director_assets(operation, first, second);
 }
 void retainDirectorScene(cc::Scene *scene) {
     se::AutoHandleScope scope;
@@ -1681,21 +1650,19 @@ void retainDirectorScene(cc::Scene *scene) {
     }
     directorSceneReceiver = std::move(receiver);
 }
-bool installDirectorSceneAdapter(se::State &s) {
-    if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
-    directorSceneAdapter.setObject(s.args()[0].toObject(), true);
-    cc::Director::getInstance()->setSceneOwnership({retainDirectorScene, [](cc::Node *node, bool added) {
-                                                        se::AutoHandleScope scope;
-                                                        se::Value value;
-                                                        if (!nativevalue_to_se(node, value)) return;
-                                                        if (added) persistentSceneReceivers[node].setObject(value.toObject(), true);
-                                                        adaptDirectorScene(3, value, se::Value(added));
-                                                        if (!added) persistentSceneReceivers.erase(node);
-                                                    }});
-    cc::Director::getInstance()->setPurgeCallback([](bool releaseAssets) { return adaptDirectorScene(4, se::Value(releaseAssets)); });
-    return true;
+void configureDirectorSceneOwnership(cc::Director *director) {
+    director->setSceneOwnership({retainDirectorScene, [](cc::Node *node, bool added) {
+        se::AutoHandleScope scope;
+        se::Value value;
+        if (!nativevalue_to_se(node, value)) return;
+        if (added) persistentSceneReceivers[node].setObject(value.toObject(), true);
+        adaptDirectorScene(DirectorAssetOperation::SET_PERSISTENT_REFERENCE, value, se::Value(added));
+        if (!added) persistentSceneReceivers.erase(node);
+    }});
+    director->setPurgeCallback([](bool releaseAssets) {
+        return adaptDirectorScene(DirectorAssetOperation::PURGE, se::Value(releaseAssets));
+    });
 }
-SE_BIND_FUNC(installDirectorSceneAdapter)
 bool commitDirectorScene(se::State &s) {
     if (s.args().size() != 3) return false;
     cc::Scene *scene = nullptr;
@@ -1706,19 +1673,17 @@ bool commitDirectorScene(se::State &s) {
         const se::Value &after;
         Transition(const se::Value &before, const se::Value &after)
         : before(before), after(after) {}
-        bool adapt(uint32_t operation, const se::Value &first, const se::Value &second) const {
-            se::AutoHandleScope scope;
-            return invokeDirectorSceneAdapter(operation, first, second);
-        }
         bool persistentSceneChanged(cc::Node *node, cc::Scene *scene) override {
             se::Value nodeValue;
             se::Value sceneValue;
-            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue) && adapt(1, nodeValue, sceneValue);
+            return nativevalue_to_se(node, nodeValue) && nativevalue_to_se(scene, sceneValue) &&
+                   adaptDirectorScene(DirectorAssetOperation::PERSISTENT_SCENE_CHANGED, nodeValue, sceneValue);
         }
         bool releaseAssets(cc::Scene *previous, cc::Scene *next) override {
             se::Value oldValue;
             se::Value nextValue;
-            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue) && adapt(2, oldValue, nextValue);
+            return nativevalue_to_se(previous, oldValue) && nativevalue_to_se(next, nextValue) &&
+                   adaptDirectorScene(DirectorAssetOperation::RELEASE_SCENE_ASSETS, oldValue, nextValue);
         }
         bool beforeLoad() override {
             if (before.isNullOrUndefined()) return true;
@@ -2339,11 +2304,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     directorVal.toObject()->defineFunction("_installNativeWidgets", _SE(installNativeWidgets));
     nodeVal.toObject()->setProperty("_nativeActivationSignals", se::Value(true));
     directorVal.toObject()->defineFunction("_widgetManager", _SE(nativeWidgetManager));
-    directorVal.toObject()->defineFunction("_installUISiblingOrder", _SE(installUISiblingOrder));
     directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));
     directorVal.toObject()->defineFunction("_clearUISiblingOrder", _SE(clearUISiblingOrder));
     directorVal.toObject()->defineFunction("_applyUISiblingOrder", _SE(applyUISiblingOrder));
-    directorVal.toObject()->defineFunction("_installSceneAdapter", _SE(installDirectorSceneAdapter));
     if (!register_director_systems(directorVal.toObject())) return false;
     if (!register_frame_maintenance(directorVal.toObject())) return false;
     if (!register_input_frame(directorVal.toObject())) return false;
@@ -2363,13 +2326,14 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     __jsb_cc_Director_proto->getProperty("_emit", &directorRawEmit);
         #endif
-    cc::Director::getInstance()->initialize(&frameScheduler, nullptr);
+    auto *director = cc::Director::getInstance();
+    director->initialize(&frameScheduler, nullptr);
+    configureDirectorSceneOwnership(director);
+    configureUISiblingOrder(director);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->shutdown();
-        uiSiblingOrderCallback.setUndefined();
         uiQueuedParents.clear();
         directorSceneReceiver.setUndefined();
-        directorSceneAdapter.setUndefined();
         directorRawEmit.setUndefined();
         persistentSceneReceivers.clear();
     });
