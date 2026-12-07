@@ -1,0 +1,118 @@
+{
+  "status": "passed",
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "601c4195586c0f7c3463479c69d1892f9b37341b",
+  "playerSHA256": "8c69519b535f51a72f647b7346454b336af8a6ec1b90109e0fc26c612083566e",
+  "engineJSSHA256": "b1a14b0141ce7cf9bd77319f50cd8d40420fdc9717a76b37a5e08ea9d112530d",
+  "webImplementationChanged": false,
+  "generatedBindings": {
+    "config": {
+      "path": "native/tools/swig-config/scene.i",
+      "sha256": "873b63c98e44e74e671440f3095208dba72f5c0b2e18f6dd57a8834fb118326c"
+    },
+    "generated": {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+      "sha256": "d42663cbeb03a318311029e973d6738f7b008e97d02d68c443767266e982bdc5"
+    },
+    "routes": [
+      "_registerRenderPipeline",
+      "_selectBuiltinPipeline",
+      "_getRenderRoot",
+      "_trySetRenderRoot"
+    ]
+  },
+  "currentSDK": {
+    "build": {
+      "path": "native/tests/2d-poc/build/r7-director-pipeline-engine-final.log",
+      "sha256": "32bc5759bab84051b57a433e7810060da07a69ed71cece8a7a16ec490af2bece"
+    },
+    "nativeBuild": {
+      "path": "native/tests/2d-poc/build/r7-director-pipeline-build-2.log",
+      "sha256": "5d04afdf233e3f755cb57d13169d974967e9238094e072c784572bcb4b7f9cb0"
+    },
+    "facade": "cocos/game/director.jsb.ts",
+    "vmRunsPerTest": 2,
+    "noLegacyDirectorRenderMetadata": true,
+    "renderCases": {
+      "builtin": {
+        "path": "native/tests/2d-poc/build/r7-director-render-builtin.json",
+        "sha256": "f9ac5c02a3ff106fc3a18043e7cd6c48c71e456668200218a9e0a9c494f68c72"
+      },
+      "override": {
+        "path": "native/tests/2d-poc/build/r7-director-render-override.json",
+        "sha256": "0284f437c80e3d7130aec55f98e1bbe6ba652d6114cdd44e44e80cf44d1c0625"
+      },
+      "root-owner": {
+        "path": "native/tests/2d-poc/build/r7-director-render-root-owner.json",
+        "sha256": "fad9f97fc95b5dd556215b95b2d3e8ac96ae86852bbcf6b552a25430986b36ed"
+      },
+      "build-tests": {
+        "path": "native/tests/2d-poc/build/r7-director-render-build-tests.json",
+        "sha256": "4ddb4cd5006db9a21d09b9c663c30493c739f9add81e9212e9380e11fb0e3f2d"
+      },
+      "setup": {
+        "path": "native/tests/2d-poc/build/r7-director-render-setup.json",
+        "sha256": "ec9c360511f4dccb1263f12cca6a7ba19325f9c4ba1e01b7916e331acbd00587"
+      }
+    },
+    "renderObservations": 43,
+    "rootObservations": 10
+  },
+  "oldPackage": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-director-render-legacy.json",
+      "sha256": "d9e2d1550015f5be847d0343a4040457659bec4f4ef49f0e7a2f1e64abc0d30b"
+    },
+    "comparedWith": {
+      "path": "native/tests/2d-poc/build/r7-pipeline-forwarder-legacy.json",
+      "sha256": "09d1324d8b800d272a93ab2fa410cc05dc533bfacd9885e94dd59b17b23a0cc6"
+    },
+    "vmRuns": 2
+  },
+  "mainTable": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-director-render-main/results.json",
+      "sha256": "e3dca019f1b6297c6cace411c5889fe1d69f9275619a65479674ba2acf3bf0eb"
+    },
+    "webBaseline": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "zeroEntry": {
+    "desktop": {
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-director-render-desktop.json",
+        "sha256": "c4cb53506504421987cc20cec81a5aab5bf6fe6a86f97fd2f623cfefe712ccca"
+      },
+      "actions": [
+        "press",
+        "release",
+        "resize",
+        "touch-start",
+        "touch-move",
+        "touch-end",
+        "touch-restart",
+        "touch-cancel"
+      ]
+    },
+    "nonempty": {
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-director-render-shrink.json",
+        "sha256": "b313ad5e773f29b6bc3cb7f8ff3b84afda1a69a43936f3410a3bb008e5b4953c"
+      },
+      "frames": 280,
+      "afterCalibration": 10
+    },
+    "engineJSInvocations": 0,
+    "vmAPIEntries": 0
+  }
+}

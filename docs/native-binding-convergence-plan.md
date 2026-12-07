@@ -711,10 +711,10 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 | `input/input-dispatch.jsb.ts` | Director 和 `input/system-event.jsb.ts` 通过副作用导入登记旧输入分派。 | 默认分派归 Native，仍受支持的显式数据包与用户交付归各自适配。 | 阶段 2–3 先去默认登记。阶段 4 清理组件专用脚本分派。副作用导入和协议调用都消失后才删文件。 |
 | `scene-graph/node-event-processor.jsb.ts` | `scene-graph/index.jsb.ts` 在启动时导入，文件接通 `_installEventPrototype` 与指针触摸元数据。 | Native Node 输入传播、公开监听接口和用户事件适配。 | 阶段 2–3 去掉默认处理器安装。移除监听或旧壳的接线前，完成阶段 3 的旧包与阶段 4 的组件专用入口退场。无副作用导入后可删文件。 |
 | `core/event/native-event-bridge.jsb.ts` | Director、Scheduler、Node、`system-event.jsb.ts` 和旧触摸源使用身份、调用与异常帮助函数。 | 对应用户回调的窄 `se` 适配及受支持的旧脚本事件入口。 | 阶段 2–3 移除默认回桥调用，阶段 4 退出组件专用调用后复验仍支持的公开边界。仍被计时器或兼容事件使用的函数保留。 |
-| `game/director-export.jsb.ts`、`game/director.jsb.ts` | `cc.config.json` 用前者替换 Director 模块。Native game 入口导出后者，后者负责加载、提交及多组运行时安装。 | 公开 `Director`／`director` 保留 Native 薄壳。加载和场景组装归 JSB，帧驱动及提交激活归 C++。 | 阶段 2–3 去掉 TS 构造接管、旧默认帧和输入安装。公开导出及回退配置通过后可合并冗余导出文件，保留仍需要的加载和组装入口。 |
+| `game/director.jsb.ts` | Native 模块覆盖和 game 入口使用同一个薄壳。原 `game/director-export.jsb.ts` 已删除。当前 SDK 通过 SWIG 登记构图回调、选择默认管线及交接 Root。 | 公开 `Director`／`director` 保留 Native 薄壳。加载、场景组装和显式构图回调归 JSB，默认构图、帧驱动及提交激活归 C++。 | 继续清理薄壳中其他运行时安装。旧包仍使用的构造和描述符接线随对应协议退场。 |
 | `2d/framework/native-ui-component.jsb.ts`、`native-ui-renderer.jsb.ts` | UITransform、UIOpacity、RenderRoot2D、Canvas、Camera、Widget、Button 等使用注册帮助函数。Mask、Label、Graphics 共享 renderer 注册。 | 内置类型、继承与运行行为归 C++ 和 SWIG。真实类型的薄壳提供必要的序列化注册。 | 阶段 2 按组件退出 TS 后端、默认构造接管和状态副本，阶段 3 保留仍受支持的旧开关回退。全部默认及回退导入已迁出才删对应帮助文件。 |
 | `2d/framework/native-component-backend.jsb.ts`、`native-ui-color.jsb.ts` | Sprite 和 UIRenderer 使用描述符保护或颜色视图，UI 组件与 renderer 帮助文件也导入它们。 | 公开属性归 SWIG，仍需要的颜色视图留在对应窄适配或类薄壳，沿用共享缓冲区。 | 阶段 2 验证颜色读写、解绑和序列化往返后删方法接管及重复状态。阶段 3 核对旧包仍用的描述符布局。无调用方后再删帮助文件。 |
-| `root.jsb.ts`、`render-scene/core/render-scene.jsb.ts`、`render-scene/scene/model.jsb.ts` | Root 薄壳交付模型池与管线转发元数据。Native 模块替换将 RenderScene 和 Model 指向相应薄壳，交付 mainLight getter 和 Model `_ctor`。 | Root、RenderScene 和 Model 保留公开薄壳。工厂、设备引用、主光源及默认渲染状态归各自的 C++ 模块。 | 阶段 2 把通用安装包收口到对应模块或生成入口，阶段 3 迁出旧身份识别。保留自定义构造、getter 与转发合同，薄壳继续服务公开 API。 |
+| `root.jsb.ts`、`render-scene/core/render-scene.jsb.ts`、`render-scene/scene/model.jsb.ts` | Root 薄壳仍交付模型池元数据。当前 SDK 的构图转发由 Director 生成绑定登记，旧播放器回退仍由 Root 薄壳交付。RenderScene 和 Model 薄壳交付 mainLight getter 和 Model `_ctor`。 | Root、RenderScene 和 Model 保留公开薄壳。工厂、设备引用、主光源及默认渲染状态归各自的 C++ 模块。 | 阶段 2 把通用安装包收口到对应模块或生成入口，阶段 3 迁出旧身份识别。保留自定义构造、getter 与转发合同，薄壳继续服务公开 API。 |
 | `rendering/custom/index.jsb.ts`、`rendering/custom/framework.jsb.ts`、`rendering/index.jsb.ts` | Root、Director 和公开渲染 API 使用管线服务、resize 门面、管线命名空间与几何登记。项目默认构建器自身通过 `editor/assets/default_renderpipeline/builtin-pipeline.ts` 登记。 | 默认构图、布局解码和 resize 状态归 Native 渲染。公开构建器、渲染回调、自定义解压与加载交接保留脚本入口。 | 阶段 2–3 收口通用安装和旧包回退。当前包及旧包在解码、实际绘制、resize 和回调顺序上通过对照后才删对应旧默认分支。 |
 | `scene-graph/node.jsb.ts`、`component.jsb.ts`、`scene.jsb.ts`、`scene-globals.jsb.ts`、`prefab/prefab.jsb.ts` | Native 模块替换、场景图入口和资源加载依赖这些包装、公开接口及序列化元数据。 | 保留类薄壳。C++ 持有并运行对象，JSB 提供公开映射、反序列化及需要的组装与回滚。 | 阶段 2–3 先移除原型接管、组件状态副本及旧组装分派。阶段 4 退出用户组件构造和 hook 回退。保留公开映射与加载职责。 |
 | `asset/assets/*.jsb.ts`、`2d/assets/*.jsb.ts`、`2d/components/*.jsb.ts`，以及已纳入计划的 UITransform、UIRenderer、RenderRoot2D、Canvas、Camera 薄壳 | Native 资源和 2D 模块加载、序列化入口和公开构造使用这些模块。部分薄壳仍交付旧安装元数据。 | 保留计划范围内的 Asset 和组件薄壳。共享资源引用、销毁和内置组件生命周期归 C++。 | 阶段 2–3 按资源或组件移除旧安装、回退业务和重复状态，验收共享资源、加载和序列化。范围仍以 [2D 清单](native-2d-class-scope.md)为准。 |
@@ -831,7 +831,15 @@ Windows Release 使用从源码重新构建的 SDK。专项在首次及重建 VM
 
 当前包通过主动禁用 `_dispatch` 的测试。旧包的行为对照覆盖首次及重建 VM。Scheduler 和 System 帧专项覆盖计时顺序、取消、原始异常及 GC，结果与前一批一致。Windows Release 的八项实窗操作及非空场景 206 帧和校准后 10 帧保持帧内、帧间零引擎 JS、零 VM API 入口。39 项纯内置主表中 36 项与冻结 Web 基线一致，其余三项在两端均无测试入口。生成变更限于 `jsb_scene_auto.h/.cpp` 及其生成中间副本。[验收记录](acceptance/native-r7-20261207/scheduler-controller-generated-binding.json)
 
-旧版 `_installScheduler`、`_setScheduler` 及对应标签仍有旧包调用方。Director 的构图、Root 就绪及双薄壳接线仍在本计划的退场清单内。
+旧版 `_installScheduler`、`_setScheduler` 及对应标签仍有旧包调用方。
+
+#### 2026-12-07 Director 构图与 Root 交接改用生成绑定
+
+产品提交 `601c419558` 将当前 Native SDK 的 Director 入口合到 `game/director.jsb.ts`。SWIG 生成 `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot` 和 `_trySetRenderRoot`。Director 继续持有 Root 并沿用现有 se 包装。NativePipeline 根据正式的管线选择与登记状态执行默认 C++ 构图，遇到自定义构建器或显式渲染回调时使用已登记的脚本边界。
+
+当前 SDK 退出 `directorScheduler.initialization` 的渲染安装与 `rootAssetView` 的转发安装。旧整包仍使用 Root 访问器、构图与管线名称的标签分派，旧初始化与转发标签随旧整包协议退场。Root 自身的构造和模型池继续按退场清单核对。Web 的 Director 与渲染实现不变。
+
+Windows Release 专项覆盖 VM 重建、Root 包装身份、无效赋值、回调的原始异常、视口像素、自定义构建器及显式渲染回调。受支持旧包的渲染专项与原记录一致。39 项纯内置主表中 36 项与冻结 Web 基线一致，三项资产在两端均无测试入口。八项实窗操作、非空场景的 280 个采样帧及校准后 10 帧均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/director-render-generated-binding.json)
 
 ### R8 纯内置发布验收
 
