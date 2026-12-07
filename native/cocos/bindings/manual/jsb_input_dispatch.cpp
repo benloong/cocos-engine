@@ -18,7 +18,7 @@ namespace {
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 using Arguments = std::array<Value, 5>;
-se::Value input, target, methods, pointer, pointerDispatch, pointerThrow;
+se::Value input, target, methods;
 se::Value systemPrototype;
 uint64_t nextHandle{0};
 enum Operation { ON,
@@ -402,10 +402,6 @@ bool recover(Object dispatcher, NativeEventScope& error) {
     if (!clear_input_frame_events()) return false;
     Value method;
     if (!get(dispatcher, "onThrowException", method)) return false;
-    if (matches(dispatcher, pointer) && matches(method, pointerThrow)) {
-        cc::Director::getInstance()->getPointerEvents().onThrowException();
-        return true;
-    }
     if (saved(dispatcher, "global") && saved(method, "globalThrow")) return true;
     Value ignored;
     return invoke(dispatcher, method, {}, ignored);
@@ -418,20 +414,69 @@ bool legacyEmpty(Value type) {
     if (!target.toObject()->_getJSObject()->GetOwnPropertyDescriptor(context, key("_callbackTable")).ToLocal(&descriptor) || !descriptor->IsObject() || !get(descriptor.As<v8::Object>(), "value", table) || !get(methods.toObject()->_getJSObject(), "legacyTable", expected) || !table->StrictEquals(expected) || !table->IsObject() || table->IsProxy() || !table.As<v8::Object>()->GetPrototype()->IsNull()) return false;
     return table.As<v8::Object>()->GetOwnPropertyDescriptor(context, type.As<v8::String>()).ToLocal(&row) && row->IsUndefined();
 }
+bool routePointer(const InputPayload& event, NativeEventScope& error, bool& next) {
+    auto& dispatcher = cc::Director::getInstance()->getPointerEvents();
+    auto* isolate = v8::Isolate::GetCurrent();
+    v8::TryCatch catcher(isolate);
+    se::Value view;
+    bool ok = false;
+    if (event.script) {
+        ok = dispatch_script_pointer_event(*event.script, next);
+    } else if (event.native && existing_pointer_event_view(*event.native, view)) {
+        const bool delivered = dispatch_script_pointer_event(view, next);
+        ok = event.sync() && delivered;
+    } else if (event.native) {
+        ok = dispatcher.dispatch(*event.native, next);
+    }
+    if (ok) return true;
+    if (catcher.HasCaught()) {
+        const auto value = catcher.Exception();
+        catcher.Reset();
+        capture(error, value);
+    }
+    if (!error.failed()) capture(error, v8::Exception::TypeError(key("Native pointer dispatch failed")));
+    if (clear_input_frame_events()) {
+        dispatcher.onThrowException();
+    } else if (catcher.HasCaught()) {
+        const auto value = catcher.Exception();
+        catcher.Reset();
+        capture(error, value);
+    }
+    return false;
+}
 bool route(const InputPayload& event, NativeEventScope& error) {
     const auto owner = input.toObject()->_getJSObject();
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     Value list, length;
     if (!get(owner, "_eventDispatcherList", list) || !list->IsObject() || !get(list.As<v8::Object>(), "length", length)) return false;
+    bool pointerPending = true;
     for (uint32_t i = 0;; ++i) {
         double count;
         if (!length->NumberValue(context).To(&count)) return false;
-        if (!(i < count)) return true;
+        if (!(i < count)) {
+            bool next = true;
+            return !pointerPending || routePointer(event, error, next);
+        }
         Value current, dispatcher;
         // The array object is live; only the original length value is saved.
         // Entry lookup precedes the legacy try/catch recovery boundary.
         if (!get(owner, "_eventDispatcherList", current) || !current->IsObject() || !current.As<v8::Object>()->Get(context, i).ToLocal(&dispatcher)) return false;
+        if (pointerPending) {
+            // UI priority is 1. Script dispatchers above it retain their place
+            // ahead of the native UI route. Equal priorities follow it.
+            double priority = 0;
+            if (dispatcher->IsObject() && !saved(dispatcher, "global")) {
+                Value value;
+                if (!get(dispatcher.As<v8::Object>(), "priority", value) || !value->NumberValue(context).To(&priority)) return false;
+            }
+            if (!(priority > 1)) {
+                pointerPending = false;
+                bool next = true;
+                if (!routePointer(event, error, next)) return false;
+                if (!next) return true;
+            }
+        }
         v8::TryCatch catcher(isolate);
         bool next = true;
         const auto dispatch = [&] {
@@ -439,15 +484,6 @@ bool route(const InputPayload& event, NativeEventScope& error) {
             const auto object = dispatcher.As<v8::Object>();
             Value method;
             if (!get(object, "dispatchEvent", method)) return false;
-            if (matches(dispatcher, pointer) && matches(method, pointerDispatch)) {
-                se::Value value;
-                if (event.script) return dispatch_script_pointer_event(*event.script, next);
-                if (event.native && existing_pointer_event_view(*event.native, value)) {
-                    const bool ok = dispatch_script_pointer_event(value, next);
-                    return event.sync() && ok;
-                }
-                return event.native && cc::Director::getInstance()->getPointerEvents().dispatch(*event.native, next);
-            }
             if (saved(dispatcher, "global") && saved(method, "globalDispatch")) {
                 Value receiver, emit, type;
                 if (!get(object, "_inputEventTarget", receiver)) return false;
@@ -866,13 +902,6 @@ bool install(se::State& state) {
 }
 SE_BIND_FUNC(install)
 } // namespace
-bool configure_input_pointer_route(const se::Value& source, const se::Value& dispatch, const se::Value& onThrow) {
-    if (!source.isObject() || !dispatch.isObject() || !onThrow.isObject()) return false;
-    pointer.setObject(source.toObject(), true);
-    pointerDispatch.setObject(dispatch.toObject(), true);
-    pointerThrow.setObject(onThrow.toObject(), true);
-    return true;
-}
 bool is_default_input_emit(const se::Value& method) {
     Value value;
     se::internal::seToJsValue(v8::Isolate::GetCurrent(), method, &value);
@@ -912,13 +941,12 @@ bool register_input_dispatch(se::Object* directorClass) {
         events().clear();
         nextHandle = 0;
         for (auto& value : apiFunctions) value.setUndefined();
-        for (auto* value : {&input, &target, &methods, &pointer, &pointerDispatch, &pointerThrow, &systemPrototype}) value->setUndefined();
+        for (auto* value : {&input, &target, &methods, &systemPrototype}) value->setUndefined();
     });
     return directorClass->defineFunction("_installInputDispatch", _SE(install)) && directorClass->defineFunction("_inputTarget", _SE(targetCommand)) && directorClass->defineFunction("_dispatchInput", _SE(command)) && directorClass->defineFunction("_inputForward", _SE(installForward));
 }
 #else
 bool register_input_dispatch(se::Object*) { return true; }
-bool configure_input_pointer_route(const se::Value&, const se::Value&, const se::Value&) { return false; }
 bool is_default_input_emit(const se::Value&) { return false; }
 bool dispatch_script_input_event(const se::Value&, bool) { return false; }
 bool dispatch_native_input_event(cc::PointerEvent&, bool) { return false; }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 function installPointerInputFixture(cc, native) {
-    const { director, Node, UITransform, Camera, EventTouch, Touch, Vec3, input } = cc;
+    const { director, Node, UITransform, Camera, EventMouse, EventTouch, Touch, Vec3, input } = cc;
     const check = (value, message) => { if (!value) throw Error(message); };
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
@@ -85,6 +85,46 @@ function installPointerInputFixture(cc, native) {
         send('duplicate', 'touch-start', [[91, 0, 0], [91, 2, 0]]); a.off('touch-start');
         check(duplicate.length === 2 && duplicate[0] === duplicate[1], 'duplicate coordinates not updated before dispatch'); cases.duplicate = true;
         a.on('touch-cancel', () => {}); send('duplicateCancel', 'touch-cancel', [[91, 2, 0]]); a.off('touch-cancel');
+        const dispatchOrder = [];
+        const addDispatcher = (priority, name) => ({
+            priority,
+            dispatchEvent () { dispatchOrder.push(name); return true; },
+            onThrowException () {},
+        });
+        const high = addDispatcher(2, 'high');
+        const same = addDispatcher(1, 'same');
+        const observeNode = () => dispatchOrder.push('node');
+        const observeGlobal = () => dispatchOrder.push('global');
+        const sendMouse = (x) => {
+            const point = camera.camera.worldToScreen(new Vec3(), new Vec3(x, 0, 0));
+            const event = new EventMouse('mouse-down', true, undefined, 1);
+            event.setLocation(point.x, point.y);
+            input._emitEvent(event);
+        };
+        input._registerEventDispatcher(high);
+        input._registerEventDispatcher(same);
+        input.on('mouse-down', observeGlobal);
+        a.on('mouse-down', observeNode);
+        sendMouse(0);
+        check(dispatchOrder.join() === 'high,node', 'native UI priority and swallow');
+        a.off('mouse-down', observeNode);
+        dispatchOrder.length = 0;
+        sendMouse(0);
+        check(dispatchOrder.join() === 'high,same,global', 'dispatcher order after removing the Node listener');
+        const failure = Symbol('original pointer failure');
+        const fail = () => { throw failure; };
+        a.once('mouse-down', fail);
+        let caught;
+        try { sendMouse(0); } catch (error) { caught = error; }
+        check(caught === failure, 'pointer route changed the original exception');
+        dispatchOrder.length = 0;
+        sendMouse(0);
+        check(dispatchOrder.join() === 'high,same,global', 'pointer dispatch did not recover after failure');
+        input.off('mouse-down', observeGlobal);
+        for (const dispatcher of [high, same]) {
+            input._eventDispatcherList.splice(input._eventDispatcherList.indexOf(dispatcher), 1);
+        }
+        cases.dispatchOrder = true;
         if (native) for (const name of ['silentStart', 'silentEnd']) check(counts[name] === 0, name + ' entered JS');
         a._destroyImmediate(); cameraNode._destroyImmediate();
         console.log('POINTER_INPUT ' + JSON.stringify({ native, cases, counts }));

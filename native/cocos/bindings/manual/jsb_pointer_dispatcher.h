@@ -3,10 +3,6 @@
 #include "bindings/jswrapper/config.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
-    #include <vector>
-bool invoke_native_pointer_dispatcher_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
-                                             const std::vector<v8::Local<v8::Value>>& arguments,
-                                             v8::Local<v8::Value>& result, bool& handled);
 // Keep the registered native fast path synchronized when a default public
 // prototype method is replaced during binding bootstrap.
 bool refresh_native_pointer_location(v8::Local<v8::Object> prototype, v8::Local<v8::Value> previous, v8::Local<v8::Value> replacement);
@@ -32,4 +28,5 @@ bool bind_pointer_node_views(se::Object* nodePrototype, se::Object* processorPro
 // return is an entered failure: never fall back or continue in script.
 bool clean_native_pointer_processor(cc::Node* node, se::Object* processor, bool& handled);
 bool native_pointer_needs_script_route(cc::Node* node);
+bool set_pointer_processor_registered(se::Object *processor, bool registered);
 bool dispatch_script_pointer_event(const se::Value& value, bool& next);

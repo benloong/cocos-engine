@@ -612,8 +612,6 @@ bool call(Value method, Value receiver, Arguments arguments, Value &result) {
     bool handled;
     if (!cc::bindings::invokeLegacyRuntimeMethod(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
-    if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
     if (!invoke_native_callback_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!project_native_callback_storage(receiver)) return false;
@@ -685,8 +683,13 @@ bool api(unsigned index, const Arguments &arguments, Value &result, Value method
     se::internal::seToJsValue(isolate(), state.rval(), &result);
     return true;
 }
+bool updatePointerRegistration(Value processor, bool registered) {
+    se::Value view;
+    se::internal::jsToSeValue(isolate(), processor, &view);
+    return view.isObject() && set_pointer_processor_registered(view.toObject(), registered);
+}
 bool removed(Value processor) {
-    Value flag, value, ignored, callbacks;
+    Value flag, value;
     if (!get(processor, "shouldHandleEventTouch", flag)) return false;
     if (truth(flag)) {
         if (!dynamic(processor, "_hasTouchListeners", {}, value)) return false;
@@ -698,7 +701,7 @@ bool removed(Value processor) {
         if (!truth(value) && !set(processor, "shouldHandleEventMouse", v8::False(isolate()))) return false;
     }
     if (!dynamic(processor, "_hasPointerListeners", {}, value)) return false;
-    return truth(value) || (get(js(processorClass), "callbacksInvoker", callbacks) && dynamic(callbacks, "emit", {v8::Integer::New(isolate(), 1), processor}, ignored));
+    return truth(value) || updatePointerRegistration(processor, false);
 }
 bool iterate(Value iterable, const std::function<bool(Value)> &body) {
     Object boxed;
@@ -894,7 +897,7 @@ bool run(Object data, Value receiver, const Arguments &arguments, Value &result)
         if (truth(touch) || truth(mouse)) {
             if (!dynamic(receiver, "_hasPointerListeners", {}, value)) return false;
             if (!truth(value) || native_pointer_needs_script_route(touchOwner(receiver))) {
-                if (!get(js(processorClass), "callbacksInvoker", value) || !dynamic(value, "emit", {v8::Integer::New(isolate(), 0), receiver}, ignored)) return false;
+                if (!updatePointerRegistration(receiver, true)) return false;
             }
         }
         return true;

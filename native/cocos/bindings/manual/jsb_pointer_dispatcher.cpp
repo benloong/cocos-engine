@@ -15,7 +15,6 @@
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/jsb_conversions.h"
-    #include "bindings/manual/jsb_input_dispatch.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "bindings/manual/jsb_node_shell.h"
     #include "bindings/manual/jsb_pointer_touch_state.h"
@@ -28,12 +27,9 @@ namespace {
 using Registry = cc::PointerEventDispatcher;
 using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
-se::Value facade, commandBuiltin, callBuiltin, getBuiltin;
-se::Value facadeInstaller;
-v8::Global<v8::Private> facadeMethodKey;
-bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result);
-bool installFacade(Object metadata);
-bool executePointerCommand(const se::ValueArray& arguments, se::Value& returned);
+se::Value getBuiltin;
+enum class PointerCallback { CAMERA_PRIORITY, MOUSE, TOUCH, CANCEL_TOUCH, TOUCH_ID, DISPATCH };
+bool invokePointerCallback(PointerCallback operation, Value receiver, Value event, Value& result);
 enum NodePointerMethod {
     UI_TRANSFORM, NODE_DISPATCH, MOUSE_EVENT, MOUSE_DOWN, MOUSE_UP, MOUSE_MOVE, MOUSE_WHEEL,
     MOUSE_ENTER, MOUSE_LEAVE, TOUCH_EVENT, TOUCH_START, TOUCH_MOVE, TOUCH_END, TOUCH_CANCEL,
@@ -48,7 +44,7 @@ static_assert(std::size(nodePointerNames) == NODE_POINTER_METHOD_COUNT);
 std::array<se::Value, NODE_POINTER_METHOD_COUNT> nodePointerMethods;
 se::Value mouseEventPrototype, mouseLocation;
 se::Value transformHitTest, transformCameraPriority;
-se::Value touchEventPrototype, touchLocation, processorDispatch;
+se::Value touchEventPrototype, touchEventConstructor, touchLocation, processorDispatch;
 std::map<Registry::Event*, std::vector<se::Value>> touchEndValues;
 se::Value mouseGetters[2], mouseSetters[2];
 struct FailureScope;
@@ -115,22 +111,25 @@ bool standardMouseLocation(Object object) {
 bool standardTouchLocation(Object object) {
     return touchLocation.isObject() && standard(object, "getLocation", touchLocation.toObject()->_getJSObject());
 }
-bool call(unsigned operation, Object receiver, const se::Value& event, se::Value& result) {
-    if (!facade.isObject()) return false;
+void reportPointerError(Value error) {
+    auto* isolate = v8::Isolate::GetCurrent();
+    se::HandleObject envelope(se::Object::createPlainObject());
+    envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
+    capture_native_event_error(envelope.get());
+}
+bool call(PointerCallback operation, Object receiver, const se::Value& event, se::Value& result) {
     auto* isolate = v8::Isolate::GetCurrent();
     v8::TryCatch catcher(isolate);
     Value raw, returned;
     se::internal::seToJsValue(isolate, event, &raw);
-    if (runFacadeOperation(operation, receiver, raw, returned)) {
+    if (invokePointerCallback(operation, receiver, raw, returned)) {
         se::internal::jsToSeValue(isolate, returned, &result);
         return true;
     }
     if (catcher.HasCaught()) {
         const auto error = catcher.Exception();
         catcher.Reset();
-        se::HandleObject envelope(se::Object::createPlainObject());
-        envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
-        capture_native_event_error(envelope.get());
+        reportPointerError(error);
         if (catcher.HasCaught()) catcher.ReThrow();
     }
     if (activeFailure) activeFailure->reported = true;
@@ -344,7 +343,7 @@ bool deliverPointer(Registry::Event& event, cc::Node* node) {
     if (!custom.IsEmpty()) {
         se::Value ignored;
         if (!exists && !ensure_pointer_event_view(event, value)) return false;
-        if (!call(6, custom, value, ignored)) return false;
+        if (!call(PointerCallback::DISPATCH, custom, value, ignored)) return false;
         return readMouseState(event, value);
     }
     if (!exists) return node->getRuntimeEventProcessor()->dispatch(event);
@@ -373,7 +372,7 @@ bool deliverMouse(Registry::Event& event, cc::Node* node) {
     if (peer.IsEmpty()) return false;
     if (!standardNodePointerMethod(peer, NODE_DISPATCH)) {
         se::Value result;
-        if (!call(6, peer, script.value, result)) return false;
+        if (!call(PointerCallback::DISPATCH, peer, script.value, result)) return false;
         return readMouseState(event, script.value);
     }
     bool reported = false;
@@ -385,7 +384,7 @@ bool deliverNativeMouse(Registry::Event& event, cc::Node* node) {
     const auto peer = nodeObject(node);
     if (peer.IsEmpty() || standardNodePointerMethod(peer, NODE_DISPATCH)) return node->getRuntimeEventProcessor()->dispatch(event);
     se::Value value, ignored;
-    if (!ensure_pointer_event_view(event, value) || !call(6, peer, value, ignored)) return false;
+    if (!ensure_pointer_event_view(event, value) || !call(PointerCallback::DISPATCH, peer, value, ignored)) return false;
     return readMouseState(event, value);
 }
 bool read(Registry::Event& event) {
@@ -426,7 +425,7 @@ public:
             return write(receiver.toObject()->_getJSObject(), "cachedCameraPriority", v8::Number::New(v8::Isolate::GetCurrent(), cachedCameraPriority));
         }
         se::Value result;
-        if (!call(0, receiver.toObject()->_getJSObject(), {}, result)) return false;
+        if (!call(PointerCallback::CAMERA_PRIORITY, receiver.toObject()->_getJSObject(), {}, result)) return false;
         if (!result.isUndefined()) {
             Value value;
             se::internal::seToJsValue(v8::Isolate::GetCurrent(), result, &value);
@@ -448,7 +447,7 @@ public:
                 auto* touch = event.getOriginalTouch();
                 if (!touch) {
                     se::Value original, result;
-                    if (!pointer_original_touch_view(event, original) || !original.isObject() || !call(4, original.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
+                    if (!pointer_original_touch_view(event, original) || !original.isObject() || !call(PointerCallback::TOUCH_ID, original.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
                     event.touchId = result.toDouble();
                     return true;
                 }
@@ -458,7 +457,7 @@ public:
                     return true;
                 }
                 se::Value result;
-                if (!call(4, peer->_getJSObject(), {}, result) || !result.isNumber()) return false;
+                if (!call(PointerCallback::TOUCH_ID, peer->_getJSObject(), {}, result) || !result.isNumber()) return false;
                 event.touchId = result.toDouble();
                 return true;
             };
@@ -501,7 +500,7 @@ public:
         }
         if (nativeOrigin && !ensure_pointer_event_view(event, script)) return false;
         se::Value result;
-        if (!call(touch ? 2 : 1, receiver.toObject()->_getJSObject(), script, result)) return false;
+        if (!call(touch ? PointerCallback::TOUCH : PointerCallback::MOUSE, receiver.toObject()->_getJSObject(), script, result)) return false;
         Value value;
         se::internal::seToJsValue(v8::Isolate::GetCurrent(), result, &value);
         handled = value->BooleanValue(v8::Isolate::GetCurrent());
@@ -523,7 +522,7 @@ public:
         if (!event.scriptOrigin && !ensure_pointer_event_view(event, view)) return false;
         if (event.scriptOrigin) view = static_cast<ScriptEvent*>(event.data)->value;
         se::Value result;
-        return call(3, receiver.toObject()->_getJSObject(), view, result);
+        return call(PointerCallback::CANCEL_TOUCH, receiver.toObject()->_getJSObject(), view, result);
     }
     bool claims(Registry::Claim op, double id, size_t& index, bool& value) override {
         se::AutoHandleScope scope;
@@ -579,18 +578,6 @@ cc::Node* owner(const se::Value& processor) {
     }
     return value;
 }
-bool install(se::State& state) {
-    if (state.args().size() != 1 || !state.args()[0].isObject() || state.args()[0].toObject()->isFunction()) return false;
-    v8::TryCatch catcher(v8::Isolate::GetCurrent());
-    const bool result = installFacade(state.args()[0].toObject()->_getJSObject());
-    if (!result && catcher.HasCaught()) {
-        catcher.ReThrow();
-        return true;
-    }
-    state.rval().setBoolean(result);
-    return result;
-}
-SE_BIND_FUNC(install)
 bool dispatchScriptPointer(const se::Value& value, bool& next) {
     ScriptEvent script{value};
     Registry::Event event;
@@ -611,7 +598,7 @@ bool dispatchScriptPointer(const se::Value& value, bool& next) {
             event.touchId = event.getOriginalTouch()->getID();
             return true;
         }
-        if (!script.touch.isObject() || !call(4, script.touch.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
+        if (!script.touch.isObject() || !call(PointerCallback::TOUCH_ID, script.touch.toObject()->_getJSObject(), {}, result) || !result.isNumber()) return false;
         event.touchId = result.toDouble();
         return true;
     };
@@ -625,77 +612,6 @@ bool dispatchScriptPointer(const se::Value& value, bool& next) {
     if (!registry().dispatch(event, next)) return false;
     return true;
 }
-bool executePointerCommand(const se::ValueArray& arguments, se::Value& returned) {
-    if (arguments.empty() || !arguments[0].isNumber()) return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::TryCatch catcher(isolate);
-    FailureScope failure;
-    const auto run = [&] {
-        const auto op = arguments[0].toUint32();
-        if (op <= 1) {
-            if (arguments.size() != 2) return false;
-            auto* node = owner(arguments[1]);
-            if (!node) return false;
-            auto found = processors.find(node);
-            if (op == 0) {
-                auto* value = found == processors.end() ? new ScriptProcessor(node, arguments[1].toObject()) : found->second;
-                value->addRef();
-                registry().add(value);
-                value->release();
-            } else if (found != processors.end())
-                registry().remove(found->second);
-        } else if (op == 2)
-            registry().markDirty();
-        else if (op == 3)
-            registry().onThrowException();
-        else if (op == 4) {
-            returned.setInt32(registry().depth());
-        } else if (op == 5) {
-            returned.setBoolean(registry().dirty());
-        } else if (op == 6)
-            registry().flush();
-        else if (op == 7) {
-            if (!registry().sort()) return false;
-        } else if (op >= 8 && op <= 10) {
-            const auto& entries = registry().list(op - 8);
-            auto* list = se::Object::createArrayObject(0);
-            uint32_t index = 0;
-            for (auto* entry : entries)
-                if (auto* script = dynamic_cast<ScriptProcessor*>(entry)) list->setArrayElement(index++, script->receiver);
-            returned.setObject(list);
-            list->decRef();
-        } else if (op == 11) {
-            if (arguments.size() != 2 || !arguments[1].isObject()) return false;
-            bool next = true;
-            if (!dispatchScriptPointer(arguments[1], next)) return false;
-            returned.setBoolean(next);
-        } else
-            return false;
-        return true;
-    };
-    const bool result = run();
-    if (!result && catcher.HasCaught()) {
-        const auto error = catcher.Exception();
-        catcher.Reset();
-        se::HandleObject envelope(se::Object::createPlainObject());
-        envelope->_getJSObject()->CreateDataProperty(isolate->GetCurrentContext(), key("error"), error).Check();
-        capture_native_event_error(envelope.get());
-        if (catcher.HasCaught()) {
-            catcher.ReThrow();
-            return false;
-        }
-    } else if (!result && !failure.reported) {
-        se::Value error, ignored;
-        se::internal::jsToSeValue(isolate, v8::Exception::TypeError(key("Native pointer dispatch failed")), &error);
-        call(5, v8::Object::New(isolate), error, ignored);
-    }
-    // Script failures are already recorded by invokeScriptEvent. Returning a
-    // failed JSB invocation here would replace the original exception object.
-    return true;
-}
-bool command(se::State& state) { return executePointerCommand(state.args(), state.rval()); }
-SE_BIND_FUNC(command)
-
 Value undefined() { return v8::Undefined(v8::Isolate::GetCurrent()); }
 bool rawGet(Value object, const char* name, Value& result) {
     Object boxed;
@@ -719,191 +635,53 @@ bool rawCall(Value method, Value receiver, std::vector<Value> arguments, Value& 
     }
     return method.As<v8::Function>()->Call(v8::Isolate::GetCurrent()->GetCurrentContext(), receiver, static_cast<int>(arguments.size()), arguments.data()).ToLocal(&result);
 }
-bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result) {
+bool invokePointerCallback(PointerCallback operation, Value receiver, Value event, Value& result) {
     result = undefined();
     Value owner, method, value, ignored;
     switch (operation) {
-        case 0:
+        case PointerCallback::CAMERA_PRIORITY:
             if (!rawGet(receiver, "node", owner) || !rawGet(owner, "_uiProps", value)) return false;
             if (!value->BooleanValue(v8::Isolate::GetCurrent())) return true;
             return rawGet(receiver, "node", owner) && rawGet(owner, "_getUITransformComp", method) && rawCall(method, owner, {}, value) && rawGet(value, "cameraPriority", result);
-        case 1:
-        case 2:
-            return rawGet(receiver, operation == 1 ? "_handleEventMouse" : operation == 2 ? "_handleEventTouch"
-                                                                                          : "dispatchEvent",
-                          method) &&
+        case PointerCallback::MOUSE:
+        case PointerCallback::TOUCH:
+            return rawGet(receiver, operation == PointerCallback::MOUSE ? "_handleEventMouse" : "_handleEventTouch", method) &&
                    rawCall(method, receiver, {event}, result);
-        case 6:
+        case PointerCallback::DISPATCH:
             return rawGet(receiver, "dispatchEvent", method) && rawCall(method, receiver, {event}, ignored);
-        case 3: {
+        case PointerCallback::CANCEL_TOUCH: {
             auto* isolate = v8::Isolate::GetCurrent();
             const auto context = isolate->GetCurrentContext();
-            if (!rawGet(facade.toObject()->_getJSObject(), "EventTouch", method)) return false;
+            if (!touchEventConstructor.isObject()) return false;
+            method = touchEventConstructor.toObject()->_getJSObject();
             const auto touches = v8::Array::New(isolate, 1);
-            if (!rawGet(event, "touch", value) || !touches->CreateDataProperty(context, 0, value).FromMaybe(false) || !rawGet(facade.toObject()->_getJSObject(), "touchCancel", value)) return false;
+            if (!rawGet(event, "touch", value) || !touches->CreateDataProperty(context, 0, value).FromMaybe(false)) return false;
             if (!method->IsFunction() || !method.As<v8::Object>()->IsConstructor()) {
                 isolate->ThrowException(v8::Exception::TypeError(key("EventTouch is not a constructor")));
                 return false;
             }
             v8::Local<v8::Object> cancel;
-            Value arguments[]{touches, v8::True(isolate), value};
+            Value arguments[]{touches, v8::True(isolate), key("touch-cancel")};
             if (!method.As<v8::Function>()->NewInstance(context, 3, arguments).ToLocal(&cancel) || !rawGet(event, "touch", value) || !write(cancel, "touch", value) || !rawGet(receiver, "dispatchEvent", method) || !rawCall(method, receiver, {cancel}, ignored)) return false;
             return true;
         }
-        case 4:
+        case PointerCallback::TOUCH_ID:
             return rawGet(receiver, "getID", method) && rawCall(method, receiver, {}, result);
-        case 5:
-            v8::Isolate::GetCurrent()->ThrowException(event);
-            return false;
-        default: return true;
     }
-}
-bool sourceCommand(unsigned operation, Value value, Value& result) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    NativeEventScope scope;
-    Value ns, director, selected;
-    // The old arrow resolves the global namespace inside callNativeEvent.
-    if (!context->Global()->Get(context, key("jsb")).ToLocal(&ns) || !rawGet(ns, "Director", director) || !rawGet(director, "_pointerDispatcher", selected)) return false;
-    if (commandBuiltin.isObject() && selected->StrictEquals(commandBuiltin.toObject()->_getJSObject())) {
-        se::Value argument, returned;
-        se::internal::jsToSeValue(isolate, value, &argument);
-        if (!executePointerCommand({se::Value(operation), argument}, returned)) return false;
-        se::internal::seToJsValue(isolate, returned, &result);
-    } else if (!rawCall(selected, director, {v8::Integer::NewFromUnsigned(isolate, operation), value}, result))
-        return false;
-    if (scope.failed()) {
-        Value error;
-        if (!scope.frame()->_getJSObject()->Get(context, key("error")).ToLocal(&error)) return false;
-        scope.restore();
-        isolate->ThrowException(error);
-        return false;
-    }
-    return true;
-}
-void facadeMethod(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    Value result;
-    const auto operation = args.Data().As<v8::Uint32>()->Value();
-    const bool argument = operation == 0 || operation == 1 || operation == 11;
-    if (!sourceCommand(operation, argument && args.Length() ? args[0] : undefined(), result)) return;
-    if (operation >= 4 && operation != 6 && operation != 7) args.GetReturnValue().Set(result);
-}
-bool makeFacadeMethod(unsigned operation, const char* name, int length, Value& result) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    v8::Local<v8::Function> method;
-    if (!v8::Function::New(context, facadeMethod, v8::Integer::NewFromUnsigned(isolate, operation), length, v8::ConstructorBehavior::kThrow).ToLocal(&method)) return false;
-    method->SetName(key(name));
-    if (!method->SetPrivate(context, facadeMethodKey.Get(isolate), v8::Integer::NewFromUnsigned(isolate, operation)).FromMaybe(false)) return false;
-    result = method;
-    return true;
-}
-void retirePointerInstaller(se::Object *director, const char *name, se::Value &builtin) {
-    Value raw;
-    if (!builtin.isObject() || !dataField(director->_getJSObject(), name, raw) || !raw->IsObject()) return;
-    se::Value selected;
-    se::internal::jsToSeValue(v8::Isolate::GetCurrent(), raw, &selected);
-    if (selected.toObject()->strictEquals(builtin.toObject()) && director->deleteProperty(name)) {
-        builtin.setUndefined();
-    }
-}
-
-bool installFacade(Object metadata) {
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    se::internal::jsToSeValue(isolate, metadata, &facade);
-    Value source, processor, invoker, list, method, current, ignored;
-    if (!get(metadata, "source", source) || !source->IsObject() || !get(metadata, "processor", processor) || !rawGet(processor, "callbacksInvoker", invoker) || !rawGet(source, "_pointerEventProcessorList", list) || !rawGet(list, "slice", method) || !rawCall(method, list, {}, current)) return false;
-    const char* names[]{"addPointerEventProcessor", "removePointerEventProcessor", "_markListDirty", "onThrowException", "_updatePointerEventProcessorList", "_sortPointerEventProcessorList", "dispatchEvent"};
-    const unsigned operations[]{0, 1, 2, 3, 6, 7, 11};
-    for (unsigned i = 0; i < 3; ++i) {
-        Value callback;
-        if (!rawGet(invoker, "off", method) || !rawGet(source, names[i], callback) || !rawCall(method, invoker, {v8::Integer::NewFromUnsigned(isolate, i), callback, source}, ignored)) return false;
-    }
-    for (unsigned i = 0; i < 7; ++i) {
-        if (!makeFacadeMethod(operations[i], "", i < 2 || i == 6 ? 1 : 0, method) || !write(source.As<v8::Object>(), names[i], method)) return false;
-    }
-    Value ns, director, dispatch, onThrow;
-    if (!context->Global()->Get(context, key("jsb")).ToLocal(&ns) || !rawGet(ns, "Director", director) ||
-        !rawGet(source, "dispatchEvent", dispatch) || !rawGet(source, "onThrowException", onThrow)) return false;
-    se::Value receiver, dispatchValue, throwValue;
-    se::internal::jsToSeValue(isolate, source, &receiver);
-    se::internal::jsToSeValue(isolate, dispatch, &dispatchValue);
-    se::internal::jsToSeValue(isolate, onThrow, &throwValue);
-    if (!configure_input_pointer_route(receiver, dispatchValue, throwValue)) return false;
-    const char* fields[]{"_inDispatchCount", "_isListDirty", "_pointerEventProcessorList", "_processorListToAdd", "_processorListToRemove"};
-    for (unsigned i = 0; i < 5; ++i) {
-        if (!makeFacadeMethod(i == 0 ? 4 : i == 1 ? 5
-                                                  : i + 6,
-                              "get", 0, method)) return false;
-        // Use the actual Object.defineProperty, including user replacement.
-        Value object, define;
-        const auto descriptor = v8::Object::New(isolate);
-        if (!descriptor->CreateDataProperty(context, key("configurable"), v8::True(isolate)).FromMaybe(false) || !descriptor->CreateDataProperty(context, key("get"), method).FromMaybe(false) || !context->Global()->Get(context, key("Object")).ToLocal(&object) || !rawGet(object, "defineProperty", define) || !rawCall(define, object, {source, key(fields[i]), descriptor}, ignored)) return false;
-    }
-    for (unsigned i = 0; i < 3; ++i) {
-        Value callback;
-        if (!rawGet(invoker, "on", method) || !rawGet(source, names[i], callback) || !rawCall(method, invoker, {v8::Integer::NewFromUnsigned(isolate, i), callback, source}, ignored)) return false;
-    }
-    // The snapshot is iterated after registration. Honor its actual iterator.
-    Value iteratorKey, iterator, next;
-    Object boxed;
-    if (!current->ToObject(context).ToLocal(&boxed) || !boxed->Get(context, v8::Symbol::GetIterator(isolate)).ToLocal(&method) || !rawCall(method, current, {}, iterator)) return false;
-    if (!iterator->IsObject()) {
-        isolate->ThrowException(v8::Exception::TypeError(key("Pointer processor iterator is not an object")));
-        return false;
-    }
-    if (!rawGet(iterator, "next", next)) return false;
-    while (true) {
-        Value step, done, value;
-        if (!rawCall(next, iterator, {}, step)) return false;
-        if (!step->IsObject()) {
-            isolate->ThrowException(v8::Exception::TypeError(key("Pointer processor iterator result is not an object")));
-            return false;
-        }
-        if (!rawGet(step, "done", done)) return false;
-        if (done->BooleanValue(isolate)) break;
-        if (!rawGet(step, "value", value)) return false;
-        v8::TryCatch catcher(isolate);
-        if (!rawGet(source, "addPointerEventProcessor", method) || !rawCall(method, source, {value}, ignored)) {
-            if (!catcher.HasCaught()) return false;
-            const auto error = catcher.Exception();
-            catcher.Reset();
-            // for-of closes on a body failure; the original throw wins over
-            // an exception from the iterator's return getter or call.
-            Value close;
-            if (rawGet(iterator, "return", close) && !close->IsNullOrUndefined()) rawCall(close, iterator, {}, ignored);
-            catcher.Reset();
-            isolate->ThrowException(error);
-            catcher.ReThrow();
-            return false;
-        }
-    }
-    se::Value host;
-    se::internal::jsToSeValue(isolate, director, &host);
-    if (host.isObject()) {
-        retirePointerInstaller(host.toObject(), "_installPointerDispatcher", facadeInstaller);
-    }
-    return true;
+    return false;
 }
 } // namespace
-bool invoke_native_pointer_dispatcher_method(Value receiver, Value method, const std::vector<Value>& arguments, Value& result, bool& handled) {
-    handled = false;
-    if (facadeMethodKey.IsEmpty()) return true;
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    const bool call = callBuiltin.isObject() && method->StrictEquals(callBuiltin.toObject()->_getJSObject());
-    const auto selected = call ? receiver : method;
-    if (!selected->IsFunction() || selected->IsProxy()) return true;
-    Value operation;
-    if (!selected.As<v8::Object>()->GetPrivate(context, facadeMethodKey.Get(isolate)).ToLocal(&operation)) return false;
-    if (!operation->IsUint32()) return true;
-    handled = true;
-    const auto index = call ? 1U : 0U;
-    const auto op = operation.As<v8::Uint32>()->Value();
-    const bool argument = op == 0 || op == 1 || op == 11;
-    if (!sourceCommand(op, argument && arguments.size() > index ? arguments[index] : undefined(), result)) return false;
-    if (op < 4 || op == 6 || op == 7) result = undefined();
+
+bool set_pointer_processor_registered(se::Object *processor, bool registered) {
+    auto *node = owner(se::Value(processor));
+    if (!node) return false;
+    const auto found = processors.find(node);
+    if (registered) {
+        cc::IntrusivePtr<ScriptProcessor> view(found == processors.end() ? new ScriptProcessor(node, processor) : found->second);
+        registry().add(view.get());
+    } else if (found != processors.end()) {
+        registry().remove(found->second);
+    }
     return true;
 }
 bool refresh_native_pointer_location(Object prototype, Value previous, Value replacement) {
@@ -920,10 +698,12 @@ bool refresh_native_pointer_location(Object prototype, Value previous, Value rep
     return refresh(mouseEventPrototype, mouseLocation) && refresh(touchEventPrototype, touchLocation);
 }
 bool bind_pointer_touch_views(se::Object* eventTouchPrototype, se::Object* processorPrototype) {
-    se::Value location, dispatch;
+    se::Value location, constructor, dispatch;
     if (!eventTouchPrototype->getProperty("getLocation", &location) || !location.isObject() ||
+        !eventTouchPrototype->getProperty("constructor", &constructor) || !constructor.isObject() ||
         !processorPrototype->getProperty("dispatchEvent", &dispatch) || !dispatch.isObject()) return false;
     touchEventPrototype.setObject(eventTouchPrototype, true);
+    touchEventConstructor.setObject(constructor.toObject(), true);
     touchLocation.setObject(location.toObject(), true);
     processorDispatch.setObject(dispatch.toObject(), true);
     return true;
@@ -966,15 +746,15 @@ bool dispatch_script_pointer_event(const se::Value& value, bool& next) {
     v8::TryCatch catcher(isolate);
     FailureScope failure;
     const bool ok = value.isObject() && dispatchScriptPointer(value, next);
-    if (!ok && catcher.HasCaught()) {
-        se::Value error, ignored;
-        se::internal::jsToSeValue(isolate, catcher.Exception(), &error);
-        catcher.Reset();
-        call(5, v8::Object::New(isolate), error, ignored);
-    } else if (!ok && !failure.reported) {
-        se::Value error, ignored;
-        se::internal::jsToSeValue(isolate, v8::Exception::TypeError(key("Native pointer dispatch failed")), &error);
-        call(5, v8::Object::New(isolate), error, ignored);
+    if (!ok) {
+        if (catcher.HasCaught()) {
+            const auto error = catcher.Exception();
+            catcher.Reset();
+            reportPointerError(error);
+        } else if (!failure.reported) {
+            reportPointerError(v8::Exception::TypeError(key("Native pointer dispatch failed")));
+        }
+        if (catcher.HasCaught()) catcher.ReThrow();
     }
     return ok;
 }
@@ -1025,10 +805,7 @@ bool native_pointer_needs_script_route(cc::Node* node) {
 bool register_pointer_dispatcher(se::Object* directorClass) {
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
-    facadeMethodKey.Reset(isolate, v8::Private::New(isolate, key("cc.pointer.facade-method")));
-    Value function, prototype, method;
-    if (!context->Global()->Get(context, key("Function")).ToLocal(&function) || !rawGet(function, "prototype", prototype) || !rawGet(prototype, "call", method)) return false;
-    se::internal::jsToSeValue(isolate, method, &callBuiltin);
+    Value method;
     Value reflect;
     if (!context->Global()->Get(context, key("Reflect")).ToLocal(&reflect) || !rawGet(reflect, "get", method)) return false;
     se::internal::jsToSeValue(isolate, method, &getBuiltin);
@@ -1041,18 +818,14 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::NodeEventProcessor::setPointerDelivery(nullptr);
         registry().clear();
-        facade.setUndefined();
-        commandBuiltin.setUndefined();
-        facadeInstaller.setUndefined();
-        callBuiltin.setUndefined();
         getBuiltin.setUndefined();
-        facadeMethodKey.Reset();
         for (auto &method : nodePointerMethods) method.setUndefined();
         mouseEventPrototype.setUndefined();
         mouseLocation.setUndefined();
         transformHitTest.setUndefined();
         transformCameraPriority.setUndefined();
         touchEventPrototype.setUndefined();
+        touchEventConstructor.setUndefined();
         touchLocation.setUndefined();
         processorDispatch.setUndefined();
         touchEndValues.clear();
@@ -1061,16 +834,12 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
             mouseSetters[i].setUndefined();
         }
     });
-    if (!createMouseStateAccessors() || !directorClass->defineFunction("_installPointerDispatcher", _SE(install)) ||
-        !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) ||
-        !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
-    if (!cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
-    return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
-           directorClass->getProperty("_installPointerDispatcher", &facadeInstaller) && facadeInstaller.isObject() &&
-           facadeInstaller.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
+    if (!createMouseStateAccessors() || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState))) return false;
+    return cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState);
 }
 #else
 bool native_pointer_needs_script_route(cc::Node*) { return false; }
+bool set_pointer_processor_registered(se::Object*, bool) { return false; }
 bool register_pointer_dispatcher(se::Object*) { return false; }
 bool remember_native_pointer_transform_methods(se::Object*) { return false; }
 bool bind_pointer_touch_views(se::Object*, se::Object*) { return false; }
