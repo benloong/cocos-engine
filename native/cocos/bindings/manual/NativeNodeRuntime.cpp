@@ -68,7 +68,6 @@ enum Method : int32_t {
               CONTROL_CLASS_NAME,
               CLONE_NESTED,
               CONSTANT_GET,
-              FIELD_GET,
               NATIVE_GEOMETRY_CACHE_GET,
               NATIVE_GEOMETRY_CACHE_SET,
               NATIVE_GEOMETRY_BUFFER,
@@ -100,11 +99,7 @@ se::Value cloneCleanup, cloneNestedCallback;
 se::Value componentClasses, componentClassOperations;
 constexpr std::array GEOMETRY_MATH_NAMES{"abs", "sqrt"};
 std::array<se::Value, GEOMETRY_MATH_NAMES.size()> geometryMathMethods;
-se::Value renderBeginSetup;
-se::Value renderEndSetup;
 bool geometryRegistered{false};
-bool canvasDimensionsRegistered{false};
-constexpr std::array CANVAS_DIMENSION_FIELDS{"width", "height"};
 struct NativeGeometryView {
     se::Value prototype;
     se::Value constructor;
@@ -538,13 +533,6 @@ bool installMember(Object prototype, Object descriptors, const char* name, Metho
     if (installedGetter) *installedGetter = replacement;
     return true;
 }
-bool installCanvasDimension(Object prototype, const char *field, Value descriptor) {
-    const auto snapshot = v8::Object::New(isolate());
-    const auto storage = std::string("_") + field;
-    return snapshot->CreateDataProperty(context(), key(field), descriptor).FromMaybe(false) &&
-           installMember(prototype, snapshot, field, FIELD_GET, 0, true, NO_SETTER, {key(storage.c_str())}, true, true);
-}
-
 bool controlClassName(Value value, Value& result) {
     se::Value input, name;
     return captureComponentScriptValue(value, input) && cc::bindings::getComponentClassName(input, name, fail) &&
@@ -1288,37 +1276,6 @@ bool installGeometry(Object forwardRuntime, Value matrix) {
     }
     return true;
 }
-se::Object* renderFrameReceiver(Value value, se::Class* type) {
-    auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
-    return wrapper && wrapper->_getClass() == type ? wrapper : nullptr;
-}
-
-cc::render::NativePipeline* activeGraphBuilder(Value pipeline) {
-    auto* wrapper = renderFrameReceiver(pipeline, __jsb_cc_render_Pipeline_class);
-    return wrapper ? cc::render::NativePipeline::getActiveGraphBuilder(
-                         static_cast<cc::render::Pipeline*>(wrapper->getPrivateData()))
-                   : nullptr;
-}
-
-bool renderSetup(Value pipeline, bool begin) {
-    Value method, ignored;
-    if (!get(pipeline, begin ? "beginSetup" : "endSetup", method)) {
-        return false;
-    }
-    const auto& original = begin ? renderBeginSetup : renderEndSetup;
-    if (original.isObject() && method->StrictEquals(js(original))) {
-        if (auto* native = activeGraphBuilder(pipeline)) {
-            if (begin) {
-                native->beginSetup();
-            } else {
-                native->endSetup();
-            }
-            return true;
-        }
-    }
-    return call(method, pipeline, {}, ignored);
-}
-
 bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
     if (!watched_native_callback_slots_empty()) {
         return false;
@@ -1685,7 +1642,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value name;
-    if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
@@ -1810,32 +1766,6 @@ bool registerGeometry(se::State &state) {
 }
 SE_BIND_FUNC(registerGeometry)
 
-bool registerCanvasDimensions(se::State &state) {
-    const auto &args = state.args();
-    if (canvasDimensionsRegistered) return true;
-    if (args.size() != 4 || !args[0].isObject() || !args[0].toObject()->isFunction() ||
-        args[0].toObject()->isProxy() || !args[1].isObject() || args[1].toObject()->isProxy()) return false;
-    for (size_t i = 0; i < CANVAS_DIMENSION_FIELDS.size(); ++i) {
-        const auto &getter = args[i + 2];
-        if (!getter.isUndefined() && (!getter.isObject() || !getter.toObject()->isFunction() || getter.toObject()->isProxy())) return false;
-    }
-
-    initialize();
-    const auto prototype = args[1].toObject()->_getJSObject();
-    for (size_t i = 0; i < CANVAS_DIMENSION_FIELDS.size(); ++i) {
-        if (!args[i + 2].isObject()) continue;
-        const auto *field = CANVAS_DIMENSION_FIELDS[i];
-        Value descriptor, getter;
-        if (!prototype->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
-        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter) &&
-            getter->StrictEquals(js(args[i + 2])) && !installCanvasDimension(prototype, field, descriptor)) return false;
-    }
-    canvasDimensionsRegistered = true;
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { canvasDimensionsRegistered = false; });
-    return true;
-}
-SE_BIND_FUNC(registerCanvasDimensions)
-
 bool registerModelConstructor(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 3 || !args[0].isObject() || !args[1].isObject() || !args[2].isObject() ||
@@ -1860,39 +1790,13 @@ bool register_native_geometry_binding(se::Object *jsb) {
     return jsb->defineFunction("_registerGeometry", _SE(registerGeometry));
 }
 
-bool register_native_canvas_dimensions_binding(se::Object *jsb) {
-    return jsb->defineFunction("_registerCanvasDimensions", _SE(registerCanvasDimensions));
-}
-
 bool register_native_model_constructor_binding(se::Object *jsb) {
     return jsb->defineFunction("_registerModelConstructor", _SE(registerModelConstructor));
 }
 
 bool remember_native_render_frame_methods(se::Object*) {
-    struct Entry {
-        se::Object* prototype;
-        const char* name;
-        se::Value* method;
-    };
-    const Entry methods[]{
-        {__jsb_cc_render_BasicPipeline_proto, "beginSetup", &renderBeginSetup},
-        {__jsb_cc_render_BasicPipeline_proto, "endSetup", &renderEndSetup},
-    };
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        cc::render::setBuiltinFrameEligibility(nullptr);
-        for (auto *value : {&renderBeginSetup, &renderEndSetup}) {
-            value->setUndefined();
-        }
-    });
-    for (const auto& entry : methods) {
-        se::Value method;
-        if (!entry.prototype || !entry.prototype->getProperty(entry.name, &method) ||
-            !method.isObject() || !method.toObject()->isFunction()) {
-            return false;
-        }
-        entry.method->setObject(method.toObject(), true);
-    }
     cc::render::setBuiltinFrameEligibility(checkBuiltin2DFrameBindings);
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { cc::render::setBuiltinFrameEligibility(nullptr); });
     return true;
 }
 

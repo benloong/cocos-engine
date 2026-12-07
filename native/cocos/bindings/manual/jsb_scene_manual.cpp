@@ -2341,7 +2341,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!register_pointer_dispatcher(directorVal.toObject())) return false;
     if (!register_native_builtin_2d_binding(jsbVal.toObject())) return false;
     if (!register_native_geometry_binding(jsbVal.toObject())) return false;
-    if (!register_native_canvas_dimensions_binding(jsbVal.toObject())) return false;
     if (!register_native_model_constructor_binding(jsbVal.toObject())) return false;
     if (!register_native_scheduler(jsbVal.toObject())) return false;
     __jsb_cc_Director_proto->defineFunction("setScene", _SE(setDirectorScene));
