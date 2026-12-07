@@ -2339,6 +2339,7 @@ cocos_source_files(
     cocos/bindings/manual/jsb_systems.cpp
     cocos/bindings/manual/jsb_scheduler.h
     cocos/bindings/manual/jsb_scheduler.cpp
+    cocos/bindings/manual/NativeSchedulerCompatibility.cpp
     cocos/core/Scheduler.h
     cocos/core/Scheduler.cpp
     cocos/bindings/manual/NativeFrameTasks.h
@@ -3564,6 +3565,7 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_module_register.cpp
                         ${CWD}/cocos/bindings/manual/jsb_systems.cpp
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
+                        ${CWD}/cocos/bindings/manual/NativeSchedulerCompatibility.cpp
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
                         ${CWD}/cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
                         ${CWD}/cocos/bindings/manual/jsb_input_frame.cpp

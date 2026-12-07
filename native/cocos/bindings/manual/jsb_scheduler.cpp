@@ -8,7 +8,7 @@
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativeNodeRuntime.h"
+    #include "bindings/manual/NativeSchedulerCompatibility.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "core/Director.h"
     #include "core/Scheduler.h"
@@ -235,7 +235,7 @@ bool register_native_scheduler(se::Object *jsb) {
     cls->defineFunction("_dispatch", _SE(dispatch));
     cls->install();
     controllerClass = cls;
-    if (!register_native_node_runtime_method(cls->getProto(), "_dispatch", dispatch, true, [](se::Object *owner) { return get_native_scheduler(owner) != nullptr; })) return false;
+    if (!cc::bindings::registerLegacyBindingMethod(cls->getProto(), "_dispatch", dispatch, true, [](se::Object *owner) { return get_native_scheduler(owner) != nullptr; })) return false;
     jsb->defineFunction("_installScheduler", _SE(install));
     __jsb_cc_Director_proto->defineFunction("_setScheduler", _SE(setDirectorScheduler));
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
@@ -244,6 +244,7 @@ bool register_native_scheduler(se::Object *jsb) {
         callbackBridge.setUndefined();
         controllerClass = nullptr;
         nativeCallbacks = false;
+        cc::bindings::scheduler_compat::reset();
     });
     return true;
 }
