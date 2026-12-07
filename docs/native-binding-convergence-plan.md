@@ -852,6 +852,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `667b10bc88` 删除 `renderPipelineServices` 安装协议及八个标签分派。默认构图身份由 Native 管线持有，压缩布局经 SWIG 进入 C++ 解码。514 条语料中 473 条与原解码器逐字节相同，41 条沿用脚本解码。自定义构图选择、窗口刷新、39 项主表和实窗通过。正式包 149 个非空帧和 148 个帧间区间均为零引擎 JS、零 VM API 入口。[渲染管线验收](acceptance/native-r7-20261207/render-services-retirement.json)
 
+`5cdfb2c9c9` 删除 `colorView` 安装角色及重复的 Native TypedArray 代理分派。脚本查询颜色时按需取得视图，C++ 持有渲染颜色。Sprite、Label、Graphics 的颜色身份、单通道和批量写入、销毁后视图和 RichText 的两次 VM 对照均通过，39 项主表和实窗通过。正式包 151 个非空帧及 150 个帧间区间均为零引擎 JS、零 VM API 入口。[颜色视图验收](acceptance/native-r7-20261207/renderer-color-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
