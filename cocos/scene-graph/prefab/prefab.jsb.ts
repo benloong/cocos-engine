@@ -14,9 +14,16 @@ import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
 
-const type = jsb.Prefab;
+const type: typeof LegacyPrefab = jsb.Prefab;
+export const Prefab = new Proxy(type, {
+    apply () {
+        throw new TypeError("Class constructor Prefab cannot be invoked without 'new'");
+    },
+});
+jsb.Prefab = Prefab;
+const native = Object.getOwnPropertyDescriptors(type.prototype);
 const descriptors = Object.getOwnPropertyDescriptors(LegacyPrefab.prototype);
-const nativeInitDefault = type.prototype.initDefault;
+const nativeInitDefault = native.initDefault.value as (uuid?: string) => void;
 const assetInitDefault = Asset.prototype.initDefault;
 Object.setPrototypeOf(type, Asset);
 Object.setPrototypeOf(type.prototype, Asset.prototype);
@@ -24,17 +31,50 @@ type.OptimizationPolicy = LegacyPrefab.OptimizationPolicy;
 type.OptimizationPolicyThreshold = LegacyPrefab.OptimizationPolicyThreshold;
 js.value(type, '_utils', utils);
 
-const binding = jsb.Node._installNativeShell(undefined, { prefab: {
-    type, descriptors, backend: Object.getOwnPropertyDescriptors(type.prototype), jit: SUPPORT_JIT, warn: warnID,
-} });
-if (binding !== jsb.Prefab || typeof binding !== 'function') {
-    throw new Error('Native Prefab binding was not installed');
-}
+type PrefabAssemblyState = Pick<LegacyPrefab, 'data' | 'optimizationPolicy' | '_doInstantiate' | 'compileCreateFunction'> & {
+    _instantiatedTimes: number;
+    _createFunction: ((root?: Node) => Node) | null;
+};
+type PrefabWithTemplate = LegacyPrefab & { _templateData?: unknown };
 
-export const Prefab: typeof LegacyPrefab = binding;
-type PrefabAssemblyState = Pick<LegacyPrefab, 'data' | 'optimizationPolicy' | '_doInstantiate'> & { _instantiatedTimes: number };
-
-Object.defineProperties(binding.prototype, {
+Object.defineProperties(type.prototype, {
+    constructor: { ...native.constructor, value: Prefab },
+    data: {
+        ...native.data,
+        get (this: PrefabWithTemplate): unknown {
+            const root = native.data.get!.call(this) as Node | null;
+            if (root && root !== this._templateData) {
+                Object.defineProperty(this, '_templateData', { value: root, writable: true, configurable: true });
+            }
+            return root ?? (Object.prototype.hasOwnProperty.call(this, '_templateData') ? this._templateData : null);
+        },
+        set (this: PrefabWithTemplate, value: unknown) {
+            native.data.set!.call(this, value instanceof Node ? value : null);
+            // The prefab asset owns this serialized graph reference, including fields stored on its template wrapper.
+            Object.defineProperty(this, '_templateData', { value, writable: true, configurable: true });
+        },
+    },
+    validate: descriptors.validate,
+    compileCreateFunction: {
+        ...descriptors.compileCreateFunction,
+        value (this: LegacyPrefab): void {
+            if (SUPPORT_JIT) {
+                native.compileCreateFunction.value.call(this);
+            }
+        },
+    },
+    _doInstantiate: {
+        ...descriptors._doInstantiate,
+        value (this: PrefabAssemblyState, rootToRedirect?: Node): Node {
+            if (!this.data._prefab) {
+                warnID(3700);
+            }
+            if (!this._createFunction) {
+                this.compileCreateFunction();
+            }
+            return this._createFunction!(rootToRedirect);
+        },
+    },
     initDefault: {
         ...descriptors.initDefault,
         value (this: LegacyPrefab, uuid?: string): void {
@@ -73,6 +113,7 @@ Object.defineProperties(binding.prototype, {
         value (this: LegacyPrefab): void {
             jsb.Asset.prototype._ctor.call(this);
             (this as any)._createFunction = null;
+            (this as any)._instantiatedTimes = 0;
         },
     },
     createNode: {
@@ -85,7 +126,7 @@ Object.defineProperties(binding.prototype, {
         },
     },
 });
-binding.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
+type.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
     withPrefabAssembly(() => {
         const root = this.data;
         utils.expandNestedPrefabInstanceNode(root);
@@ -96,8 +137,8 @@ binding.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
 };
 js.unregisterClass(LegacyPrefab);
 for (const [name, value] of [['data', null], ['optimizationPolicy', 0], ['persistent', false]] as const) {
-    serializable(binding.prototype, name, () => value);
-    editable(binding.prototype, name, Object.getOwnPropertyDescriptor(binding.prototype, name));
+    serializable(type.prototype, name, () => value);
+    editable(type.prototype, name, Object.getOwnPropertyDescriptor(type.prototype, name));
 }
-ccclass('cc.Prefab')(binding);
-legacyCC.Prefab = binding;
+ccclass('cc.Prefab')(Prefab);
+legacyCC.Prefab = Prefab;

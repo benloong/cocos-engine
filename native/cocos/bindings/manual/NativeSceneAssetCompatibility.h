@@ -14,46 +14,20 @@ class Value;
 }
 
 namespace cc::bindings {
-bool isNativePrefabBindingInstalled();
-bool installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Local<v8::Value> &response);
+void registerNativePrefabRuntime();
 
 namespace scene_asset_compat {
 using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
 
-// Existing backend descriptor and value dispatch. Operations are binding-private.
-enum Method : int32_t {
-    NO_SETTER = 0,
-    PREFAB_DATA_GET = 0x20000,
-    PREFAB_DATA_SET,
-    PREFAB_COUNT_GET,
-    PREFAB_COUNT_SET,
-    PREFAB_COMPILE,
-    PREFAB_DO_INSTANTIATE,
-    PREFAB_CONSTRUCT,
-};
-
 bool read(Value receiver, Value key, Value &result);
 bool write(Value receiver, Value key, Value value);
 bool invoke(Value method, Value receiver, const Arguments &arguments, Value &result);
-bool defineProperty(Value receiver, Value key, Object descriptor);
-bool defineProperties(Value receiver, Object descriptors);
-bool makeMethod(Method kind, const char *name, int length, Arguments captures, Value &result, bool constructible = false, bool strict = false);
-bool installMember(Object prototype, Object descriptors, const char *name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember, bool strict);
-bool describeAccessor(Object descriptors, const char *name, Method getter, Method setter, Arguments captures, bool enumerable);
-bool reflectConstructValue(const Arguments &arguments, Value &result);
-bool constructValue(Value constructor, Arguments arguments, Value newTarget, Value &result);
-bool makePrefabApply(Value &result);
-bool booleanValue(Value input, Value &result);
 bool directorScope(const std::function<bool()> &action);
 bool sceneCallback(const std::function<bool()> &action);
 
-bool dispatchPrefab(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result);
-
 const NativePrefabPlanServices &prefabPlanServices();
-void initializeCompatibility();
 bool cloneRuntimeConfigured();
 bool cloneValue(CCObject *object, Value &result);
 Value cloneSource(const CCObject *object);

@@ -175,7 +175,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               GEOMETRY_AABB,
               GEOMETRY_PLANE,
               GEOMETRY_FRUSTUM,
-              BASE_CONSTRUCTOR_CALL,
               BOUND_RENDER_ENTITY_CONSTRUCTOR,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
@@ -3160,11 +3159,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     }
     if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
-    if (kind == BASE_CONSTRUCTOR_CALL) {
-        if (!capture(1, value)) return false;
-        v8::String::Utf8Value name(isolate(), value);
-        return fail((std::string("Class constructor ") + *name + " cannot be invoked without 'new'").c_str());
-    }
     if (kind == RICH_LISTEN_ADD || kind == RICH_LISTEN_REMOVE) {
         auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
         if (wrapper && wrapper->_getClass() == __jsb_cc_RichText_class) {
@@ -3442,9 +3436,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     namespace frameMaintenance = cc::bindings::frame_maintenance_compat;
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
-    namespace sceneAsset = cc::bindings::scene_asset_compat;
-    if (kind >= sceneAsset::PREFAB_DATA_GET && kind <= sceneAsset::PREFAB_CONSTRUCT)
-        return sceneAsset::dispatchPrefab(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
     if (kind == NODE_INSTANTIATE) return componentRestoreCall(kind, data, receiver, arguments, result);
@@ -3863,10 +3854,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             cc::bindings::enableImmediateObjectCleanup();
         }
     }
-    if (!get(metadata, "prefab", setup)) return false;
-    if (setup->IsObject()) {
-        if (!cc::bindings::installNativePrefabBinding(setup, response)) return false;
-    }
     if (!get(metadata, "sprite", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
@@ -4246,42 +4233,15 @@ bool is_native_component_hierarchy_getter(Value method) {
 }
 
 namespace cc::bindings::scene_asset_compat {
-namespace {
-auto nativeMethod(Method kind) {
-    return kind == NO_SETTER ? ::NO_SETTER : static_cast<::Method>(kind);
-}
-} // namespace
 
 bool read(Value receiver, Value key, Value &result) { return nodeViewCalls.read(receiver, key, result); }
 bool write(Value receiver, Value key, Value value) { return nodeViewCalls.write(receiver, key, value); }
 bool invoke(Value method, Value receiver, const Arguments &arguments, Value &result) {
     return nodeViewCalls.call(method, receiver, arguments, result);
 }
-bool defineProperty(Value receiver, Value key, Object descriptor) { return ::define(receiver, key, descriptor); }
-bool defineProperties(Value receiver, Object descriptors) { return ::defineAll(receiver, descriptors); }
-bool makeMethod(Method kind, const char *name, int length, Arguments captures, Value &result, bool constructible, bool strict) {
-    return ::make(nativeMethod(kind), name, length, std::move(captures), result, constructible, strict);
-}
-bool installMember(Object prototype, Object descriptors, const char *name, Method kind, int length,
-                   bool getter, Method setter, Arguments captures, bool classMember, bool strict) {
-    return ::installMember(prototype, descriptors, name, nativeMethod(kind), length,
-                           getter, nativeMethod(setter), std::move(captures), classMember, strict);
-}
-bool describeAccessor(Object descriptors, const char *name, Method getter, Method setter, Arguments captures, bool enumerable) {
-    return ::describeAccessor(descriptors, name, nativeMethod(getter), nativeMethod(setter), std::move(captures), enumerable);
-}
-bool reflectConstructValue(const Arguments &arguments, Value &result) {
-    return invoke(js(reflectConstruct), undefined(), arguments, result);
-}
-bool constructValue(Value constructor, Arguments arguments, Value newTarget, Value &result) {
-    return ::construct(constructor, std::move(arguments), newTarget, result);
-}
-bool makePrefabApply(Value &result) { return ::make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Prefab")}, result); }
-bool booleanValue(Value input, Value &result) { return ::booleanValue(input, result); }
 bool directorScope(const std::function<bool()> &action) { return ::directorScope(action); }
 bool sceneCallback(const std::function<bool()> &action) { return ::sceneCallback(action); }
 
-void initializeCompatibility() { ::initialize(); }
 bool cloneRuntimeConfigured() { return cloneRuntime.isObject(); }
 const NativePrefabPlanServices &prefabPlanServices() {
     static const NativePrefabPlanServices services{

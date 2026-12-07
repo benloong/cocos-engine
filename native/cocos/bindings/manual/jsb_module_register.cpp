@@ -38,6 +38,7 @@
 #include "cocos/bindings/dop/jsb_dop.h"
 #include "cocos/bindings/jswrapper/SeApi.h"
 #include "cocos/bindings/manual/NativeNodeRuntime.h"
+#include "cocos/bindings/manual/NativeSceneAssetCompatibility.h"
 #include "cocos/bindings/manual/jsb_pointer_dispatcher.h"
 #include "cocos/bindings/manual/NativeSpriteConstructor.h"
 #include "cocos/bindings/manual/jsb_assets_manual.h"
@@ -195,6 +196,10 @@ bool jsb_register_all_modules() {
     se->addRegisterCallback(register_all_native2d);
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     se->addRegisterCallback(remember_native_pointer_transform_methods);
+    se->addRegisterCallback([](se::Object *) {
+        cc::bindings::registerNativePrefabRuntime();
+        return true;
+    });
 #endif
 #if defined(CC_NATIVE_COMPONENT_API)
     se->addRegisterCallback(cc::bindings::registerSpriteConstructor);

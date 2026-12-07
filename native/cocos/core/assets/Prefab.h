@@ -28,6 +28,8 @@ public:
     void initDefault(const ccstd::optional<ccstd::string> &uuid) override;
     bool validate() const override;
     void destruct() override;
+    // Cache the template for subsequent instantiations.
+    bool compileCreateFunction();
 
 #ifndef SWIG
     struct Cache;
@@ -115,8 +117,6 @@ public:
     // context supplies the optional script adapter and graph-copy transaction.
     Node *instantiate();
     Node *instantiate(NodeCloneContext &context);
-    // Internal native graph cache. Script metadata plans remain binding-private.
-    bool compileCreateFunction();
     // Takes metadata ownership on every outcome, including capture failure.
     bool compileCreateFunction(NodeCloneContext &capture, void *metadata, CacheCleanup cleanup);
     Cache *retainCache() const;
