@@ -62,6 +62,8 @@
     #include "2d/framework/Button.h"
     #include "2d/framework/Toggle.h"
     #include "2d/framework/ToggleContainer.h"
+    #include "2d/framework/UIRenderer.h"
+    #include "2d/framework/UIRendererManager.h"
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeComponentFlags.h"
@@ -182,6 +184,59 @@ bool setDirectorRenderRoot(se::State &state) {
     }
     state.rval().setBoolean(accepted);
     return true;
+}
+
+bool enableNativeUIQueue(se::State &) {
+    Director::getInstance()->enableNativeUIQueue();
+    return true;
+}
+
+namespace {
+bool updateNativeUIRenderer(se::State &state, const se::Value &value,
+                            void (UIRendererManager::*update)(UIRenderer *)) {
+    auto *renderer = Component::cast<UIRenderer>(boundComponent(value));
+    state.rval().setBoolean(renderer != nullptr);
+    if (renderer) (UIRendererManager::getInstance().*update)(renderer);
+    return true;
+}
+} // namespace
+
+bool addNativeUIRenderer(se::State &state) {
+    return state.args().size() == 1 &&
+           updateNativeUIRenderer(state, state.args()[0], &UIRendererManager::addRenderer);
+}
+
+bool removeNativeUIRenderer(se::State &state) {
+    return state.args().size() == 1 &&
+           updateNativeUIRenderer(state, state.args()[0], &UIRendererManager::removeRenderer);
+}
+
+bool markNativeUIRendererDirty(se::State &state) {
+    return state.args().size() == 1 &&
+           updateNativeUIRenderer(state, state.args()[0], &UIRendererManager::markDirtyRenderer);
+}
+
+bool flushNativeUIRenderers(se::State &) {
+    UIRendererManager::getInstance().updateAllDirtyRenderers();
+    return true;
+}
+
+bool dispatchLegacyUIRendererQueue(se::State &state) {
+    const auto &args = state.args();
+    if (args.empty() || !args[0].isNumber()) return false;
+    const auto operation = args[0].toInt32();
+    if (operation == 3 && args.size() == 1) return flushNativeUIRenderers(state);
+    if (args.size() != 2) return false;
+    switch (operation) {
+        case 0: return updateNativeUIRenderer(state, args[1], &UIRendererManager::addRenderer);
+        case 1: return updateNativeUIRenderer(state, args[1], &UIRendererManager::removeRenderer);
+        case 2: return updateNativeUIRenderer(state, args[1], &UIRendererManager::markDirtyRenderer);
+        default: {
+            const bool valid = Component::cast<UIRenderer>(boundComponent(args[1])) != nullptr;
+            state.rval().setBoolean(valid);
+            return !valid;
+        }
+    }
 }
 
 bool scriptCameraPipelineSettings(se::State &state) {
@@ -1536,12 +1591,6 @@ cc::ComponentScheduler frameScheduler;
     #if defined(CC_NATIVE_DIRECTOR)
 se::Value directorStageCallback;
 se::Value uiSiblingOrderCallback;
-bool installNativeUIQueue(se::State &) {
-    cc::Director::getInstance()->enableNativeUIQueue();
-    return true;
-}
-SE_BIND_FUNC(installNativeUIQueue)
-
 bool installNativeWidgets(se::State &) {
     cc::Director::getInstance()->getWidgets().install(cc::Director::getInstance()->getEvents());
     return true;
@@ -1591,27 +1640,6 @@ bool nativeWidgetManager(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(nativeWidgetManager)
-bool dispatchUIRendererQueue(se::State &s) {
-    if (s.args().empty() || !s.args()[0].isNumber()) return false;
-    const auto operation = s.args()[0].toInt32();
-    auto &queue = cc::UIRendererManager::getInstance();
-    if (operation == 3 && s.args().size() == 1) {
-        queue.updateAllDirtyRenderers();
-        return true;
-    }
-    if (s.args().size() != 2) return false;
-    auto *renderer = cc::Component::cast<cc::UIRenderer>(boundComponent(s.args()[1]));
-    s.rval().setBoolean(renderer != nullptr);
-    if (!renderer) return true;
-    switch (operation) {
-        case 0: queue.addRenderer(renderer); break;
-        case 1: queue.removeRenderer(renderer); break;
-        case 2: queue.markDirtyRenderer(renderer); break;
-        default: return false;
-    }
-    return true;
-}
-SE_BIND_FUNC(dispatchUIRendererQueue)
 struct QueuedParentReceiver {
     se::Value receiver;
     unsigned references{0};
@@ -2397,11 +2425,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
-    directorVal.toObject()->defineFunction("_installNativeUIQueue", _SE(installNativeUIQueue));
     directorVal.toObject()->defineFunction("_installNativeWidgets", _SE(installNativeWidgets));
     nodeVal.toObject()->setProperty("_nativeActivationSignals", se::Value(true));
     directorVal.toObject()->defineFunction("_widgetManager", _SE(nativeWidgetManager));
-    directorVal.toObject()->defineFunction("_uiRendererQueue", _SE(dispatchUIRendererQueue));
     directorVal.toObject()->defineFunction("_installUISiblingOrder", _SE(installUISiblingOrder));
     directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));
     directorVal.toObject()->defineFunction("_clearUISiblingOrder", _SE(clearUISiblingOrder));

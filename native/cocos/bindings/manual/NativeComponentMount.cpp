@@ -542,8 +542,12 @@ bool resolveDirectComponent(const Value &operations, const Value &classes, const
     for (const auto &entry : {std::pair{"UIRenderer", "_installNativeUIQueue"}, std::pair{"Widget", "_installNativeWidgets"}}) {
         if (!match(entry.first, same)) return false;
         if (!same) continue;
-        if (!supports(entry.second, available)) return false;
-        if (available) {
+        bool enabled = false;
+        if (std::string_view(entry.first) == "UIRenderer") {
+            if (!supports("_enableNativeUIQueue", enabled)) return false;
+        }
+        if (!enabled && !supports(entry.second, enabled)) return false;
+        if (enabled) {
             name = entry.first;
             return true;
         }

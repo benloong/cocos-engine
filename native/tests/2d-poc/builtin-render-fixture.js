@@ -1,5 +1,12 @@
 function installBuiltinRenderObserver(variant) {
     const original = jsb.Node._installNativeShell, state = globalThis.__builtinRender = { lookupCalls: 0 };
+    if (variant === 'generated-director-ui-queue') {
+        for (const name of ['_installNativeUIQueue', '_uiRendererQueue']) {
+            Object.defineProperty(jsb.Director, name, { configurable: true, get() {
+                throw Error('current SDK accessed the legacy UI queue binding ' + name);
+            } });
+        }
+    }
     if (variant.startsWith('generated-director')) {
         const register = jsb.Director._registerRenderPipeline;
         state.generatedRegistration = Function.prototype.toString.call(register).includes('[native code]');
@@ -236,6 +243,28 @@ function installBuiltinRenderFixture(cc, mode, variant) {
         const target = new cc.RenderTexture(); target.reset({ width: 64, height: 64 }); camera.targetTexture = target; canvas.cameraComponent = camera;
         const spriteNode = cc.instantiate(prefab); spriteNode.parent = canvasNode; spriteNode.layer = cc.Layers.Enum.UI_2D; spriteNode.setPosition(0, 0, 0); spriteNode.getComponent(cc.UITransform).setContentSize(16, 16);
         const sprite = spriteNode.getComponent(cc.Sprite); check(sprite.spriteFrame && sprite.spriteFrame.texture, 'actual Sprite asset ready');
+        if (variant === 'generated-director-ui-queue') {
+            const bindings = jsb.Director;
+            cases.nativeUIQueue = ['_enableNativeUIQueue', '_addUIRenderer', '_removeUIRenderer',
+                '_markUIRendererDirty', '_flushUIRenderers'].every(name => nativeSource(bindings[name]));
+            check(cases.nativeUIQueue, 'generated UI queue methods');
+            call('generated-UI-queue', () => {
+                check(!bindings._addUIRenderer(spriteNode) && !bindings._removeUIRenderer(null) &&
+                    !bindings._markUIRendererDirty(spriteNode.getComponent(cc.UITransform)), 'reject non-renderers');
+                check(bindings._removeUIRenderer(sprite) && bindings._addUIRenderer(sprite) &&
+                    bindings._markUIRendererDirty(sprite), 'native Sprite queue operations');
+                check(bindings._flushUIRenderers() === undefined, 'native queue flush');
+                const baseNode = new cc.Node('Native UIRenderer queue capability');
+                baseNode.parent = canvasNode;
+                try {
+                    const renderer = baseNode.addComponent(cc.UIRenderer);
+                    check(baseNode.getComponent(cc.UIRenderer) === renderer && renderer instanceof cc.Component,
+                        'native base UIRenderer declaration with legacy queue disabled');
+                } finally {
+                    baseNode.destroy();
+                }
+            });
+        }
         const previousName = cc.macro.CUSTOM_PIPELINE_NAME; let draws = 0;
         const fixtureBuilder = { windowResize(...args) { return builder.windowResize(...args); }, setup(cameras, pipeline) { for (const selected of cameras) { if (!selected.scene || !selected.window) continue; builder._setupCameraConfigs(pipeline, selected, builder._configs, builder._cameraConfigs); builder._buildSimplePipeline(pipeline, selected); ++draws; } } };
         cc.rendering.setCustomPipeline('NativeSimpleRenderFixture', fixtureBuilder); cc.macro.CUSTOM_PIPELINE_NAME = 'NativeSimpleRenderFixture';

@@ -188,7 +188,16 @@ export function installNativeDirector (): void {
                 },
             });
         }
-        if (typeof jsb.Director._installNativeUIQueue === 'function') {
+        if (typeof jsb.Director._enableNativeUIQueue === 'function') {
+            const mutateQueue = (method: (renderer: unknown) => boolean, renderer: unknown): void => {
+                if (!method(renderer)) throw new TypeError('Native UI queues require a native UIRenderer');
+            };
+            uiRendererManager.addRenderer = (renderer): void => mutateQueue(jsb.Director._addUIRenderer, renderer);
+            uiRendererManager.removeRenderer = (renderer): void => mutateQueue(jsb.Director._removeUIRenderer, renderer);
+            uiRendererManager.markDirtyRenderer = (renderer): void => mutateQueue(jsb.Director._markUIRendererDirty, renderer);
+            uiRendererManager.updateAllDirtyRenderers = (): void => { jsb.Director._flushUIRenderers(); };
+            jsb.Director._enableNativeUIQueue();
+        } else if (typeof jsb.Director._installNativeUIQueue === 'function') {
             const dispatch = (operation: number, renderer: unknown): void => {
                 if (!jsb.Director._uiRendererQueue(operation, renderer)) throw new TypeError('Native UI queues require a native UIRenderer');
             };

@@ -1057,6 +1057,27 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
 %exception cc::Director::_trySetRenderRoot {
     return cc::bindings::setDirectorRenderRoot(s);
 }
+%exception cc::Director::_enableNativeUIQueue {
+    return cc::bindings::enableNativeUIQueue(s);
+}
+%exception cc::Director::_installNativeUIQueue {
+    return cc::bindings::enableNativeUIQueue(s);
+}
+%exception cc::Director::_addUIRenderer {
+    return cc::bindings::addNativeUIRenderer(s);
+}
+%exception cc::Director::_removeUIRenderer {
+    return cc::bindings::removeNativeUIRenderer(s);
+}
+%exception cc::Director::_markUIRendererDirty {
+    return cc::bindings::markNativeUIRendererDirty(s);
+}
+%exception cc::Director::_flushUIRenderers {
+    return cc::bindings::flushNativeUIRenderers(s);
+}
+%exception cc::Director::_uiRendererQueue {
+    return cc::bindings::dispatchLegacyUIRendererQueue(s);
+}
 %extend cc::Director {
     void _commitPreparedScene(const se::Value &scene, const se::Value &before, const se::Value &launched);
     static void _registerSystems(const se::Value &update, const se::Value &postUpdate);
@@ -1070,6 +1091,13 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
     static void _selectBuiltinPipeline(bool selected);
     static se::Value _getRenderRoot();
     static bool _trySetRenderRoot(const se::Value &root);
+    static void _enableNativeUIQueue();
+    static void _installNativeUIQueue();
+    static bool _addUIRenderer(const se::Value &renderer);
+    static bool _removeUIRenderer(const se::Value &renderer);
+    static bool _markUIRendererDirty(const se::Value &renderer);
+    static void _flushUIRenderers();
+    static se::Value _uiRendererQueue(const se::Value &operation, const se::Value &renderer = se::Value::Undefined);
 }
 
 %rename(_Scheduler) cc::core::Scheduler;

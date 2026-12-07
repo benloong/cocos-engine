@@ -4,7 +4,7 @@ const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
 assert.ok(profile === undefined || ['--unknown-module', '--unknown-loader', '--registered-forwarder', '--registered-forwarder-override',
     '--registered-main-light', '--registered-main-light-override', '--legacy-main-light',
-    '--generated-director', '--generated-director-override'].includes(profile));
+    '--generated-director', '--generated-director-override', '--generated-director-ui-queue'].includes(profile));
 const variant = profile === '--unknown-module' ? 'unknown' : profile === '--unknown-loader' ? 'loader' : profile?.slice(2) ?? 'normal';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = mode === 'ON';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
