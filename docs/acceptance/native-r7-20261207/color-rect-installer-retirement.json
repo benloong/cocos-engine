@@ -1,0 +1,54 @@
+{
+  "implementation": "4a3f315fcf0b2f1469a6a4a9e7fb64d075c617a1",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "rectConstructor and colorConstructor installer roles and constructor proxies"
+  ],
+  "publicValues": "native/tests/2d-poc/build/r7-color-rect-installer-retirement-special/results.json",
+  "specialties": [
+    "native/tests/2d-poc/build/r7-color-rect-installer-retirement-color-views.json",
+    "native/tests/2d-poc/build/r7-color-rect-installer-retirement-geometry.json"
+  ],
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-color-rect-installer-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-color-rect-installer-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 369,
+    "end": 220,
+    "gap": 219,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-color-rect-installer-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-color-rect-installer-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}

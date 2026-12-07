@@ -814,6 +814,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `194d3e9930` 删除 `poolConstructor` 安装角色、V8 构造代理和对 `Pool` 原型的替换。脚本显式调用沿用公共 `Pool` 类型，默认帧收缩仍由 C++ 执行。专项确认原始析构异常、重试顺序及实际池容量由 40 缩至 16，纯内置主表、正式包和实窗均已复验。[Pool 安装协议验收](acceptance/native-r7-20261207/pool-installer-retirement.json)
 
+`4a3f315fcf` 删除 `Color` 和 `Rect` 的构造代理及工厂包装。Native 侧公开值类型沿用原始构造器，专项验证了类注册、工厂、属性读写及 VM 重建，纯内置主表、正式包和实窗均已复验。[Color 和 Rect 构造协议验收](acceptance/native-r7-20261207/color-rect-installer-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
