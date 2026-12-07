@@ -6,7 +6,6 @@
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
-    #include "bindings/manual/NativePointerMethods.h"
     #include "core/assets/PrefabCacheClaim.h"
 
 namespace {
@@ -147,46 +146,6 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
         if (!truth(value) && !dynamic(receiver, "compileCreateFunction", {}, ignored)) return false;
         return get(receiver, "_createFunction", method) && cc::bindings::bindNativePrefabCache(nativePrefab(receiver), method) && call(method, receiver, {arg(0)}, result);
     }
-    if (kind == PREFAB_INSTANTIATE) {
-        bool compiled = false;
-        if (!get(setup, "jit", value)) return false;
-        if (truth(value)) {
-            if (!get(receiver, "optimizationPolicy", value)) return false;
-            if (!value->StrictEquals(v8::Integer::New(isolate(), 1))) {
-                if (!get(receiver, "optimizationPolicy", value)) return false;
-                compiled = value->StrictEquals(v8::Integer::New(isolate(), 2));
-                if (!compiled) {
-                    Value count, type, threshold;
-                    int order;
-                    bool unordered;
-                    if (!get(receiver, "_instantiatedTimes", count) || !add_native_pointer_values(count, v8::Integer::New(isolate(), 1), count) || !get(setup, "type", type) || !get(type, "OptimizationPolicyThreshold", threshold) || !compare_native_pointer_values(count, threshold, order, unordered)) return false;
-                    compiled = !unordered && order >= 0;
-                }
-            }
-        }
-        if (compiled) {
-            if (!dynamic(receiver, "_doInstantiate", {}, result) || !get(receiver, "data", node) || !dynamic(node, "_instantiate", {result}, ignored)) return false;
-        } else if (!get(receiver, "data", node) || !dynamic(node, "_instantiate", {}, result))
-            return false;
-        return get(receiver, "_instantiatedTimes", value) && increment_native_pointer_value(value, value) && set(receiver, "_instantiatedTimes", value);
-    }
-    if (kind == PREFAB_INIT_DEFAULT) {
-        Value asset, prototype, original;
-        if (!get(setup, "asset", asset) || !get(asset, "prototype", prototype) || !get(prototype, "initDefault", method) || !get(setup, "assetBackend", original) || !get(original, "initDefault", original) || !get(original, "value", original)) return false;
-        auto* prefab = nativePrefab(receiver);
-        if (prefab && method->StrictEquals(original) && (arg(0)->IsNullOrUndefined() || arg(0)->IsString())) {
-            ccstd::optional<ccstd::string> uuid;
-            if (arg(0)->IsString()) {
-                v8::String::Utf8Value text(isolate(), arg(0));
-                uuid = ccstd::string(*text, text.length());
-            }
-            prefab->cc::Asset::initDefault(uuid);
-        } else if (!call(method, receiver, {arg(0)}, ignored))
-            return false;
-        if (!get(setup, "node", method) || !constructValue(method, {}, method, node) || !set(receiver, "data", node) || !get(receiver, "data", node) || !set(node, "name", key("(Missing Node)"))) return false;
-        if (!get(setup, "legacy", value) || !get(value, "_PrefabInfo", method) || !constructValue(method, {}, method, value) || !set(value, "asset", receiver) || !get(receiver, "data", node) || !set(value, "root", node) || !get(receiver, "data", node)) return false;
-        return set(node, "_prefab", value);
-    }
     return false;
 }
 } // namespace
@@ -198,18 +157,17 @@ bool cc::bindings::installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Lo
     using scene_asset_compat::Value;
     using namespace scene_asset_compat;
     initializeCompatibility();
-    Value type, asset, parent, snapshot, backend, method, prototype, value;
+    Value type, snapshot, backend, prototype;
     if (!get(setup, "type", type) || !type->IsFunction() || !get(type, "prototype", prototype) || !prototype->IsObject() ||
-        !get(setup, "asset", asset) || !get(asset, "prototype", parent) || !parent->IsObject() || !get(setup, "descriptors", snapshot) || !snapshot->IsObject() ||
+        !get(setup, "descriptors", snapshot) || !snapshot->IsObject() ||
         !get(setup, "backend", backend) || !backend->IsObject()) return false;
     const auto proto = prototype.As<v8::Object>();
-    if (!type.As<v8::Object>()->SetPrototype(context(), asset).FromMaybe(false) || !proto->SetPrototype(context(), parent).FromMaybe(false)) return false;
     const struct {
         const char* name;
         Method kind;
         int length;
     } methods[]{
-        {"compileCreateFunction", PREFAB_COMPILE, 0}, {"_doInstantiate", PREFAB_DO_INSTANTIATE, 1}, {"_instantiate", PREFAB_INSTANTIATE, 0}, {"initDefault", PREFAB_INIT_DEFAULT, 1}};
+        {"compileCreateFunction", PREFAB_COMPILE, 0}, {"_doInstantiate", PREFAB_DO_INSTANTIATE, 1}};
     for (const auto& entry : methods) {
         Value descriptor;
         if (!get(snapshot, entry.name, descriptor) || !descriptor->IsObject() || !defineProperty(prototype, key(entry.name), descriptor.As<v8::Object>()) ||
@@ -218,11 +176,6 @@ bool cc::bindings::installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Lo
     if (!installMember(proto, backend.As<v8::Object>(), "data", PREFAB_DATA_GET, 0, true, PREFAB_DATA_SET, {setup}, false, true)) return false;
     const auto properties = v8::Object::New(isolate());
     if (!describeAccessor(properties, "_instantiatedTimes", PREFAB_COUNT_GET, PREFAB_COUNT_SET, {setup}, true) || !defineProperties(prototype, properties)) return false;
-    Value declaration;
-    if (!get(setup, "declaration", declaration)) return false;
-    for (const char* name : {"OptimizationPolicy", "OptimizationPolicyThreshold", "_utils"}) {
-        if (!(std::string(name) == "_utils" ? get(setup, "utils", value) : get(declaration, name, value)) || !type.As<v8::Object>()->DefineOwnProperty(context(), key(name), value, std::string(name) == "_utils" ? v8::DontEnum : v8::None).FromMaybe(false)) return false;
-    }
     if (!prefabInstalled) {
         se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
             cc::Prefab::setDataChangedCallback(nullptr);

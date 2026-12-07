@@ -4,7 +4,6 @@ import { Prefab as LegacyPrefab } from './prefab.legacy';
 import { Asset } from '../../asset/assets/asset';
 import { legacyCC } from '../../core/global-exports';
 import { js } from '../../core';
-import { compile } from '../../serialization/instantiate-jit';
 import { SUPPORT_JIT } from 'internal:constants';
 import { warnID } from '../../core/platform/debug';
 import * as utils from './utils';
@@ -15,17 +14,59 @@ import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
 
+const type = jsb.Prefab;
+const descriptors = Object.getOwnPropertyDescriptors(LegacyPrefab.prototype);
+const nativeInitDefault = type.prototype.initDefault;
+const assetInitDefault = Asset.prototype.initDefault;
+Object.setPrototypeOf(type, Asset);
+Object.setPrototypeOf(type.prototype, Asset.prototype);
+type.OptimizationPolicy = LegacyPrefab.OptimizationPolicy;
+type.OptimizationPolicyThreshold = LegacyPrefab.OptimizationPolicyThreshold;
+js.value(type, '_utils', utils);
+
 const binding = jsb.Node._installNativeShell(undefined, { prefab: {
-    type: jsb.Prefab, asset: Asset, declaration: LegacyPrefab, descriptors: Object.getOwnPropertyDescriptors(LegacyPrefab.prototype),
-    backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
-    legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils,
+    type, descriptors, backend: Object.getOwnPropertyDescriptors(type.prototype), jit: SUPPORT_JIT, warn: warnID,
 } });
 if (binding !== jsb.Prefab || typeof binding !== 'function') {
     throw new Error('Native Prefab binding was not installed');
 }
 
 export const Prefab: typeof LegacyPrefab = binding;
+type PrefabAssemblyState = Pick<LegacyPrefab, 'data' | 'optimizationPolicy' | '_doInstantiate'> & { _instantiatedTimes: number };
+
 Object.defineProperties(binding.prototype, {
+    initDefault: {
+        ...descriptors.initDefault,
+        value (this: LegacyPrefab, uuid?: string): void {
+            if (Asset.prototype.initDefault !== assetInitDefault) {
+                LegacyPrefab.prototype.initDefault.call(this, uuid);
+                return;
+            }
+            nativeInitDefault.call(this, uuid);
+            const root = this.data as Node;
+            const prefabInfo = new legacyCC._PrefabInfo();
+            prefabInfo.asset = this;
+            prefabInfo.root = root;
+            root._prefab = prefabInfo;
+        },
+    },
+    _instantiate: {
+        ...descriptors._instantiate,
+        value (this: PrefabAssemblyState): Node {
+            const policy = Prefab.OptimizationPolicy;
+            const useCache = SUPPORT_JIT && this.optimizationPolicy !== policy.SINGLE_INSTANCE
+                && (this.optimizationPolicy === policy.MULTI_INSTANCE || this._instantiatedTimes + 1 >= Prefab.OptimizationPolicyThreshold);
+            let node: Node;
+            if (useCache) {
+                node = this._doInstantiate();
+                this.data._instantiate(node);
+            } else {
+                node = this.data._instantiate();
+            }
+            ++this._instantiatedTimes;
+            return node;
+        },
+    },
     _ctor: {
         configurable: true,
         writable: true,

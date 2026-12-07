@@ -5,9 +5,43 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
+    'r7-prefab-default-assembly',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-prefab-default-assembly') {
+        const prefab = new cc.Prefab();
+        const asset = cc.Asset.prototype;
+        const descriptor = Object.getOwnPropertyDescriptor(asset, 'initDefault');
+        prefab.initDefault('r7-default-prefab');
+        const root = prefab.data;
+        const metadata = prefab.isDefault && prefab._uuid === 'r7-default-prefab'
+            && root.name === '(Missing Node)' && root._prefab.asset === prefab && root._prefab.root === root;
+
+        const error = Symbol('asset override failure');
+        let originalError = false;
+        Object.defineProperty(asset, 'initDefault', { ...descriptor, value () { throw error; } });
+        try {
+            prefab.initDefault('must-not-replace-template');
+        } catch (caught) {
+            originalError = caught === error;
+        } finally {
+            Object.defineProperty(asset, 'initDefault', descriptor);
+        }
+
+        prefab.optimizationPolicy = cc.Prefab.OptimizationPolicy.MULTI_INSTANCE;
+        const failedAssemblyPreservedRoot = prefab.data === root && prefab._uuid === 'r7-default-prefab';
+        root.setPosition(17, 23, 0);
+        const first = cc.instantiate(prefab);
+        const second = cc.instantiate(prefab);
+        const instantiated = first !== second && first !== root && second !== root
+            && first.position.x === 17 && second.position.y === 23 && first._prefab.asset === prefab;
+        if (!(metadata && originalError && failedAssemblyPreservedRoot && instantiated)) {
+            throw new Error(JSON.stringify({ metadata, originalError, failedAssemblyPreservedRoot, instantiated }));
+        }
+        return { case: caseName, status: 'observed', trace: [metadata, originalError, failedAssemblyPreservedRoot, instantiated], states: {} };
+    }
+
     if (caseName === 'r7-explicit-event-errors') {
         const director = cc.director;
         const nested = Symbol('nested event error');
