@@ -776,13 +776,19 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `3e23314a88` 删除 `_installPointerTransformMethods`。SWIG 生成 UITransform 已有的 `hitTest` 与 `cameraPriority` 公共接口，薄壳沿用公开成员描述符。指针分派在 Native 注册时识别生成函数，仍按现有规则调用显式脚本覆写。[命中测试与指针分派验收](acceptance/native-r7-20261207/pointer-transform-installer-retirement.json)
 
-当前生产源码仍有 10 个不同的 `_install*` 名称。按实际调用方归并如下。
+`87125a1cec` 删除 `_installNodePointerMethods`。Native 在创建 Node 运行时视图时读取已经发布的默认指针方法，并在绑定注册时提供鼠标状态访问器。
+
+`dfaf93f3a2` 删除 `_installEventPrototype` 和仅为该入口存在的 Node 事件 JSB 模块。Native 事件构造器和 Node 运行时视图分别接入自身创建的事件原型和事件处理器。
+
+`2bb8b45a32` 删除 `_installNativeTouch` 及 Director 的 `_Touch` 临时别名。Native 在现有 Vec2 初始化时完成触点坐标包装，Touch JSB 模块只提供公开类型的映射。后续移除 Vec2 的临时注册时，触点坐标接线也随 Vec2 包装迁移。[Node 指针、事件原型和 Touch 验收](acceptance/native-r7-20261207/node-pointer-event-installer-retirement.json)
+
+当前生产源码仍有 7 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
 | --- | --- |
 | Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
 | Widget 初始尺寸与管理器 | `_installNativeWidgets`。核对首次布局、窗口调整及已公开的对齐接口。 |
-| 输入、指针、触摸和显式调用的事件错误处理 | `_installEventPrototype`、`_installInputDispatch`、`_installNativeEventContext`、`_installNativeTouch`、`_installNativeTouchManager`、`_installNodePointerMethods`、`_installPointerDispatcher`、`_installPointerSources`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
+| 输入、指针、触摸和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`、`_installNativeTouchManager`、`_installPointerDispatcher`、`_installPointerSources`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
 
 #### R7 历史检查点
 

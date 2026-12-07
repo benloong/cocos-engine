@@ -1,0 +1,104 @@
+{
+  "profile": "Windows Release, Native Component API and Director ON",
+  "reports": [
+    {
+      "commit": "87125a1cec",
+      "installer": "_installNodePointerMethods",
+      "lifecycle": "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-main39\\results.json",
+      "specialized": "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-special\\results.json",
+      "specializedFixtureCommit": "87125a1cec1b9cdcd4cf60878d22820ba3abc00a",
+      "regressions": [
+        "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-input.json",
+        "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-registry.json"
+      ],
+      "desktop": "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-desktop.json",
+      "formalPackage": {
+        "files": 27,
+        "firstFrame": 150,
+        "lastFrame": 292,
+        "end": 143,
+        "gap": 142,
+        "engineJS": 0,
+        "vmAPI": 0,
+        "log": "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-direct\\stdout.log",
+        "cli": "native\\tests\\2d-poc\\build\\r7-node-pointer-installer-cli.log",
+        "prefabCacheWrite": 3
+      }
+    },
+    {
+      "commit": "dfaf93f3a2",
+      "installer": "_installEventPrototype",
+      "lifecycle": "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-main39\\results.json",
+      "specialized": "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-special\\results.json",
+      "specializedFixtureCommit": "2bb8b45a320055ad0f9154db4287b28bfaa4bbe0",
+      "regressions": [
+        "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-pointer-input.json",
+        "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-pointer-registry.json",
+        "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-node-events-api.json"
+      ],
+      "desktop": "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-desktop.json",
+      "formalPackage": {
+        "files": 27,
+        "firstFrame": 150,
+        "lastFrame": 297,
+        "end": 148,
+        "gap": 147,
+        "engineJS": 0,
+        "vmAPI": 0,
+        "log": "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-direct\\stdout.log",
+        "cli": "native\\tests\\2d-poc\\build\\r7-event-prototype-installer-cli.log",
+        "prefabCacheWrite": 3
+      }
+    },
+    {
+      "commit": "2bb8b45a32",
+      "installer": "_installNativeTouch",
+      "lifecycle": "native\\tests\\2d-poc\\build\\r7-touch-object-installer-main39\\results.json",
+      "specialized": "native\\tests\\2d-poc\\build\\r7-touch-object-installer-special\\results.json",
+      "specializedFixtureCommit": "2bb8b45a320055ad0f9154db4287b28bfaa4bbe0",
+      "regressions": [
+        "native\\tests\\2d-poc\\build\\r7-touch-object-installer-touch-state.json",
+        "native\\tests\\2d-poc\\build\\r7-touch-object-installer-touch-services.json",
+        "native\\tests\\2d-poc\\build\\r7-touch-object-installer-pointer-input.json",
+        "native\\tests\\2d-poc\\build\\r7-touch-object-installer-pointer-registry.json"
+      ],
+      "desktop": "native\\tests\\2d-poc\\build\\r7-touch-object-installer-desktop.json",
+      "formalPackage": {
+        "files": 27,
+        "firstFrame": 150,
+        "lastFrame": 300,
+        "end": 151,
+        "gap": 150,
+        "engineJS": 0,
+        "vmAPI": 0,
+        "log": "native\\tests\\2d-poc\\build\\r7-touch-object-installer-direct\\stdout.log",
+        "cli": "native\\tests\\2d-poc\\build\\r7-touch-object-installer-cli-from-cli.log",
+        "prefabCacheWrite": 3
+      }
+    }
+  ],
+  "baseline": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+  "pureLifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "historicalDiagnostic": {
+    "runner": "run-node-mouse.cjs",
+    "baseline": "3e23314a88",
+    "candidate": "87125a1cec",
+    "result": "Both players reported unexpected API entry cleanup:8 in the historical direct Node mouse diagnostic.",
+    "logs": [
+      "native\\tests\\2d-poc\\build\\node-mouse-p10v9P\\player.log",
+      "native\\tests\\2d-poc\\build\\node-mouse-AoApT0\\player.log"
+    ]
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installNativeTouchManager",
+    "_installNativeWidgets",
+    "_installPointerDispatcher",
+    "_installPointerSources"
+  ]
+}
