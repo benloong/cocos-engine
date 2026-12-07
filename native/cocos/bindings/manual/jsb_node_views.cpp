@@ -318,7 +318,7 @@ bool initializeNativeNodeViewFactories() {
 }
 
 bool configureNativeNodeViews(const se::Value &metadata, const se::Value &reflectGet,
-                              se::Value &runtime, se::Value &legacy) {
+                              se::Value &runtime) {
     const auto read = [&](const char *field, se::Value &result) {
         return reflectGet.toObject()->call({metadata, se::Value(field)}, nullptr, &result);
     };
@@ -329,6 +329,7 @@ bool configureNativeNodeViews(const se::Value &metadata, const se::Value &reflec
                                        {"valueType", &valueType}}) {
         if (!read(field, *value) || !value->isObject() || !value->toObject()->isFunction()) return fail("Invalid Node runtime metadata");
     }
+    se::Value legacy;
     if (!read("legacy", legacy) || !legacy.isObject()) return fail("Invalid Node legacy namespace");
     publishSharedNodeRuntimeTypes(legacy, vec3, quat, valueType);
 

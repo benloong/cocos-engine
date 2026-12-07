@@ -98,10 +98,11 @@ function handleNativeTouchEnd (this: TouchEndProcessor, event: EventTouch): void
 }
 
 const runtimeSetup = jsb.Node._installNativeShell;
-const nativeNodeRuntime = runtimeSetup?.length === 3 || runtimeSetup?.length === 4 || runtimeSetup?.length === 5;
-const nodeRuntime = nativeNodeRuntime ? runtimeSetup(undefined, { runtime: {
+const nativeNodeRuntime = typeof runtimeSetup === 'function';
+const runtimeViews = nativeNodeRuntime ? runtimeSetup(undefined, { runtime: {
     processor: SharedNodeEventProcessor, ui: NodeUIProperties, vec3: Vec3, quat: Quat, valueType: ValueType, legacy: cclegacy,
-} }) : createLegacyNodeRuntime();
+} }) : undefined;
+const nodeRuntime = createLegacyNodeRuntime(runtimeViews?.processor);
 const NodeEventProcessor = nodeRuntime.processor;
 
 // SharedNodeEventProcessor dispatches to this private hook on the instance.
@@ -351,7 +352,7 @@ nodeProto.removeComponent = function (component) {
 };
 
 const REGISTERED_EVENT_MASK_LAYER_CHANGED = (1 << 3);
-const nativeNodeEvents = runtimeSetup?.length === 2 || nativeNodeRuntime;
+const nativeNodeEvents = nativeNodeRuntime;
 if (nativeNodeEvents) jsb.Node._installNativeShell(undefined, { prototype: nodeProto });
 else installLegacyNativeNodeEvents(nodeProto);
 
@@ -1869,13 +1870,12 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
         legacyProcessorDestruct: SharedNodeEventProcessor.prototype.destroy,
         hookCallback: (receiver, hook, argument) => invokeScriptEvent(() => { if (argument) hook(receiver); else hook.call(receiver); }),
     };
-    if (nativeNodeRuntime) Object.assign(getters, nodeRuntime.getters);
+    if (nativeNodeRuntime) Object.assign(getters, runtimeViews.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
     if (nativeNodeEvents) {
         const BuiltinTypeError = TypeError;
         const native = jsb.Node._installNativeShell(getters, {
             mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
-            nodeCtor: Object.getOwnPropertyDescriptor(nodeProto, '_ctor'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
             nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
                 findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,

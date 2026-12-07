@@ -76,14 +76,6 @@ struct ScriptNodeViewOperations {
 };
 bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOperations &operations,
                                       bool (*raiseTypeError)(const char *));
-struct ScriptNodeShellOperations {
-    void (*prepareOwner)(se::Object *);
-    bool (*initializeViews)(se::Object *);
-    bool (*resolveScene)(se::Object *, const se::Value &, se::Value &, bool &);
-    bool (*raiseTypeError)(const char *);
-};
-bool createScriptNodeShellConstructor(const se::Value &legacy, const ScriptNodeShellOperations &operations,
-                                      se::Value &result);
 bool visitFieldKeys(const se::Value &receiver, const std::function<bool(const se::Value &)> &visit);
 bool createFieldCleanupExecutor(const se::Value &plan, bool enumerate, se::Value &result);
 bool installComponentStateProperties(const se::Value &state, const se::Value &receiver,

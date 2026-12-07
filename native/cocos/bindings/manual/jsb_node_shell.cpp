@@ -24,10 +24,8 @@ namespace cc::bindings {
 namespace {
 std::vector<se::Value> runtimeGetters;
 se::Value runtimeAccessorDescriptors;
-se::Value nodeConstructor;
 se::Value defaultOrderMethod;
 se::Value orderCallback;
-se::Value runtimeSceneMethod;
 se::Value nativeDestructMethod, fieldDestructMethod, processorDestructMethod, legacyProcessorDestruct, hookCallback;
 se::Value hoveredPeer;
 bool nativeCleanup{false};
@@ -207,7 +205,10 @@ bool rememberProcessor(se::State& state) {
     uint64_t identity = 0;
     if (node && !native_event_identity(state.args()[0].toObject()->_getJSObject(), identity)) return false;
     if (!shell.write(owner, "processor", state.args()[0])) return false;
-    if (node) node->getRuntimeEventProcessor()->setScriptViewIdentity(identity);
+    if (node) {
+        node->ensureRuntimeChildSignals();
+        node->getRuntimeEventProcessor()->setScriptViewIdentity(identity);
+    }
     return true;
 }
 SE_BIND_FUNC(rememberProcessor)
@@ -328,9 +329,6 @@ bool shellReleased(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(shellReleased)
-bool runtimeScene(se::State& state) {
-    return nativevalue_to_se(static_cast<Node*>(state.nativeThisObject())->getScene(), state.rval());
-}
 bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &descriptors) {
     se::Value views;
     if (!shell.createTable(views)) return false;
@@ -346,51 +344,35 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
     return true;
 }
 
-bool installNodeConstructor(const se::Value &runtime, const se::Value &legacy) {
-    const ScriptNodeShellOperations operations{
-        [](se::Object *owner) {
-            const auto *type = owner->_getClass();
-            if (owner->getPrivateData() && (type == __jsb_cc_Node_class || type == __jsb_cc_Scene_class)) {
-                static_cast<Node *>(owner->getPrivateData())->ensureRuntimeChildSignals();
-            }
-        },
-        initializeScriptNodeViews,
-        resolveNativeNodeShellScene,
-        raiseComponentTypeError,
-    };
-    return createScriptNodeShellConstructor(legacy, operations, nodeConstructor) &&
-           runtime.toObject()->defineOwnProperty("ctor", nodeConstructor);
-}
-
-bool installNodeAccessors(const se::Value &metadata) {
-    if (!nodeConstructor.isObject()) return true;
+bool installNodeChildrenAccessors(const se::Value &metadata) {
     const se::Value prototype(__jsb_cc_Node_proto);
-    for (const bool constructor : {true, false}) {
-        const se::Value key(constructor ? "_ctor" : "_children");
-        const char *member = constructor ? "value" : "get";
-        se::Value expected, current, configurable, original, selected;
-        if (!shell.reflectGet.toObject()->call({metadata, se::Value(constructor ? "nodeCtor" : "children")}, nullptr, &expected)) return false;
-        if (!expected.isObject()) continue;
-        if (!shell.descriptor.toObject()->call({prototype, key}, nullptr, &current)) return false;
-        if (!current.isObject()) continue;
-        auto *descriptor = current.toObject();
-        if (!descriptor->getProperty("configurable", &configurable) || !configurable.toBoolean() ||
-            !readOwnData(expected, member, original) || !readOwnData(current, member, selected) ||
-            !matchesShellMethod(selected, original)) continue;
-        if (constructor) {
-            if (!descriptor->defineOwnProperty("value", nodeConstructor)) return false;
-        } else {
-            se::Value originalSetter, selectedSetter, getter, setter;
-            if (!readOwnData(expected, "set", originalSetter) || !readOwnData(current, "set", selectedSetter) ||
-                !matchesShellMethod(selectedSetter, originalSetter)) continue;
-            if (!createNativeNodeChildrenAccessors(getter, setter) ||
-                !descriptor->defineOwnProperty("get", getter) || !descriptor->defineOwnProperty("set", setter)) return false;
-        }
-        se::Value installed;
-        if (!shell.defineProperty.toObject()->call({prototype, key, current}, nullptr, &installed) ||
-            !installed.isBoolean() || !installed.toBoolean()) return false;
+    const se::Value property("_children");
+    se::Value expected, current, configurable;
+    if (!shell.reflectGet.toObject()->call({metadata, se::Value("children")}, nullptr, &expected)) {
+        return false;
     }
-    return true;
+    if (!expected.isObject()) {
+        return true;
+    }
+    if (!shell.descriptor.toObject()->call({prototype, property}, nullptr, &current)) {
+        return false;
+    }
+    if (!current.isObject()) {
+        return true;
+    }
+    auto *descriptor = current.toObject();
+    se::Value originalGetter, currentGetter, originalSetter, currentSetter;
+    if (!descriptor->getProperty("configurable", &configurable) || !configurable.toBoolean() ||
+        !readOwnData(expected, "get", originalGetter) || !readOwnData(current, "get", currentGetter) ||
+        !readOwnData(expected, "set", originalSetter) || !readOwnData(current, "set", currentSetter) ||
+        !matchesShellMethod(currentGetter, originalGetter) || !matchesShellMethod(currentSetter, originalSetter)) {
+        return true;
+    }
+    se::Value getter, setter, installed;
+    return createNativeNodeChildrenAccessors(getter, setter) &&
+           descriptor->defineOwnProperty("get", getter) && descriptor->defineOwnProperty("set", setter) &&
+           shell.defineProperty.toObject()->call({prototype, property, current}, nullptr, &installed) &&
+           installed.isBoolean() && installed.toBoolean();
 }
 
 bool installShell(se::State& state) {
@@ -399,16 +381,14 @@ bool installShell(se::State& state) {
             se::Value runtime;
             if (!shell.reflectGet.toObject()->call({state.args()[1], se::Value("runtime")}, nullptr, &runtime)) return false;
             if (runtime.isObject()) {
-                se::Value legacy;
-                return configureNativeNodeViews(runtime, shell.reflectGet, state.rval(), legacy) &&
-                       installNodeConstructor(state.rval(), legacy);
+                return configureNativeNodeViews(runtime, shell.reflectGet, state.rval());
             }
         }
         v8::Local<v8::Value> response;
         if (!state.args()[1].isObject()) return false;
         auto* metadata = state.args()[1].toObject();
         bool generatedFirst = false;
-        if (!install_native_node_event_apis(metadata->_getJSObject()) || !installNodeAccessors(se::Value(metadata)) ||
+        if (!install_native_node_event_apis(metadata->_getJSObject()) || !installNodeChildrenAccessors(se::Value(metadata)) ||
             !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) ||
             !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst)) return false;
         se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
@@ -488,12 +468,6 @@ bool getNativeNodeProcessor(Node* node, se::Value& value) {
         return true;
     }
     return shell.read(owner, "processor", value);
-}
-
-bool resolveNativeNodeShellScene(se::Object* owner, const se::Value& method, se::Value& result, bool& handled) {
-    handled = matchesShellMethod(method, runtimeSceneMethod) && owner->getPrivateData() &&
-              (owner->_getClass() == __jsb_cc_Node_class || owner->_getClass() == __jsb_cc_Scene_class);
-    return !handled || nativevalue_to_se(static_cast<Node*>(owner->getPrivateData())->getScene(), result);
 }
 
 bool initializeNativeNodeShell(se::Object* object) {
@@ -663,10 +637,8 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         Director::getInstance()->getPointerEvents().setHoverObserver(nullptr);
         runtimeGetters.clear();
         runtimeAccessorDescriptors.setUndefined();
-        nodeConstructor.setUndefined();
         defaultOrderMethod.setUndefined();
         orderCallback.setUndefined();
-        runtimeSceneMethod.setUndefined();
         nativeDestructMethod.setUndefined();
         fieldDestructMethod.setUndefined();
         processorDestructMethod.setUndefined();
@@ -682,9 +654,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
     se::Value setup;
     auto* isolate = v8::Isolate::GetCurrent();
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;
-    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "getScene", runtimeScene, true) ||
-        !__jsb_cc_Node_proto->getProperty("getScene", &runtimeSceneMethod) ||
-        !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) ||
+    if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_getChildrenView", getChildrenView, true) ||
         !register_native_node_runtime_method(__jsb_cc_Node_proto, "_setChildrenView", setChildrenView, true)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_shellState", shellState, true) || !rememberComponentShellState(__jsb_cc_Node_proto)) return false;
     return nodeClass->getProperty("_installNativeShell", &setup) && setup.isObject() && setup.toObject()->_getJSObject()->DefineOwnProperty(isolate->GetCurrentContext(), key("length"), v8::Integer::New(isolate, 5), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
@@ -693,7 +663,6 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
 #else
 namespace cc::bindings {
 bool initializeNativeNodeShell(se::Object*) { return false; }
-bool resolveNativeNodeShellScene(se::Object*, const se::Value&, se::Value&, bool& handled) { handled = false; return true; }
 bool hasNativeNodeShell() { return false; }
 bool hasNativeNodeCleanup() { return false; }
 bool registerNativeNodeShell(se::Object*, void (*)(Node*)) { return false; }

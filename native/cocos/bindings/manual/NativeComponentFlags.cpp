@@ -125,8 +125,6 @@ struct FlagAccessors {
     const ComponentStateOperations *stateOperations{nullptr};
     FieldCleanupMetadata fields;
     se::Value nodeProcessorBase;
-    se::Value scriptNodeLegacy;
-    ScriptNodeShellOperations scriptNodeOperations{};
     bool (*raiseNodeProcessorTypeError)(const char *){nullptr};
     bool (*raiseFieldTypeError)(const char *){nullptr};
     bool (*raiseFlagTypeError)(const char *){nullptr};
@@ -2625,98 +2623,6 @@ bool initializeScriptNodeRuntimeViews(se::Object *owner, const ScriptNodeViewOpe
            (!hasFactory || operations.installUIAccessor(owner)) &&
            operations.installTransforms(owner) && publishNodeSharedViews(receiver, raiseTypeError) &&
            invokeNodeViewHook(receiver, "_rememberShellViews", nullptr, raiseTypeError);
-}
-
-namespace {
-bool initializeScriptNodeFields(const Value &owner) {
-    const auto &operations = accessors.scriptNodeOperations;
-    const auto raiseTypeError = operations.raiseTypeError;
-    operations.prepareOwner(owner.toObject());
-    const auto write = [&](const char *name, const Value &value) {
-        return writeNodeRuntimeProperty(owner, name, value, raiseTypeError);
-    };
-    se::HandleObject refs(se::Object::createPlainObject());
-    se::HandleObject extras(se::Object::createPlainObject());
-    if (!refs || !extras || !extras->defineOwnProperty("editorOnly", Value(true)) ||
-        !write("__nativeRefs", Value(refs)) || !write("_parentRef", Value::Null) ||
-        !write("__jsb_ref_id", Value::Undefined) || !write("_iN$t", Value::Null) ||
-        !write("__editorExtras__", Value(extras))) return false;
-
-    Value game, cloning;
-    bool absent = false;
-    bool isCloning = false;
-    if (!captureProperty(accessors.scriptNodeLegacy, "game", game) || !FieldRules{}.nullish(game, absent) ||
-        (!absent && (!captureStrictProperty(game, "_isCloning", cloning, raiseTypeError) ||
-                     !slotTruthy(cloning, isCloning)))) return false;
-    if (isCloning) {
-        se::HandleObject components(se::Object::createArrayObject(0));
-        if (!components || !write("_components", Value(components))) return false;
-    }
-    if (!operations.initializeViews(owner.toObject())) return false;
-
-    Value method, scene;
-    bool nativeScene = false;
-    if (!readProperty(owner, "getScene", method) || !operations.resolveScene(owner.toObject(), method, scene, nativeScene)) return false;
-    if (nativeScene) {
-        if (!write("_scene", scene)) return false;
-    } else {
-        if (!method.isObject() || !method.toObject()->isFunction()) return raiseTypeError("Node runtime method is not callable");
-        se::HandleObject args(se::Object::createArrayObject(0));
-        Value receiver, slot;
-        if (!args || !makeValueSlot(owner, receiver) || !captureInvocation(method, receiver, Value(args), slot) ||
-            !writeStrictProperty(receiver, "_scene", slot, raiseTypeError)) return false;
-    }
-    if (!write("_prefab", Value::Null) || !write("_originalSceneId", Value(""))) return false;
-    se::HandleObject children(se::Object::createArrayObject(0));
-    return children && write("_children", Value(children)) && write("_registeredNodeEventTypeMask", Value(0));
-}
-
-bool applyScriptNodeShell(se::State &state) {
-    const auto &args = state.args();
-    Value receiver;
-    if (args.size() == 3 && args[2].isObject() && readAccessorReceiver(args[2], receiver)) {
-        initializeScriptNodeFields(receiver);
-    }
-    return true; // Preserve a pending script exception.
-}
-SE_BIND_FUNC(applyScriptNodeShell)
-
-bool constructScriptNodeShell(se::State &state) {
-    const auto &args = state.args();
-    se::HandleObject empty(se::Object::createArrayObject(0));
-    if (args.size() == 3 && empty &&
-        accessors.reflectConstruct.toObject()->call({args[0], Value(empty), args[2]}, nullptr, &state.rval()) &&
-        state.rval().isObject()) {
-        initializeScriptNodeFields(state.rval());
-    }
-    return true; // The allocated receiver is the implicit constructor result.
-}
-SE_BIND_FUNC(constructScriptNodeShell)
-
-bool createNodeShellProxy(se::Object *callbacks, uint32_t length, Value &result) {
-    Value target, prototype, apply, construct, handler;
-    if (!callbacks->defineFunction("target", _SE(emptyShellTarget)) || !getFunction(callbacks, "target", target) ||
-        !getFunction(callbacks, "apply", apply) || !getFunction(callbacks, "construct", construct) ||
-        !readProperty(target, "prototype", prototype) ||
-        !target.toObject()->defineOwnProperty("name", Value(""), false, false, true) ||
-        !target.toObject()->defineOwnProperty("length", Value(length), false, false, true) ||
-        !createStrictSetterHandler(apply, handler) || !handler.toObject()->defineOwnProperty("construct", construct)) return false;
-    se::HandleObject proxy(se::Object::createObjectWithConstructor(accessors.proxy.toObject(), {target, handler}));
-    if (!proxy || !prototype.toObject()->defineOwnProperty("constructor", Value(proxy), true, false, true)) return false;
-    result.setObject(proxy, true);
-    return true;
-}
-
-} // namespace
-
-bool createScriptNodeShellConstructor(const Value &legacy, const ScriptNodeShellOperations &operations, Value &result) {
-    se::HandleObject callbacks(se::Object::createPlainObject());
-    if (!callbacks || !callbacks->defineFunction("apply", _SE(applyScriptNodeShell)) ||
-        !callbacks->defineFunction("construct", _SE(constructScriptNodeShell)) ||
-        !createNodeShellProxy(callbacks, 1, result)) return false;
-    accessors.scriptNodeLegacy = legacy;
-    accessors.scriptNodeOperations = operations;
-    return true;
 }
 
 bool createFieldDestructor(bool strictReceiver, bool (*raiseTypeError)(const char *), Value &result) {

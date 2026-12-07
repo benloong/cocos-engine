@@ -8,7 +8,7 @@ import { cclegacy } from '../core/global-exports';
 import { nativeComponentAPI } from './component.jsb';
 declare const jsb: any;
 
-export function createLegacyNodeRuntime (): any {
+export function createLegacyNodeRuntime (nativeProcessor?: typeof SharedNodeEventProcessor): any {
 class NodeEventProcessor extends SharedNodeEventProcessor {
     constructor (node: Node) {
         super(node);
@@ -38,7 +38,7 @@ class NodeEventProcessor extends SharedNodeEventProcessor {
     }
 }
 
-if (typeof jsb.Node._inputEnabled === 'function') {
+if (!nativeProcessor && typeof jsb.Node._inputEnabled === 'function') {
     Object.defineProperty(NodeEventProcessor.prototype, 'isEnabled', {
         configurable: true,
         get () { return jsb.Node._inputEnabled(this.node); },
@@ -58,7 +58,8 @@ function initializeNodeMathViews (this: any): void {
 }
 
 function initializeNodeRuntimeViews (this: any): void {
-    this._eventProcessor = new NodeEventProcessor(this);
+    const Processor = nativeProcessor ?? NodeEventProcessor;
+    this._eventProcessor = new Processor(this);
     this._rememberShellProcessor?.(this._eventProcessor);
     this._uiProps = new NodeUIProperties(this);
     if (jsb.Node._createUIComponent) {
@@ -111,7 +112,7 @@ nodeProto._ctor = function (name?: string) {
 
     return {
         ctor: nodeProto._ctor,
-        processor: NodeEventProcessor, initializeRuntime: initializeNodeRuntimeViews, initializeMath: initializeNodeMathViews,
+        processor: nativeProcessor ?? NodeEventProcessor, initializeRuntime: initializeNodeRuntimeViews, initializeMath: initializeNodeMathViews,
         installGetters (getters: any, runtimeFields: string[]) {
     for (const field of runtimeFields) {
         getters[field] = function () {
