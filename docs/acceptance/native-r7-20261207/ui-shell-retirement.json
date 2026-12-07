@@ -1,0 +1,211 @@
+{
+  "implementation": "718cc6b7cdfd5226ba9bcc4d7783234c0e178ed0",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "uiComponent installer role, duplicate construction, renderer accessors, and component default source fingerprint",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-ui-shell-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "vm": "native/tests/2d-poc/build/r7-ui-shell-retirement-vm/results.json",
+    "focused": [
+      "native/tests/2d-poc/build/r7-ui-shell-retirement-projection-0/results.json",
+      "native/tests/2d-poc/build/r7-ui-shell-retirement-projection-1/results.json",
+      "native/tests/2d-poc/build/r7-ui-shell-retirement-projection-2/results.json",
+      "native/tests/2d-poc/build/r7-ui-shell-retirement-projection-3/results.json"
+    ],
+    "richText": "native/tests/2d-poc/build/r7-ui-shell-retirement-richtext-component-ownership.json",
+    "defaults": "native/tests/2d-poc/build/r7-ui-shell-retirement-prefab-defaults.json",
+    "defaultsBaseline": "native/tests/2d-poc/build/r7-sprite-installer-retirement-defaults.json",
+    "legacyRichTextInput": "native/tests/2d-poc/build/richtext-native-input-DLkXpS/player.log",
+    "prefab": "native/tests/2d-poc/build/r7-ui-shell-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-ui-shell-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-ui-shell-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-ui-shell-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-ui-shell-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": [
+    {
+      "name": "r7-rect-color-values",
+      "status": "observed",
+      "trace": [
+        2135501591,
+        0.5
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-renderer-color-view",
+      "status": "observed",
+      "trace": [
+        [
+          "UIRenderer",
+          true,
+          [
+            77,
+            81,
+            82,
+            44
+          ],
+          true,
+          true,
+          true
+        ],
+        [
+          "Sprite",
+          true,
+          [
+            77,
+            81,
+            82,
+            44
+          ],
+          true,
+          true,
+          true
+        ],
+        [
+          "Label",
+          true,
+          [
+            77,
+            81,
+            82,
+            44
+          ],
+          true,
+          true,
+          true
+        ],
+        [
+          "Graphics",
+          true,
+          [
+            77,
+            81,
+            82,
+            44
+          ],
+          true,
+          true,
+          true
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-native-layout-signals",
+      "status": "observed",
+      "trace": [
+        [
+          "size",
+          30,
+          45
+        ],
+        [
+          "anchor",
+          true,
+          0.25,
+          0.75
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-native-control-views",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        [
+          71
+        ]
+      ],
+      "states": {}
+    }
+  ],
+  "vm": [
+    {
+      "name": "r5-closeout-vm-rebuild",
+      "status": "observed",
+      "trace": [
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        },
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        }
+      ],
+      "states": {
+        "restarted": true
+      }
+    }
+  ],
+  "richText": {
+    "equalVMs": 2,
+    "operations": 32
+  },
+  "defaults": {
+    "equalVMs": 2,
+    "operations": 34
+  },
+  "legacyRichTextInput": "This historical fixture registers a custom user component and stops at registration under the current built-in-only contract.",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 373,
+    "end": 224,
+    "gap": 224,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "9a193c5f23aad33dc5159a4c7ecc97772b4c73e2369908c99a795ec01748f435"
+}

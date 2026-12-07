@@ -743,13 +743,12 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `aa1f08992e`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 13 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `718cc6b7cd`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 11 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
 | `_installNativeShell` | Node 包装、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
 | `_installNativeShell` | 通用实例化。JSB 保留资源图组装与序列化，Native 经生成绑定创建对象。复验共享引用、循环引用、重复实例化和失败回滚。 |
-| `_installNativeShell` | 其余内置 UI 组件的构造适配、属性描述符和恢复。保留原始共享缓冲区，复验实际序列化、销毁和默认帧执行。 |
 
 #### `_installNativeShell` 逐包退场进度
 
@@ -883,6 +882,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `e6e07af018` 删除 Sprite 安装角色及 `_dispatchSpriteShell` 生成入口。薄壳使用原有构造与公开 API，SpriteAtlas 走 SWIG 生成属性。验证序列化字段与公开属性引用一致、克隆共享图集、销毁解除引用，以及填充中心、材质和 RichText 分段。Prefab 默认值、3 项组装、39 项主表和实窗通过。正式包 222 个非空帧与 221 个帧间区间均为零引擎 JS、零 VM API 入口。[Sprite 安装入口退场验收](acceptance/native-r7-20261207/sprite-installer-retirement.json)
 
 `aa1f08992e` 删除 Button、Toggle、ToggleContainer 的安装接线和描述符分派。颜色视图使用原有共享缓冲区，公开 setter 走 SWIG 生成属性，Native 输入与状态切换仍由 C++ 执行。视图、克隆和显式事件在前后版本一致，3 项 Prefab、39 项主表与实窗通过。正式包 228 个非空帧与 227 个帧间区间均为零引擎 JS、零 VM API 入口。[控件薄壳验收](acceptance/native-r7-20261207/control-shell-retirement.json)
+
+`718cc6b7cd` 删除剩余 `uiComponent` 安装角色、重复的渲染器公开 API 分派和组件默认值的脚本来源识别。薄壳沿用生成绑定，Prefab 缓存读取实际默认值工厂。颜色与矩形、渲染器视图、布局信号、RichText 分段、VM 重建、3 项 Prefab、39 项主表和实窗通过。正式包 224 个非空帧与 224 个帧间区间均为零引擎 JS、零 VM API 入口。历史 RichText 输入夹具在用户组件注册处按当前限制终止。[内置 UI 安装入口退场验收](acceptance/native-r7-20261207/ui-shell-retirement.json)
 
 #### R7 历史检查点
 
