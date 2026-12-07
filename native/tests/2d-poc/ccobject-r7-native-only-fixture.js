@@ -35,6 +35,8 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const opacity = owner.addComponent(UIOpacity);
         opacity.opacity = 83;
         states.publicAPI = owner.getComponent(UIOpacity) === opacity && owner.components[0].opacity === 83;
+        const sprite = owner.addComponent(cc.Sprite);
+        states.spriteBindingConstructor = owner.getComponent(cc.Sprite) === sprite;
         owner.destroy();
         ObjectType._deferredDestroy();
     } else {
