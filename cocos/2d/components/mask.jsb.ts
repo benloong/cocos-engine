@@ -339,7 +339,7 @@ const PublicMask = registerUIRenderer('Mask', Mask, RenderEntityType.DYNAMIC, [
         get () { return this._native?.getType() ?? MaskType.GRAPHICS_RECT; },
         set (value: MaskType) { this._native?.setType(value); },
     });
-}, { cleanup: true });
+});
 if (directUIComponents) {
     PublicMask.Type = MaskType;
     Object.defineProperty(PublicMask.prototype, 'renderEntity', {

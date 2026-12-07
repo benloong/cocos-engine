@@ -15,7 +15,7 @@ export const directUIComponents = typeof jsb.Node._createUIComponent === 'functi
 /** Register the public class once, with the same serialized properties on both native configurations. */
 export function registerUIComponent<T extends typeof Component> (
     name: string, shell: T, initialize: (instance: any, info: any) => void, fields: readonly string[] = [],
-    options?: { binding?: any; parent?: typeof Component; methods?: readonly string[]; valueTypes?: unknown; renderer?: unknown; baseRenderer?: unknown; facade?: boolean; restore?: unknown; defaults?: readonly unknown[] },
+    options?: { binding?: any; parent?: typeof Component; methods?: readonly string[]; facade?: boolean; restore?: unknown; defaults?: readonly unknown[] },
 ): T {
     if (!directUIComponents) {
         ccclass('cc.' + name)(shell);
@@ -83,16 +83,5 @@ export function registerUIComponent<T extends typeof Component> (
         get () { return parent; },
         set () { assertScriptComponentBase(this); },
     });
-    if ((options?.renderer || options?.baseRenderer || options?.valueTypes) && jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { uiComponent: {
-            name, prototype: proto, descriptor: Object.getOwnPropertyDescriptor(proto, '_ctor'), backend,
-            calls, initialize, facade: options?.facade !== false && !!(fields.length || options?.methods),
-            valueTypes: options?.valueTypes,
-            renderer: options?.renderer,
-            baseRenderer: options?.baseRenderer,
-            defaults: { type: binding, fields: options?.defaults },
-            restoration: { descriptors: Object.getOwnPropertyDescriptors(proto), home: shell.prototype, dependencies: options?.restore },
-        } });
-    }
     return binding;
 }

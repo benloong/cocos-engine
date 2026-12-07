@@ -35,9 +35,11 @@ import { SpriteAtlas } from '../assets/sprite-atlas';
 import { CacheMode, HorizontalTextAlignment, VerticalTextAlignment } from './label';
 
 import { registerUIComponent, directUIComponents } from '../framework/native-ui-component.jsb';
-import { ValueType } from '../../core/value-types/value-type';
 
 declare const n2d: any;
+declare const jsb: any;
+
+const nativeInput = typeof jsb.Director?.prototype.adoptFrameDriver === 'function';
 
 /** Native owns parsing, measurements, layout and segment renderers. */
 @requireComponent(UITransform)
@@ -139,6 +141,7 @@ class RichText extends Component {
     }
     /** Bridge the Node touch listener while native input migration is pending. */
     public _onNativeTouchListening (enabled: boolean): void {
+        if (nativeInput) return;
         if (enabled) this._addEventListeners();
         else this._removeEventListeners();
     }
@@ -172,9 +175,11 @@ class RichText extends Component {
     private _syncFont (): void { this._native?.setFontAsset(this._isSystemFontUsed ? null : this._font); }
     protected _updateRichText (): void { this._native?.updateLayout(); }
     protected _addEventListeners (): void {
+        if (nativeInput) return;
         if (!this._listening) { this.node.on(NodeEventType.TOUCH_END, this._onTouchEnded, this); this._listening = true; }
     }
     protected _removeEventListeners (): void {
+        if (nativeInput) return;
         if (this._listening) { this.node.off(NodeEventType.TOUCH_END, this._onTouchEnded, this); this._listening = false; }
     }
     protected _onTouchEnded (event: EventTouch): void {
@@ -207,11 +212,7 @@ const PublicRichText = registerUIComponent('RichText', RichText, (instance) => {
     const color = instance._native.getFontColor();
     instance._fontColor = new Color(color.r, color.g, color.b, color.a);
     instance._listening = false;
-}, ['string', 'horizontalAlign', 'verticalAlign', 'fontSize', 'lineHeight', 'maxWidth', 'fontFamily', 'cacheMode', 'imageAtlas', 'handleTouchEvent'], {
-    valueTypes: { color: Color, base: ValueType, colorDescriptors: Object.getOwnPropertyDescriptors(Color.prototype),
-        colorStatics: Object.getOwnPropertyDescriptors(Color) },
-    defaults: [['_fontColor', 'clone', Color, 'WHITE']],
-});
+}, ['string', 'horizontalAlign', 'verticalAlign', 'fontSize', 'lineHeight', 'maxWidth', 'fontFamily', 'cacheMode', 'imageAtlas', 'handleTouchEvent']);
 if (directUIComponents) {
     PublicRichText.HorizontalAlign = HorizontalTextAlignment;
     PublicRichText.VerticalAlign = VerticalTextAlignment;

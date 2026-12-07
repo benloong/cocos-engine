@@ -2,12 +2,10 @@
 import { Component } from '../../scene-graph/component.jsb';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
 import { Color } from '../../core/math/color';
-import { Color as DefaultColor } from '../../core/math/color.jsb';
 import { ccclass } from '../../core/data/decorators/ccclass';
 import { registerExcludedNativeDeclaration } from '../../core/utils/component-class.jsb';
 import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
 import { registerUIComponent } from './native-ui-component.jsb';
-import { NativeRenderEntity } from '../renderer/native-2d';
 import { preserveNativeBinding } from './native-component-backend.jsb';
 import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots } from './native-ui-materials';
 import { nativeColorView, writeNativeColor, detachNativeColor } from './native-ui-color.jsb';
@@ -49,11 +47,7 @@ export function bindUIRenderer (declaration: any): any {
         self._internalId = self._dirtyVersion = self._instanceMaterialType = -1;
         self._renderFlag = true;
         bindNativeMaterialSlots(self);
-    }, ['priority', 'srcBlendFactor', 'dstBlendFactor'], { parent: Component,
-        defaults: [['_materials', 'array'], ['_color', 'clone', DefaultColor, 'WHITE']], baseRenderer: {
-        entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
-        descriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), bind: bindNativeMaterialSlots,
-    } });
+    }, ['priority', 'srcBlendFactor', 'dstBlendFactor'], { parent: Component });
     type.Assembler = declaration.Assembler;
     type.PostAssembler = declaration.PostAssembler;
     patchNativeMaterialAPIs(type, renderer.prototype);
