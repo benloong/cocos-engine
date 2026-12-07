@@ -13,11 +13,13 @@ module.exports = function stageRootPoolManager(resources, mode, globalName) {
         fs.writeFileSync(file, source.replace(marker, marker + '\nglobalThis.' + globalName + ' = scalableContainerManager;'));
         return '';
     }
-    return `const installMaintenance = jsb.Director._installFrameMaintenance;
+    return `const maintenanceEntry = typeof jsb.Director._registerFrameMaintenance === 'function'
+    ? '_registerFrameMaintenance' : '_installFrameMaintenance';
+const installMaintenance = jsb.Director[maintenanceEntry];
 if (typeof installMaintenance !== 'function') throw Error('Native maintenance hook required for ${mode}');
-jsb.Director._installFrameMaintenance = function (...args) {
+jsb.Director[maintenanceEntry] = function (...args) {
     globalThis.${globalName} = args[0];
-    jsb.Director._installFrameMaintenance = installMaintenance;
+    jsb.Director[maintenanceEntry] = installMaintenance;
     return Reflect.apply(installMaintenance, this, args);
 };
 `;

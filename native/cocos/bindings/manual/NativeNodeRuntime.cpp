@@ -10127,6 +10127,26 @@ void observe_native_pipeline_script(int scriptId, const char* source, size_t len
     if (position(begin, range.beginLine, range.beginColumn) && position(next == std::string_view::npos ? length : next, range.endLine, range.endColumn)) builtinPipelineScripts.push_back(range);
 }
 
+bool configure_native_root_pool_views(cc::Root *root, se::Object *wrapper) {
+    initialize();
+    const auto owner = wrapper->_getJSObject();
+    Value views;
+    if (!owner->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&views)) return false;
+    if (!views->IsObject()) {
+        const auto table = v8::Object::New(isolate(), v8::Null(isolate()), nullptr, nullptr, 0);
+        if (!owner->SetPrivate(context(), rootPoolViewKey.Get(isolate()), table).FromMaybe(false)) return false;
+    }
+    return configureRootPoolViews(root);
+}
+
+void retain_native_root_pool_view(cc::Root *root, cc::scene::Model *model) {
+    updateRootPoolView(root, model);
+}
+
+void retain_native_root_pool_view(cc::Root *root, cc::scene::Light *light) {
+    updateRootPoolView(root, light);
+}
+
 bool remember_native_root_factories() {
     const std::array<se::Class*, 6> classes{{__jsb_cc_scene_Model_class, __jsb_cc_scene_DirectionalLight_class, __jsb_cc_scene_SphereLight_class, __jsb_cc_scene_SpotLight_class, __jsb_cc_scene_PointLight_class, __jsb_cc_scene_RangedDirectionalLight_class}};
     for (size_t index = 0; index < classes.size(); ++index) {
@@ -10954,7 +10974,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 diagnosticErrorMapURL.Reset(isolate(), url);
                 if (!packRestoreValue(url, spriteWarningURL)) return false;
             }
-            if (rootFactoryTypes[0].type && !registeredModelCtor.isObject()) {
+            const bool generatedPools = cc::bindings::usesGeneratedRootPools();
+            if (!generatedPools && rootFactoryTypes[0].type && !registeredModelCtor.isObject()) {
                 Value ctor;
                 if (passiveProperty(rootFactoryTypes[0].type->getProto()->_getJSObject(), key("_ctor"), "value", ctor) && isLegacyModelConstructor(ctor)) {
                     if (!tagAssetMethod(ctor, MODEL_VIEW_CTOR, {runtime})) return false;
@@ -10978,12 +10999,15 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                                        0, false, NO_SETTER, {rootLegacy}, false, true, false, "")) return false;
                 }
             }
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
-            for (const auto& entry : {std::pair<const char*, Method>{"createModel", ROOT_MODEL_CREATE}, {"createLight", ROOT_LIGHT_CREATE}, {"destroyModel", ROOT_MODEL_DESTROY}, {"destroyLight", ROOT_LIGHT_DESTROY}, {"recycleLight", ROOT_LIGHT_RECYCLE}}) {
-                Value descriptor, original;
-                if (!get(descriptors, entry.first, descriptor)) return false;
-                if (!descriptor->IsObject()) continue;
-                if (!get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, entry.second, 1, false, NO_SETTER, {original, runtime}, false, true)) return false;
+            if (!generatedPools) {
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) ||
+                    !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
+                for (const auto& entry : {std::pair<const char*, Method>{"createModel", ROOT_MODEL_CREATE}, {"createLight", ROOT_LIGHT_CREATE}, {"destroyModel", ROOT_MODEL_DESTROY}, {"destroyLight", ROOT_LIGHT_DESTROY}, {"recycleLight", ROOT_LIGHT_RECYCLE}}) {
+                    Value descriptor, original;
+                    if (!get(descriptors, entry.first, descriptor)) return false;
+                    if (!descriptor->IsObject()) continue;
+                    if (!get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, entry.second, 1, false, NO_SETTER, {original, runtime}, false, true)) return false;
+                }
             }
             Value pipelineSetup;
             if (!get(setup, "pipelineSetup", pipelineSetup)) return false;

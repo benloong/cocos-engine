@@ -56,7 +56,13 @@ function installRootInitializationFixture(cc, mode, override) {
     function run() {
         const check = (value, message) => { if (!value) throw Error(message); }, equal = (value, expected, message) => check(JSON.stringify(value) === JSON.stringify(expected), message);
         const state = globalThis.__rootInitialization, proto = cc.Root.prototype, source = value => Function.prototype.toString.call(value).includes('[native code]');
-        const cases = { native: source(proto._ctor), initNative: source(proto.initialize), settingsNative: source(cc.settings.querySettings) };
+        const generated = !source(proto._ctor) && typeof proto._configurePools === 'function';
+        if (generated) {
+            check(source(proto._configurePools) && source(proto._registerListeners) && source(proto._initialize) &&
+                !source(proto.initialize) && !source(proto.createModel) && !Object.hasOwn(director.root, '_modelPools'),
+            'generated Root registration with untouched thin-shell methods');
+        }
+        const cases = { native: generated || source(proto._ctor), initNative: generated || source(proto.initialize), settingsNative: source(cc.settings.querySettings) };
         for (const value of Object.values(cases)) check(value === (mode === 'ON'), 'selected implementations');
         check(!state.probed, 'no metadata getter probes'); if (override && state.runtime?.pipeline) check(state.reads === 5, 'actual startup getter count');
         const observations = state.observations.slice(), weak = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };

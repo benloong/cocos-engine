@@ -32,6 +32,7 @@
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentCleanup.h"
 #include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/NativeEventScope.h"
 #include "bindings/manual/NativeSceneAssetCompatibility.h"
 #include "bindings/manual/NativeRichTextInput.h"
 #include "jsb_frame_maintenance.h"
@@ -71,6 +72,11 @@
     #include "scene/Camera.h"
 #endif
 #include "scene/Model.h"
+#include "scene/DirectionalLight.h"
+#include "scene/PointLight.h"
+#include "scene/RangedDirectionalLight.h"
+#include "scene/SphereLight.h"
+#include "scene/SpotLight.h"
 #if defined(CC_NATIVE_DIRECTOR) && defined(RECORD_JSB_INVOKING) && defined(_WIN32)
     #include "bindings/jswrapper/v8/FrameTrace.h"
 #endif
@@ -340,6 +346,283 @@ static bool js_root_registerListeners(se::State &s) // NOLINT(readability-identi
     return true;
 }
 SE_BIND_FUNC(js_root_registerListeners) // NOLINT(readability-identifier-naming)
+
+#if defined(CC_NATIVE_DIRECTOR)
+namespace cc::bindings {
+namespace {
+se::Value constructRootPoolObject;
+se::Value shrinkRootPoolObject;
+se::Value defaultModelCtor;
+std::array<se::Value, 6> rootPoolTypes;
+std::array<se::Value, 6> rootPoolDestroyMethods;
+
+std::array<se::Class *, 6> rootPoolClasses() {
+    return {__jsb_cc_scene_Model_class, __jsb_cc_scene_DirectionalLight_class,
+            __jsb_cc_scene_SphereLight_class, __jsb_cc_scene_SpotLight_class,
+            __jsb_cc_scene_PointLight_class, __jsb_cc_scene_RangedDirectionalLight_class};
+}
+
+bool sameObject(const se::Value &left, const se::Value &right) {
+    return left.isObject() && right.isObject() && left.toObject()->strictEquals(right.toObject());
+}
+
+template <class T>
+T *boundRootPoolObject(const se::Value &value) {
+    auto *view = value.isObject() ? value.toObject() : nullptr;
+    if (!view || !view->getPrivateData()) return nullptr;
+    auto *type = view->_getClass();
+    if constexpr (std::is_same_v<T, scene::Model>) {
+        if (type != __jsb_cc_scene_Model_class && type != __jsb_cc_MorphModel_class &&
+            type != __jsb_cc_SkinningModel_class && type != __jsb_cc_BakedSkinningModel_class) return nullptr;
+    } else {
+        const auto types = rootPoolClasses();
+        if (type != __jsb_cc_scene_Light_class && std::find(types.begin() + 1, types.end(), type) == types.end()) return nullptr;
+    }
+    return view->getTypedPrivateData<T>();
+}
+
+template <class T>
+se::Object *livePoolView(T *object) {
+    auto *engine = se::ScriptEngine::getInstance();
+    if (!engine->isValid() || engine->isInCleanup() || engine->isGarbageCollecting() ||
+        !se::NativePtrToObjectMap::isValid() || !object) return nullptr;
+    return se::NativePtrToObjectMap::findFirst(object);
+}
+
+template <class T>
+void updateRootPoolView(Root *root, T *object) {
+    auto *view = livePoolView(object);
+    auto *owner = view ? livePoolView(root) : nullptr;
+    if (!owner) return;
+    se::AutoHandleScope scope;
+    se::Value storage;
+    if (!owner->getProperty("_ccprivate$_poolWrappers", &storage) || !storage.isObject()) return;
+    const bool retained = [&] {
+        if constexpr (std::is_same_v<T, scene::Model>) return root->hasPooledModel(object);
+        else return root->hasPooledLight(object);
+    }();
+    const auto key = std::to_string(reinterpret_cast<uintptr_t>(object));
+    if (retained) storage.toObject()->setProperty(key.c_str(), se::Value(view));
+    else storage.toObject()->deleteProperty(key.c_str());
+}
+
+bool unpackPoolCallback(const se::Value &envelope, se::Value &result) {
+    if (!envelope.isObject()) return false;
+    se::Value ok;
+    if (!envelope.toObject()->getProperty("ok", &ok) || !ok.isBoolean()) return false;
+    if (ok.toBoolean()) return envelope.toObject()->getProperty("value", &result);
+    capture_native_event_error(envelope.toObject());
+    return false;
+}
+
+template <class T>
+bool shrinkRootPoolView(T *object) {
+    auto *view = livePoolView(object);
+    if (!view || !shrinkRootPoolObject.isObject()) {
+        object->destroy();
+        return true;
+    }
+    se::AutoHandleScope scope;
+    se::Value destroy;
+    if (!view->getProperty("destroy", &destroy)) return false;
+    const auto first = std::is_same_v<T, scene::Model> ? 0U : 1U;
+    const auto end = first == 0 ? 1U : rootPoolDestroyMethods.size();
+    for (size_t i = first; i < end; ++i) {
+        if (sameObject(destroy, rootPoolDestroyMethods[i])) {
+            object->destroy();
+            return true;
+        }
+    }
+    // The maintenance boundary already owns exception reporting and retries.
+    return shrinkRootPoolObject.toObject()->call({se::Value(view), destroy}, nullptr);
+}
+
+template <class T>
+T *constructPoolObject(Root *root, uint64_t key) {
+    auto *owner = livePoolView(root);
+    if (!owner || !root->arePoolViewsReady()) return nullptr;
+    se::AutoHandleScope scope;
+    se::Value envelope, result;
+    if (!constructRootPoolObject.toObject()->call({se::Value(owner), se::Value(static_cast<double>(key))}, nullptr, &envelope) ||
+        !unpackPoolCallback(envelope, result)) return nullptr;
+    return boundRootPoolObject<T>(result);
+}
+
+template <class T>
+bool publishPoolObject(se::State &state, Root *root, T *object, se::Class *type, const se::Value *device = nullptr) {
+    if (!object || !root->arePoolViewsReady()) return true;
+    auto *view = livePoolView(object);
+    if (!view) {
+        if (!type) return false;
+        view = se::Object::createObjectWithClass(type);
+        if (!view) return false;
+        state.rval().setObject(view, true);
+        cc_tmp_set_private_data(view, object);
+        if (device) {
+            se::Value fallback;
+            if (!device->isObject() && !nativevalue_to_se(root->getDevice(), fallback)) return false;
+            if (!view->setProperty("_device", device->isObject() ? *device : fallback)) return false;
+        }
+    } else {
+        state.rval().setObject(view);
+    }
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    retain_native_root_pool_view(root, object);
+#else
+    updateRootPoolView(root, object);
+#endif
+    return true;
+}
+
+bool configurePoolViews(Root *root, se::Object *wrapper) {
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    // Preserve the passive wrapper-table and destroy lookup used by frame maintenance.
+    return configure_native_root_pool_views(root, wrapper);
+#else
+    return root->setPoolViews(updateRootPoolView<scene::Model>, updateRootPoolView<scene::Light>,
+                              shrinkRootPoolView<scene::Model>, shrinkRootPoolView<scene::Light>,
+                              register_root_pool_maintenance, unregister_root_pool_maintenance);
+#endif
+}
+
+size_t rootPoolType(const se::Value &constructor) {
+    const auto found = std::find_if(rootPoolTypes.begin(), rootPoolTypes.end(),
+                                    [&](const se::Value &type) { return sameObject(type, constructor); });
+    return static_cast<size_t>(found - rootPoolTypes.begin());
+}
+
+bool stockPoolPrototype(const se::Value &constructor, se::Class *type) {
+    se::Value prototype;
+    return constructor.toObject()->getProperty("prototype", &prototype) && prototype.isObject() &&
+           prototype.toObject()->strictEquals(type->getProto());
+}
+} // namespace
+
+bool registerRootListeners(se::State &state) {
+    return js_root_registerListeners(state);
+}
+
+bool registerRootPoolBridge(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 2 || std::any_of(args.begin(), args.end(), [](const se::Value &value) {
+            return !value.isObject() || !value.toObject()->isFunction();
+        })) return false;
+    const auto types = rootPoolClasses();
+    for (size_t i = 0; i < types.size(); ++i) {
+        if (!types[i]->getProto()->getProperty("constructor", &rootPoolTypes[i]) ||
+            !types[i]->getProto()->getProperty("destroy", &rootPoolDestroyMethods[i])) return false;
+    }
+    constructRootPoolObject.setObject(args[0].toObject(), true);
+    shrinkRootPoolObject.setObject(args[1].toObject(), true);
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
+        constructRootPoolObject.setUndefined();
+        shrinkRootPoolObject.setUndefined();
+        defaultModelCtor.setUndefined();
+        rootPoolTypes = {};
+        rootPoolDestroyMethods = {};
+    });
+    return true;
+}
+
+bool usesGeneratedRootPools() {
+    return constructRootPoolObject.isObject();
+}
+
+bool registerRootDefaultModel(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
+    defaultModelCtor.setObject(args[0].toObject(), true);
+    return true;
+}
+
+bool configureRootPools(se::State &state) {
+    auto *root = SE_THIS_OBJECT<Root>(state);
+    return root && configurePoolViews(root, state.thisObject());
+}
+
+bool checkoutRootModel(se::State &state) {
+    const auto &args = state.args();
+    auto *root = SE_THIS_OBJECT<Root>(state);
+    if (!root || args.size() != 4 || !args[1].isNumber()) return false;
+    if (!configurePoolViews(root, state.thisObject())) return true;
+    const auto key = static_cast<uint64_t>(args[1].toDouble());
+    const bool builtin = rootPoolType(args[0]) == 0;
+    auto *type = __jsb_cc_scene_Model_class;
+    if (builtin && args[2].isObject() && !root->hasScriptModelPool(key) && stockPoolPrototype(args[0], type)) {
+        se::Value ctor;
+        const auto &cached = type->_getCtor();
+        if (cached.has_value()) {
+            if (cached.value()) ctor.setObject(cached.value());
+        } else {
+            ctor = args[3];
+        }
+        if (sameObject(ctor, defaultModelCtor)) {
+            if (!cached.has_value()) type->_setCtor(ctor.toObject());
+            return publishPoolObject(state, root, root->createModel<scene::Model>(false), type, &args[2]);
+        }
+    }
+    const auto factory = [root, key] { return constructPoolObject<scene::Model>(root, key); };
+    if (builtin) root->aliasScriptModelPool(key, factory);
+    return publishPoolObject(state, root, root->createScriptModel(key, factory), builtin ? type : nullptr, &args[2]);
+}
+
+bool checkoutRootLight(se::State &state) {
+    const auto &args = state.args();
+    auto *root = SE_THIS_OBJECT<Root>(state);
+    if (!root || args.size() != 3 || !args[1].isNumber() || !args[2].isBoolean()) return false;
+    if (!configurePoolViews(root, state.thisObject())) return true;
+    const auto key = static_cast<uint64_t>(args[1].toDouble());
+    const auto index = rootPoolType(args[0]);
+    const auto types = rootPoolClasses();
+    if (index > 0 && index < types.size() && !root->hasScriptLightPool(key)) {
+        auto *type = types[index];
+        const auto &cached = type->_getCtor();
+        if (stockPoolPrototype(args[0], type) && (cached.has_value() ? !cached.value() : args[2].toBoolean())) {
+            if (!cached.has_value()) type->_setCtor(nullptr);
+            scene::Light *light = nullptr;
+            switch (index) {
+                case 1: light = root->createLight<scene::DirectionalLight>(false); break;
+                case 2: light = root->createLight<scene::SphereLight>(false); break;
+                case 3: light = root->createLight<scene::SpotLight>(false); break;
+                case 4: light = root->createLight<scene::PointLight>(false); break;
+                case 5: light = root->createLight<scene::RangedDirectionalLight>(false); break;
+                default: break;
+            }
+            return publishPoolObject(state, root, light, type);
+        }
+    }
+    const auto factory = [root, key] { return constructPoolObject<scene::Light>(root, key); };
+    return publishPoolObject(state, root, root->createScriptLight(key, factory), nullptr);
+}
+
+template <class T>
+bool returnRootPoolObject(se::State &state) {
+    const auto &args = state.args();
+    auto *root = SE_THIS_OBJECT<Root>(state);
+    if (!root || args.size() != 3 || !args[2].isNumber()) return false;
+    auto *object = boundRootPoolObject<T>(args[0]);
+    if (!object) return true;
+    const auto key = static_cast<uint64_t>(args[2].toDouble());
+    const auto index = rootPoolType(args[1]);
+    if constexpr (std::is_same_v<T, scene::Model>) {
+        state.rval().setBoolean(root->hasScriptModelPool(key) ? root->returnScriptModel(key, object) :
+                               index == 0 && root->returnModelToPool(object));
+    } else {
+        state.rval().setBoolean(root->hasScriptLightPool(key) ? root->returnScriptLight(key, object) :
+                               index > 0 && index < rootPoolTypes.size() && root->returnLightToPool(object));
+    }
+    return true;
+}
+
+bool returnRootModel(se::State &state) {
+    return returnRootPoolObject<scene::Model>(state);
+}
+
+bool returnRootLight(se::State &state) {
+    return returnRootPoolObject<scene::Light>(state);
+}
+} // namespace cc::bindings
+#endif
 
 static void registerOnTransformChanged(cc::Node *node) {
 #if defined(CC_NATIVE_DIRECTOR)
@@ -2035,7 +2318,9 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         obj->setProperty("ns", nsVal);
     }
 
+#if !defined(CC_NATIVE_DIRECTOR)
     __jsb_cc_Root_proto->defineFunction("_registerListeners", _SE(js_root_registerListeners));
+#endif
 
     __jsb_cc_scene_Camera_proto->defineFunction("screenPointToRay", _SE(js_scene_Camera_screenPointToRay));
     __jsb_cc_scene_Camera_proto->defineFunction("screenToWorld", _SE(js_scene_Camera_screenToWorld));

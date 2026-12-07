@@ -43,6 +43,15 @@ bool registerDirectorRenderPipeline(se::State &state);
 bool usesGeneratedDirectorRenderPipeline();
 bool getDirectorRenderRoot(se::State &state);
 bool setDirectorRenderRoot(se::State &state);
+bool registerRootListeners(se::State &state);
+bool registerRootPoolBridge(se::State &state);
+bool registerRootDefaultModel(se::State &state);
+bool configureRootPools(se::State &state);
+bool checkoutRootModel(se::State &state);
+bool checkoutRootLight(se::State &state);
+bool returnRootModel(se::State &state);
+bool returnRootLight(se::State &state);
+bool usesGeneratedRootPools();
 } // namespace cc::bindings
 
 #if defined(CC_NATIVE_DIRECTOR)

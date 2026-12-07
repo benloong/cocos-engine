@@ -16,8 +16,16 @@ function installRootFactoryFixture(cc, mode, profile) {
             if (driver.result.threw) throw driver.result.error;
             return driver.result.value;
         };
-        const native = Function.prototype.toString.call(root.createModel).includes('[native code]');
+        const nativeSource = method => Function.prototype.toString.call(method).includes('[native code]');
+        const native = nativeSource(root.createModel) ||
+            (typeof root._checkoutModel === 'function' && nativeSource(root._checkoutModel) && !Object.hasOwn(root, '_modelPools'));
         check(native === (mode === 'ON'), 'native factory selected');
+        if (profile === '--generated-root') {
+            check(['_checkoutModel', '_checkoutLight', '_returnModel', '_returnLight'].every(name => nativeSource(root[name])),
+                'SWIG pool operations');
+            check(['createModel', 'createLight', 'destroyModel', 'destroyLight', 'recycleLight'].every(name => !nativeSource(root[name])),
+                'no native legacy factory dispatch installed on the thin shell');
+        }
         const types = [jsb.Model, jsb.DirectionalLight, jsb.SphereLight, jsb.SpotLight, jsb.PointLight, jsb.RangedDirectionalLight];
         check(types.every(type => typeof type === 'function'), 'existing public constructors');
         let model = call('model-create', () => root.createModel(types[0]));

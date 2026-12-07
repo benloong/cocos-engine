@@ -920,6 +920,45 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 %include "core/scene-graph/Node.h"
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"
+#ifdef CC_SWIG_NATIVE_DIRECTOR
+%exception cc::Root::_registerListeners {
+    return cc::bindings::registerRootListeners(s);
+}
+%exception cc::Root::_registerPoolBridge {
+    return cc::bindings::registerRootPoolBridge(s);
+}
+%exception cc::Root::_registerDefaultModel {
+    return cc::bindings::registerRootDefaultModel(s);
+}
+%exception cc::Root::_configurePools {
+    return cc::bindings::configureRootPools(s);
+}
+%exception cc::Root::_checkoutModel {
+    return cc::bindings::checkoutRootModel(s);
+}
+%exception cc::Root::_checkoutLight {
+    return cc::bindings::checkoutRootLight(s);
+}
+%exception cc::Root::_returnModel {
+    return cc::bindings::returnRootModel(s);
+}
+%exception cc::Root::_returnLight {
+    return cc::bindings::returnRootLight(s);
+}
+%extend cc::Root {
+    void _registerListeners();
+    static void _registerPoolBridge(const se::Value &construct, const se::Value &shrink);
+    static void _registerDefaultModel(const se::Value &ctor);
+    void _configurePools();
+    se::Value _checkoutModel(const se::Value &type, uint64_t key, const se::Value &device, const se::Value &ctor);
+    se::Value _checkoutLight(const se::Value &type, uint64_t key, bool stock);
+    bool _returnModel(const se::Value &model, const se::Value &type, uint64_t key);
+    bool _returnLight(const se::Value &light, const se::Value &type, uint64_t key);
+}
+%{
+#include "bindings/manual/jsb_scene_manual.h"
+%}
+#endif
 %include "core/Root.h"
 %nodefaultctor cc::Director;
 %nodefaultdtor cc::Director;

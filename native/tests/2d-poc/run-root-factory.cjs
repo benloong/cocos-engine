@@ -3,7 +3,7 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2);
 assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE'].includes(mode));
-assert.ok(profile === undefined || (mode === 'ON' && ['--registered', '--registered-custom-ctor'].includes(profile)));
+assert.ok(profile === undefined || (mode === 'ON' && ['--registered', '--registered-custom-ctor', '--generated-root'].includes(profile)));
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg);
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/root-factory-')), resources = path.join(run, 'Resources');
@@ -45,7 +45,7 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     assert.equal(pending, false); assert.equal(records.length, samples[0].observations.length * samples.length);
     for (const [index, record] of records.entries()) record.operation = samples[0].observations[index % samples[0].observations.length];
 }
-if (mode === 'ON' && records.length) {
+if (mode === 'ON' && profile !== '--generated-root' && records.length) {
     for (const record of records) {
         const engine = record.scripts.filter(script => /(?:^|\/)cc\.js$/.test(script.url));
         assert.deepEqual(engine, [], 'native factory executed engine JS: ' + record.operation);

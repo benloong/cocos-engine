@@ -12,7 +12,8 @@ function installRootShrinkFixture(cc, mode) {
     async function run() {
         const check = (value, message) => { if (!value) throw Error(message); };
         const equal = (a, b, message) => check(JSON.stringify(a) === JSON.stringify(b), message + ': ' + JSON.stringify(a));
-        const native = Function.prototype.toString.call(director.root.createModel).includes('[native code]');
+        const native = Function.prototype.toString.call(director.root.createModel).includes('[native code]') ||
+            (typeof director.root._checkoutModel === 'function' && !Object.hasOwn(director.root, '_modelPools'));
         check(native === (mode === 'ON'), 'native factory selection');
         const saved = { pools: manager._pools, elapsed: manager._lastShrinkPassed, interval: manager.shrinkTimeSpan };
         const samples = [], operations = [], trace = [];

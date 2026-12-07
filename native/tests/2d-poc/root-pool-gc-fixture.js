@@ -12,7 +12,8 @@ function installRootPoolGCFixture(cc, mode) {
     async function run() {
         const check = (value, message) => { if (!value) throw Error(message); };
         const saved = { pools: manager._pools, elapsed: manager._lastShrinkPassed, interval: manager.shrinkTimeSpan };
-        const native = Function.prototype.toString.call(director.root.createModel).includes('[native code]');
+        const native = Function.prototype.toString.call(director.root.createModel).includes('[native code]') ||
+            (typeof director.root._checkoutModel === 'function' && !Object.hasOwn(director.root, '_modelPools'));
         check(native, 'native factory required');
         let weak, view;
         const trace = [], pools = [];

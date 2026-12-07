@@ -12,7 +12,15 @@ class Value;
 } // namespace se
 namespace cc {
 class Component;
+class Root;
+namespace scene {
+class Model;
+class Light;
 }
+}
+bool configure_native_root_pool_views(cc::Root *root, se::Object *wrapper);
+void retain_native_root_pool_view(cc::Root *root, cc::scene::Model *model);
+void retain_native_root_pool_view(cc::Root *root, cc::scene::Light *light);
 // Binding-private setup and dispatch. These functions are not script exports.
 cc::Component* get_native_bound_component(se::Object* receiver);
 void observe_native_pipeline_script(int scriptId, const char* source, size_t length);

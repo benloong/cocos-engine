@@ -11,13 +11,7 @@ for (const name of fs.readdirSync(path.dirname(player))) if (name.endsWith('.dll
 const fixture = path.join(__dirname, 'root-pool-gc-fixture.js'), entry = path.join(resources, 'main.js'), hook = 'return application.init(cc);', writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 let source = fs.readFileSync(entry, 'utf8'); assert.equal(source.split(hook).length, 2);
 const early = "return System.import('cc').then((cc) => {"; assert.equal(source.split(early).length, 2);
-source = source.replace(early, () => `const installMaintenance = jsb.Director._installFrameMaintenance;
-jsb.Director._installFrameMaintenance = function (...args) {
-    globalThis.__rootPoolGCManager = args[0];
-    jsb.Director._installFrameMaintenance = installMaintenance;
-    return Reflect.apply(installMaintenance, this, args);
-};
-` + early);
+source = source.replace(early, () => require('./stage-root-pool-manager.cjs')(resources, mode, '__rootPoolGCManager') + early);
 fs.writeFileSync(entry, source.replace(hook, () => [fs.readFileSync(fixture, 'utf8'), 'application.showFPS = false;',
     'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');', 'installRootPoolGCFixture(cc, ' + JSON.stringify(mode) + ');', hook].join('\n')));
 const logFile = path.join(run, 'player.log'); console.log('Root pool GC log:', logFile); const fd = fs.openSync(logFile, 'w'); let result;
