@@ -855,6 +855,12 @@ Windows Release 的十组 Root 专项覆盖构造和初始化、自定义工厂�
 
 当前包和旧包的管线专项均覆盖首次与重建 VM，验证自定义构建器、渲染回调、原始异常及访问顺序。维护专项覆盖借用包装在 Native 销毁后的失效；实际渲染专项覆盖视口像素。39 项纯内置主表中 36 项与冻结 Web 基线一致，三项资产在两端均无测试入口。实窗八项、非空场景 209 个采样帧及校准后 10 帧均通过零引擎 JS、零 VM API 入口。这批收口限于 Root 的管线和 Batcher2D 借用；Root 缩池包装表与销毁方法读取仍按后端无关门禁复核。[验收记录](acceptance/native-r7-20261207/root-pipeline-batcher-generated.json)
 
+#### 2026-12-07 Director UI 渲染队列改用生成绑定
+
+产品提交 `9b49364c9b` 由 SWIG 生成 UI 渲染队列的启用、登记、移除、标记和刷新入口。当前 SDK 的 Director 薄壳直接使用分开的生成方法，Node 按新入口识别 Native UIRenderer 声明。调度与更新继续由 C++ 执行。旧 SDK 的 `_installNativeUIQueue` 和 `_uiRendererQueue` 也由 SWIG 注册，保留旧参数和分派；旧手写注册已移除。
+
+Windows Release 的当前包在首次与重建 VM 均禁用旧队列入口，验证基类 UIRenderer 注册、Sprite 操作和实际绘制。旧 SDK 的渲染结果与上批一致。39 项纯内置主表中 36 项与冻结 Web 基线一致，三项资产在两端均无测试入口。八项实窗操作、非空场景 208 个采样帧和校准后 10 帧均为零引擎 JS、零 VM API 入口。独立运行 SWIG 生成的 scene 头文件和实现文件与构建产物逐字节一致。[验收记录](acceptance/native-r7-20261207/ui-renderer-queue-generated.json)
+
 ### R8 纯内置发布验收
 
 - 复跑 39 项纯内置主表及资源、场景、窗口、输入、渲染和维护专项。核对受支持对象的生命周期、顺序和像素。历史三项两端无入口的资产继续记录，有测试入口后补证据。

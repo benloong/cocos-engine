@@ -1,0 +1,114 @@
+{
+  "status": "passed",
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "9b49364c9bd31c71c49c615816a6e7bd19639c9b",
+  "playerSHA256": "4ebbbb135196123de59e2b62e1ffc27ffbae25515677d10b4ffac43a62cd2ed0",
+  "engineSHA256": "6f843ba16b832eff95bbd01ec6efb5df9811185480537da279878f7b5e105633",
+  "webImplementationChanged": false,
+  "bindings": {
+    "swig": {
+      "path": "native/tools/swig-config/scene.i",
+      "sha256": "57e966160de7564a4c80a39365ea2170a1b99cd5978feb9f3094879c5cdca536"
+    },
+    "generated": {
+      "path": "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto/jsb_scene_auto.cpp",
+      "sha256": "087374ce843dab71438e07f03947e7f8e3cf442b10c5857af09adba8bd0919c6"
+    },
+    "routes": [
+      "_enableNativeUIQueue",
+      "_addUIRenderer",
+      "_removeUIRenderer",
+      "_markUIRendererDirty",
+      "_flushUIRenderers"
+    ],
+    "legacyAliases": [
+      "_installNativeUIQueue",
+      "_uiRendererQueue"
+    ]
+  },
+  "regeneration": {
+    "log": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-regenerate.log",
+      "sha256": "9d293ceae57398472280f465f44621177b6e5c0aaecb56598fea1ac077662db3"
+    },
+    "files": [
+      {
+        "path": "native/tests/2d-poc/build/r7-ui-queue-swig-regenerated/jsb_scene_auto.h",
+        "sha256": "aae45ccb0a243a77364455587c396164fe24e8165b0983eda90128fc3507a96b"
+      },
+      {
+        "path": "native/tests/2d-poc/build/r7-ui-queue-swig-regenerated/jsb_scene_auto.cpp",
+        "sha256": "087374ce843dab71438e07f03947e7f8e3cf442b10c5857af09adba8bd0919c6"
+      }
+    ]
+  },
+  "currentSDK": {
+    "sdkBuild": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-sdk.log",
+      "sha256": "27ec8cfcc499ce380095ab208d1261215e8e2f9efc8452f937be8fa2d1c0ffec"
+    },
+    "playerBuild": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-build.log",
+      "sha256": "ff3838c7b772e373d5b1255ecbc8eebdc2b0939f7479055884143d1ec63c0142"
+    },
+    "render": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-render-final.json",
+      "sha256": "0ebef178af64d5bdb95e6e5eb27c10f06f6cef9959eb4c8ed67da5a230ad9334"
+    },
+    "blockedLegacyQueueLookups": true,
+    "vmRuns": 2
+  },
+  "legacySDK": {
+    "render": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-legacy.json",
+      "sha256": "099240d1eb5642ab2528b75f28e824cd7cc07104646100cf44d4968008d6c526"
+    },
+    "reference": {
+      "path": "native/tests/2d-poc/build/r7-root-pipeline-swig-final-builtin-render.json",
+      "sha256": "9228c3b81352f1f27f8616551ca98a0776b9d707701aceaa1317bb01359500bc"
+    },
+    "vmRuns": 2
+  },
+  "mainTable": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-main/results.json",
+      "sha256": "4545a44244c330f5195f2d4a5efac4f6e6bf198a717a541aac68e5d7183ac641"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "zeroEntry": {
+    "desktop": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-desktop.json",
+      "sha256": "9921c01fcccf6464a3549e6f49f0cdb91b3a00753f26df6bed4de4da034b01a0"
+    },
+    "actions": [
+      "press",
+      "release",
+      "resize",
+      "touch-start",
+      "touch-move",
+      "touch-end",
+      "touch-restart",
+      "touch-cancel"
+    ],
+    "nonempty": {
+      "path": "native/tests/2d-poc/build/r7-ui-queue-swig-frame.json",
+      "sha256": "92c3e877ac0e6c5eb7f0e13cdcc51b24340b315956a32efa5a632a3e27c6f796"
+    },
+    "frames": 208,
+    "afterCalibration": 10,
+    "vmAPIEntries": 0,
+    "engineJSInvocations": 0
+  }
+}
