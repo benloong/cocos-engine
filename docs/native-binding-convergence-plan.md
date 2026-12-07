@@ -802,6 +802,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `d898ca91c5` 删除 Input 的旧包回退、双重安装、数字命令 `_inputTarget` 和 `_dispatchInput`。现行 Input 初始化仍由 `_installInputDispatch` 接线。公开 Input API 和实窗输入复验通过。历史显式派发、SystemEvent 转发两项诊断在迁移前后均复现相同失败，继续随剩余输入接线核对。[Input 旧协议验收](acceptance/native-r7-20261207/input-fallback-retirement.json)
 
+`4c7b95ad4b` 将平台键盘事件直接复制进 Native 队列。C++ 保留按下、连按、松开的顺序，在输入阶段派发给 Native 监听方。`f484092475` 保留没有输入适配器时的原 Director 阶段回调。尚有显式脚本输入及其他设备的队列由现有入口接入。[键盘验收](acceptance/native-r7-20261207/keyboard-ingress.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
