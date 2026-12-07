@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/NativeLegacyBinding.h"
 #include "bindings/manual/NativeSceneAssetCompatibility.h"
 #include "bindings/manual/jsb_node_views.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -489,13 +490,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               CANVAS_LISTEN_GET,
               CANVAS_LISTEN_SET,
 };
-struct NativeMethod {
-    se::Value function;
-    bool (*callback)(se::State&);
-    bool instance;
-    bool (*receiverCheck)(se::Object*);
-};
-std::vector<NativeMethod> nativeMethods;
 struct StrictMethod {
     se::Value function;
     se::Value data;
@@ -699,28 +693,9 @@ bool call(Value method, Value receiver, const Arguments& arguments, Value& resul
     Value data;
     if (!tagged(method, data)) return false;
     if (data->IsArray()) return run(data.As<v8::Object>(), receiver, arguments, result);
-    for (const auto& native : nativeMethods) {
-        if (!method->StrictEquals(js(native.function))) continue;
-        se::Value wrapped;
-        if (native.instance) {
-            auto* object = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-            if (!object || !object->getPrivateData()) break;
-            if (native.receiverCheck ? !native.receiverCheck(object) : object->_getClass() != __jsb_cc_Node_class && object->_getClass() != __jsb_cc_Scene_class) break;
-            se::internal::jsToSeValue(isolate(), receiver, &wrapped);
-        }
-        se::ValueArray values(arguments.size());
-        for (size_t i = 0; i < arguments.size(); ++i) se::internal::jsToSeValue(isolate(), arguments[i], &values[i]);
-        se::State state(native.instance ? wrapped.toObject() : nullptr, values);
-        v8::TryCatch catcher(isolate());
-        native.callback(state);
-        if (catcher.HasCaught()) {
-            catcher.ReThrow();
-            return false;
-        }
-        se::internal::seToJsValue(isolate(), state.rval(), &result);
-        return true;
-    }
     bool handled;
+    if (!cc::bindings::invokeLegacyBindingMethod(receiver, method, arguments, result, handled)) return false;
+    if (handled) return true;
     if (!invoke_native_node_processor_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!invoke_native_pointer_dispatcher_method(receiver, method, arguments, result, handled)) return false;
@@ -10235,7 +10210,6 @@ void initialize() {
     get(object, "defineProperty", method);
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        nativeMethods.clear();
         strictMethods.clear();
         for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &schedulerRuntime, &schedulerClass, &directorScheduler, &nativeDirector, &directorRootView}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
@@ -10720,10 +10694,7 @@ bool install_native_pool_lifecycle(se::Object* manager, se::Object* shrink, se::
 }
 bool register_native_node_runtime_method(se::Object* owner, const char* name, bool (*function)(se::State&), bool instance, bool (*receiverCheck)(se::Object*)) {
     initialize();
-    se::Value method;
-    if (!owner->getProperty(name, &method) || !method.isObject()) return false;
-    nativeMethods.push_back({se::Value(method.toObject(), true), function, instance, receiverCheck});
-    return true;
+    return cc::bindings::registerLegacyBindingMethod(owner, name, function, instance, receiverCheck);
 }
 const cc::bindings::NativeNodeViewCompatibility &cc::bindings::nativeNodeViewCompatibility() {
     return nodeViewCalls;
@@ -12399,8 +12370,13 @@ bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se
     if (!handled) return true;
     return cc::bindings::dispatchLegacyComponentCleanup(receiver, stage, owner, componentState, cc::bindings::raiseComponentTypeError);
 }
-bool invoke_native_node_runtime_method(Value receiver, Value method, const Arguments& arguments, Value& result, bool& handled) {
-    Value data;
+bool cc::bindings::hasLegacyRuntimeMethodTags() {
+    return !methodKey.IsEmpty();
+}
+
+bool cc::bindings::invokeLegacyRuntimeMethod(LegacyBindingValue receiver, LegacyBindingValue method,
+                                            const LegacyBindingArguments &arguments, LegacyBindingValue &result, bool &handled) {
+    LegacyBindingValue data;
     handled = false;
     if (method->IsProxy()) {
         for (const auto& entry : strictMethods) {
@@ -12428,14 +12404,6 @@ bool get_native_vec2_constructor_target(Value constructor, Value& target) {
     // original class's parent, preserving the declared super semantics.
     target = proxy->GetTarget();
     return true;
-}
-bool get_native_node_runtime_field(Value receiver, const char* name, Value& result, bool& handled) {
-    handled = false;
-    if (!receiver->IsObject() || receiver->IsProxy() || methodKey.IsEmpty()) return true;
-    Value descriptor, getter;
-    if (!receiver.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor)) return false;
-    if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter)) return true;
-    return invoke_native_node_runtime_method(receiver, getter, {}, result, handled);
 }
 bool is_native_component_hierarchy_getter(Value method) {
     se::Value getter;

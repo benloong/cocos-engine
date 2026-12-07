@@ -12,6 +12,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativeNodeRuntime.h"
+    #include "bindings/manual/NativeLegacyBinding.h"
     #include "core/Director.h"
     #include "core/FrameMaintenance.h"
     #include "core/Root.h"
@@ -234,7 +235,7 @@ bool shrinkContainers() {
         } else {
             bool handled = false;
             Value ignored;
-            if (!invoke_native_node_runtime_method(pool, method, {}, ignored, handled)) return false;
+            if (!cc::bindings::invokeLegacyRuntimeMethod(pool, method, {}, ignored, handled)) return false;
             if (handled) continue;
             if (same(method, 2)) {
                 if (!shrinkPool(pool)) return false;

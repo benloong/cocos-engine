@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_pointer_dispatcher.h"
 #include "bindings/jswrapper/config.h"
-#include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/NativeLegacyBinding.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <algorithm>
     #include <cmath>
@@ -730,7 +730,7 @@ bool rawGet(Value object, const char* name, Value& result) {
 }
 bool rawCall(Value method, Value receiver, std::vector<Value> arguments, Value& result) {
     bool handled;
-    if (!invoke_native_node_runtime_method(receiver, method, arguments, result, handled)) return false;
+    if (!cc::bindings::invokeLegacyRuntimeMethod(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!invoke_native_node_processor_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
@@ -1069,7 +1069,7 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
         }
     });
     if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_installPointerTransformMethods", _SE(installTransformMethods)) || !directorClass->defineFunction("_installPointerTouchMethods", _SE(installTouchMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
-    if (!register_native_node_runtime_method(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
+    if (!cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
     return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
            directorClass->getProperty("_installInputPointerRoute", &routeInstaller) &&
            directorClass->getProperty("_installNodePointerMethods", &nodeInstaller) &&

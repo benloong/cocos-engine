@@ -50,9 +50,6 @@ bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::V
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled);
 bool finish_native_component_wrapper(se::Object* receiver, const char* stage, se::Object* owner, bool& handled);
 bool invoke_native_canvas_view(se::Object* receiver, unsigned phase, bool& handled);
-bool invoke_native_node_runtime_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
-                                       const std::vector<v8::Local<v8::Value>>& arguments, v8::Local<v8::Value>& result, bool& handled);
-bool get_native_node_runtime_field(v8::Local<v8::Value> receiver, const char* name, v8::Local<v8::Value>& result, bool& handled);
 bool is_native_component_hierarchy_getter(v8::Local<v8::Value> method);
 bool get_native_vec2_constructor_target(v8::Local<v8::Value> constructor, v8::Local<v8::Value>& target);
 bool emit_native_director_event(v8::Local<v8::Value> method, v8::Local<v8::Value> type,

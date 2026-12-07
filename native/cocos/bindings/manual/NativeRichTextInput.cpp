@@ -7,6 +7,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativeNodeRuntime.h"
+    #include "bindings/manual/NativeLegacyBinding.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_node_events.h"
     #include "core/input/PointerEvent.h"
@@ -27,7 +28,7 @@ bool get(Value owner, v8::Local<v8::Name> property, Value &result) {
         if (descriptor->IsObject()) {
             if (descriptor.As<v8::Object>()->HasOwnProperty(context(), key("get")).FromMaybe(false)) {
                 Value getter;
-                if (!descriptor.As<v8::Object>()->Get(context(), key("get")).ToLocal(&getter) || !invoke_native_node_runtime_method(owner, getter, {}, result, handled)) return false;
+                if (!descriptor.As<v8::Object>()->Get(context(), key("get")).ToLocal(&getter) || !cc::bindings::invokeLegacyRuntimeMethod(owner, getter, {}, result, handled)) return false;
                 if (handled) return true;
             }
             break;
@@ -40,7 +41,7 @@ bool get(Value owner, v8::Local<v8::Name> property, Value &result) {
 bool get(Value owner, const char *name, Value &result) { return get(owner, key(name), result); }
 bool call(Value method, Value receiver, const Arguments &arguments, Value &result) {
     bool handled;
-    if (!invoke_native_node_runtime_method(receiver, method, arguments, result, handled)) return false;
+    if (!cc::bindings::invokeLegacyRuntimeMethod(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!method->IsFunction()) {
         isolate()->ThrowException(v8::Exception::TypeError(key("RichText handler call is not callable")));

@@ -9,7 +9,7 @@
     #include <vector>
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
-    #include "bindings/manual/NativeNodeRuntime.h"
+    #include "bindings/manual/NativeLegacyBinding.h"
     #include "bindings/manual/jsb_pointer_dispatcher.h"
     #include "bindings/manual/jsb_touch.h"
     #include "core/input/Touch.h"
@@ -244,7 +244,7 @@ bool vectorSet(Value method, Value owner, const std::vector<Value>& arguments, b
     Value ignored;
     if (!method->StrictEquals(js(isStatic ? staticSet : instanceSet))) {
         bool handled = false;
-        if (!invoke_native_node_runtime_method(owner, method, arguments, ignored, handled)) return false;
+        if (!cc::bindings::invokeLegacyRuntimeMethod(owner, method, arguments, ignored, handled)) return false;
         return handled || call(method, owner, arguments, ignored);
     }
     const auto out = isStatic ? arguments[0] : owner;
