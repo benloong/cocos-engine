@@ -1,0 +1,79 @@
+{
+  "implementation": "4d4a2fbbab29f4884b2bd3073f5ca7f9586db1f0",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "_installNativeEventContext, its callback result packet, and eager event-scope registration from JSB",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-event-context-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "explicit": "native/tests/2d-poc/build/r7-event-context-retirement-special/results.json",
+    "explicitBaseline": "native/tests/2d-poc/build/r7-event-context-retirement-predecessor/results.json",
+    "transition": "native/tests/2d-poc/build/r7-event-context-retirement-transition/results.json",
+    "transitionBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-transition/results.json",
+    "nodeEvents": "native/tests/2d-poc/build/r7-event-context-retirement-node-events.json",
+    "root": "native/tests/2d-poc/build/r7-event-context-retirement-root.json",
+    "desktop": "native/tests/2d-poc/build/r7-event-context-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-event-context-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-event-context-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-event-context-retirement-cli.log",
+    "schedulerLegacy": "native/tests/2d-poc/build/scheduler-api-2qyIeU/player.log",
+    "schedulerLegacyBaseline": "native/tests/2d-poc/build/scheduler-api-4cwFx4/player.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "transition": {
+    "equal": 11,
+    "unavailableOnBoth": 0
+  },
+  "explicit": {
+    "equal": 1,
+    "unavailableOnBoth": 0
+  },
+  "explicitTrace": [
+    [
+      "outer",
+      "inner",
+      true,
+      true
+    ],
+    true,
+    true,
+    true
+  ],
+  "nodeEvents": {
+    "equalVMs": 2,
+    "operations": 0
+  },
+  "rootFactory": {
+    "equalVMs": 2,
+    "operations": 0
+  },
+  "schedulerLegacy": "The old method source assertion fails on both revisions. The public Scheduler exception test passes.",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 373,
+    "end": 224,
+    "gap": 223,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "9193c565c748f58904db70d4cbe2795574ab98cfb35f8198de38241c32c9e564"
+}
