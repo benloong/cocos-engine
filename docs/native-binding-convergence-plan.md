@@ -698,6 +698,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 | `NativePipelineInflater.*` | `NativeNodeRuntime.cpp` 的 `decodeLayout` 在 `PIPELINE_INIT` 处理标准压缩布局。 | Native 渲染模块负责默认解码算法。薄壳与兼容适配负责选择自定义或旧包解压路径。Inflater 保持内部可见。 | 阶段 1–3 迁移调用和识别逻辑。有效、损坏、自定义及旧包解码专项通过后退出旧接线。文件名和位置可随归属调整，仍在使用的算法保留。 |
 | `jsb_scene_manual.*`、`jsb_pipeline_manual.*` | `jsb_module_register.cpp` 注册两组绑定。组件构造、挂载和清理使用 scene manual。渲染薄壳通过 `nr.PipelineStateManager.getOrCreatePipelineState` 使用 pipeline manual 的转换入口。 | Native 场景和渲染服务拥有业务，新增及迁移范围内的常规公开方法归 SWIG，脚本语义和自定义管线扩展保留相应适配。 | 阶段 1–3 逐项替换迁移引入的默认场景、Root 和管线分派，核对注册与公开面。旧场景协议和仍被调用的管线转换入口保留到等价替代通过。 |
 | `jsb_scheduler.*`、`jsb_systems.*` | Scheduler／Director 薄壳登记 `_installScheduler`、`_installSystems`。两组 manual 与 NativeNodeRuntime 仍相互接线。 | C++ Scheduler、SystemScheduler 持有任务和顺序。窄适配持有用户接收者并返回结果。 | 阶段 1–3 清理默认方法身份分派，保留公开系统及计时 API。阶段 4 验收用户取消、销毁、异常和重入后删除其所替代的旧登记。 |
+| `se::Object::invalidateBorrowedObject()`（`bindings/jswrapper/MappingUtils.cpp`） | `b7195e6caf` 将 RichText 分段组件交由 Node 持有，移除唯一的调用点。当前仅剩实现与 V8、JSVM、NAPI、SM 的 `Object.h` 声明，无 SWIG 或 JSB 导出。 | **待删除。** RichText 与 Node 使用现有组件所有权和包装清理机制。旧资源包兼容无需保留此方法。 | 阶段 5 单独清理这个原始 se 接口。确认仓库内生成绑定、测试及受支持的仓库外 C++ 调用与 ABI 均无依赖后，一并删除实现及四份声明，复验构建和 RichText 分段销毁、包装回收。此项不阻塞 NativeNodeRuntime 退场。 |
 
 #### JSB 文件
 
