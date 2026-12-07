@@ -49,7 +49,6 @@ struct Services {
 };
 
 const Services &services();
-bool usesLegacyCallbackBridge(se::Object *callback);
 bool installPoolLifecycle(se::Object *manager, se::Object *shrink, se::Value *update, se::Value *shrinkManager, bool registered);
 bool configurePool(Value setup, Value &response);
 bool dispatch(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result);

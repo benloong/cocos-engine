@@ -78,7 +78,6 @@ bool requestNodeDestruction(se::State &state);
 bool destroyNode(se::State &state);
 bool dispatchComponentActivationInstall(se::State &state);
 bool componentActivation(se::State &state);
-bool dispatchComponentFrameInstall(se::State &state);
 bool dispatchComponentFramePhase(se::State &state);
 bool trackComponentTimers(se::State &state);
 bool installDestruction(se::State &state);

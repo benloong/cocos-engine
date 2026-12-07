@@ -6,7 +6,7 @@ export * from './game';
 
 declare const jsb: any;
 
-if (typeof jsb.Director?._installFrameStages === 'function') {
+if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
     const native = jsb.Director.getInstance();
     class FramePacer {
         private _handle = 0;

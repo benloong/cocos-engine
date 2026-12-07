@@ -265,25 +265,22 @@ bool updateFromFrame(double dt) {
         return maintenanceClock.update(dt);
     });
 }
-bool installMaintenance(se::State &s, bool registered) {
+bool registerMaintenance(se::State &s) {
     const auto &args = s.args();
-    if (args.size() != (registered ? 10U : 9U) || !args[0].isObject() || !args[7].isNumber() || !args[8].isNumber() ||
-        (registered && !args[9].isBoolean())) return false;
+    if (args.size() != 10 || !args[0].isObject() || !args[7].isNumber() ||
+        !args[8].isNumber() || !args[9].isBoolean()) return false;
     for (unsigned index = 1; index <= 6; ++index) {
         if (!args[index].isObject() || !args[index].toObject()->isFunction()) return false;
     }
     manager.setObject(args[0].toObject(), true);
     for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
     callbackBridge.setObject(args[6].toObject(), true);
-    nativeCallbacks = registered ? args[9].toBoolean() : cc::bindings::frame_maintenance_compat::usesLegacyCallbackBridge(args[6].toObject());
-    if (!cc::bindings::frame_maintenance_compat::installPoolLifecycle(args[0].toObject(), args[3].toObject(), &methods[0], &methods[1], registered)) return false;
+    nativeCallbacks = args[9].toBoolean();
+    if (!cc::bindings::frame_maintenance_compat::installPoolLifecycle(args[0].toObject(), args[3].toObject(), &methods[0], &methods[1], true)) return false;
     maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
     cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     return true;
 }
-bool install(se::State &s) { return installMaintenance(s, false); }
-SE_BIND_FUNC(install)
-bool registerMaintenance(se::State &s) { return installMaintenance(s, true); }
 SE_BIND_FUNC(registerMaintenance)
 bool dispatch(se::State &s) {
     const auto &args = s.args();
@@ -395,8 +392,7 @@ bool register_frame_maintenance(se::Object *directorClass) {
         pools.clear();
         nativePoolKey.Reset();
     });
-    return directorClass->defineFunction("_installFrameMaintenance", _SE(install)) &&
-           directorClass->defineFunction("_registerFrameMaintenance", _SE(registerMaintenance)) &&
+    return directorClass->defineFunction("_registerFrameMaintenance", _SE(registerMaintenance)) &&
            directorClass->defineFunction("_frameMaintenance", _SE(dispatch));
 }
 bool update_frame_maintenance(double dt) { return manager.isObject() && updateFromFrame(dt); }

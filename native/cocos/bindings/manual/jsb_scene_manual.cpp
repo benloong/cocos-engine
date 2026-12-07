@@ -1521,7 +1521,6 @@ se::Object *findComponentReceiver(const cc::Component *component) {
 // Installed once per VM and released before the script engine shuts down.
 se::Value activationCallback;
 se::Value activationInstaller;
-se::Value frameInstaller;
 se::Value framePhaseEntry;
 se::Value spriteFactoryEntry;
 // Enabled only by an explicit version on the installed callback; old thin
@@ -1544,7 +1543,6 @@ const char *activationEventName(ActivationEvent event) {
 cc::ComponentScheduler frameScheduler;
 
     #if defined(CC_NATIVE_DIRECTOR)
-se::Value directorStageCallback;
 se::Value uiSiblingOrderCallback;
 bool installNativeWidgets(se::State &) {
     cc::Director::getInstance()->getWidgets().install(cc::Director::getInstance()->getEvents());
@@ -1818,23 +1816,6 @@ bool setDirectorScene(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(setDirectorScene)
-bool installDirectorStages(se::State &s) {
-    if (s.args().size() != 1 || !s.args()[0].isObject() || !s.args()[0].toObject()->isFunction()) return false;
-    directorStageCallback.setObject(s.args()[0].toObject(), true);
-    cc::Director::getInstance()->initialize(&frameScheduler, [](cc::Director::Stage stage, double dt) {
-        se::AutoHandleScope scope;
-        #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-        static constexpr const char *STAGES[]{"beginFrame", "input", "beforeUpdate", "systemsUpdate", "afterUpdate",
-                                              "systemsPostUpdate", "beforeDraw", "prepareRender", "afterDraw", "frameCleanup", "endFrame"};
-        se::frameTrace::recordDispatch(STAGES[static_cast<unsigned>(stage)]);
-        #endif
-        const se::ValueArray args{se::Value(static_cast<uint32_t>(stage)), se::Value(dt)};
-        se::Value result;
-        return directorStageCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
-    });
-    return true;
-}
-SE_BIND_FUNC(installDirectorStages)
     #endif
 
 bool notifyActivation(const se::Value &target, ActivationEvent event, bool value) {
@@ -1996,14 +1977,6 @@ bool cc::bindings::trackComponentTimers(se::State &s) {
 
 namespace {
 
-bool installComponentFrames(se::State &s) {
-    // Older SDKs still provide one or two dispatchers. Frame hooks are native.
-    if (s.args().size() > 2) return false;
-    activator.setFrameScheduler(&frameScheduler);
-    s.rval().setBoolean(true);
-    return true;
-}
-
 bool componentFramePhase(se::State &s) {
     const auto &args = s.args();
     if (args.empty() || !args[0].isNumber() || !activator.getFrameScheduler()) return false;
@@ -2024,10 +1997,6 @@ bool componentFramePhase(se::State &s) {
 }
 
 } // namespace
-
-bool cc::bindings::dispatchComponentFrameInstall(se::State &state) {
-    return invokeComponentLifecycleEntry(state, frameInstaller, 2, installComponentFrames);
-}
 
 bool cc::bindings::dispatchComponentFramePhase(se::State &state) {
     return invokeComponentLifecycleEntry(state, framePhaseEntry, 2, componentFramePhase);
@@ -2332,7 +2301,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction",
-                             "_installComponentActivation", "_componentActivation", "_installComponentFrames",
+                             "_installComponentActivation", "_componentActivation",
                              "_componentFramePhase", "_trackComponentTimers", "_installDestruction",
                              "_createUIComponent", "_createSpriteComponent"}) {
         se::Value method;
@@ -2340,7 +2309,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     }
     if (!wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentActivation", activationInstaller) ||
-        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentFrames", frameInstaller) ||
         !wrapComponentLifecycleEntry(nodeVal.toObject(), "_componentFramePhase", framePhaseEntry) ||
         !wrapComponentLifecycleEntry(nodeVal.toObject(), "_createSpriteComponent", spriteFactoryEntry)) return false;
     #if defined(CC_NATIVE_DIRECTOR)
@@ -2356,6 +2324,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    activator.setFrameScheduler(&frameScheduler);
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject()) ||
         !cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
@@ -2367,7 +2336,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
-    directorVal.toObject()->defineFunction("_installFrameStages", _SE(installDirectorStages));
     directorVal.toObject()->defineFunction("_installNativeWidgets", _SE(installNativeWidgets));
     nodeVal.toObject()->setProperty("_nativeActivationSignals", se::Value(true));
     directorVal.toObject()->defineFunction("_widgetManager", _SE(nativeWidgetManager));
@@ -2395,6 +2363,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     __jsb_cc_Director_proto->getProperty("_emit", &directorRawEmit);
         #endif
+    cc::Director::getInstance()->initialize(&frameScheduler, nullptr);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->shutdown();
         uiSiblingOrderCallback.setUndefined();
@@ -2403,7 +2372,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         directorSceneAdapter.setUndefined();
         directorRawEmit.setUndefined();
         persistentSceneReceivers.clear();
-        directorStageCallback.setUndefined();
     });
     #endif
     #if !defined(CC_NATIVE_DIRECTOR)
@@ -2437,7 +2405,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         frameScheduler.reset();
         activationCallback.setUndefined();
         activationInstaller.setUndefined();
-        frameInstaller.setUndefined();
         framePhaseEntry.setUndefined();
         spriteFactoryEntry.setUndefined();
         activationEventCodes = false;

@@ -106,7 +106,7 @@ function installNativeBuiltinFrameSample(cc, _native, _coverage, _frames, growPo
                 });
                 setTimeout(() => {
                     console.log('FRAME_SAMPLE_RESULT ' + JSON.stringify({
-                        native: typeof jsb.Director?._installFrameStages === 'function',
+                        native: typeof jsb.Director?.prototype.adoptFrameDriver === 'function',
                         completedFrames, callbacks, probes, renderCameraEnds, components: components.length, rendering, preparationEntries, pool,
                     }));
                     cc.game.end();

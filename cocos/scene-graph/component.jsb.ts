@@ -42,14 +42,10 @@ export let Component: typeof SharedComponent = SharedComponent;
 export const nativeComponentAPI = typeof jsb.Node._createScriptComponent === 'function';
 const nativeActivation = typeof jsb.Node._componentActivation === 'function';
 let nativeFlagAccessors = false;
-const nativeFrames = typeof jsb.Node._installComponentFrames === 'function';
+const nativeFrames = typeof jsb.Node._componentFramePhase === 'function';
 
 const enum FrameHook { Start = 1 << 3, Update = 1 << 4, LateUpdate = 1 << 5 }
 if (nativeFrames) {
-    // Keep the former single-dispatcher registration signature for older players.
-    if (!jsb.Node._installComponentFrames(() => 0)) {
-        throw new Error('Native component frame registration failed');
-    }
     // Only the Director's scheduler advances the native scene. A separately
     // constructed scheduler (including its constructor's reset) is independent.
     const proto = ComponentScheduler.prototype;

@@ -243,10 +243,6 @@ bool poolOperationCall(Method kind, Value receiver, const Arguments& arguments, 
 
 } // namespace
 
-bool usesLegacyCallbackBridge(se::Object* callback) {
-    return callback && services().sourceMatches(callback->_getJSObject(), "(receiver,method,argument,hasArgument,failed)=>invokeScriptEvent(()=>{if(failed)throwmethod;Reflect.apply(method,receiver,hasArgument?[argument]:[]);})");
-}
-
 bool installPoolLifecycle(se::Object* manager, se::Object* shrink, se::Value* update, se::Value* shrinkManager, bool registered) {
     services().initialize();
     const auto instance = manager->_getJSObject();

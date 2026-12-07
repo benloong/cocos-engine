@@ -128,7 +128,7 @@ export function installNativeDirector (): void {
         });
     }
 
-    if (typeof jsb.Director?._installFrameStages === 'function') {
+    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
         const native = jsb.Director.getInstance();
         const setupTouchManager = jsb.Director._installNativeTouchManager;
         if (setupTouchManager?.length === 2) setupTouchManager(touchManager, macro);
@@ -152,7 +152,7 @@ export function installNativeDirector (): void {
                 Reflect.apply(method, receiver, args);
             }));
         }
-        if (typeof jsb.Director._installFrameMaintenance === 'function') {
+        if (typeof jsb.Director._registerFrameMaintenance === 'function') {
             const manager = scalableContainerManager as any;
             const elapsed = manager._lastShrinkPassed;
             const interval = manager.shrinkTimeSpan;
@@ -163,15 +163,9 @@ export function installNativeDirector (): void {
                 if (failed) throw method;
                 Reflect.apply(method, receiver, hasArgument ? [argument] : []);
             });
-            if (typeof jsb.Director._registerFrameMaintenance === 'function') {
-                jsb.Director._registerFrameMaintenance(manager, manager.update, manager.tryShrink,
-                    Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
-                    invokeMaintenance, elapsed, interval, nativeEventCalls);
-            } else {
-                jsb.Director._installFrameMaintenance(manager, manager.update, manager.tryShrink,
-                    Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
-                    invokeMaintenance, elapsed, interval);
-            }
+            jsb.Director._registerFrameMaintenance(manager, manager.update, manager.tryShrink,
+                Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
+                invokeMaintenance, elapsed, interval, nativeEventCalls);
             Object.defineProperties(manager, {
                 _lastShrinkPassed: {
                     configurable: true, enumerable: true,
@@ -311,15 +305,6 @@ export function installNativeDirector (): void {
             },
             _totalFrames: { configurable: true, get: () => native.getTotalFrames(), set: value => native.setTotalFrames(value) },
         });
-        const invokeStage = (stage: number, dt: number): void => {
-            // These measured compatibility stages are migrated individually after the frame driver.
-            switch (stage) {
-            case 1: input._frameDispatchEvents(); break;
-            case 7: uiRendererManager.updateAllDirtyRenderers(); break;
-            case 9: scalableContainerManager.update(dt); break;
-            }
-        };
-        jsb.Director._installFrameStages((stage: number, dt: number): boolean => invoke(() => invokeStage(stage, dt)));
         const tick = Director.prototype.tick;
         Director.prototype.tick = function (dt: number): void {
             if (this !== director) return tick.call(this, dt);
