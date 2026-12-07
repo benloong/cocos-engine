@@ -390,17 +390,4 @@ rootProto.removeBatches = function () {
     console.error('The Draw Batch class is implemented differently in the native platform and does not support this interface.');
 }
 
-if (jsb.Node._installNativeShell?.length === 5) {
-    const descriptors = Object.getOwnPropertyDescriptors(rootProto);
-    if (generatedBatcher) delete descriptors.batcher2D;
-    jsb.Node._installNativeShell(undefined, { rootAssetView: {
-        prototype: rootProto, descriptors,
-        legacy: cclegacy, pipeline: PipelineEventProcessor,
-        pipelinePrototype: PipelineEventProcessor.prototype, pipelineDescriptors: Object.getOwnPropertyDescriptors(PipelineEventProcessor.prototype),
-        devices: deviceManager, devicePrototype: Object.getPrototypeOf(deviceManager), deviceDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(deviceManager)),
-        settings, settingsType: Settings, settingsPrototype: Settings.prototype, settingsDescriptors: Object.getOwnPropertyDescriptors(Settings.prototype),
-        canvasType: globalThis.HTMLCanvasElement,
-        pipelineSetup: generatedBatcher ? undefined : { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
-    } });
-}
 stockDeviceGetter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(deviceManager), 'gfxDevice')?.get;

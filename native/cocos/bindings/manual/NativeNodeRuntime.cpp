@@ -236,20 +236,10 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ASSET_CACHE_LOOKUP,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
-              ASSET_ROOT_BATCHER,
-              ROOT_CTOR,
-              ROOT_INIT,
-              ROOT_PIPELINE_ON,
-              ROOT_PIPELINE_ONCE,
-              SETTINGS_QUERY,
               WIDGET_PUBLIC_GET,
               WIDGET_PUBLIC_SET,
               WIDGET_PUBLIC_CALL,
               CONSTANT_GET,
-              ROOT_SET_PIPELINE,
-              ROOT_CREATE_BATCHER,
-              ROOT_BATCH_ADD,
-              ROOT_BATCH_SORT,
               PIPELINE_INIT,
               PIPELINE_DESTROY,
               PIPELINE_PASS,
@@ -298,11 +288,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               FIELD_GET,
               VIEW_MEMBER_GET,
               EMPTY_METHOD,
-              ROOT_MODEL_CREATE,
-              ROOT_LIGHT_CREATE,
-              ROOT_MODEL_DESTROY,
-              ROOT_LIGHT_DESTROY,
-              ROOT_LIGHT_RECYCLE,
               NODE_BATCH,
               NODE_SYNC,
               NODE_PARENT_GET,
@@ -318,7 +303,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               FRAMEWORK_RESIZE,
               FRAMEWORK_DEFAULT_RESIZE,
               FRAMEWORK_FLOAT_SUPPORT,
-              ROOT_PIPELINE_CHANGED,
               MATH_DATA,
               MATH_FIELD_GET,
               MATH_FIELD_SET,
@@ -400,8 +384,7 @@ se::Value renderResizeMarkerSet;
 se::Value frameResizeState;
 bool frameResizePending{false};
 bool geometryRegistered{false};
-se::Value canvasDimensionType, canvasDimensionPrototype;
-std::array<se::Value, 2> canvasDimensionGetters;
+bool canvasDimensionsRegistered{false};
 constexpr std::array CANVAS_DIMENSION_FIELDS{"width", "height"};
 struct NativeGeometryView {
     se::Value prototype;
@@ -416,7 +399,6 @@ bool nativeObjectCleanup = false;
 bool nativeCanvasView = false;
 v8::Global<v8::Private> methodKey, diagnosticFormattingKey;
 v8::Global<v8::Private> rootPoolViewKey;
-v8::Global<v8::Private> rootFactoryViewKey;
 struct RootFactoryType {
     se::Class* type{nullptr};
     se::Value constructor;
@@ -1778,59 +1760,6 @@ bool installCanvasDimension(Object prototype, const char *field, Value descripto
            installMember(prototype, snapshot, field, FIELD_GET, 0, true, NO_SETTER, {key(storage.c_str())}, true, true);
 }
 
-bool installLegacyCanvasDimensions(Value canvasType) {
-    Value canvas;
-    bool builtinCanvas = false;
-    if (canvasType->IsFunction() && !canvasType->IsProxy()) {
-        const auto origin = canvasType.As<v8::Function>()->GetScriptOrigin().ResourceName();
-        builtinCanvas = !origin.IsEmpty() && origin->IsString() && origin->StrictEquals(key("jsb-adapter/web-adapter.js"));
-    }
-    if (builtinCanvas && !get(canvasType, "prototype", canvas)) return false;
-    if (builtinCanvas && canvas->IsObject() && !canvas->IsProxy()) {
-        for (const auto *field : CANVAS_DIMENSION_FIELDS) {
-            Value descriptor, getter;
-            if (!canvas.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
-            if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), "get", getter) || !getter->IsFunction() || getter->IsProxy()) continue;
-            const auto function = getter.As<v8::Function>();
-            const auto origin = function->GetScriptOrigin().ResourceName();
-            if (origin.IsEmpty() || !origin->IsString() || !origin->StrictEquals(key("jsb-adapter/web-adapter.js"))) continue;
-            v8::Local<v8::String> source;
-            if (!function->FunctionProtoToString(context()).ToLocal(&source)) return false;
-            const v8::String::Utf8Value bytes(isolate(), source);
-            if (!*bytes) continue;
-            std::string normalized;
-            for (int i = 0; i < bytes.length(); ++i)
-                if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
-            const std::string name(field);
-            const auto plain = "get" + name + "(){returnthis._" + name + ";}";
-            const auto quoted = "get['" + name + "'](){returnthis['_" + name + "'];}";
-            const auto doubleQuoted = "get[\"" + name + "\"](){returnthis[\"_" + name + "\"];}";
-            // Unknown adapter versions and user overrides keep their actual
-            // getter. Inspect source through V8, never user toString hooks.
-            if (normalized != plain && normalized != quoted && normalized != doubleQuoted) continue;
-            if (!installCanvasDimension(canvas.As<v8::Object>(), field, descriptor)) return false;
-        }
-    }
-    return true;
-}
-
-bool installCanvasDimensions(Value canvasType) {
-    if (!canvasDimensionType.isObject()) return installLegacyCanvasDimensions(canvasType);
-    if (!canvasType->StrictEquals(js(canvasDimensionType))) return true;
-
-    const auto prototype = js(canvasDimensionPrototype).As<v8::Object>();
-    for (size_t i = 0; i < CANVAS_DIMENSION_FIELDS.size(); ++i) {
-        if (!canvasDimensionGetters[i].isObject()) continue;
-        const auto *field = CANVAS_DIMENSION_FIELDS[i];
-        Value descriptor, getter;
-        if (!prototype->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
-        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter) &&
-            getter->StrictEquals(js(canvasDimensionGetters[i])) &&
-            !installCanvasDimension(prototype, field, descriptor)) return false;
-    }
-    return true;
-}
-
 bool configureComponentValues(Value values) {
     Value constructor, base, snapshot, prototype;
     if (values->IsObject()) {
@@ -3166,39 +3095,6 @@ bool nativeReleaseWarning(unsigned id, const Arguments& arguments) {
     }
     return get(js(diagnosticState), "ccWarn", method) && call(method, undefined(), {message}, ignored);
 }
-bool configureRootPoolViews(cc::Root* owner);
-bool rootInitializationCall(Method kind, Object data, Value receiver, const Arguments& arguments) {
-    const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
-    const auto capture = [&](int index, Value& value) { return get(data, v8::Integer::New(isolate(), index), value); };
-    Value value, method, ignored;
-    if (kind == ROOT_CTOR) {
-        auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-        auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
-        if (owner && !configureRootPoolViews(owner)) return false;
-        Value setup, legacy, internal, type, pool, parent, pipeline, prototype;
-        if (!capture(1, setup) || !set(receiver, "_device", arg(0)) || !get(setup, "legacy", legacy) || !get(legacy, "internal", internal) || !get(internal, "DataPoolManager", pool)) return false;
-        if (truth(pool) && (!get(legacy, "internal", internal) || !get(internal, "DataPoolManager", type) || !construct(type, {arg(0)}, type, pool))) return false;
-        if (!set(receiver, "_dataPoolMgr", pool)) return false;
-        if (!owner)
-            for (const auto* field : {"_modelPools", "_lightPools"})
-                if (!assetGlobal("Map", type) || !construct(type, {}, type, value) || !set(receiver, field, value)) return false;
-        if (!set(receiver, "_batcher", v8::Null(isolate())) || !get(setup, "pipeline", type) || !call(js(reflectPrototype), undefined(), {type}, parent) || !construct(parent, {}, type, pipeline)) return false;
-        // The internal processor keeps its existing prototype and actual super
-        // constructor; no extra script class or intermediate instance is exposed.
-        for (const auto& entry : {std::pair<const char*, const char*>{"eventTargetOn", "on"}, {"eventTargetOnce", "once"}})
-            if (!get(type, "prototype", prototype) || !call(js(reflectPrototype), undefined(), {prototype}, prototype) || !call(js(reflectGet), undefined(), {prototype, key(entry.second), pipeline}, value) || !set(pipeline, entry.first, value)) return false;
-        return set(receiver, "_pipelineEvent", pipeline) && dynamic(receiver, "_registerListeners", {}, ignored);
-    }
-    if (kind == ROOT_INIT) {
-        Value setup, devices, settings, category, layouts, pool;
-        if (!capture(1, setup) || !get(receiver, "_initialize", method) || !get(setup, "devices", devices) || !get(devices, "swapchain", value) || !call(method, receiver, {value}, ignored)) return false;
-        if (!get(setup, "settings", settings) || !get(settings, "querySettings", method) || !get(setup, "settingsType", category) || !get(category, "Category", category) || !get(category, "ANIMATION", category) || !call(method, settings, {category, key("customJointTextureLayouts")}, layouts)) return false;
-        if (!truth(layouts)) layouts = v8::Array::New(isolate());
-        if (!get(receiver, "_dataPoolMgr", pool)) return false;
-        return pool->IsNullOrUndefined() || (get(pool, "jointTexturePool", pool) && dynamic(pool, "registerCustomTextureLayouts", {layouts}, ignored));
-    }
-    return false;
-}
 template <class T>
 void updateRootPoolView(cc::Root* owner, T* object) {
     auto* engine = se::ScriptEngine::getInstance();
@@ -3221,32 +3117,6 @@ void updateRootPoolView(cc::Root* owner, T* object) {
     } else if (auto* view = se::NativePtrToObjectMap::findFirst(object)) {
         views->CreateDataProperty(context(), pointer, view->_getJSObject()).FromMaybe(false);
     }
-}
-template <class T>
-bool rootPoolResult(cc::Root* owner, T* object, se::Class* type, Value receiver, Value& result) {
-    if (!object || !owner->arePoolViewsReady()) return false;
-    se::Value wrapper;
-    if (auto* existing = se::NativePtrToObjectMap::findFirst(object)) {
-        wrapper.setObject(existing);
-    } else {
-        // The native factory has already constructed the object. Create only
-        // its view; nativevalue_to_se would run the cached TS _ctor again.
-        auto* view = se::Object::createObjectWithClass(type);
-        if (!view) return false;
-        wrapper.setObject(view, true);
-        cc_tmp_set_private_data(view, object);
-    }
-    se::internal::seToJsValue(isolate(), wrapper, &result);
-    Value value;
-    const auto root = receiver.As<v8::Object>();
-    if (!root->GetPrivate(context(), rootPoolViewKey.Get(isolate())).ToLocal(&value)) return false;
-    if (!value->IsObject()) {
-        // Private data properties do not enter a VM builtin when a slot is retired.
-        value = v8::Object::New(isolate(), v8::Null(isolate()), nullptr, nullptr, 0);
-        if (!root->SetPrivate(context(), rootPoolViewKey.Get(isolate()), value).FromMaybe(false)) return false;
-    }
-    const auto pointer = key(std::to_string(reinterpret_cast<uintptr_t>(object)).c_str());
-    return value.As<v8::Object>()->CreateDataProperty(context(), pointer, result).FromMaybe(false);
 }
 template <class T>
 bool shrinkRootPoolView(T* object) {
@@ -3274,240 +3144,11 @@ bool shrinkRootPoolView(T* object) {
 bool configureRootPoolViews(cc::Root* owner) {
     return owner->setPoolViews(updateRootPoolView<cc::scene::Model>, updateRootPoolView<cc::scene::Light>, shrinkRootPoolView<cc::scene::Model>, shrinkRootPoolView<cc::scene::Light>, register_root_pool_maintenance, unregister_root_pool_maintenance);
 }
-bool warnRootModel(Value object) {
-    Value constructor, name;
-    return get(object, "constructor", constructor) && get(constructor, "name", name) && nativeReleaseWarning(1300, {name});
-}
-bool rootFactoryViews(Value receiver, v8::Local<v8::Map>& views) {
-    Value value;
-    const auto owner = receiver.As<v8::Object>();
-    if (!owner->GetPrivate(context(), rootFactoryViewKey.Get(isolate())).ToLocal(&value)) return false;
-    if (!value->IsMap()) {
-        value = v8::Map::New(isolate());
-        if (!owner->SetPrivate(context(), rootFactoryViewKey.Get(isolate()), value).FromMaybe(false)) return false;
-    }
-    views = value.As<v8::Map>();
-    return true;
-}
-bool rootScriptObjectType(se::Object* object, bool model) {
-    if (!object || !object->getPrivateData()) return false;
-    if (model) {
-        for (auto* type : {__jsb_cc_scene_Model_class, __jsb_cc_MorphModel_class, __jsb_cc_SkinningModel_class, __jsb_cc_BakedSkinningModel_class})
-            if (object->_getClass() == type) return true;
-    } else {
-        if (object->_getClass() == __jsb_cc_scene_Light_class) return true;
-        for (size_t index = 1; index < rootFactoryTypes.size(); ++index)
-            if (object->_getClass() == rootFactoryTypes[index].type) return true;
-    }
-    return false;
-}
-template <class T>
-T* constructRootScriptObject(cc::Root* owner, uint64_t id) {
-    if (!owner->arePoolViewsReady()) return nullptr;
-    auto* view = se::NativePtrToObjectMap::findFirst(owner);
-    if (!view) {
-        fail("Root factory view is unavailable");
-        return nullptr;
-    }
-    v8::Local<v8::Map> factories;
-    Value constructor, object;
-    if (!rootFactoryViews(view->_getJSObject(), factories) || !factories->Get(context(), v8::BigInt::NewFromUnsigned(isolate(), id)).ToLocal(&constructor) || !construct(constructor, {}, constructor, object)) return nullptr;
-    auto* wrapper = object->IsObject() && !object->IsProxy() ? se::internal::getPrivate(isolate(), object) : nullptr;
-    if (!rootScriptObjectType(wrapper, std::is_same_v<T, cc::scene::Model>)) {
-        fail("Root factory must construct the corresponding native Model or Light");
-        return nullptr;
-    }
-    auto* native = static_cast<T*>(wrapper->getPrivateData());
-    Value retained;
-    if (!rootPoolResult(owner, native, wrapper->_getClass(), view->_getJSObject(), retained)) return nullptr;
-    return native;
-}
 bool initializeModelDevice(Value receiver, Value devices) {
     Value device;
     return get(devices, "gfxDevice", device) && set(receiver, "_device", device);
 }
 
-bool rootScriptFactory(cc::Root* owner, bool model, Value receiver, Value constructor, Value& result, size_t nativeIndex = 6) {
-    uint64_t id;
-    if (!native_event_identity(constructor, id)) return false;
-    v8::Local<v8::Map> views, updated;
-    if (!rootFactoryViews(receiver, views) || !views->Set(context(), v8::BigInt::NewFromUnsigned(isolate(), id), constructor).ToLocal(&updated)) return false;
-    if (model) {
-        if (nativeIndex == 0) owner->aliasScriptModelPool(id, [owner, id] { return constructRootScriptObject<cc::scene::Model>(owner, id); });
-        auto* object = owner->createScriptModel(id, [owner, id] { return constructRootScriptObject<cc::scene::Model>(owner, id); });
-        if (!object) return false;
-        auto* view = se::NativePtrToObjectMap::findFirst(object);
-        if (!view && nativeIndex != 0) return false;
-        if (!rootPoolResult(owner, object, view ? view->_getClass() : rootFactoryTypes[0].type, receiver, result)) return false;
-        if (!view) {
-            se::Value device;
-            Value deviceView;
-            if (!nativevalue_to_se(owner->getDevice(), device)) return false;
-            se::internal::seToJsValue(isolate(), device, &deviceView);
-            if (!result.As<v8::Object>()->CreateDataProperty(context(), key("_device"), deviceView).FromMaybe(false)) return false;
-        }
-    } else {
-        if (nativeIndex < rootFactoryTypes.size()) {
-            const auto alias = [&](auto* type) { using T = std::remove_pointer_t<decltype(type)>; owner->aliasScriptLightPool(id, std::type_index(typeid(T)), [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); }); };
-            switch (nativeIndex) {
-                case 1: alias(static_cast<cc::scene::DirectionalLight*>(nullptr)); break;
-                case 2: alias(static_cast<cc::scene::SphereLight*>(nullptr)); break;
-                case 3: alias(static_cast<cc::scene::SpotLight*>(nullptr)); break;
-                case 4: alias(static_cast<cc::scene::PointLight*>(nullptr)); break;
-                case 5: alias(static_cast<cc::scene::RangedDirectionalLight*>(nullptr)); break;
-                default: break;
-            }
-        }
-        auto* object = owner->createScriptLight(id, [owner, id] { return constructRootScriptObject<cc::scene::Light>(owner, id); });
-        if (!object) return false;
-        auto* view = se::NativePtrToObjectMap::findFirst(object);
-        if (!view && nativeIndex >= rootFactoryTypes.size()) return false;
-        if (!rootPoolResult(owner, object, view ? view->_getClass() : rootFactoryTypes[nativeIndex].type, receiver, result)) return false;
-    }
-    Value ignored;
-    return dynamic(result, "initialize", {}, ignored);
-}
-bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Value fallback, Value runtime, Value& result) {
-    auto* wrapper = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-    auto* owner = wrapper && wrapper->_getClass() == __jsb_cc_Root_class ? static_cast<cc::Root*>(wrapper->getPrivateData()) : nullptr;
-    const auto argument = arguments.empty() ? undefined() : arguments[0];
-    if (!owner) return call(fallback, receiver, arguments, result);
-    if (!configureRootPoolViews(owner)) return false;
-    if (kind == ROOT_MODEL_CREATE || kind == ROOT_LIGHT_CREATE) {
-        size_t index = rootFactoryTypes.size();
-        for (size_t i = kind == ROOT_MODEL_CREATE ? 0 : 1; i < (kind == ROOT_MODEL_CREATE ? 1 : rootFactoryTypes.size()); ++i) {
-            if (rootFactoryTypes[i].constructor.isObject() && argument->StrictEquals(js(rootFactoryTypes[i].constructor))) {
-                index = i;
-                break;
-            }
-        }
-        if (index == rootFactoryTypes.size()) return rootScriptFactory(owner, kind == ROOT_MODEL_CREATE, receiver, argument, result);
-        const auto scripted = [&] { return rootScriptFactory(owner, kind == ROOT_MODEL_CREATE, receiver, argument, result, index); };
-        uint64_t factoryID;
-        if (!native_event_identity(argument, factoryID)) return false;
-        if (kind == ROOT_MODEL_CREATE ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID)) return scripted();
-        Value prototype, constructor;
-        auto& entry = rootFactoryTypes[index];
-        if (!passiveProperty(argument, key("prototype"), "value", prototype) || !prototype->StrictEquals(entry.type->getProto()->_getJSObject())) return scripted();
-        Value device = undefined();
-        if (index == 0) {
-            Value ctor, devices, getter, data, operation, deviceField;
-            if (entry.type->_getCtor().has_value()) {
-                auto* cached = entry.type->_getCtor().value();
-                ctor = cached ? Value(cached->_getJSObject()) : undefined();
-            } else if (!passiveProperty(prototype, key("_ctor"), "value", ctor))
-                return scripted();
-            if (!registeredModelCtor.isObject() || !ctor->StrictEquals(js(registeredModelCtor))) return scripted();
-            if (!get(runtime, "devices", devices)) return false;
-            if (!registeredModelDevices.isObject() || !devices->StrictEquals(js(registeredModelDevices))) return scripted();
-            // A user getter must still run once per actual construction. Only
-            // the unchanged device view can be adapted without constructing JS.
-            if (!passiveProperty(devices, key("gfxDevice"), "get", getter) || !tagged(getter, data)) return scripted();
-            if (getter->IsProxy()) {
-                for (const auto& method : strictMethods)
-                    if (getter->StrictEquals(js(method.function))) {
-                        data = js(method.data);
-                        break;
-                    }
-            }
-            if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&operation) || !operation->StrictEquals(v8::Integer::New(isolate(), FIELD_GET)) || !data.As<v8::Array>()->Get(context(), 1).ToLocal(&deviceField) || !deviceField->StrictEquals(key("_gfxDevice")) || !passiveProperty(devices, deviceField, "value", device)) return scripted();
-            if (!entry.type->_getCtor().has_value()) {
-                se::Value cached;
-                se::internal::jsToSeValue(isolate(), ctor, &cached);
-                entry.type->_setCtor(cached.toObject());
-            }
-        } else {
-            Value ctor;
-            if (entry.type->_getCtor().has_value()) {
-                if (entry.type->_getCtor().value()) return scripted();
-            } else {
-                if (passiveProperty(prototype, key("_ctor"), "value", ctor)) return scripted();
-                entry.type->_setCtor(nullptr);
-            }
-        }
-        switch (index) {
-            case 0: {
-                auto* model = owner->createModel<cc::scene::Model>(false);
-                const bool fresh = !se::NativePtrToObjectMap::findFirst(model);
-                if (!rootPoolResult(owner, model, entry.type, receiver, result) || (fresh && !set(result, "_device", device))) return false;
-            } break;
-            case 1:
-                if (!rootPoolResult(owner, owner->createLight<cc::scene::DirectionalLight>(false), entry.type, receiver, result)) return false;
-                break;
-            case 2:
-                if (!rootPoolResult(owner, owner->createLight<cc::scene::SphereLight>(false), entry.type, receiver, result)) return false;
-                break;
-            case 3:
-                if (!rootPoolResult(owner, owner->createLight<cc::scene::SpotLight>(false), entry.type, receiver, result)) return false;
-                break;
-            case 4:
-                if (!rootPoolResult(owner, owner->createLight<cc::scene::PointLight>(false), entry.type, receiver, result)) return false;
-                break;
-            case 5:
-                if (!rootPoolResult(owner, owner->createLight<cc::scene::RangedDirectionalLight>(false), entry.type, receiver, result)) return false;
-                break;
-            default: return false;
-        }
-        Value ignored;
-        return dynamic(result, "initialize", {}, ignored);
-    }
-    auto* object = argument->IsObject() && !argument->IsProxy() ? se::internal::getPrivate(isolate(), argument) : nullptr;
-    const bool model = kind == ROOT_MODEL_DESTROY;
-    if (!rootScriptObjectType(object, model)) return fail("Root requires the corresponding native Model or Light");
-    uint64_t factoryID = 0;
-    bool scriptPool = false;
-    // Destruction does not return a light to a pool or read its constructor.
-    if (kind != ROOT_LIGHT_DESTROY) {
-        Value constructor;
-        if (!get(argument, "constructor", constructor) || !native_event_identity(constructor, factoryID)) return false;
-        scriptPool = model ? owner->hasScriptModelPool(factoryID) : owner->hasScriptLightPool(factoryID);
-        bool known = false;
-        for (size_t index = model ? 0 : 1; index < (model ? 1 : rootFactoryTypes.size()); ++index)
-            if (object->_getClass() == rootFactoryTypes[index].type && constructor->StrictEquals(js(rootFactoryTypes[index].constructor))) known = true;
-        const bool nativePool = known && (model ? owner->hasModelPool(static_cast<cc::scene::Model*>(object->getPrivateData())) : owner->hasLightPool(static_cast<cc::scene::Light*>(object->getPrivateData())));
-        if (!scriptPool && !nativePool) {
-            if (!model) return true;
-            Value ignored;
-            return warnRootModel(argument) && dynamic(argument, "destroy", {}, ignored);
-        }
-    }
-    auto* nativeModel = model ? static_cast<cc::scene::Model*>(object->getPrivateData()) : nullptr;
-    auto* nativeLight = model ? nullptr : static_cast<cc::scene::Light*>(object->getPrivateData());
-    if (model) {
-        if (scriptPool)
-            owner->returnScriptModel(factoryID, nativeModel);
-        else
-            owner->returnModelToPool(nativeModel);
-    } else if (kind == ROOT_LIGHT_RECYCLE) {
-        if (scriptPool)
-            owner->returnScriptLight(factoryID, nativeLight);
-        else
-            owner->returnLightToPool(nativeLight);
-    }
-    Value scene, ignored;
-    if (!get(argument, "scene", scene)) return false;
-    if (truth(scene)) {
-        const char* method = "removeModel";
-        if (!model) {
-            Value type;
-            if (!get(argument, "type", type)) return false;
-            if (type->StrictEquals(v8::Integer::New(isolate(), static_cast<int>(cc::scene::LightType::DIRECTIONAL))))
-                method = "removeDirectionalLight";
-            else if (type->StrictEquals(v8::Integer::New(isolate(), static_cast<int>(cc::scene::LightType::SPHERE))))
-                method = "removeSphereLight";
-            else if (type->StrictEquals(v8::Integer::New(isolate(), static_cast<int>(cc::scene::LightType::SPOT))))
-                method = "removeSpotLight";
-            else if (type->StrictEquals(v8::Integer::New(isolate(), static_cast<int>(cc::scene::LightType::POINT))))
-                method = "removePointLight";
-            else if (type->StrictEquals(v8::Integer::New(isolate(), static_cast<int>(cc::scene::LightType::RANGED_DIRECTIONAL))))
-                method = "removeRangedDirLight";
-            else
-                method = nullptr;
-        }
-        if (method && (!get(argument, "scene", scene) || !dynamic(scene, method, {argument}, ignored))) return false;
-    }
-    return kind == ROOT_LIGHT_RECYCLE || dynamic(argument, "destroy", {}, ignored);
-}
 bool installGeometry(Object forwardRuntime, Value matrix) {
     Value value, math, intrinsic;
     const auto runtime = v8::Object::New(isolate());
@@ -5333,10 +4974,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return directorScope([&] { return call(method, receiver, arguments, result); });
     }
     if (kind == NODE_ACTIVE_SET) return dynamic(receiver, "setActive", {v8::Boolean::New(isolate(), truth(arg(0)))}, ignored);
-    if (kind >= ROOT_MODEL_CREATE && kind <= ROOT_LIGHT_RECYCLE) {
-        Value fallback, runtime;
-        return capture(1, fallback) && capture(2, runtime) && rootFactoryCall(kind, receiver, arguments, fallback, runtime, result);
-    }
     if (kind == NODE_BATCH) {
         Value setup;
         if (!capture(1, setup)) return false;
@@ -5371,14 +5008,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored);
     }
     if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
-    if (kind == ROOT_PIPELINE_CHANGED) {
-        Value runtime, setup, legacy, rendering, builder;
-        if (!capture(1, runtime) || !get(runtime, "pipelineSetup", setup) || !get(setup, "stateChanged", value) || !dynamic(value, "call", {receiver}, ignored) || !get(runtime, "legacy", legacy) || !get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) || !get(setup, "macro", value) || !get(value, "CUSTOM_PIPELINE_NAME", value) || !call(method, rendering, {value}, builder)) return false;
-        if (!truth(builder)) return true;
-        if (!get(builder, "onGlobalPipelineStateChanged", value)) return false;
-        if (value->IsObject() && value.As<v8::Object>()->IsCallable() && !dynamic(builder, "onGlobalPipelineStateChanged", {}, ignored)) return false;
-        return get(legacy, "rendering", rendering) && dynamic(rendering, "forceResizeAllWindows", {}, ignored);
-    }
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
         Value setup, state, force;
         if (!capture(1, setup) || !capture(2, state)) return false;
@@ -5758,31 +5387,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return get(receiver, "_objFlags", value) && value->Int32Value(context()).To(&flags) && set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 1));
     }
-    if (kind == ASSET_ROOT_BATCHER) {
-        if (!get(receiver, "_getNativeBatcher2D", value)) return false;
-        if (value->IsObject() && value.As<v8::Object>()->IsCallable()) return dynamic(receiver, "_getNativeBatcher2D", {}, result);
-        return get(receiver, "_batcher", result);
-    }
-    if (kind == ROOT_CTOR || kind == ROOT_INIT) return rootInitializationCall(kind, data, receiver, arguments);
-    if (kind == ROOT_PIPELINE_ON || kind == ROOT_PIPELINE_ONCE) {
-        Arguments values{arg(0), arg(1), arg(2)};
-        if (kind == ROOT_PIPELINE_ON) values.push_back(arg(3));
-        return dynamic(receiver, kind == ROOT_PIPELINE_ON ? "eventTargetOn" : "eventTargetOnce", values, result);
-    }
-    if (kind == SETTINGS_QUERY) {
-        for (const auto* field : {"_override", "_settings"}) {
-            Value map, category;
-            bool present;
-            if (!get(receiver, field, map) || !assetHas(map, arg(0), present)) return false;
-            if (!present) continue;
-            if (!get(receiver, field, map) || !get(map, arg(0), category)) return false;
-            if (!truth(category)) continue;
-            if (!assetHas(category, arg(1), present)) return false;
-            if (present) return get(category, arg(1), result);
-        }
-        result = v8::Null(isolate());
-        return true;
-    }
     if (kind == WIDGET_PUBLIC_GET || kind == WIDGET_PUBLIC_SET || kind == WIDGET_PUBLIC_CALL) {
         Value native, method;
         if (!capture(1, name) || !get(receiver, "_native", native) || !get(native, name, method)) return false;
@@ -5796,47 +5400,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return call(method, native, values, kind == WIDGET_PUBLIC_GET ? result : ignored);
     }
     if (kind == CONSTANT_GET) return capture(1, result);
-    if (kind == ROOT_SET_PIPELINE) {
-        Value runtime, setup, legacy, pipeline;
-        if (!capture(1, runtime) || !get(runtime, "pipelineSetup", setup) || !get(runtime, "legacy", legacy)) return false;
-        if (truth(arg(0))) {
-            if (!get(legacy, "rendering", value) || !dynamic(value, "createCustomPipeline", {}, ignored) || !get(setup, "native", method) || !dynamic(method, "call", {receiver, v8::Null(isolate())}, result) || !get(setup, "macro", value) || !get(value, "CUSTOM_PIPELINE_NAME", value)) return false;
-            v8::Local<v8::String> name;
-            if (!value->ToString(context()).ToLocal(&name) || !get(setup, "debug", method) || !call(method, undefined(), {v8::String::Concat(isolate(), key("Using custom pipeline: "), name)}, ignored)) return false;
-        } else {
-            if (!get(legacy, "legacy_rendering", value)) return false;
-            if (truth(value)) {
-                if (!get(legacy, "legacy_rendering", value) || !dynamic(value, "createDefaultPipeline", {}, pipeline) || !dynamic(pipeline, "init", {}, ignored) || !get(setup, "native", method) || !dynamic(method, "call", {receiver, pipeline}, result)) return false;
-            } else if (!get(setup, "log", method) || !call(method, undefined(), {key("No render pipeline: legacy-pipeline is not available")}, ignored))
-                return false;
-        }
-        return dynamic(receiver, "_createBatcher2D", {}, ignored);
-    }
-    if (kind == ROOT_CREATE_BATCHER) {
-        Value runtime, legacy, type, batcher, add;
-        if (!get(receiver, "_getNativeBatcher2D", value)) return false;
-        if (value->IsObject() && value.As<v8::Object>()->IsCallable()) return dynamic(receiver, "_getNativeBatcher2D", {}, value) && set(receiver, "_batcher", value);
-        if (!get(receiver, "_batcher", value)) return false;
-        if (truth(value)) return true;
-        if (!capture(1, runtime) || !get(runtime, "legacy", legacy) || !get(legacy, "internal", value) || !get(value, "Batcher2D", value)) return false;
-        if (!truth(value)) return true;
-        if (!get(legacy, "internal", value) || !get(value, "Batcher2D", type) || !construct(type, {receiver}, type, batcher) || !set(receiver, "_batcher", batcher) || !dynamic(batcher, "initialize", {}, value)) return false;
-        if (!truth(value)) return set(receiver, "_batcher", v8::Null(isolate())) && dynamic(receiver, "destroy", {}, ignored);
-        if (!dynamic(receiver, "getBatcher2D", {}, value) || !set(batcher, "_nativeObj", value) || !get(batcher, "addScreen", add)) return false;
-        // Instance adapters must not enter the global fast-call cache: their
-        // original methods can capture the batcher and form collectible cycles.
-        if (!make(ROOT_BATCH_ADD, "", 1, {add}, value, true, true, false) || !set(batcher, "addScreen", value) || !make(ROOT_BATCH_SORT, "", 0, {}, value, true, true, false) || !set(batcher, "sortScreens", value)) return false;
-        return true;
-    }
-    if (kind == ROOT_BATCH_ADD) {
-        if (!get(receiver, "_screens", value) || !dynamic(value, "includes", {arg(0)}, value)) return false;
-        return truth(value) || (capture(1, method) && dynamic(method, "call", {receiver, arg(0)}, ignored));
-    }
-    if (kind == ROOT_BATCH_SORT) {
-        Value screens;
-        if (!get(receiver, "_screens", screens) || !get(screens, "sort", method) || !get(receiver, "_screenSort", value) || !call(method, screens, {value}, ignored)) return false;
-        return get(receiver, "_nativeObj", value) && dynamic(value, "sortRootNodes", {}, ignored);
-    }
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
         Value setup, builders;
         if (!capture(1, setup) || !get(setup, "builders", builders)) return false;
@@ -6654,7 +6217,6 @@ void initialize() {
     methodKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.node.runtime.method")));
     diagnosticFormattingKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.diagnostic.formatting")));
     rootPoolViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.pool.views")));
-    rootFactoryViewKey.Reset(isolate(), v8::Private::New(isolate(), key("cc.root.factory.views")));
     Value object, method, prototype;
     context()->Global()->Get(context(), key("Reflect")).ToLocal(&object);
     for (const auto& entry : {std::pair<const char*, se::Value*>{"get", &reflectGet}, {"set", &reflectSet}, {"construct", &reflectConstruct}}) {
@@ -6710,7 +6272,6 @@ void initialize() {
         diagnosticErrorMapURL.Reset();
         spriteWarningURL.setUndefined();
         rootPoolViewKey.Reset();
-        rootFactoryViewKey.Reset();
         registeredModelCtor.setUndefined();
         registeredModelDevices.setUndefined();
         for (auto& entry : rootFactoryTypes) {
@@ -6807,25 +6368,26 @@ SE_BIND_FUNC(registerGeometry)
 
 bool registerCanvasDimensions(se::State &state) {
     const auto &args = state.args();
-    if (canvasDimensionType.isObject()) return true;
+    if (canvasDimensionsRegistered) return true;
     if (args.size() != 4 || !args[0].isObject() || !args[0].toObject()->isFunction() ||
         args[0].toObject()->isProxy() || !args[1].isObject() || args[1].toObject()->isProxy()) return false;
-    for (size_t i = 0; i < canvasDimensionGetters.size(); ++i) {
+    for (size_t i = 0; i < CANVAS_DIMENSION_FIELDS.size(); ++i) {
         const auto &getter = args[i + 2];
         if (!getter.isUndefined() && (!getter.isObject() || !getter.toObject()->isFunction() || getter.toObject()->isProxy())) return false;
     }
-    canvasDimensionType.setObject(args[0].toObject(), true);
-    canvasDimensionPrototype.setObject(args[1].toObject(), true);
-    for (size_t i = 0; i < canvasDimensionGetters.size(); ++i) {
-        if (args[i + 2].isObject()) canvasDimensionGetters[i].setObject(args[i + 2].toObject(), true);
+
+    initialize();
+    const auto prototype = args[1].toObject()->_getJSObject();
+    for (size_t i = 0; i < CANVAS_DIMENSION_FIELDS.size(); ++i) {
+        if (!args[i + 2].isObject()) continue;
+        const auto *field = CANVAS_DIMENSION_FIELDS[i];
+        Value descriptor, getter;
+        if (!prototype->GetOwnPropertyDescriptor(context(), key(field)).ToLocal(&descriptor)) return false;
+        if (descriptor->IsObject() && own(descriptor.As<v8::Object>(), "get", getter) &&
+            getter->StrictEquals(js(args[i + 2])) && !installCanvasDimension(prototype, field, descriptor)) return false;
     }
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        canvasDimensionType.setUndefined();
-        canvasDimensionPrototype.setUndefined();
-        for (auto &getter : canvasDimensionGetters) {
-            getter.setUndefined();
-        }
-    });
+    canvasDimensionsRegistered = true;
+    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { canvasDimensionsRegistered = false; });
     return true;
 }
 SE_BIND_FUNC(registerCanvasDimensions)
@@ -7340,51 +6902,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         for (const auto& entry : {std::pair<const char*, Method>{"valid", ASSET_VALID}, {"nextTick", RELEASE_NEXT_TICK}, {"timer", RELEASE_TIMER}, {"url", URL_WITH_UUID}})
             if (!get(setup, entry.first, value) || !tagAssetMethod(value, entry.second, {})) return false;
     }
-    if (!get(metadata, "rootAssetView", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "batcher2D", ASSET_ROOT_BATCHER, 0, true, NO_SETTER, {}, false, true)) return false;
-        Value pipeline, pipelineDescriptors, device, deviceDescriptors, settings, settingsDescriptors;
-        if (!get(setup, "pipelinePrototype", pipeline) || !get(setup, "pipelineDescriptors", pipelineDescriptors) || !get(setup, "devicePrototype", device) || !get(setup, "deviceDescriptors", deviceDescriptors) || !get(setup, "settingsPrototype", settings) || !get(setup, "settingsDescriptors", settingsDescriptors)) return false;
-        if (pipeline->IsObject() && pipelineDescriptors->IsObject() && device->IsObject() && deviceDescriptors->IsObject() && settings->IsObject() && settingsDescriptors->IsObject()) {
-            // Keep live identities only; descriptor snapshots may retain old
-            // closures or instances after the corresponding method is replaced.
-            const auto runtime = v8::Object::New(isolate());
-            for (const auto* name : {"legacy", "pipeline", "devices", "settings", "settingsType", "pipelineSetup"}) {
-                if (!get(setup, name, value) || !runtime->CreateDataProperty(context(), key(name), value).FromMaybe(false)) return false;
-            }
-            Value rootLegacy, version;
-            if (!get(runtime, "legacy", rootLegacy)) return false;
-            if (passiveProperty(rootLegacy, key("ENGINE_VERSION"), "value", version) && version->IsString()) {
-                auto url = v8::String::Concat(isolate(), key("https://github.com/cocos/cocos-engine/blob/"), version.As<v8::String>());
-                url = v8::String::Concat(isolate(), url, key("/EngineErrorMap.md"));
-                diagnosticErrorMapURL.Reset(isolate(), url);
-                if (!packRestoreValue(url, spriteWarningURL)) return false;
-            }
-            const bool generatedPools = cc::bindings::usesGeneratedRootPools();
-            if (!generatedPools) {
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ROOT_CTOR, 1, false, NO_SETTER, {runtime}, false, true) ||
-                    !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "initialize", ROOT_INIT, 1, false, NO_SETTER, {runtime}, false, true)) return false;
-                for (const auto& entry : {std::pair<const char*, Method>{"createModel", ROOT_MODEL_CREATE}, {"createLight", ROOT_LIGHT_CREATE}, {"destroyModel", ROOT_MODEL_DESTROY}, {"destroyLight", ROOT_LIGHT_DESTROY}, {"recycleLight", ROOT_LIGHT_RECYCLE}}) {
-                    Value descriptor, original;
-                    if (!get(descriptors, entry.first, descriptor)) return false;
-                    if (!descriptor->IsObject()) continue;
-                    if (!get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, entry.second, 1, false, NO_SETTER, {original, runtime}, false, true)) return false;
-                }
-            }
-            Value pipelineSetup;
-            if (!get(setup, "pipelineSetup", pipelineSetup)) return false;
-            if (pipelineSetup->IsObject() && (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setRenderPipeline", ROOT_SET_PIPELINE, 1, false, NO_SETTER, {runtime}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_createBatcher2D", ROOT_CREATE_BATCHER, 0, false, NO_SETTER, {runtime}, false, true))) return false;
-            Value stateChanged;
-            if (pipelineSetup->IsObject() && (!get(pipelineSetup, "stateChanged", stateChanged) || (stateChanged->IsObject() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "onGlobalPipelineStateChanged", ROOT_PIPELINE_CHANGED, 0, false, NO_SETTER, {runtime}, false, true)))) return false;
-            for (const auto& entry : {std::pair<const char*, const char*>{"dataPoolManager", "_dataPoolMgr"}, {"pipelineEvent", "_pipelineEvent"}})
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, FIELD_GET, 0, true, NO_SETTER, {key(entry.second)}, false, true)) return false;
-            for (const auto& entry : {std::pair<const char*, const char*>{"gfxDevice", "_gfxDevice"}, {"swapchain", "_swapchain"}})
-                if (!installMember(device.As<v8::Object>(), deviceDescriptors.As<v8::Object>(), entry.first, FIELD_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
-            if (!installMember(settings.As<v8::Object>(), settingsDescriptors.As<v8::Object>(), "querySettings", SETTINGS_QUERY, 2, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "on", ROOT_PIPELINE_ON, 4, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "once", ROOT_PIPELINE_ONCE, 3, false, NO_SETTER, {}, true, true)) return false;
-        }
-        Value canvasType;
-        if (!get(setup, "canvasType", canvasType) || !installCanvasDimensions(canvasType)) return false;
-    }
     if (!get(metadata, "widget", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installWidgetPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>())) return false;
@@ -7472,6 +6989,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 !expression.As<v8::Object>()->Get(context(), v8::Symbol::GetReplace(isolate())).ToLocal(&value) || !set(runtime, "regexpReplace", value) ||
                 !passiveProperty(regexpPrototype, key("global"), "get", value) || !set(runtime, "globalGetter", value)) return false;
             if (!state->IsObject() || !state.As<v8::Object>()->SetPrivate(context(), diagnosticFormattingKey.Get(isolate()), runtime).FromMaybe(false)) return false;
+            Value url;
+            if (!get(runtime, "url", url) || !url->IsString() || !packRestoreValue(url, spriteWarningURL)) return false;
+            diagnosticErrorMapURL.Reset(isolate(), url.As<v8::String>());
             const struct {
                 const char* name;
                 const char* field;

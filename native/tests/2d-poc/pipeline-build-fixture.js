@@ -1,6 +1,7 @@
 function installPipelineBuildObserver(override) {
     const original = jsb.Node._installNativeShell, state = globalThis.__pipelineBuild = {
         override, nativeState: jsb.Root.prototype.onGlobalPipelineStateChanged,
+        generatedRoot: typeof jsb.Root.prototype._borrowBatcher2D === 'function',
     };
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
