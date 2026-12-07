@@ -91,14 +91,6 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 #include "bindings/manual/jsb_touch.h"
 %}
 
-%exception cc::instantiate {
-    const auto &args = s.args();
-    return cc::bindings::instantiate(args[0], args.size() > 1 ? args[1] : se::Value::Undefined, s.rval());
-}
-namespace cc {
-    void instantiate(const se::Value &source, const se::Value &parent = se::Value::Undefined);
-}
-
 %typemap(out) cc::input::Touch * {
     if ($1 && !native_touch_to_se($1, s.rval())) return false;
 }
@@ -874,6 +866,10 @@ CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
 CC_PUBLIC_COMPONENT_QUERY(_findComponent, true)
 CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 #ifdef CC_SWIG_NATIVE_DIRECTOR
+%exception cc::Node::instantiate {
+    const auto &args = s.args();
+    return cc::bindings::instantiate(args[0], args.size() > 1 ? args[1] : se::Value::Undefined, s.rval());
+}
 %exception cc::Node::_dispatchComponentAddition {
     return cc::bindings::dispatchNodeComponentAddition(s.args()[0], s.args()[3], s.rval());
 }
@@ -881,6 +877,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     return cc::bindings::dispatchNodeActiveSetter(s.args()[0], s.args()[3]);
 }
 %extend cc::Node {
+    static void instantiate(const se::Value &source, const se::Value &parent = se::Value::Undefined);
     static void _dispatchComponentAddition(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
     static void _dispatchActiveSetter(const se::Value &operations, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
 }

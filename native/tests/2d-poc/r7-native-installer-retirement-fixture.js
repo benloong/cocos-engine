@@ -11,6 +11,7 @@ ccObjectLifecycleCaseNames = () => [
 
 runCCObjectLifecycleCase = function (cc, caseName) {
     if (caseName === 'r7-instantiate-reentry') {
+        if (typeof jsb.Node.instantiate !== 'function') throw new Error('Missing generated instantiate binding');
         const failure = Symbol('clone field');
         const game = cc.cclegacy.game;
         const previous = game._isCloning;
@@ -37,13 +38,14 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         } catch (error) {
             original = error === failure;
         }
-        const restored = game._isCloning === previous && source._iN$t === null && child._iN$t === null;
+        const cleanup = [game._isCloning === previous, source._iN$t == null, child._iN$t == null];
+        const restored = cleanup.every(Boolean);
         reject = false;
         const clone = cc.instantiate(source);
         const shared = clone !== source && clone.child.owner === clone && clone.alias === clone.child;
         const reentrant = clone.nested !== nested && clone.nested.self === clone.nested && game._isCloning === previous;
         if (!(original && restored && shared && reentrant)) {
-            throw new Error(JSON.stringify({ original, restored, shared, reentrant }));
+            throw new Error(JSON.stringify({ original, cleanup, shared, reentrant }));
         }
         return { case: caseName, status: 'observed', trace: [original, restored, shared, reentrant], states: {} };
     }

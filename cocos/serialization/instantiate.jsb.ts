@@ -11,7 +11,7 @@ declare const jsb: any;
 function cloneFields (source: object, parent?: Node | Component): any {
     if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
     if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
-    return jsb.instantiate(source, parent);
+    return jsb.Node.instantiate(source, parent);
 }
 
 function instantiateNative (original: any, internalForce?: boolean): any {
@@ -41,7 +41,7 @@ function instantiateNative (original: any, internalForce?: boolean): any {
 }
 
 instantiateNative._clone = cloneFields;
-const publicInstantiate: typeof sharedInstantiate = typeof jsb !== 'undefined' && typeof jsb.instantiate === 'function'
+const publicInstantiate: typeof sharedInstantiate = typeof jsb !== 'undefined' && typeof jsb.Node.instantiate === 'function'
     ? instantiateNative
     : sharedInstantiate;
 cclegacy.instantiate = publicInstantiate;
