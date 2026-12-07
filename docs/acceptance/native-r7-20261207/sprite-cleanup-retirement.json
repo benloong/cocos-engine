@@ -1,0 +1,61 @@
+{
+  "implementation": "c9713cfe6feeb48b91b2b10c3dd483c761ca05a3",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "spriteCleanup installer, tagged cleanup, and duplicate fill-center defaults",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "projection": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-special/results.json",
+    "richText": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-richtext.json",
+    "prefab": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-sprite-cleanup-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "projection": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "richText": {
+    "equalVMs": 2,
+    "operations": 32
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 303,
+    "end": 154,
+    "gap": 154,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "76968f056023361dce906b80c4ab75554bc01066fece18c2ca20ceb3aa3a8ad1"
+}

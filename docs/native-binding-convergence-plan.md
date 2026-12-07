@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 以 `6b8c459af3` 的 `cocos` 和 `native/cocos` 为准，当前仍有两个 `_install*` 名称。`_installNativeShell` 命中 34 处，`_installNativeEventContext` 命中 3 处，包含声明、注册及调用方探测。以实际调用链和正式包复验为准。
+**剩余生产接线。** 截至已验收的 `c9713cfe6f`，`cocos`、`native/cocos` 和 SWIG 配置仍有两个 `_install*` 方法名。`_installNativeShell` 命中 22 处，`_installNativeEventContext` 命中 3 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -855,6 +855,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `5cdfb2c9c9` 删除 `colorView` 安装角色及重复的 Native TypedArray 代理分派。脚本查询颜色时按需取得视图，C++ 持有渲染颜色。Sprite、Label、Graphics 的颜色身份、单通道和批量写入、销毁后视图和 RichText 的两次 VM 对照均通过，39 项主表和实窗通过。正式包 151 个非空帧及 150 个帧间区间均为零引擎 JS、零 VM API 入口。[颜色视图验收](acceptance/native-r7-20261207/renderer-color-retirement.json)
 
 `fbba35e4d1` 删除 `colorOwner` 安装角色。C++ 销毁阶段将保留的颜色视图与 Native 组件解绑，基础 UIRenderer 的材质视图同步释放。组件颜色与材质、RichText 两次 VM、3 项 Prefab、39 项主表和实窗通过。正式包 148 个非空帧和 147 个帧间区间均为零引擎 JS、零 VM API 入口。[UIRenderer 销毁验收](acceptance/native-r7-20261207/renderer-owner-retirement.json)
+
+`c9713cfe6f` 删除 `spriteCleanup` 安装角色。C++ 销毁阶段释放 Sprite 材质视图并解绑填充中心视图，沿用既有清理失败传播顺序。Sprite 克隆与保留视图、RichText 两次 VM、3 项 Prefab、39 项主表和实窗通过。正式包采样 154 个非空帧和 154 个帧间区间，均为零引擎 JS、零 VM API 入口。[Sprite 销毁验收](acceptance/native-r7-20261207/sprite-cleanup-retirement.json)
 
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
