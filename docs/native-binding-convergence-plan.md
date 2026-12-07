@@ -765,6 +765,14 @@ Windows Release 的 Node 包装专项覆盖当前包、原型 getter 覆写和 R
 
 Windows Release 在当前包、getter 覆写及 R5 旧 SDK 的首次和重建 VM 中各比较 126 个 Node 观测区间。共用向量访问器的 Widget 专项比较 338 个区间。17 项 Scene／Prefab 回归与 R5 基线一致，旧 Scene 加载包的异常原值和重试顺序与上一节点一致。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无可用测试入口。八项实窗及 Native 触摸操作、非空场景 172 帧及校准后 10 帧均保持帧内及帧间零引擎 JS、零 VM API 入口。44 份 SWIG 生成文件逐字节一致。
 
+#### 2026-12-07 Scene 加载与 Prefab 旧计划接线迁移
+
+产品提交 `60a1fe805d` 将旧 Scene 的 `_load`、批量创建、Director 加载状态及 bundle 回调交给 `jsb_scene_loading.cpp`。Prefab 类登记、旧组装辅助函数、原生缓存与计划回调的注册及 VM 清理交给 `jsb_prefab.cpp`。旧包沿用原有识别条件和异常作用域。当前包的 Scene／Prefab 组装与回滚仍在 JSB，Scene 通过 SWIG 的 `_commitPreparedScene` 提交给 Native Director。
+
+`NativeNodeRuntime` 继续提供仍被调用的原始值、描述符、异常作用域与克隆服务。旧加载和计划函数的识别、状态及调度分别由 Scene 和 Prefab 绑定持有。整对运行时文件的退场仍按上文门禁核对其他生产入口。[验收记录](acceptance/native-r7-20261207/scene-prefab-binding-migration.json)
+
+Windows Release 复验 17 项 R5 Scene／Prefab 用例和三项旧 SDK 专项。旧包分别覆盖 Scene 组装失败后重试、bundle 加载错误后重试，以及 Prefab 原生缓存、Symbol 原值和重试。Node VM 重建的 126 个观测区间与上一节点一致。39 项纯内置主表中 36 项与冻结 Web 基线一致，其余三个资产类型在两端均无可用测试入口。八项实窗及 Native 触摸操作、非空场景 163 帧及校准后 10 帧均保持帧内及帧间零引擎 JS、零 VM API 入口。44 份 SWIG 生成文件逐字节一致。
+
 ### R8 纯内置发布验收
 
 - 复跑 39 项纯内置主表及资源、场景、窗口、输入、渲染和维护专项。核对受支持对象的生命周期、顺序和像素。历史三项两端无入口的资产继续记录，有测试入口后补证据。
