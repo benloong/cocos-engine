@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `824f45ae34`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 8 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `c075e8b82a`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 8 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -889,6 +889,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `9dbbd06144` 移除 Node 公开事件方法的启动安装和描述符替换。显式事件走 Node JSB 的公开方法，真实输入仍由 C++ 处理。显式事件对照覆盖 BigInt、once、目标解绑和原始异常。正式包 227 帧及 226 个帧间区间均无引擎 JS 或 VM API 入口。[Node 事件验收](acceptance/native-r7-20261207/node-event-shell-retirement.json)
 
 `824f45ae34` 移除 Node 组件恢复、挂载、组件列表和序列化阶段的安装数据接线。JSB 负责阶段提交，Native Node 继续持有已挂载的 Component。通过 VM 重建，3 项 Prefab，11 项 Scene 切换，39 项主表和实窗。正式包 220 帧及 219 个帧间区间均无引擎 JS 或 VM API 入口。[Node 组件组装验收](acceptance/native-r7-20261207/node-component-assembly.json)
+
+`c075e8b82a` 移除 Node 世界坐标、组件列表、包装字段和旧批量场景回调的重复描述符。相关访问继续通过已有 JSB 属性和原有 Native 共享缓冲区。39 项主表、3 项 Prefab、11 项 Scene、VM 重建与实窗均完成复验。正式包 223 帧及 222 个帧间区间均无引擎 JS 或 VM API 入口。[Node 视图验收](acceptance/native-r7-20261207/node-view-reduction.json)
 
 #### R7 历史检查点
 

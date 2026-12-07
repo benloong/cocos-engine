@@ -1,0 +1,39 @@
+{
+  "implementation": "c075e8b82a1c16a9bea139139febea24541495a9",
+  "playerSHA256": "5ba3ad9bae78e133ba3294235ba7b977d1ceb1b4e8a44782202f1cf3a66b8c75",
+  "profile": "Windows Release",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "transition": 11,
+    "prefab": 3,
+    "vmRebuild": 1
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 372,
+    "end": 223,
+    "gap": 222,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-node-view-reduction-"
+}
