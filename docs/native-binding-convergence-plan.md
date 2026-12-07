@@ -832,6 +832,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `0d86251a12` 删除诊断状态、方法标记和导出安装。脚本显式调用日志与断言时复用原有公共模块，Sprite 和 Graphics 的公开操作仍按原格式报告警告。诊断专项校验 16377 和 4500，并复验 39 项主表、实窗和正式包。正式包的 231 个非空帧和 230 个帧间区间均为零引擎 JS、零 VM API 入口。[诊断验收](acceptance/native-r7-20261207/diagnostics-retirement.json)
 
+`c47b2b8989` 删除 Vec2 构造代理和 setter 替换。Touch 的公开查询需要向量时沿用 se 取公开 Vec2 类型，平台输入仍由 Native 处理。通过 Touch 包装、公开 setter 覆写、两次 VM 几何对照、39 项主表与实窗复验。历史脚本手动派发 Touch 的原始 ID 用例在前后版本同样失败。正式包的 210 个非空帧和 209 个帧间区间均为零引擎 JS、零 VM API 入口。[Vec2 和 Touch 验收](acceptance/native-r7-20261207/vec2-touch-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

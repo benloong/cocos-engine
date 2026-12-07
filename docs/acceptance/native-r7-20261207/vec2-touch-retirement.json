@@ -1,0 +1,60 @@
+{
+  "implementation": "c47b2b8989a1c965ee2b7abd8bf68d9349d69b61",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "vec2Constructor",
+    "Vec2 setter override in mathViews",
+    "tagged Vec2 calls from pointer math"
+  ],
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-vec2-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "touch": "native/tests/2d-poc/build/r7-vec2-retirement-special/results.json",
+    "geometry": "native/tests/2d-poc/build/r7-vec2-retirement-geometry.json",
+    "geometryBaseline": "native/tests/2d-poc/build/r7-vec3-installer-retirement-geometry.json",
+    "desktop": "native/tests/2d-poc/build/r7-vec2-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-vec2-retirement-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "touch": {
+    "pointIdentity": true,
+    "geometry": true,
+    "cloneIndependence": true,
+    "explicitSetterOverrideCalls": 1,
+    "classRegistry": true
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 359,
+    "end": 210,
+    "gap": 209,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "historicalTouchFixture": {
+    "predecessor": "native/tests/2d-poc/build/touch-state-VKaygh/player.log",
+    "current": "native/tests/2d-poc/build/touch-state-VVV3iI/player.log",
+    "sameFailure": "custom original-touch ID was bypassed"
+  },
+  "playerSHA256": "0bb175706ff5344fcbf78377f671d32f3ed2e86d5f79068c28bd0158f77f6c16"
+}
