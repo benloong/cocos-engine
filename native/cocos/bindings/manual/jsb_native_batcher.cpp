@@ -4,7 +4,7 @@
 #include "bindings/manual/jsb_native_batcher.h"
 #include "bindings/jswrapper/config.h"
 
-#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+#if defined(CC_NATIVE_DIRECTOR)
 #include "2d/renderer/Batcher2d.h"
 #include "bindings/auto/jsb_2d_auto.h"
 #include "bindings/auto/jsb_gfx_auto.h"
@@ -13,34 +13,52 @@
 #include "core/Root.h"
 
 namespace {
-cc::Batcher2d* batcher(se::State& s) {
-    return s.thisObject() && s.thisObject()->_getClass() == __jsb_cc_Batcher2d_class
-        ? static_cast<cc::Batcher2d*>(s.nativeThisObject()) : nullptr;
-}
 void invalidateBorrowedBatcher(cc::Batcher2d* value) {
     auto* engine = se::ScriptEngine::getInstance();
     if (!se::NativePtrToObjectMap::isValid() || engine->isInCleanup() || engine->isGarbageCollecting()) return;
     se::AutoHandleScope scope;
-    // Only Root-owned objects returned by getNativeBatcher install this hook;
+    // Only Root-owned objects returned by the borrowed getter install this hook;
     // these private objects borrow storage and never delete it during GC.
     while (auto* wrapper = se::NativePtrToObjectMap::findFirst(value)) wrapper->clearPrivateData();
 }
-bool getNativeBatcher(se::State& s) {
-    if (!s.args().empty()) return false;
-    auto* root = static_cast<cc::Root*>(s.nativeThisObject());
-    auto* value = root ? root->getBatcher2D() : nullptr;
-    if (!value) { s.rval().setNull(); return true; }
-    if (!nativevalue_to_se(value, s.rval(), s.thisObject())) return false;
-    // A retained batcher wrapper keeps its owning Root wrapper alive. This
-    // private edge is collected with the pair, without a global strong root.
-    auto* isolate = v8::Isolate::GetCurrent();
-    const auto key = v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "cc.native-batcher-owner"));
-    if (!s.rval().toObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(), key,
-        s.thisObject()->_getJSObject()).FromMaybe(false)) return false;
-    value->setDestroyedCallback(invalidateBorrowedBatcher);
+} // namespace
+
+bool cc::bindings::borrowRootBatcher(se::State &state) {
+    auto *wrapper = state.thisObject();
+    if (!state.args().empty()) return false;
+    auto *root = wrapper && wrapper->_getClass() == __jsb_cc_Root_class
+        ? static_cast<Root *>(state.nativeThisObject()) : nullptr;
+    auto *batcher = root ? root->getBatcher2D() : nullptr;
+    if (!batcher) {
+        state.rval().setNull();
+        return true;
+    }
+    if (!nativevalue_to_se(batcher, state.rval(), wrapper)) return false;
+    batcher->setDestroyedCallback(invalidateBorrowedBatcher);
     return true;
 }
-SE_BIND_FUNC(getNativeBatcher)
+
+bool cc::bindings::borrowLegacyRootBatcher(se::State &state) {
+    if (!borrowRootBatcher(state)) return false;
+#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+    if (state.rval().isObject()) {
+        // Old SDKs expect the borrowed wrapper to keep its owning Root alive.
+        auto *isolate = v8::Isolate::GetCurrent();
+        const auto key = v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "cc.native-batcher-owner"));
+        return state.rval().toObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(), key,
+                                                                  state.thisObject()->_getJSObject()).FromMaybe(false);
+    }
+#endif
+    return true;
+}
+#endif
+
+#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
+namespace {
+cc::Batcher2d* batcher(se::State& s) {
+    return s.thisObject() && s.thisObject()->_getClass() == __jsb_cc_Batcher2d_class
+        ? static_cast<cc::Batcher2d*>(s.nativeThisObject()) : nullptr;
+}
 bool getNativeObject(se::State& s) {
     if (batcher(s)) s.rval().setObject(s.thisObject());
     else s.rval().setNull();
@@ -78,9 +96,7 @@ bool releaseDescriptors(se::State& s) {
 SE_BIND_FUNC(releaseDescriptors)
 } // namespace
 bool register_native_batcher() {
-    return __jsb_cc_Root_proto->defineFunction("_getNativeBatcher2D", _SE(getNativeBatcher))
-        && __jsb_cc_Root_proto->defineFunction("getBatcher2D", _SE(getNativeBatcher))
-        && __jsb_cc_Batcher2d_proto->defineProperty("nativeObj", _SE(getNativeObject), nullptr)
+    return __jsb_cc_Batcher2d_proto->defineProperty("nativeObj", _SE(getNativeObject), nullptr)
         && __jsb_cc_Batcher2d_proto->defineProperty("_nativeObj", _SE(getNativeObject), nullptr)
         && __jsb_cc_Batcher2d_proto->defineProperty("device", _SE(getDevice), nullptr)
         && __jsb_cc_Batcher2d_proto->defineFunction("sortScreens", _SE(sortScreens))

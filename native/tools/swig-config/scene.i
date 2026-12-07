@@ -921,6 +921,15 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"
 #ifdef CC_SWIG_NATIVE_DIRECTOR
+%exception cc::Root::_borrowBatcher2D {
+    return cc::bindings::borrowRootBatcher(s);
+}
+%exception cc::Root::_getNativeBatcher2D {
+    return cc::bindings::borrowLegacyRootBatcher(s);
+}
+%exception cc::Root::getBatcher2D {
+    return cc::bindings::borrowLegacyRootBatcher(s);
+}
 %exception cc::Root::_registerListeners {
     return cc::bindings::registerRootListeners(s);
 }
@@ -946,6 +955,8 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     return cc::bindings::returnRootLight(s);
 }
 %extend cc::Root {
+    se::Value _borrowBatcher2D();
+    se::Value _getNativeBatcher2D();
     void _registerListeners();
     static void _registerPoolBridge(const se::Value &construct, const se::Value &shrink);
     static void _registerDefaultModel(const se::Value &ctor);
@@ -956,6 +967,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     bool _returnLight(const se::Value &light, const se::Value &type, uint64_t key);
 }
 %{
+#include "bindings/manual/jsb_native_batcher.h"
 #include "bindings/manual/jsb_scene_manual.h"
 %}
 #endif

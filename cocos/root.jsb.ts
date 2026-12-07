@@ -57,6 +57,18 @@ export interface IRootInfo {
 }
 
 const rootProto: any = Root.prototype;
+const generatedBatcher = typeof rootProto._borrowBatcher2D === 'function';
+if (generatedBatcher) {
+    const batcherOwners = new WeakMap<object, Root>();
+    const borrowBatcher = rootProto._borrowBatcher2D;
+    const getBatcher = function (this: Root): Batcher2D | null {
+        const batcher = borrowBatcher.call(this);
+        if (batcher) batcherOwners.set(batcher, this);
+        return batcher;
+    };
+    rootProto.getBatcher2D = getBatcher;
+    rootProto._getNativeBatcher2D = getBatcher;
+}
 const generatedPools = typeof jsb.Root._registerPoolBridge === 'function';
 const poolFactories = new WeakMap<object, Map<number, new () => object>>();
 const modelPrototype = jsb.Model.prototype;
@@ -385,14 +397,16 @@ rootProto.removeBatches = function () {
 }
 
 if (jsb.Node._installNativeShell?.length === 5) {
+    const descriptors = Object.getOwnPropertyDescriptors(rootProto);
+    if (generatedBatcher) delete descriptors.batcher2D;
     jsb.Node._installNativeShell(undefined, { rootAssetView: {
-        prototype: rootProto, descriptors: Object.getOwnPropertyDescriptors(rootProto),
+        prototype: rootProto, descriptors,
         legacy: cclegacy, pipeline: PipelineEventProcessor,
         pipelinePrototype: PipelineEventProcessor.prototype, pipelineDescriptors: Object.getOwnPropertyDescriptors(PipelineEventProcessor.prototype),
         devices: deviceManager, devicePrototype: Object.getPrototypeOf(deviceManager), deviceDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(deviceManager)),
         settings, settingsType: Settings, settingsPrototype: Settings.prototype, settingsDescriptors: Object.getOwnPropertyDescriptors(Settings.prototype),
         canvasType: globalThis.HTMLCanvasElement,
-        pipelineSetup: { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
+        pipelineSetup: generatedBatcher ? undefined : { native: oldSetPipeline, stateChanged: oldOnGlobalPipelineStateChanged, debug, log, macro },
         ...(defaultBuildRenderPipeline ? {
             pipelineBuildOwner: jsb, pipelineBuildDescriptor: Object.getOwnPropertyDescriptor(jsb, 'buildRenderPipeline'),
             pipelineBuildDefault: defaultBuildRenderPipeline,

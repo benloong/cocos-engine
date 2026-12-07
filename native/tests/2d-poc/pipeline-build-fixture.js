@@ -1,5 +1,7 @@
 function installPipelineBuildObserver(override) {
-    const original = jsb.Node._installNativeShell, state = globalThis.__pipelineBuild = { override };
+    const original = jsb.Node._installNativeShell, state = globalThis.__pipelineBuild = {
+        override, nativeState: jsb.Root.prototype.onGlobalPipelineStateChanged,
+    };
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
         const metadata = args[1], result = Reflect.apply(original, this, args);
@@ -8,7 +10,11 @@ function installPipelineBuildObserver(override) {
             state.resizeState = metadata.windowResizeState.state;
             state.resizeMark = metadata.windowResizeState.mark;
         }
-        if (!state.done && metadata?.rootAssetView) state.nativeState = metadata.rootAssetView.pipelineSetup?.stateChanged;
+        if (!state.done && metadata?.rootAssetView) {
+            const root = metadata.rootAssetView;
+            state.generatedRoot = !root.pipelineSetup && typeof root.prototype._borrowBatcher2D === 'function';
+            if (!state.generatedRoot) state.nativeState = root.pipelineSetup?.stateChanged;
+        }
         return result;
     };
     Object.defineProperty(wrapped, 'length', { value: original.length }); jsb.Node._installNativeShell = wrapped;
@@ -25,7 +31,7 @@ function installPipelineBuildFixture(cc, mode, override) {
         const observations = [], native = mode === 'ON', cases = { directorNative: source(cc.Director.prototype.buildRenderPipeline), rootNative: source(cc.Root.prototype.onGlobalPipelineStateChanged), frameworkNative: ['setEditorPipelineSettings', 'getEditorPipelineSettings', 'defaultWindowResize', 'dispatchResizeEvents'].every(name => source(cc.rendering[name])) };
         const generated = native && Object.getOwnPropertyDescriptor(director, '_root').get === jsb.Director?._getRenderRoot;
         check(cases.directorNative === ((native && !generated) || mode === 'OLD') &&
-            cases.rootNative === native && cases.frameworkNative === native, 'public implementation selection');
+            cases.rootNative === (native && !state.generatedRoot) && cases.frameworkNative === native, 'public implementation selection');
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };

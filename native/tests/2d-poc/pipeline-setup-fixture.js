@@ -6,7 +6,11 @@ function installPipelineSetupObserver(override) {
         const result = Reflect.apply(original, this, args); state.probed ||= before !== state.reads;
         if (!state.done && metadata?.diagnosticsRuntime) state.diagnostics = metadata.diagnosticsRuntime.state;
         if (!state.done && metadata?.renderPipelineFactory) state.factoryNamespace = metadata.renderPipelineFactory.namespace;
-        if (root?.prototype === jsb.Root.prototype) observe(root.prototype, 'setRenderPipeline', 'actualSetRenderPipeline');
+        if (root?.prototype === jsb.Root.prototype) {
+            state.generatedRoot = !root.pipelineSetup && typeof root.prototype._borrowBatcher2D === 'function';
+            if (state.generatedRoot && Object.hasOwn(root.descriptors, 'batcher2D')) throw Error('legacy Root batcher installation');
+            observe(root.prototype, 'setRenderPipeline', 'actualSetRenderPipeline');
+        }
         if (metadata?.directorScheduler) observe(metadata.directorScheduler.prototype, 'init', 'actualDirectorInit');
         return result;
     };
@@ -40,7 +44,13 @@ function installPipelineSetupFixture(cc, mode, override) {
         const check = (value, message) => { if (!value) throw Error(message); }, equal = (value, expected, message) => check(JSON.stringify(value) === JSON.stringify(expected), message);
         const source = value => Function.prototype.toString.call(value).includes('[native code]'), state = globalThis.__pipelineSetup, proto = cc.Root.prototype, native = mode === 'ON';
         const cases = { rootNative: source(proto.setRenderPipeline), batcherNative: source(proto._createBatcher2D), factoryNative: source(cc.rendering.createCustomPipeline), debugNative: source(cc.debug), logNative: source(cc.log) };
-        for (const value of Object.values(cases)) check(value === native, 'selected pipeline/diagnostic implementation');
+        const nativeRoot = native && !state.generatedRoot;
+        check(cases.rootNative === nativeRoot && cases.batcherNative === nativeRoot &&
+            cases.factoryNative === native && cases.debugNative === native && cases.logNative === native, 'selected pipeline/diagnostic implementation');
+        if (state.generatedRoot) {
+            check(source(proto._borrowBatcher2D) && !source(Object.getOwnPropertyDescriptor(proto, 'batcher2D').get),
+                'generated borrowed getter with a thin public property');
+        }
         equal(state.observations, ['ON', 'BEFORE', 'OLD'].includes(mode) ? ['actualDirectorInit', 'actualSetRenderPipeline'] : [], 'startup order');
         check(!state.probed, 'no metadata getter probes'); if (override && state.observations.length) check(state.reads >= 4, 'actual startup repeated getters');
         const observations = state.observations.slice(), weak = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
