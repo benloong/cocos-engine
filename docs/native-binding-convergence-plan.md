@@ -846,6 +846,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `e8cb9ae824` 和 `6b8c459af3` 删除窗口尺寸状态、刷新函数和渲染框架的安装角色。刷新请求经 `render.Factory.forceResizeAllWindows()` 的 SWIG 生成绑定进入 C++，Native 窗口消费各自的刷新标志。自定义 `windowResize` 顺序和参数通过专项，39 项主表与实窗通过。正式包 232 个非空帧和 231 个帧间区间均为零引擎 JS、零 VM API 入口。历史渲染夹具的实现签名检查在前后版本均失败。[渲染窗口验收](acceptance/native-r7-20261207/render-resize-retirement.json)
 
+`fe1118cd23` 删除 `mathViews` 安装角色及重复的数学值访问器和 setter 分派，复用原有 Native 数学视图与共享缓冲区。Mat4 缓冲区双向写入、Vec3、Node 世界坐标、两次 VM 几何对照、3 项 Prefab 组装、39 项主表和实窗通过。正式包 217 个非空帧、216 个帧间区间均为零引擎 JS、零 VM API 入口。[数学视图验收](acceptance/native-r7-20261207/math-views-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

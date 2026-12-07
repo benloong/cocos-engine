@@ -1,0 +1,57 @@
+{
+  "implementation": "fe1118cd23e4ce29af28b747105784d6ce7c3160",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "mathViews and the duplicated native value property and setter dispatch",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-math-views-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "math": "native/tests/2d-poc/build/r7-math-views-retirement-special/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-math-views-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "geometry": "native/tests/2d-poc/build/r7-math-views-retirement-geometry.json",
+    "geometryBaseline": "native/tests/2d-poc/build/r7-vec2-retirement-geometry.json",
+    "desktop": "native/tests/2d-poc/build/r7-math-views-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-math-views-retirement-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3
+  },
+  "geometry": {
+    "equalVMs": 2
+  },
+  "math": {
+    "underlyingBufferAliasing": true,
+    "vectorSetter": true,
+    "nodeWorldPositionOutput": true
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 366,
+    "end": 217,
+    "gap": 216,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "2725704af52259195d86f2618d1907ca82c0e9bcfe717cd724ade8f9498c2566"
+}
