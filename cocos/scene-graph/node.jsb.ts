@@ -36,7 +36,7 @@ import { bindUIRenderer, excludedNativeRendererDeclaration } from '../2d/framewo
 import { NodeEventType } from './node-event';
 import { createLegacyNodeRuntime } from './node-runtime.legacy';
 import { ValueType } from '../core/value-types/value-type';
-import { installLegacyNativeNodeEvents } from './node-events.legacy';
+import { bindNodeEvents } from './node-events.jsb';
 import { CCObject, CCObjectFlags } from '../core/data/object';
 import { NodeUIProperties } from './node-ui-properties';
 import { MobilityMode, NodeSpace, TransformBit } from './node-enum';
@@ -351,9 +351,7 @@ nodeProto.removeComponent = function (component) {
 };
 
 const REGISTERED_EVENT_MASK_LAYER_CHANGED = (1 << 3);
-const nativeNodeEvents = nativeNodeRuntime;
-if (nativeNodeEvents) jsb.Node._installNativeShell(undefined, { prototype: nodeProto });
-else installLegacyNativeNodeEvents(nodeProto);
+bindNodeEvents(nodeProto);
 
 nodeProto.pauseSystemEvents = function pauseSystemEvents(recursive: boolean): void {
     this._eventProcessor.setEnabled(false, recursive);
@@ -876,7 +874,7 @@ function installFirstQueries (): boolean {
         if (!descriptor?.configurable || descriptor.value !== expected) return;
         const prepare = generatedFirstComponent.bind(undefined, { ...operations, query, arity });
         // The component-only player's static finder has no [[Construct]].
-        const target = !nativeNodeEvents && key === '_findComponent'
+        const target = !nativeNodeRuntime && key === '_findComponent'
             ? Object.defineProperty(Reflect.get.bind(undefined), 'name', { value: '' }) : expected;
         const apply = new Proxy(prepare, handler);
         Object.defineProperty(owner, key, { ...descriptor, value: new Proxy(target, { apply }) });
@@ -889,7 +887,7 @@ function installFirstQueries (): boolean {
 }
 const firstQueries = { getComponent: nodeProto.getComponent, getComponentInChildren: nodeProto.getComponentInChildren,
     find: NodeCls._findComponent, findChild: NodeCls._findChildComponent };
-if (!nativeNodeEvents) installFirstQueries();
+if (!nativeNodeRuntime) installFirstQueries();
 
 /**
  * @en Determine whether the given object is a normal Node. Will return false if [[Scene]] given.
@@ -1870,10 +1868,9 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     };
     if (nativeNodeRuntime) Object.assign(getters, runtimeViews.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
-    if (nativeNodeEvents) {
+    if (nativeNodeRuntime) {
         const BuiltinTypeError = TypeError;
         const native = jsb.Node._installNativeShell(getters, {
-            mask: Object.getOwnPropertyDescriptor(nodeProto, '_eventMask'),
             children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
             nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
                 findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,

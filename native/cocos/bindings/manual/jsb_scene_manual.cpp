@@ -2314,9 +2314,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject()) ||
         !cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
-    const NativeNodeEventListener nodeListeners[]{registerOnTransformChanged, registerOnParentChanged, registerOnMobilityChanged,
-                                                  registerOnLayerChanged, registerOnSiblingOrderChanged, registerOnLightProbeBakingChanged};
-    if (!register_node_events(nodeVal.toObject(), nodeListeners)) return false;
+    if (!register_node_events(nodeVal.toObject())) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true)) return false;
     if (!cc::bindings::rememberNodeSetActive(__jsb_cc_Node_proto)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;

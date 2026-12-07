@@ -6,10 +6,35 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
     'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
-    'r7-instantiate-reentry',
+    'r7-instantiate-reentry', 'r7-node-event-shell',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-node-event-shell') {
+        const node = new cc.Node();
+        const target = {};
+        const token = 2n ** 90n + 11n;
+        const trace = [];
+        let original = false;
+        const listener = function (value) { trace.push([this === target, value === token]); };
+        node.on('sample', listener, target);
+        const registered = node.hasEventListener('sample', listener, target);
+        node.once('sample', () => { throw token; });
+        try {
+            node.emit('sample', token);
+        } catch (error) {
+            original = error === token;
+        }
+        node.emit('sample', token);
+        node.targetOff(target);
+        const removed = !node.hasEventListener('sample');
+        node.emit('sample', token);
+        if (!(registered && original && removed) || JSON.stringify(trace) !== '[[true,true],[true,true]]') {
+            throw new Error(JSON.stringify({ registered, original, removed, trace }));
+        }
+        return { case: caseName, status: 'observed', trace: [registered, original, removed, trace], states: {} };
+    }
+
     if (caseName === 'r7-instantiate-reentry') {
         if (typeof jsb.Node.instantiate !== 'function') throw new Error('Missing generated instantiate binding');
         const failure = Symbol('clone field');

@@ -3,7 +3,7 @@ import { NodeEventType } from './node-event';
 const TRANSFORM_ON = 1 << 0;
 const ACTIVE_ON = 1 << 1;
 
-export function installLegacyNativeNodeEvents (nodeProto: any): void {
+export function bindNodeEvents (nodeProto: any): void {
 const REGISTERED_EVENT_MASK_TRANSFORM_CHANGED = (1 << 0);
 const REGISTERED_EVENT_MASK_PARENT_CHANGED = (1 << 1);
 const REGISTERED_EVENT_MASK_MOBILITY_CHANGED = (1 << 2);

@@ -10,7 +10,6 @@
 bool invoke_native_node_processor_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
                                          const std::vector<v8::Local<v8::Value>>& arguments,
                                          v8::Local<v8::Value>& result, bool& handled);
-bool install_native_node_event_apis(v8::Local<v8::Object> metadata);
 #endif
 namespace se {
 class Object;
@@ -25,8 +24,7 @@ struct NodeEvent;
 namespace cc {
 struct PointerEvent;
 }
-using NativeNodeEventListener = void (*)(cc::Node*);
-bool register_node_events(se::Object* nodeClass, const NativeNodeEventListener* listeners = nullptr);
+bool register_node_events(se::Object *nodeClass);
 void bind_node_event_prototypes(se::Object* event, se::Object* mouse, se::Object* touch);
 bool bind_node_event_processor(se::Object* processor);
 bool dispatch_bound_node_event(cc::Node* node, cc::NodeEvent& event, const se::Value& value, bool& scriptFailed);

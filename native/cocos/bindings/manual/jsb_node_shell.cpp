@@ -388,7 +388,7 @@ bool installShell(se::State& state) {
         if (!state.args()[1].isObject()) return false;
         auto* metadata = state.args()[1].toObject();
         bool generatedFirst = false;
-        if (!install_native_node_event_apis(metadata->_getJSObject()) || !installNodeChildrenAccessors(se::Value(metadata)) ||
+        if (!installNodeChildrenAccessors(se::Value(metadata)) ||
             !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) ||
             !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst)) return false;
         se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
