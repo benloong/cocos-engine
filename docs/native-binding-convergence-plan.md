@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `c9713cfe6f`，`cocos`、`native/cocos` 和 SWIG 配置仍有两个 `_install*` 方法名。`_installNativeShell` 命中 22 处，`_installNativeEventContext` 命中 3 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `fcf91ade00`，`cocos`、`native/cocos` 和 SWIG 配置仍有两个 `_install*` 方法名。`_installNativeShell` 命中 20 处，`_installNativeEventContext` 命中 3 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -863,6 +863,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `890049ffe3` 删除 Sprite 的 `backendFacade` 安装角色及重复的调用转发。现有薄壳直接调用 SWIG 生成方法。Sprite 帧与填充中心、材质槽、3 项 Prefab、39 项主表和实窗通过。正式包 222 个非空帧与 221 个帧间区间均为零引擎 JS、零 VM API 入口。旧 Sprite 诊断夹具仍依赖一组私有描述符，前后两个版本在同一断言位置失败。[Sprite 转发验收](acceptance/native-r7-20261207/sprite-backend-retirement.json)
 
 `b308a9205e` 删除 PrefabInfo 与 CompPrefabInfo 的构造器快照和 CompPrefabInfo 的 SDK 源码指纹。实际构造器负责字段默认值。两次 VM 的 34 个默认值及覆盖操作、3 项 Prefab、39 项主表与实窗通过。正式包 160 个非空帧与 160 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 记录验收](acceptance/native-r7-20261207/prefab-records-retirement.json)
+
+`dd3051b69c` 删除 `materialSlots` 安装角色和三个间接调用，`fcf91ade00` 修正 Native Sprite 绑定翻译单元的编译开关。实窗、39 项主表、3 项 Prefab 和材质公开 API 通过。新专项覆盖材质实例别名迁移、销毁解绑与保留视图，前后版本逐项一致。旧夹具除 16 个已删安装入口的探针外，其余两次 VM 每次 116 个操作一致。正式包 209 个非空帧和 208 个帧间区间均为零引擎 JS、零 VM API 入口。[材质槽验收](acceptance/native-r7-20261207/material-slot-retirement.json)
 
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 

@@ -1,0 +1,91 @@
+{
+  "implementation": "fcf91ade00aa580c878b0ffd07160f7671caa051",
+  "initialImplementation": "dd3051b69c",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "materialSlots installer and three indirect JSB operations",
+  "regression": "The initial implementation did not propagate CC_NATIVE_DIRECTOR to NativeSpriteConstructor.cpp. Material teardown returned false and the Windows package never reached the first trace. The final implementation passes both checks.",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-material-slot-retirement-final-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "destruction": "native/tests/2d-poc/build/r7-material-slot-retirement-final-special/results.json",
+    "destructionBaseline": "native/tests/2d-poc/build/r7-material-slot-retirement-diagnostic-predecessor/results.json",
+    "publicAPI": "native/tests/2d-poc/build/r7-material-slot-retirement-final-public/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-material-slot-retirement-final-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "legacy": "native/tests/2d-poc/build/r7-material-slot-retirement-final-candidate.json",
+    "legacyBaseline": "native/tests/2d-poc/build/r7-material-slot-retirement-predecessor.json",
+    "desktop": "native/tests/2d-poc/build/r7-material-slot-retirement-desktop-final.json",
+    "package": "native/tests/2d-poc/build/r7-material-slot-retirement-final-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-material-slot-retirement-cpp-final.log",
+    "cli": "native/tests/2d-poc/build/r7-material-slot-retirement-cli.log",
+    "failedDestruction": "native/tests/2d-poc/build/r7-material-slot-retirement-diagnostic/results.json",
+    "failedPackage": "native/tests/2d-poc/build/r7-material-slot-retirement-direct/stdout.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "destruction": [
+    true,
+    true,
+    true
+  ],
+  "publicAPI": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "legacyFixture": {
+    "equalVMs": 2,
+    "observationsPerVM": 116,
+    "removedInstallerProbes": [
+      "materialSync",
+      "materialAliasMove",
+      "materialForeign",
+      "materialShrink",
+      "materialHoles",
+      "materialBind",
+      "materialMath",
+      "materialRelease",
+      "materialReleaseError",
+      "materialIteratorError",
+      "materialNullRelease",
+      "materialArraySelection",
+      "materialRealSync",
+      "materialRealParent",
+      "materialRealOwner",
+      "materialRealRelease"
+    ]
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 358,
+    "end": 209,
+    "gap": 208,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "dd338f88f69f55fe21cb71609bb08ff2779ca972fd0487dd7068f058f17f6076"
+}
