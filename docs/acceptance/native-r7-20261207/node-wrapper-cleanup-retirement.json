@@ -1,0 +1,82 @@
+{
+  "implementation": "b35a704c5b31f9a7ed458fdfed1d30ce828a3429",
+  "playerSHA256": "c3e0dea1606c1a22e1110af8b5490e37714481df0959c63742ea36060a053606",
+  "profile": "Windows Release",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "transition": 11,
+    "prefab": 3,
+    "vmRebuild": 1
+  },
+  "focused": {
+    "events": [
+      {
+        "case": "r7-explicit-event-errors",
+        "status": "observed",
+        "trace": [
+          [
+            "outer",
+            "inner",
+            true,
+            true
+          ],
+          true,
+          true,
+          true
+        ],
+        "states": {}
+      }
+    ],
+    "order": [
+      {
+        "case": "r7-native-sibling-order",
+        "status": "observed",
+        "trace": [
+          [
+            "indices",
+            "second#0,first#1"
+          ],
+          [
+            "literal",
+            "second#0,first#1"
+          ],
+          [
+            "afterUpdate",
+            "second#0,first#1"
+          ]
+        ],
+        "states": {
+          "sameView": true
+        }
+      }
+    ]
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 359,
+    "end": 210,
+    "gap": 209,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-node-wrapper-cleanup-retirement-"
+}

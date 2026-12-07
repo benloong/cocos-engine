@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `c075e8b82a`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 8 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `b35a704c5b`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 2 处，分别是 Node 包装工厂接线的 C++ 注册和 JSB 读取。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -891,6 +891,14 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `824f45ae34` 移除 Node 组件恢复、挂载、组件列表和序列化阶段的安装数据接线。JSB 负责阶段提交，Native Node 继续持有已挂载的 Component。通过 VM 重建，3 项 Prefab，11 项 Scene 切换，39 项主表和实窗。正式包 220 帧及 219 个帧间区间均无引擎 JS 或 VM API 入口。[Node 组件组装验收](acceptance/native-r7-20261207/node-component-assembly.json)
 
 `c075e8b82a` 移除 Node 世界坐标、组件列表、包装字段和旧批量场景回调的重复描述符。相关访问继续通过已有 JSB 属性和原有 Native 共享缓冲区。39 项主表、3 项 Prefab、11 项 Scene、VM 重建与实窗均完成复验。正式包 223 帧及 222 个帧间区间均无引擎 JS 或 VM API 入口。[Node 视图验收](acceptance/native-r7-20261207/node-view-reduction.json)
+
+`ad21c6db08` 移除 Component 状态和清理安装角色。JSB 维护反序列化引用和公开属性，Native 执行生命周期与包装清理。 复验 39 项主表、3 项 Prefab、11 项 Scene、VM 重建及实窗。正式包 204 帧与 203 个帧间区间均无引擎 JS 或 VM API 入口。[验收记录](acceptance/native-r7-20261207/component-state-retirement.json)
+
+`2371141eeb` 移除 Node 层级、组件查询和激活描述符安装。显式操作保留原始异常，查询直接使用现有 SWIG 入口。 复验 39 项主表、3 项 Prefab、11 项 Scene、VM 重建及实窗。正式包 209 帧与 208 个帧间区间均无引擎 JS 或 VM API 入口。[验收记录](acceptance/native-r7-20261207/node-hierarchy-retirement.json)
+
+`11e615e161` 删除 Prefab 标量写入的 Native 描述符标签。现有 JSB 属性保留覆盖语义，Native 仅在原访问器和实际共享缓冲区匹配时执行缓存写入。 复验 39 项主表、3 项 Prefab、11 项 Scene、VM 重建及实窗。正式包 208 帧与 207 个帧间区间均无引擎 JS 或 VM API 入口。[验收记录](acceptance/native-r7-20261207/prefab-scalar-retirement.json)
+
+`b35a704c5b` 删除 Node 包装的 getter 和清理回调数据包。包装清理由已有 Native 对象与 JSB 普通 hook 执行。 复验 39 项主表、3 项 Prefab、11 项 Scene、VM 重建及实窗。正式包 210 帧与 209 个帧间区间均无引擎 JS 或 VM API 入口。[验收记录](acceptance/native-r7-20261207/node-wrapper-cleanup-retirement.json)
 
 #### R7 历史检查点
 

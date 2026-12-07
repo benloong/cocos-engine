@@ -1,0 +1,98 @@
+{
+  "implementation": "2371141eeb5679d2109bc9ac1934ea2b0a203ede",
+  "playerSHA256": "d88c4c7e6ecaf56b4deb1b30b2dd5ac11f3070cbb3a25c98a073ddb8a9021b04",
+  "profile": "Windows Release",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "transition": 11,
+    "prefab": 3,
+    "vmRebuild": 1
+  },
+  "focused": {
+    "events": [
+      {
+        "case": "r7-explicit-event-errors",
+        "status": "observed",
+        "trace": [
+          [
+            "outer",
+            "inner",
+            true,
+            true
+          ],
+          true,
+          true,
+          true
+        ],
+        "states": {}
+      }
+    ],
+    "order": [
+      {
+        "case": "r7-native-sibling-order",
+        "status": "observed",
+        "trace": [
+          [
+            "indices",
+            "second#0,first#1"
+          ],
+          [
+            "literal",
+            "second#0,first#1"
+          ],
+          [
+            "afterUpdate",
+            "second#0,first#1"
+          ]
+        ],
+        "states": {
+          "sameView": true
+        }
+      }
+    ],
+    "classes": [
+      {
+        "case": "r7-native-component-class",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          [
+            true,
+            true
+          ],
+          true
+        ],
+        "states": {}
+      }
+    ]
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 358,
+    "end": 209,
+    "gap": 208,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-node-hierarchy-retirement-"
+}

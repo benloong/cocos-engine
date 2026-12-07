@@ -1,0 +1,57 @@
+{
+  "implementation": "ad21c6db0877cf1560872229e1b4f0822ced2da0",
+  "playerSHA256": "c649b5609fc3cc9c844910e210be508c8052a74ff342a85d772b1b1ece1f1d0e",
+  "profile": "Windows Release",
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": 3,
+    "transition": 11,
+    "prefab": 3,
+    "vmRebuild": 1
+  },
+  "focused": {
+    "component-class": [
+      {
+        "case": "r7-native-component-class",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          [
+            true,
+            true
+          ],
+          true
+        ],
+        "states": {}
+      }
+    ]
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 353,
+    "end": 204,
+    "gap": 203,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-component-state-retirement-"
+}
