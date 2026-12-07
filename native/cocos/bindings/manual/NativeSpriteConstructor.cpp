@@ -1611,37 +1611,6 @@ bool dispatchMaterialView(se::State &state) {
 }
 SE_BIND_FUNC(dispatchMaterialView)
 
-bool callRendererParentCleanup(const Value &setup, const Value &owner) {
-    Value parent, prototype, method, invoker;
-    if (!captureSpriteProperty(setup, "parent", parent) || !captureSpriteProperty(parent, "prototype", prototype) ||
-        !captureSpriteProperty(prototype, "_onPreDestroy", method) || !selectSpriteMethod(method, "call", invoker)) return false;
-    if (!invoker.isObject() || !invoker.toObject()->strictEquals(frame.call.toObject())) {
-        return invokeSpritePublicMethod(method, invoker, owner);
-    }
-    Value cleanup;
-    return method.toObject()->getArrayElement(0, &cleanup) && invokeSpritePublicMethod(owner, cleanup, frame.emptyArguments);
-}
-
-bool cleanupRenderer(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject()) return false;
-    const auto &setup = args[0];
-    Value owner, view, method, type, declared;
-    bool hasView = false, ownType = false;
-    if (!captureSpriteReceiver(args[3], owner) || !captureSpriteProperty(owner, "_colorValue", view) ||
-        !spriteSlotTruthy(view, hasView)) return false;
-    if (hasView && (!selectSpriteMethod(setup, "detach", method) ||
-                    !invokeSpritePublicMethod(frame.undefinedArgument, method, view))) return false;
-    if (!callRendererParentCleanup(setup, owner) || !captureSpriteProperty(owner, "constructor", type) ||
-        !captureSpriteProperty(setup, "type", declared) || !sameSpriteSlots(type, declared, ownType)) return false;
-    if (!ownType) return true;
-    se::HandleObject nullBackend(se::Object::createArrayObject(1));
-    return selectSpriteMethod(setup, "release", method) && invokeSpritePublicMethod(frame.undefinedArgument, method, owner) &&
-           nullBackend && nullBackend->defineOwnProperty("0", Value::Null) &&
-           writeSpriteField(owner, "_native", Value(nullBackend), spriteAccessors.raisePublicTypeError);
-}
-SE_BIND_FUNC(cleanupRenderer)
-
 bool cleanupSprite(se::State &state) {
     const auto &args = state.args();
     if (args.size() != 5 || !args[0].isObject() || !args[1].isObject() || !args[4].isObject() || !runSpriteCleanup) return false;
@@ -1995,7 +1964,7 @@ bool releaseRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)
 namespace {
 
 bool installRendererCleanupMethod(const Value &prototype, const Value &descriptors,
-                                  decltype(_SE(cleanupRenderer)) callback, const se::ValueArray &captures, const char *name) {
+                                  decltype(_SE(cleanupSprite)) callback, const se::ValueArray &captures, const char *name) {
     const Value key("_onPreDestroy");
     Value descriptor, replacement, installed;
     if (!getReplaceableSpriteMethod(prototype, descriptors, key, descriptor)) return false;
@@ -2006,14 +1975,6 @@ bool installRendererCleanupMethod(const Value &prototype, const Value &descripto
 }
 
 } // namespace
-
-bool installRendererCleanup(const Value &prototype, const Value &descriptors, const Value &setup,
-                            bool (*raiseTypeError)(const char *)) {
-    spriteAccessors.raisePublicTypeError = raiseTypeError;
-    se::HandleObject slot(se::Object::createArrayObject(1));
-    return slot && slot->defineOwnProperty("0", setup) &&
-           installRendererCleanupMethod(prototype, descriptors, _SE(cleanupRenderer), {Value::Undefined, Value(slot)}, "");
-}
 
 bool installSpriteCleanup(const Value &prototype, const Value &descriptors, const Value &setup, const Value &getPrototype,
                           RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *)) {

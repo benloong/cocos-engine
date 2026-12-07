@@ -198,7 +198,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     if (caseName === 'r7-renderer-color-view') {
-        const traces = [cc.Sprite, cc.Label, cc.Graphics].map(Type => {
+        const traces = [cc.UIRenderer, cc.Sprite, cc.Label, cc.Graphics].map(Type => {
             const owner = new cc.Node('Color owner');
             const renderer = owner.addComponent(Type);
             const view = renderer.color;
@@ -208,14 +208,17 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             view._data.set([81, 82], 1);
             const channels = [view.r, view.g, view.b, view.a];
             const native = renderer._native.getColorBits() === (77 | (81 << 8) | (82 << 16) | (44 << 24));
+            const materials = Type === cc.UIRenderer ? renderer.sharedMaterials : [];
+            if (Type === cc.UIRenderer) renderer.setSharedMaterial(new cc.Material(), 0);
             renderer.destroy();
             cc.CCObject._deferredDestroy();
             view.r = 19;
             const detached = !cc.isValid(renderer) && view.r === 19 && view.g === 81;
-            if (!identity || JSON.stringify(channels) !== '[77,81,82,44]' || !native || !detached) {
-                throw new Error(JSON.stringify({ type: Type.name, identity, channels, native, detached }));
+            const released = materials.length === 0;
+            if (!identity || JSON.stringify(channels) !== '[77,81,82,44]' || !native || !detached || !released) {
+                throw new Error(JSON.stringify({ type: Type.name, identity, channels, native, detached, released }));
             }
-            return [Type.name, identity, channels, native, detached];
+            return [Type.name, identity, channels, native, detached, released];
         });
         return { case: caseName, status: 'observed', trace: traces, states: {} };
     }

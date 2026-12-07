@@ -76,21 +76,19 @@ export function bindUIRenderer (declaration: any): any {
     proto.markForUpdateRenderData = proto._markForUpdateRenderData;
     proto.updateRenderer = function () { this._native?.updateRendererForScript(); };
     proto.updateMaterial = function () { this._native?.setMaterial(this._customMaterial); };
-    proto._onPreDestroy = function () {
-        const view = this._colorValue;
-        if (view) detachNativeColor(view);
-        (Component.prototype as any)._onPreDestroy.call(this);
-        if (this.constructor === type) {
-            releaseNativeMaterialSlots(this);
-            this._native = null;
-        }
-    };
-    proto._restoreNativeProperties = function () { bindNativeMaterialSlots(this); };
-    if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { colorOwner: {
-            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
-            cleanup: { type, parent: Component, detach: detachNativeColor, release: releaseNativeMaterialSlots },
-        } });
+    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
+        proto._onPreDestroy = (Component.prototype as any)._onPreDestroy;
+    } else {
+        proto._onPreDestroy = function () {
+            const view = this._colorValue;
+            if (view) detachNativeColor(view);
+            (Component.prototype as any)._onPreDestroy.call(this);
+            if (this.constructor === type) {
+                releaseNativeMaterialSlots(this);
+                this._native = null;
+            }
+        };
     }
+    proto._restoreNativeProperties = function () { bindNativeMaterialSlots(this); };
     return type;
 }

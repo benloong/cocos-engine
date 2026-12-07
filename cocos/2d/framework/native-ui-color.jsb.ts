@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 import { Color } from '../../core/math/color';
+
 type Binding = { owner: any; bytes: Uint8ClampedArray };
 const bindings = new WeakMap<Color, Binding>();
 const writes = new Set(['set', 'fill', 'copyWithin', 'reverse', 'sort']);
@@ -39,6 +40,7 @@ export function nativeColorView (owner: any): Color {
         },
     });
     Object.defineProperty(view, '_data', { configurable: true, writable: true, value: proxy });
+    Object.defineProperty(owner, '_colorBinding', { configurable: true, writable: true, value: binding });
     bindings.set(view, binding);
     return view;
 }
@@ -53,7 +55,9 @@ export function detachNativeColor (view: Color): void {
     const binding = bindings.get(view);
     if (!binding) return;
     sync(binding);
+    const owner = binding.owner;
     binding.owner = null;
+    if (owner) owner._colorBinding = null;
     Object.defineProperty(view, '_data', { configurable: true, writable: true, value: binding.bytes });
     bindings.delete(view);
 }

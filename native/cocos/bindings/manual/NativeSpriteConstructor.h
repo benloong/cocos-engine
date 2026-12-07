@@ -30,8 +30,6 @@ using RendererCleanupBoundary = bool (*)(const std::function<bool()> &body, cons
 bool configureRendererMaterialCallbacks(const se::Value &views, decltype(&visitScriptIterable) iterate, VisitScriptIteratorValue guard,
                                        se::Value &bind, se::Value &sync, se::Value &release, bool (*raiseTypeError)(const char *));
 bool releaseRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
-bool installRendererCleanup(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
-                            bool (*raiseTypeError)(const char *));
 bool installSpriteCleanup(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup, const se::Value &getPrototype,
                           RendererCleanupBoundary runCleanup, bool (*raiseTypeError)(const char *));
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,

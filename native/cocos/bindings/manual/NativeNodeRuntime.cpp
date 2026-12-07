@@ -4174,21 +4174,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "api", api)) return false;
         if (api->IsObject() && !installSpritePublic(proto, snapshot, api)) return false;
     }
-    if (!get(metadata, "colorOwner", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        se::Value target, snapshot;
-        root(prototype, target);
-        root(descriptors, snapshot);
-        if (!installRendererRestoration(prototype, descriptors, key("UIRenderer"), undefined(), undefined())) return false;
-        Value cleanup;
-        if (!get(setup, "cleanup", cleanup)) return false;
-        if (cleanup->IsObject()) {
-            se::Value metadata;
-            root(cleanup, metadata);
-            if (!cc::bindings::installRendererCleanup(target, snapshot, metadata, cc::bindings::raiseComponentTypeError)) return false;
-        }
-    }
     if (!get(metadata, "backendFacade", setup)) return false;
     if (setup->IsObject()) {
         Value calls, backend;

@@ -68,6 +68,7 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeComponentFlags.h"
     #include "bindings/manual/NativeComponentMount.h"
+    #include "bindings/manual/NativeSpriteConstructor.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
     #include "renderer/pipeline/custom/NativePipelineFrame.h"
@@ -1947,6 +1948,40 @@ bool finishDestruction(const se::Value &receiver, WrapperCleanup phase, se::Obje
     return phase == WrapperCleanup::REMOVED || callCleanupMethod(wrapper, "_destruct");
 }
 
+#if defined(CC_NATIVE_DIRECTOR)
+bool detachRendererColorView(se::Object *wrapper, const cc::UIRenderer &renderer) {
+    se::Value binding;
+    if (!wrapper->getProperty("_colorBinding", &binding) || !binding.isObject()) {
+        return true;
+    }
+    se::Value view;
+    se::Value bytes;
+    if (!wrapper->getProperty("_colorValue", &view) || !view.isObject() ||
+        !binding.toObject()->getProperty("bytes", &bytes) || !bytes.isObject()) {
+        return false;
+    }
+    uint8_t *channels = nullptr;
+    size_t size = 0;
+    if (!bytes.toObject()->getTypedArrayData(&channels, &size) || size != 4 || !channels) {
+        return false;
+    }
+    const uint32_t color = renderer.getColorBits();
+    for (size_t i = 0; i < size; ++i) {
+        channels[i] = static_cast<uint8_t>(color >> (8U * i));
+    }
+    return view.toObject()->defineOwnProperty("_data", bytes, true, false, true) &&
+           binding.toObject()->setProperty("owner", se::Value::Null) &&
+           wrapper->setProperty("_colorBinding", se::Value::Null);
+}
+
+bool finishRendererWrapper(se::Object *wrapper) {
+    se::HandleObject owner(se::Object::createArrayObject(1));
+    return owner && owner->defineOwnProperty("0", se::Value(wrapper)) &&
+           cc::bindings::releaseRendererMaterialViews(se::Value(owner), cc::bindings::raiseComponentTypeError) &&
+           wrapper->setProperty("_native", se::Value::Null);
+}
+#endif
+
 bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::Node *owner) {
     #if defined(CC_NATIVE_DIRECTOR)
     // Physical Node destruction can release a whole unreachable graph during
@@ -1978,7 +2013,16 @@ bool finishComponent(cc::Component *component, cc::deferred::Cleanup stage, cc::
 #endif
     switch (stage) {
         case cc::deferred::Cleanup::TIMERS: return finishDestruction(receiver, WrapperCleanup::TIMERS);
-        case cc::deferred::Cleanup::PRE_DESTROY: return finishDestruction(receiver, WrapperCleanup::PRE_DESTROY);
+        case cc::deferred::Cleanup::PRE_DESTROY:
+#if defined(CC_NATIVE_DIRECTOR)
+            if (const auto *renderer = cc::Component::cast<cc::UIRenderer>(component)) {
+                if (!detachRendererColorView(wrapper, *renderer) || !finishDestruction(receiver, WrapperCleanup::PRE_DESTROY)) {
+                    return false;
+                }
+                return wrapper->_getClass() != __jsb_cc_UIRenderer_class || finishRendererWrapper(wrapper);
+            }
+#endif
+            return finishDestruction(receiver, WrapperCleanup::PRE_DESTROY);
         case cc::deferred::Cleanup::REMOVED: return finishDestruction(receiver, WrapperCleanup::REMOVED, owner ? findLiveNodeWrapper(owner) : nullptr);
         case cc::deferred::Cleanup::RELEASE: return finishDestruction(receiver, WrapperCleanup::RELEASE, owner ? findLiveNodeWrapper(owner) : nullptr);
     }
