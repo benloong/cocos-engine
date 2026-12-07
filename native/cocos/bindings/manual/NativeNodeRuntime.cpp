@@ -121,15 +121,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               VEC2_STATIC_EQUALS,
               VEC2_STRICT_EQUALS,
               VEC2_STATIC_STRICT_EQUALS,
-              VEC3_CONSTRUCT,
-              VEC3_FACTORY,
-              VEC3_CLONE,
-              VEC3_EQUALS,
-              VEC3_STATIC_EQUALS,
-              VEC3_STRICT_EQUALS,
-              VEC3_STATIC_STRICT_EQUALS,
-              VEC3_STATIC_OPERATION,
-              VEC3_INTERPOLATION,
               LABEL_PUBLIC_GET,
               LABEL_PUBLIC_FIELD_SET,
               LABEL_PUBLIC_BACKEND_GET,
@@ -378,7 +369,6 @@ se::Value componentColor, componentRect, componentValueType;
 se::Value controlMetadata, controlEmitEvents;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
 se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
-se::Value vector3Runtime;
 se::Value cloneUIClass, cloneUIFactories;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
@@ -1959,7 +1949,7 @@ bool captureCloneDefaults(Value setup) {
             const auto data = js(entry.data).As<v8::Object>();
             Value kind;
             if (!data->Get(context(), 0).ToLocal(&kind)) return false;
-            if ((kind->StrictEquals(v8::Integer::New(isolate(), VEC3_EQUALS)) || kind->StrictEquals(v8::Integer::New(isolate(), VEC2_EQUALS))) && !data->Get(context(), 1).ToLocal(&owner)) return false;
+            if (kind->StrictEquals(v8::Integer::New(isolate(), VEC2_EQUALS)) && !data->Get(context(), 1).ToLocal(&owner)) return false;
             break;
         }
         if (!get(owner, "equals", staticEquals)) return false;
@@ -3158,20 +3148,6 @@ bool configureBackendFacade(Value calls, Value backend) {
         return make(UI_BACKEND_CALL, "", 0, {method}, replacement, true) && set(calls, name, replacement);
     });
 }
-bool geometryVectorType(Value type, Value& declared) {
-    declared = type;
-    if (!vector3Runtime.isObject()) return true;
-    Value native;
-    if (!get(js(vector3Runtime), "publicType", native)) return false;
-    return !type->StrictEquals(native) || get(js(vector3Runtime), "type", declared);
-}
-bool geometryVectorMethod(Value method, Value& declared) {
-    declared = method;
-    if (!vector3Runtime.isObject()) return true;
-    Value native;
-    if (!get(js(vector3Runtime), "nativeDot", native)) return false;
-    return !method->StrictEquals(native) || get(js(vector3Runtime), "declaredDot", declared);
-}
 bool nativeReleaseWarning(unsigned id, const Arguments& arguments) {
     if (diagnosticErrorMapURL.IsEmpty() || !diagnosticState.isObject()) return fail("Native warning metadata is unavailable");
     const auto number = std::to_string(id);
@@ -3581,28 +3557,22 @@ bool installGeometry(Object forwardRuntime, Value matrix) {
         {"intersect", "sphereFrustum", GEOMETRY_FRUSTUM, 2, 1, nullptr, false, false},
     };
     std::vector<Object> snapshots;
-    std::vector<bool> retained;
     for (const auto& entry : methods) {
-        Value owner, descriptor, original, setter, declared;
-        if (!get(runtime, entry.owner, owner) || !geometryVectorType(owner, owner) || !owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return true;
+        Value owner, descriptor, original, setter;
+        if (!get(runtime, entry.owner, owner) || !owner->IsObject() || owner->IsProxy() || !owner.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key(entry.name)).ToLocal(&descriptor)) return true;
         if (!descriptor->IsObject() || !own(descriptor.As<v8::Object>(), entry.field ? "get" : "value", original) ||
-            !geometryVectorMethod(original, declared) || !declared->IsFunction() || declared->IsProxy()) return true;
+            !original->IsFunction() || original->IsProxy()) return true;
         if (entry.setter && (!own(descriptor.As<v8::Object>(), "set", setter) || !setter->IsFunction() || setter->IsProxy())) return true;
         const auto snapshot = v8::Object::New(isolate());
         if (!snapshot->CreateDataProperty(context(), key(entry.name), descriptor).FromMaybe(false)) return false;
         snapshots.push_back(snapshot);
-        retained.push_back(!declared->StrictEquals(original));
         if (std::strcmp(entry.name, "dot") == 0 || std::strcmp(entry.name, "aabbPlane") == 0 || std::strcmp(entry.name, "spherePlane") == 0)
             if (!runtime->CreateDataProperty(context(), key(entry.name), original).FromMaybe(false)) return false;
     }
     size_t index = 0;
     for (const auto& entry : methods) {
         Value owner, descriptor, original;
-        if (retained[index]) {
-            ++index;
-            continue;
-        }
-        if (!get(runtime, entry.owner, owner) || !geometryVectorType(owner, owner) || !get(snapshots[index], entry.name, descriptor) || !get(descriptor, entry.field ? "get" : "value", original)) return false;
+        if (!get(runtime, entry.owner, owner) || !get(snapshots[index], entry.name, descriptor) || !get(descriptor, entry.field ? "get" : "value", original)) return false;
         const Arguments captures{runtime, entry.field ? Value(key(entry.field)) : Value(v8::Integer::New(isolate(), entry.operation))};
         if (!entry.field && !tagAssetMethod(original, entry.kind, captures)) return false;
         if (!installMember(owner.As<v8::Object>(), snapshots[index++], entry.name, entry.kind, entry.length, entry.field != nullptr, entry.setter ? GEOMETRY_FIELD_SET : NO_SETTER, captures, entry.member, true, false, entry.member ? nullptr : entry.name)) return false;
@@ -4782,367 +4752,6 @@ bool diagnosticIDCall(Object data, const Arguments& arguments, Value& result) {
     }
     Value ignored;
     return diagnosticCall(state, field, assertion ? Arguments{v8::False(isolate()), message} : Arguments{message}, assertion, ignored);
-}
-bool vec3InterpolationCall(Object data, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
-    Value type, operation, state;
-    if (!data->Get(context(), 1).ToLocal(&type) || !data->Get(context(), 3).ToLocal(&operation) || !data->Get(context(), 4).ToLocal(&state)) return false;
-    const auto is = [&](const char* name) { return operation->StrictEquals(key(name)); };
-    const auto number = [&](double value) -> Value { return v8::Number::New(isolate(), value); };
-    const auto compare = [&](Value value, double limit, bool less, bool& matches) {
-        int order;
-        bool unordered;
-        if (!compare_native_pointer_values(value, number(limit), order, unordered)) return false;
-        matches = !unordered && (less ? order < 0 : order > 0);
-        return true;
-    };
-    const auto trig = [&](Value input, double (*function)(double), Value& output) {
-        double value;
-        if (!input->NumberValue(context()).To(&value)) return false;
-        output = number(function(value));
-        return true;
-    };
-    const char* const fields[]{"x", "y", "z"};
-    if (is("angle")) {
-        const auto magnitude = [&](Value vector, Value& sum) {
-            for (unsigned index = 0; index < 3; ++index) {
-                Value a, b, product;
-                if (!get(vector, fields[index], a) || !get(vector, fields[index], b) || !multiply_native_pointer_values(a, b, product)) return false;
-                if (index == 0)
-                    sum = product;
-                else if (!add_native_pointer_values(sum, product, sum))
-                    return false;
-            }
-            return true;
-        };
-        Value a, b, dot, product, root, cosine;
-        if (!magnitude(arg(0), a) || !magnitude(arg(1), b)) return false;
-        if (a->StrictEquals(number(0)) || b->StrictEquals(number(0))) {
-            result = number(0);
-            return true;
-        }
-        for (unsigned index = 0; index < 3; ++index) {
-            Value left, right;
-            if (!get(arg(0), fields[index], left) || !get(arg(1), fields[index], right) || !multiply_native_pointer_values(left, right, product)) return false;
-            if (index == 0)
-                dot = product;
-            else if (!add_native_pointer_values(dot, product, dot))
-                return false;
-        }
-        bool lower, upper;
-        if (!multiply_native_pointer_values(a, b, product) || !trig(product, std::sqrt, root) || !divide_native_pointer_values(dot, root, cosine) || !compare(cosine, -1, true, lower)) return false;
-        if (lower)
-            cosine = number(-1);
-        else {
-            if (!compare(cosine, 1, false, upper)) return false;
-            if (upper) cosine = number(1);
-        }
-        return trig(cosine, std::acos, result);
-    }
-    if (is("signedAngle")) {
-        Value angle, cross, dot, cache;
-        bool negative;
-        if (!state.As<v8::Object>()->Get(context(), 0).ToLocal(&cache) || !dynamic(type, "angle", {arg(0), arg(1)}, angle) || !dynamic(type, "cross", {cache, arg(0), arg(1)}, cross) || !dynamic(type, "dot", {cross, arg(2)}, dot) || !compare(dot, 0, true, negative)) return false;
-        if (negative) return negate_native_pointer_value(angle, result);
-        result = angle;
-        return true;
-    }
-    if (is("transformQuat")) {
-        const auto product = [&](Value left, const char* lfield, bool negative, Value right, const char* rfield, Value& value) {
-            Value a, b;
-            return get(left, lfield, a) && (!negative || negate_native_pointer_value(a, a)) && get(right, rfield, b) && multiply_native_pointer_values(a, b, value);
-        };
-        std::array<Value, 4> intermediate;
-        const char* const first[]{"x", "y", "z"};
-        const char* const second[]{"y", "z", "x"};
-        const char* const third[]{"z", "x", "y"};
-        for (unsigned index = 0; index < 3; ++index) {
-            Value a, b, c;
-            if (!product(arg(2), "w", false, arg(1), first[index], a) || !product(arg(2), second[index], false, arg(1), third[index], b) || !add_native_pointer_values(a, b, a) || !product(arg(2), third[index], false, arg(1), second[index], c) || !subtract_native_pointer_values(a, c, intermediate[index])) return false;
-        }
-        Value a, b, c;
-        if (!product(arg(2), "x", true, arg(1), "x", a) || !product(arg(2), "y", false, arg(1), "y", b) || !subtract_native_pointer_values(a, b, a) || !product(arg(2), "z", false, arg(1), "z", c) || !subtract_native_pointer_values(a, c, intermediate[3])) return false;
-        const auto term = [&](Value input, const char* field, bool negative, Value& output) {
-            Value q;
-            return get(arg(2), field, q) && (!negative || negate_native_pointer_value(q, q)) && multiply_native_pointer_values(input, q, output);
-        };
-        for (unsigned index = 0; index < 3; ++index) {
-            if (!term(intermediate[index], "w", false, a) || !term(intermediate[3], first[index], true, b) || !add_native_pointer_values(a, b, a) || !term(intermediate[(index + 1) % 3], third[index], true, c) || !add_native_pointer_values(a, c, a) || !term(intermediate[(index + 2) % 3], second[index], true, c) || !subtract_native_pointer_values(a, c, a) || !set(arg(0), first[index], a)) return false;
-        }
-        result = arg(0);
-        return true;
-    }
-    Value fromLength, toLength, length, dot, temporary;
-    bool near, opposite;
-    if (!dynamic(type, "len", {arg(1)}, fromLength) || !dynamic(type, "len", {arg(2)}, toLength) || !compare(fromLength, 0.00001, true, near)) return false;
-    if (!near && !compare(toLength, 0.00001, true, near)) return false;
-    if (near) return dynamic(type, "lerp", {arg(0), arg(1), arg(2), arg(3)}, result);
-    if (!subtract_native_pointer_values(toLength, fromLength, temporary) || !multiply_native_pointer_values(temporary, arg(3), temporary) || !add_native_pointer_values(fromLength, temporary, length) || !dynamic(type, "dot", {arg(1), arg(2)}, dot) || !multiply_native_pointer_values(fromLength, toLength, temporary) || !divide_native_pointer_values(dot, temporary, dot) || !compare(dot, 1 - 0.00001, false, near)) return false;
-    if (near) return dynamic(type, "lerp", {arg(0), arg(1), arg(2), arg(3)}, result);
-    if (!compare(dot, -1 + 0.00001, true, opposite)) return false;
-    std::array<Value, 4> cache;
-    for (unsigned index = 0; index < cache.size(); ++index)
-        if (!state.As<v8::Object>()->Get(context(), index).ToLocal(&cache[index])) return false;
-    Value from, to, angle, ignored, method;
-    if (!opposite && (!trig(dot, std::acos, angle) || !multiply_native_pointer_values(angle, arg(3), angle))) return false;
-    if (!get(type, "multiplyScalar", method) || !divide_native_pointer_values(number(1), fromLength, temporary) || !call(method, type, {cache[0], arg(1), temporary}, from)) return false;
-    if (opposite) {
-        if (!dynamic(type, "generateOrthogonal", {cache[1], from}, to) || !multiply_native_pointer_values(number(3.141592653589793), arg(3), angle) || !multiply_native_pointer_values(angle, number(0.5), angle)) return false;
-        Value sine, cosine;
-        if (!trig(angle, std::sin, sine)) return false;
-        for (unsigned index = 0; index < 3; ++index) {
-            if (!get(to, fields[index], temporary) || !multiply_native_pointer_values(sine, temporary, temporary) || !set(cache[3], fields[index], temporary)) return false;
-        }
-        if (!trig(angle, std::cos, cosine) || !set(cache[3], "w", cosine) || !dynamic(type, "transformQuat", {cache[2], from, cache[3]}, ignored)) return false;
-    } else {
-        if (!get(type, "multiplyScalar", method) || !divide_native_pointer_values(number(1), toLength, temporary) || !call(method, type, {cache[1], arg(2), temporary}, to) ||
-            !get(type, "scaleAndAdd", method) || !negate_native_pointer_value(dot, temporary) || !call(method, type, {cache[2], to, from, temporary}, ignored) ||
-            !dynamic(type, "normalize", {cache[2], cache[2]}, ignored) ||
-            !get(type, "multiplyScalar", method) || !trig(angle, std::sin, temporary) || !call(method, type, {cache[2], cache[2], temporary}, ignored) ||
-            !get(type, "scaleAndAdd", method) || !trig(angle, std::cos, temporary) || !call(method, type, {cache[2], cache[2], from, temporary}, ignored)) return false;
-    }
-    if (!dynamic(type, "multiplyScalar", {arg(0), cache[2], length}, ignored)) return false;
-    result = arg(0);
-    return true;
-}
-bool vec3StaticCall(Object data, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
-    Value type, operation;
-    if (!data->Get(context(), 1).ToLocal(&type) || !data->Get(context(), 3).ToLocal(&operation)) return false;
-    const auto is = [&](const char* name) { return operation->StrictEquals(key(name)); };
-    const auto zero = v8::Integer::New(isolate(), 0);
-    if (is("projectOnPlane")) {
-        Value subtract, projected;
-        return get(type, "subtract", subtract) && dynamic(type, "project", {arg(0), arg(1), arg(2)}, projected) && call(subtract, type, {arg(0), arg(1), projected}, result);
-    }
-    if (is("project")) {
-        Value length, method, dot, scale;
-        int order;
-        bool unordered;
-        if (!dynamic(type, "lengthSqr", {arg(2)}, length) || !compare_native_pointer_values(length, v8::Number::New(isolate(), 0.000001), order, unordered)) return false;
-        if (!unordered && order < 0) return dynamic(type, "set", {arg(0), zero, zero, zero}, result);
-        return get(type, "multiplyScalar", method) && dynamic(type, "dot", {arg(1), arg(2)}, dot) && divide_native_pointer_values(dot, length, scale) && call(method, type, {arg(0), arg(2), scale}, result);
-    }
-    const char* const fields[]{"x", "y", "z"};
-    const auto read = [&](Value vector, std::array<Value, 3>& values) {
-        for (unsigned index = 0; index < 3; ++index)
-            if (!get(vector, fields[index], values[index])) return false;
-        return true;
-    };
-    const auto squareSum = [&](const std::array<Value, 3>& values, Value& sum) {
-        for (unsigned index = 0; index < 3; ++index) {
-            Value product;
-            if (!multiply_native_pointer_values(values[index], values[index], product)) return false;
-            if (index == 0)
-                sum = product;
-            else if (!add_native_pointer_values(sum, product, sum))
-                return false;
-        }
-        return true;
-    };
-    if (is("generateOrthogonal")) {
-        std::array<Value, 3> values;
-        std::array<double, 3> absolute;
-        if (!read(arg(1), values)) return false;
-        for (unsigned index = 0; index < 3; ++index) {
-            if (!values[index]->NumberValue(context()).To(&absolute[index])) return false;
-            absolute[index] = std::fabs(absolute[index]);
-        }
-        Value method, negative, ignored;
-        if (!get(type, "set", method)) return false;
-        Arguments inputs{arg(0)};
-        if (absolute[0] < absolute[1] && absolute[0] < absolute[2]) {
-            if (!negate_native_pointer_value(values[1], negative)) return false;
-            inputs.insert(inputs.end(), {zero, values[2], negative});
-        } else if (absolute[1] < absolute[2]) {
-            if (!negate_native_pointer_value(values[0], negative)) return false;
-            inputs.insert(inputs.end(), {values[2], zero, negative});
-        } else {
-            if (!negate_native_pointer_value(values[0], negative)) return false;
-            inputs.insert(inputs.end(), {values[1], negative, zero});
-        }
-        return call(method, type, inputs, ignored) && dynamic(type, "normalize", {arg(0), arg(0)}, result);
-    }
-    if (is("len") || is("lengthSqr") || is("normalize")) {
-        std::array<Value, 3> values;
-        Value sum;
-        if (!read(is("normalize") ? arg(1) : arg(0), values) || !squareSum(values, sum)) return false;
-        if (is("lengthSqr")) {
-            result = sum;
-            return true;
-        }
-        if (is("len")) {
-            double number;
-            if (!sum->NumberValue(context()).To(&number)) return false;
-            result = v8::Number::New(isolate(), std::sqrt(number));
-            return true;
-        }
-        int order;
-        bool unordered;
-        if (!compare_native_pointer_values(sum, zero, order, unordered)) return false;
-        double scale = 0;
-        const bool nonzero = !unordered && order > 0;
-        if (nonzero) {
-            double number;
-            if (!sum->NumberValue(context()).To(&number)) return false;
-            scale = 1 / std::sqrt(number);
-        }
-        for (unsigned index = 0; index < 3; ++index) {
-            Value value = zero;
-            if (nonzero && !multiply_native_pointer_values(values[index], v8::Number::New(isolate(), scale), value)) return false;
-            if (!set(arg(0), fields[index], value)) return false;
-        }
-        result = arg(0);
-        return true;
-    }
-    if (is("cross")) {
-        std::array<Value, 3> a, b;
-        if (!read(arg(1), a) || !read(arg(2), b)) return false;
-        for (unsigned index = 0; index < 3; ++index) {
-            const auto first = (index + 1) % 3, second = (index + 2) % 3;
-            Value left, right, value;
-            if (!multiply_native_pointer_values(a[first], b[second], left) || !multiply_native_pointer_values(a[second], b[first], right) || !subtract_native_pointer_values(left, right, value) || !set(arg(0), fields[index], value)) return false;
-        }
-        result = arg(0);
-        return true;
-    }
-    if (is("dot")) {
-        for (unsigned index = 0; index < 3; ++index) {
-            Value a, b, product;
-            if (!get(arg(0), fields[index], a) || !get(arg(1), fields[index], b) || !multiply_native_pointer_values(a, b, product)) return false;
-            if (index == 0)
-                result = product;
-            else if (!add_native_pointer_values(result, product, result))
-                return false;
-        }
-        return true;
-    }
-    for (unsigned index = 0; index < 3; ++index) {
-        Value a, b, value;
-        {
-            if (!get(arg(1), fields[index], a)) return false;
-            if (is("copy"))
-                value = a;
-            else if (is("multiplyScalar")) {
-                if (!multiply_native_pointer_values(a, arg(2), value)) return false;
-            } else {
-                if (!get(arg(2), fields[index], b)) return false;
-                if (is("add")) {
-                    if (!add_native_pointer_values(a, b, value)) return false;
-                } else if (is("subtract")) {
-                    if (!subtract_native_pointer_values(a, b, value)) return false;
-                } else if (is("multiply")) {
-                    if (!multiply_native_pointer_values(a, b, value)) return false;
-                } else if (is("divide")) {
-                    if (!divide_native_pointer_values(a, b, value)) return false;
-                } else if (is("scaleAndAdd")) {
-                    if (!multiply_native_pointer_values(b, arg(3), value) || !add_native_pointer_values(a, value, value)) return false;
-                } else if (is("lerp")) {
-                    Value next;
-                    if (!get(arg(1), fields[index], next) || !subtract_native_pointer_values(b, next, value) || !multiply_native_pointer_values(arg(3), value, value) || !add_native_pointer_values(a, value, value)) return false;
-                } else
-                    return fail("Unknown Vec3 static operation");
-            }
-        }
-        if (!set(arg(0), fields[index], value)) return false;
-    }
-    result = arg(0);
-    return true;
-}
-bool vec3ValueCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
-    const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
-    Value type, base;
-    if (!data->Get(context(), 1).ToLocal(&type) || !data->Get(context(), 2).ToLocal(&base)) return false;
-    if (kind == VEC3_CONSTRUCT) {
-        Value parent;
-        if (!call(js(reflectPrototype), undefined(), {arg(0)}, parent)) return false;
-        if (parent->StrictEquals(type)) {
-            if (!allocate(arg(2), result)) return false;
-        } else if (!construct(parent, {}, arg(2), result))
-            return false;
-        const auto inputs = arg(1).As<v8::Array>();
-        if (!inputs->Get(context(), 0).ToLocal(&receiver)) return false;
-        const bool object = receiver->IsNull() || (receiver->IsObject() && !receiver.As<v8::Object>()->IsCallable());
-        unsigned index = 0;
-        for (const char* field : {"x", "y", "z"}) {
-            Value value;
-            if (object) {
-                if (!get(receiver, field, value)) return false;
-            } else {
-                if (!inputs->Get(context(), index).ToLocal(&value)) return false;
-                if (!truth(value)) value = v8::Integer::New(isolate(), 0);
-            }
-            if (!set(result, field, value)) return false;
-            ++index;
-        }
-        return true;
-    }
-    if (kind == VEC3_EQUALS) {
-        Value method;
-        const auto epsilon = arg(1)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(1);
-        return get(type, "equals", method) && call(method, type, {receiver, arg(0), epsilon}, result);
-    }
-    if (kind == VEC3_STATIC_EQUALS) {
-        std::array<Value, 3> first, second;
-        const char* const fields[]{"x", "y", "z"};
-        for (unsigned index = 0; index < 3; ++index)
-            if (!get(arg(0), fields[index], first[index])) return false;
-        for (unsigned index = 0; index < 3; ++index)
-            if (!get(arg(1), fields[index], second[index])) return false;
-        const auto epsilon = arg(2)->IsUndefined() ? Value(v8::Number::New(isolate(), 0.000001)) : arg(2);
-        for (unsigned index = 0; index < 3; ++index) {
-            Value difference;
-            double delta, a, b, tolerance;
-            if (!subtract_native_pointer_values(first[index], second[index], difference) || !difference->NumberValue(context()).To(&delta) ||
-                !first[index]->NumberValue(context()).To(&a) || !second[index]->NumberValue(context()).To(&b) || !epsilon->NumberValue(context()).To(&tolerance)) return false;
-            const auto scale = std::isnan(a) || std::isnan(b) ? std::numeric_limits<double>::quiet_NaN() : std::max({1.0, std::fabs(a), std::fabs(b)});
-            if (!(std::fabs(delta) <= tolerance * scale)) {
-                result = v8::False(isolate());
-                return true;
-            }
-        }
-        result = v8::True(isolate());
-        return true;
-    }
-    if (kind == VEC3_STRICT_EQUALS || kind == VEC3_STATIC_STRICT_EQUALS) {
-        const auto first = kind == VEC3_STRICT_EQUALS ? receiver : arg(0), second = kind == VEC3_STRICT_EQUALS ? arg(0) : arg(1);
-        for (const char* field : {"x", "y", "z"}) {
-            Value a, b;
-            if (!get(first, field, a) || !get(second, field, b)) return false;
-            if (!a->StrictEquals(b)) {
-                result = v8::False(isolate());
-                return true;
-            }
-        }
-        result = v8::True(isolate());
-        return true;
-    }
-    std::array<Value, 3> inputs{arg(0), arg(1), arg(2)};
-    if (kind == VEC3_CLONE) {
-        unsigned index = 0;
-        for (const char* field : {"x", "y", "z"})
-            if (!get(receiver, field, inputs[index++])) return false;
-    }
-    Value parent;
-    if (!call(js(reflectPrototype), undefined(), {type}, parent)) return false;
-    if (parent->StrictEquals(base)) {
-        if (!allocate(type, result)) return false;
-    } else if (!construct(parent, {}, type, result))
-        return false;
-    unsigned index = 0;
-    const bool object = inputs[0]->IsNull() || (inputs[0]->IsObject() && !inputs[0].As<v8::Object>()->IsCallable());
-    for (const char* field : {"x", "y", "z"}) {
-        Value value;
-        if (object) {
-            if (!get(inputs[0], field, value)) return false;
-        } else {
-            value = inputs[index];
-            if (!truth(value)) value = v8::Integer::New(isolate(), 0);
-        }
-        if (!set(result, field, value)) return false;
-        ++index;
-    }
-    return true;
 }
 bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t index) -> Value { return index < arguments.size() ? arguments[index] : undefined(); };
@@ -7035,9 +6644,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= CAMERA_COORDINATE && kind <= COORDINATE_VECTOR_SET) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_STATIC_STRICT_EQUALS) return vec2ConstructorCall(kind, data, receiver, arguments, result);
-    if (kind >= VEC3_CONSTRUCT && kind <= VEC3_STATIC_STRICT_EQUALS) return vec3ValueCall(kind, data, receiver, arguments, result);
-    if (kind == VEC3_STATIC_OPERATION) return vec3StaticCall(data, arguments, result);
-    if (kind == VEC3_INTERPOLATION) return vec3InterpolationCall(data, arguments, result);
     if (kind >= LABEL_PUBLIC_GET && kind <= LABEL_PUBLIC_EMPTY_GET) return labelPublicCall(kind, data, receiver, arguments, result);
     if (kind >= GRAPHICS_PUBLIC_GET && kind <= GRAPHICS_PUBLIC_WARN) return graphicsPublicCall(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_PUBLIC_VIEW) return componentPublicView(data, receiver, result);
@@ -7090,7 +6696,6 @@ void initialize() {
         cloneDefaultMath.setUndefined();
         cloneDefaultRecords.setUndefined();
         cloneCompInfoClass.setUndefined();
-        vector3Runtime.setUndefined();
         cloneUIClass.setUndefined();
         cloneUIFactories.setUndefined();
         cloneComponentFactories.setUndefined();
@@ -7598,73 +7203,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         if (!set(setup, "handler", proxy) || !configureControlEvents(setup)) return false;
         response = proxy;
-    }
-    if (!get(metadata, "vector3", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value base, factory, statics, legacyObject, body, constructTrap, applyTrap, current, registry;
-        if (!get(setup, "type", type) || !get(setup, "base", base) || !get(type, "prototype", prototype) || !prototype->IsObject() ||
-            !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "statics", statics) || !statics->IsObject()) return false;
-        Value publicType = type;
-        if (!get(setup, "ids", registry)) return false;
-        if (registry->IsObject()) {
-            const auto handler = v8::Object::New(isolate());
-            v8::Local<v8::Proxy> proxy;
-            if (!make(VEC3_CONSTRUCT, "construct", 3, {base}, constructTrap) || !make(BASE_CONSTRUCTOR_CALL, "apply", 3, {key("Vec3")}, applyTrap) ||
-                !handler->CreateDataProperty(context(), key("construct"), constructTrap).FromMaybe(false) || !handler->CreateDataProperty(context(), key("apply"), applyTrap).FromMaybe(false) ||
-                !v8::Proxy::New(context(), type.As<v8::Object>(), handler).ToLocal(&proxy)) return false;
-            if (!prototype.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("constructor")).ToLocal(&current)) return false;
-            Value original, writable, enumerable, configurable;
-            if (current->IsObject() && own(current.As<v8::Object>(), "value", original) && original->StrictEquals(type)) {
-                if (!get(current, "writable", writable) || !get(current, "enumerable", enumerable) || !get(current, "configurable", configurable)) return false;
-                v8::PropertyDescriptor property(proxy, truth(writable));
-                property.set_enumerable(truth(enumerable));
-                property.set_configurable(truth(configurable));
-                if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), property).FromMaybe(false)) return false;
-            }
-            publicType = proxy;
-        }
-        const Arguments captures{publicType, base};
-        for (const auto& entry : {std::pair<const char*, int>{"angle", 2}, {"signedAngle", 3}, {"slerp", 4}, {"transformQuat", 3}}) {
-            const auto state = v8::Array::New(isolate());
-            const bool slerp = std::strcmp(entry.first, "slerp") == 0;
-            const bool signedAngle = std::strcmp(entry.first, "signedAngle") == 0;
-            for (unsigned index = 0; index < (slerp ? 3U : signedAngle ? 1U
-                                                                       : 0U);
-                 ++index) {
-                Value cache;
-                if (!construct(publicType, {}, publicType, cache) || !state->CreateDataProperty(context(), index, cache).FromMaybe(false)) return false;
-            }
-            if (slerp) {
-                const auto quaternion = v8::Object::New(isolate());
-                for (const auto* field : {"x", "y", "z", "w"})
-                    if (!set(quaternion, field, v8::Number::New(isolate(), 0))) return false;
-                if (!state->CreateDataProperty(context(), 3, quaternion).FromMaybe(false)) return false;
-            }
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_INTERPOLATION, entry.second, false, NO_SETTER, {publicType, base, key(entry.first), state}, true, false, slerp || signedAngle, slerp || signedAngle ? "" : nullptr)) return false;
-        }
-        for (const auto& entry : {std::pair<const char*, int>{"copy", 2}, {"add", 3}, {"subtract", 3}, {"multiply", 3}, {"divide", 3}, {"multiplyScalar", 3}, {"scaleAndAdd", 4}, {"lerp", 4}, {"normalize", 2}, {"dot", 2}, {"cross", 3}, {"len", 1}, {"lengthSqr", 1}, {"project", 3}, {"projectOnPlane", 3}, {"generateOrthogonal", 2}})
-            if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), entry.first, VEC3_STATIC_OPERATION, entry.second, false, NO_SETTER, {publicType, base, key(entry.first)}, true, true)) return false;
-        for (const auto& entry : {std::pair<const char*, Method>{"clone", VEC3_CLONE}, {"equals", VEC3_EQUALS}, {"strictEquals", VEC3_STRICT_EQUALS}})
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, entry.second, entry.second == VEC3_CLONE ? 0 : 1, false, NO_SETTER, captures, true, true)) return false;
-        if (!installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "equals", VEC3_STATIC_EQUALS, 2, false, NO_SETTER, captures, true, true) ||
-            !installMember(type.As<v8::Object>(), statics.As<v8::Object>(), "strictEquals", VEC3_STATIC_STRICT_EQUALS, 2, false, NO_SETTER, captures, true, true) ||
-            !get(setup, "factory", factory) || !make(VEC3_FACTORY, "v3", 3, captures, body, true) || !publicUtilityProxy(factory, body, value) ||
-            !get(setup, "legacy", legacyObject) || !set(legacyObject, "Vec3", publicType) || !set(legacyObject, "v3", value)) return false;
-        const auto packet = v8::Object::New(isolate());
-        if (!packet->CreateDataProperty(context(), key("type"), publicType).FromMaybe(false) || !packet->CreateDataProperty(context(), key("factory"), value).FromMaybe(false)) return false;
-        const auto geometry = v8::Object::New(isolate());
-        if (!geometry->CreateDataProperty(context(), key("type"), type).FromMaybe(false) || !geometry->CreateDataProperty(context(), key("publicType"), publicType).FromMaybe(false) ||
-            !get(type, "dot", current) || !geometry->CreateDataProperty(context(), key("nativeDot"), current).FromMaybe(false) ||
-            !get(statics, "dot", current) || !get(current, "value", current) || !geometry->CreateDataProperty(context(), key("declaredDot"), current).FromMaybe(false)) return false;
-        root(geometry, vector3Runtime);
-        for (const auto* name : {"ids", "names"}) {
-            if (!get(setup, name, registry)) return false;
-            if (registry->IsUndefined()) continue;
-            if (!get(registry, "cc.Vec3", current)) return false;
-            if (current->StrictEquals(type) && !set(registry, "cc.Vec3", publicType)) return false;
-        }
-        response = packet;
     }
     if (!get(metadata, "vec2Constructor", setup)) return false;
     if (setup->IsObject()) {

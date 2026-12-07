@@ -1,7 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
-    'r7-public-pool', 'r7-rect-color-values',
+    'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -87,6 +87,22 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-vec3-values') {
+        const { Vec3, js, v3 } = cc;
+        const first = v3(1, 2, 3);
+        const second = new Vec3(3, 4, 5);
+        const result = Vec3.lerp(new Vec3(), first, second, 0.5);
+        const normal = Vec3.cross(new Vec3(), Vec3.UNIT_X, Vec3.UNIT_Y);
+        if (first.constructor !== Vec3 || js.getClassByName('cc.Vec3') !== Vec3 || !first.clone().equals(first) ||
+            !result.strictEquals(v3(2, 3, 4)) || !normal.strictEquals(Vec3.UNIT_Z) || Vec3.squaredDistance(first, second) !== 12) {
+            throw new Error('Public Vec3 factories, arithmetic or registration changed');
+        }
+        const node = new Node('Vec3 transform');
+        node.setPosition(result);
+        if (!node.position.equals(result)) throw new Error('Native Node did not preserve the Vec3 transform');
+        return { case: caseName, status: 'observed', trace: [node.position.x, node.position.y, node.position.z], states: {} };
+    }
+
     if (caseName === 'r7-rect-color-values') {
         const { Camera, Color, Rect, Sprite, color, rect, js } = cc;
         const tint = color(23, 43, 73, 127);
