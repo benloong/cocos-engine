@@ -1,0 +1,29 @@
+{
+  "implementation": "dcf4b8fbc807935e5e72836cfcd6ac1d93dc24c5",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installInputFrame",
+  "main": {
+    "native": "native/tests/2d-poc/build/r7-input-frame-installer-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "specialized": {
+    "frame": "native/tests/2d-poc/build/r7-input-frame-installer-frame.json",
+    "sourceBootstrap": "native/tests/2d-poc/build/r7-input-frame-installer-source.json",
+    "retiredSurface": "native/tests/2d-poc/build/r7-input-frame-installer-special/results.json"
+  },
+  "desktop": "native/tests/2d-poc/build/r7-input-frame-installer-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 378,
+    "end": 229,
+    "gap": 228,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-input-frame-installer-direct\\stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-input-frame-installer-cli.log",
+    "prefabCacheWrite": 3
+  }
+}

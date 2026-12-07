@@ -1,0 +1,57 @@
+{
+  "implementation": "3e23314a88989b5f7d333bafd37891e731d07314",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installPointerTransformMethods",
+  "publicAPI": [
+    "UITransform.hitTest",
+    "UITransform.cameraPriority"
+  ],
+  "generatedBindings": {
+    "independentMatch": [
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "ace42fab33e478ab97da3335d2dcba35a966b49e1b201501ff0d33b2aed22973"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      }
+    ]
+  },
+  "lifecycle": {
+    "native": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-main39\\results.json",
+    "frozenWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "specialized": {
+    "hitTest": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-special\\results.json",
+    "pointerInput": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-input.json",
+    "pointerOverrides": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-registry.json"
+  },
+  "desktop": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 280,
+    "end": 131,
+    "gap": 130,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-direct\\stdout.log",
+    "cli": "native\\tests\\2d-poc\\build\\r7-pointer-transform-installer-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installEventPrototype",
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installNativeTouch",
+    "_installNativeTouchManager",
+    "_installNativeWidgets",
+    "_installNodePointerMethods",
+    "_installPointerDispatcher",
+    "_installPointerSources"
+  ]
+}
