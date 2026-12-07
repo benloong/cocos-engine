@@ -914,10 +914,6 @@ bool install_native_view_methods(Object metadata) {
     if (value->IsObject()) {
         if (!get(value, "prototype", prototype) || !prototype->IsObject() || !get(value, "descriptors", snapshot) || !snapshot->IsObject() || !installEntries(prototype, snapshot, policyEntries, policyMethods, P_ROOT, 1)) return false;
     }
-    if (!own(metadata, "eventified", value)) return false;
-    if (value->IsObject()) {
-        if (!get(value, "prototype", prototype) || !prototype->IsObject() || !get(value, "descriptors", snapshot) || !snapshot->IsObject() || !install_native_eventified_methods(prototype.As<v8::Object>(), snapshot.As<v8::Object>())) return false;
-    }
     return configure_native_pointer_view(viewSingleton.toObject());
 }
 #else

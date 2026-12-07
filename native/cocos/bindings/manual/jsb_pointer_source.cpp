@@ -3,24 +3,10 @@
 #include "bindings/jswrapper/config.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/jswrapper/SeApi.h"
-    #include "bindings/jswrapper/v8/Utils.h"
-    #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeScreenAdapter.h"
 
 namespace {
-using Value = v8::Local<v8::Value>;
 bool install(se::State& state) {
-    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "callbacks-invoker") {
-        Value constructor;
-        if (!create_native_callback_invoker(state.args()[0].toObject()->_getJSObject(), constructor)) return false;
-        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), constructor, &state.rval());
-        return true;
-    }
-    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "eventify") {
-        const bool installed = configure_native_eventify(state.args()[0].toObject()->_getJSObject());
-        state.rval().setBoolean(installed);
-        return installed;
-    }
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "view") {
         const bool installed = install_native_view_methods(state.args()[0].toObject()->_getJSObject());
         state.rval().setBoolean(installed);

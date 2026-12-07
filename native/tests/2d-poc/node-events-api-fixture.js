@@ -101,6 +101,23 @@ function installNodeEventsAPIFixture(cc, mode, override) {
         const custom = { _eventMask: 0, _registeredNodeEventTypeMask: 0, _registerOnTransformChanged() { trace.push('register'); this._registeredNodeEventTypeMask = 64; }, _eventProcessor: { on() { trace.push('on'); } } };
         call('registerOverride', custom, functions[0], ['transform-changed', callback]);
         check(custom._registeredNodeEventTypeMask === 65 && custom._eventMask === 1, 'compound reread'); cases.register = trace.splice(0);
+        const Base = class {
+            constructor (value) { this.value = value; }
+        };
+        const Eventified = cc.Eventify(Base);
+        const target = new Eventified(symbol);
+        const eventifiedTrace = [];
+        target.once('once', function (value) { check(this === owner, 'Eventify callback receiver'); eventifiedTrace.push(value); }, owner);
+        target.emit('once', large);
+        target.emit('once', 0);
+        target.on('off', () => eventifiedTrace.push(false), owner);
+        target.targetOff(owner);
+        target.emit('off');
+        check(target instanceof Base && target.value === symbol && eventifiedTrace.length === 1 &&
+            eventifiedTrace[0] === large && !target.hasEventListener('off'), 'Eventify construction and listeners');
+        class Overrides { on () { return symbol; } }
+        check(new (cc.Eventify(Overrides))().on() === symbol, 'Eventify replaced an inherited method');
+        cases.eventify = true;
         nodes.forEach(value => value._destroyImmediate());
         driver.owner = driver.method = driver.args = driver.result = null;
         let weakNode, weakCallback;
