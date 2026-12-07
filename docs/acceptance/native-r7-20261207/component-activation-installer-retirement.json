@@ -1,0 +1,43 @@
+{
+  "implementation": "fb20a35cf9c7a467143af55eb7c1b43d4aa3ddb3",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installComponentActivation",
+  "generatedBindingScanned": true,
+  "checks": {
+    "main": {
+      "native": "native/tests/2d-poc/build/r7-activation-installer-main39/results.json",
+      "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "equal": 36,
+      "unavailableOnBoth": 3
+    },
+    "scene": {
+      "report": "native/tests/2d-poc/build/r7-activation-installer-scene/results.json",
+      "baseline": "native/tests/2d-poc/build/r7-shell-scene-material-scene-transition/results.json",
+      "equal": 11
+    },
+    "specialized": {
+      "report": "native/tests/2d-poc/build/r7-activation-installer-special/results.json",
+      "cases": [
+        "r7-native-sibling-order",
+        "r7-native-layout-signals",
+        "r7-retired-installers",
+        "r7-jsb-class-registry",
+        "r7-native-activation-timers"
+      ]
+    },
+    "desktop": "native/tests/2d-poc/build/r7-activation-installer-desktop.json",
+    "formalPackage": {
+      "raw": "native\\tests\\2d-poc\\build\\r7-activation-installer-direct\\stdout.log",
+      "cli": "native/tests/2d-poc/build/r7-activation-installer-cli.log",
+      "filesIdenticalToExport": true,
+      "prefabCacheWrite": 3,
+      "files": 27,
+      "firstFrame": 150,
+      "lastFrame": 301,
+      "end": 152,
+      "gap": 151,
+      "engineJS": 0,
+      "vmAPI": 0
+    }
+  }
+}

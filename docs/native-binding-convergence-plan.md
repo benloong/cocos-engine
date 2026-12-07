@@ -766,12 +766,14 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 本轮删除了 `_installFrameStages`、`_installComponentFrames`、`_installFrameMaintenance`、`_installSceneAdapter`、`_installUISiblingOrder`、`_installInputPointerRoute` 和 `_installUITransformSignals`。Director 帧驱动、组件帧调度、Scene 所有权接线、UI 排序与布局信号由 Native 初始化。容器沿用已有的登记入口。Scene 与 Prefab 仍由 JSB 组装，序列化类查询直接读取 JSB 的类注册表，移除了 `_installNativeShell` 的 `classQueryExports` 安装包。[实现与验收记录](acceptance/native-r7-20261207/native-installers-retirement.json)
 
-当前生产源码仍有 15 个不同的 `_install*` 名称。按实际调用方归并如下。
+`fb20a35cf9` 删除 `_installComponentActivation` 的 SWIG 声明、JSB 调用和回调协议。Native 初始化组件激活器，已挂载 Sprite 启停和父节点激活继续同步原生计时器状态。Windows Release 的 39 项纯内置主表、Scene 切换、实窗与正式包已复验。[验收记录](acceptance/native-r7-20261207/component-activation-installer-retirement.json)
+
+当前生产源码仍有 14 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
 | --- | --- |
 | Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
-| Node 和 Component 对象流转 | `_installComponentActivation`、`_installDestruction`。退出脚本启动回调前核对激活、计时器、延迟销毁和对象包装清理。 |
+| Node 和 Component 对象流转 | `_installDestruction`。退出脚本启动回调前核对延迟销毁、失败重试和对象包装清理。 |
 | Widget 初始尺寸与管理器 | `_installNativeWidgets`。核对首次布局、窗口调整及已公开的对齐接口。 |
 | 输入、指针、触摸和显式调用的事件错误处理 | `_installEventPrototype`、`_installInputDispatch`、`_installInputFrame`、`_installNativeEventContext`、`_installNativeTouch`、`_installNativeTouchManager`、`_installNodePointerMethods`、`_installPointerDispatcher`、`_installPointerSources`、`_installPointerTouchMethods`、`_installPointerTransformMethods`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
 
