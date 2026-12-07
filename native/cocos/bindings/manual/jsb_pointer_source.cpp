@@ -653,7 +653,7 @@ bool bootstrapCaches(Object mouse, Object touch) {
     }
     Object director;
     if (!member(ns, "Director", director)) return false;
-    return director->Delete(context, key("_installPointerCaches")).FromMaybe(false) && director->Delete(context, key("_installPointerSources")).FromMaybe(false);
+    return director->Delete(context, key("_installPointerSources")).FromMaybe(false);
 }
 bool install(se::State& state) {
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "callbacks-invoker") {
@@ -687,18 +687,14 @@ bool install(se::State& state) {
         state.rval().setBoolean(installed);
         return installed;
     }
-    const bool bootstrapNative = state.args().size() == 3;
-    if ((!bootstrapNative && state.args().size() != 2) || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
-    if (bootstrapNative && nativeSetup) {
+    if (state.args().size() != 3 || !state.args()[0].isObject() || !state.args()[1].isObject()) return false;
+    if (nativeSetup) {
         state.rval().setBoolean(true);
         return true;
     }
     se::Value configuration;
     Object mouseSource, touchSource;
-    if (bootstrapNative) {
-        if (!bootstrap(state.args()[0].toObject()->_getJSObject(), state.args()[1].toObject()->_getJSObject(), configuration, mouseSource, touchSource)) return false;
-    } else
-        configuration = state.args()[0];
+    if (!bootstrap(state.args()[0].toObject()->_getJSObject(), state.args()[1].toObject()->_getJSObject(), configuration, mouseSource, touchSource)) return false;
     if (!configure_native_pointer_view()) return false;
     model.setObject(configuration.toObject(), true);
     auto* isolate = v8::Isolate::GetCurrent();
@@ -771,11 +767,9 @@ bool install(se::State& state) {
         rows->CreateDataProperty(context, i, row).Check();
     }
     if (!settings->CreateDataProperty(context, key("state"), rows).FromMaybe(false)) return false;
-    if (bootstrapNative) {
-        if (!bootstrapCaches(mouseSource, touchSource)) return false;
-        nativeSetup = true;
-        state.rval().setBoolean(true);
-    }
+    if (!bootstrapCaches(mouseSource, touchSource)) return false;
+    nativeSetup = true;
+    state.rval().setBoolean(true);
     return true;
 }
 SE_BIND_FUNC(install)

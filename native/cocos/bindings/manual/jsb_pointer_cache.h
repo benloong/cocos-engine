@@ -6,8 +6,7 @@ namespace se {
 class Object;
 class Value;
 } // namespace se
-bool register_native_pointer_cache(se::Object* directorClass);
-// Binding-private bootstrap; legacy JS packages keep the old two-model entry.
+void register_native_pointer_cache_cleanup();
 bool configure_native_pointer_caches(const se::ValueArray& models, se::Value& result);
 enum class PointerCacheMode { NONE,
                               NATIVE,

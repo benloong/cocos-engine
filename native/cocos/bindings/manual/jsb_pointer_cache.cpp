@@ -583,8 +583,10 @@ bool bound(Binding& binding, uint32_t field) {
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
     return binding.owner.toObject()->_getJSObject()->GetOwnPropertyDescriptor(context, key(field ? "_ccprivate$_length" : "_ccprivate$_events")).ToLocal(&desc) && desc->IsObject() && get(desc.As<v8::Object>(), "get", getter) && getter->StrictEquals(binding.getter[field].toObject()->_getJSObject()) && get(desc.As<v8::Object>(), "set", setter) && setter->StrictEquals(binding.setter[field].toObject()->_getJSObject());
 }
-bool install(se::State& state) {
-    if (state.args().size() != 2) return false;
+} // namespace
+
+bool configure_native_pointer_caches(const se::ValueArray& models, se::Value& installed) {
+    if (models.size() != 2) return false;
     auto* isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     if (!reflectSet.isObject()) {
@@ -596,9 +598,9 @@ bool install(se::State& state) {
     }
     bool nativeCallbacks[2]{};
     for (uint32_t i = 0; i < 2; ++i) {
-        if (!state.args()[i].isObject()) return false;
+        if (!models[i].isObject()) return false;
         auto& binding = bindings[i];
-        const auto row = state.args()[i].toObject();
+        const auto row = models[i].toObject();
         se::Value cache, source, push, each, clear, prototype, arrayPush, callbacks, constructor, assign, enabled, reflectGet;
         if (!row->getProperty("cache", &cache) || !cache.isObject() || !row->getProperty("source", &source) || !source.isObject() || !cache.toObject()->getProperty("push", &push) || !push.isObject() || !cache.toObject()->getProperty("forEach", &each) || !each.isObject() || !cache.toObject()->getProperty("clear", &clear) || !clear.isObject() || !row->getProperty("entryPrototype", &prototype) || !prototype.isObject() || !row->getProperty("arrayPush", &arrayPush) || !arrayPush.isObject()) return false;
         Value events, count;
@@ -702,16 +704,8 @@ bool install(se::State& state) {
             binding.callbacks.setObject(value.toObject(), true);
         }
         if (!put(result, "callbacks", callbacks) || !put(result, "mouse", mouse)) return false;
-        se::internal::jsToSeValue(isolate, result, &state.rval());
+        se::internal::jsToSeValue(isolate, result, &installed);
     }
-    return true;
-}
-SE_BIND_FUNC(install)
-} // namespace
-bool configure_native_pointer_caches(const se::ValueArray& models, se::Value& result) {
-    se::State state(nullptr, models);
-    if (!install(state)) return false;
-    result = state.rval();
     return true;
 }
 PointerCacheMode native_pointer_cache_mode(se::Object* cache, bool touch, double& count) {
@@ -786,16 +780,15 @@ bool native_pointer_cache_clear(se::Object* cache, bool touch, bool& handled) {
     handled = true;
     return put(binding.data.toObject()->_getJSObject(), "length", v8::Undefined(v8::Isolate::GetCurrent()));
 }
-bool register_native_pointer_cache(se::Object* directorClass) {
+void register_native_pointer_cache_cleanup() {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         reflectSet.setUndefined();
         for (auto& binding : bindings) binding = Binding{};
     });
-    return directorClass->defineFunction("_installPointerCaches", _SE(install));
 }
 #else
 bool configure_native_pointer_caches(const se::ValueArray&, se::Value&) { return false; }
-bool register_native_pointer_cache(se::Object*) { return true; }
+void register_native_pointer_cache_cleanup() {}
 PointerCacheMode native_pointer_cache_mode(se::Object*, bool, double&) { return PointerCacheMode::NONE; }
 bool native_pointer_cache_entry(se::Object*, bool, size_t, se::Value&) { return false; }
 bool native_pointer_cache_clear(se::Object*, bool, bool& handled) {

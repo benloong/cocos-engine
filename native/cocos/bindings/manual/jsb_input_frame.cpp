@@ -243,7 +243,8 @@ bool install(se::State& state) {
 SE_BIND_FUNC(install)
 }
 bool register_input_frame(se::Object* directorClass) {
-    if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass) || !register_native_pointer_cache(directorClass)) return false;
+    if (!register_input_dispatch(directorClass) || !register_native_pointer_source(directorClass)) return false;
+    register_native_pointer_cache_cleanup();
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setInputFrame(nullptr);
         input.setUndefined(); defaults.setUndefined();
