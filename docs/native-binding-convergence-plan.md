@@ -782,12 +782,13 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `2bb8b45a32` 删除 `_installNativeTouch` 及 Director 的 `_Touch` 临时别名。Native 在现有 Vec2 初始化时完成触点坐标包装，Touch JSB 模块只提供公开类型的映射。后续移除 Vec2 的临时注册时，触点坐标接线也随 Vec2 包装迁移。[Node 指针、事件原型和 Touch 验收](acceptance/native-r7-20261207/node-pointer-event-installer-retirement.json)
 
-当前生产源码仍有 7 个不同的 `_install*` 名称。按实际调用方归并如下。
+`357df10999` 删除 `_installNativeWidgets` 和 Director 的 `_widgetManager` 字符串分派。Native Director 在自身初始化时登记 Widget 布局，Native View 应用设计分辨率时直接更新布局尺寸，实窗调整沿用 C++ 路径。Widget 的公开对齐接口沿用生成绑定，Native 模块移除已标记为引擎私有的 `widgetManager` 导出。[Widget 验收](acceptance/native-r7-20261207/widget-installer-retirement.json)
+
+当前生产源码仍有 6 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
 | --- | --- |
 | Native 对象薄壳、序列化、Prefab 组装及引擎模块初始化 | `_installNativeShell`。逐项迁出现行初始化数据；脚本序列化元数据与 C++ 运行时状态各沿用其正式入口。 |
-| Widget 初始尺寸与管理器 | `_installNativeWidgets`。核对首次布局、窗口调整及已公开的对齐接口。 |
 | 输入、指针、触摸和显式调用的事件错误处理 | `_installInputDispatch`、`_installNativeEventContext`、`_installNativeTouchManager`、`_installPointerDispatcher`、`_installPointerSources`。默认 OS 输入继续 Native 直派；现行公开操作另按其真实调用方验证。 |
 
 #### R7 历史检查点

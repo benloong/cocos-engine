@@ -1,0 +1,40 @@
+{
+  "implementation": "357df10999596f5bc1fcf23732b1c60ccca7f700",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installNativeWidgets",
+  "removedNativeCommand": "_widgetManager",
+  "widget": {
+    "numericCases": 1152,
+    "vmRuns": 2,
+    "candidate": "native\\tests\\2d-poc\\build\\r7-widget-installer-widgets-candidate.json",
+    "previous": "native\\tests\\2d-poc\\build\\r7-widget-installer-widgets-baseline.json"
+  },
+  "lifecycle": {
+    "native": "native\\tests\\2d-poc\\build\\r7-widget-installer-main39\\results.json",
+    "frozenWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "retiredSurface": "native\\tests\\2d-poc\\build\\r7-widget-installer-special\\results.json",
+  "desktop": "native\\tests\\2d-poc\\build\\r7-widget-installer-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 297,
+    "end": 148,
+    "gap": 147,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-widget-installer-direct\\stdout.log",
+    "cli": "native\\tests\\2d-poc\\build\\r7-widget-installer-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installNativeTouchManager",
+    "_installPointerDispatcher",
+    "_installPointerSources"
+  ]
+}
