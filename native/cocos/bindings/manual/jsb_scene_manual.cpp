@@ -32,6 +32,7 @@
 #include "bindings/manual/NativeComponentQuery.h"
 #include "bindings/manual/NativeComponentCleanup.h"
 #include "bindings/manual/NativeNodeRuntime.h"
+#include "bindings/manual/NativeSceneAssetCompatibility.h"
 #include "bindings/manual/NativeRichTextInput.h"
 #include "jsb_frame_maintenance.h"
 #include "jsb_input_frame.h"
@@ -1145,7 +1146,7 @@ bool cc::bindings::installNativeSceneShell(const se::Value &metadata, const se::
     // Current SDKs assemble before the generated _commitPreparedScene call.
     se::Value loading;
     return read(setup, "loading", loading) &&
-           (!loading.isObject() || install_legacy_native_scene_loading(prototype, descriptors, loading));
+           (!loading.isObject() || installLegacySceneLoading(prototype, descriptors, loading));
 }
     #endif
 
@@ -1334,7 +1335,8 @@ bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Va
     se::AutoHandleScope scope;
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     bool handled;
-    const bool ok = adapt_native_director_assets(operation, first, second, handled);
+    const bool ok = operation == 0 ? cc::bindings::adaptLegacySceneLoading(first, handled)
+                                   : adapt_native_director_assets(operation, first, second, handled);
     if (handled || !ok) return ok;
         #endif
     return invokeDirectorSceneAdapter(operation, first, second);
