@@ -9623,7 +9623,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     namespace sceneAsset = cc::bindings::scene_asset_compat;
     if (kind >= sceneAsset::DIRECTOR_SCENE_IMMEDIATE && kind <= sceneAsset::DIRECTOR_LOADING_SET)
         return sceneAsset::dispatchScene(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
-    if (kind >= sceneAsset::PREFAB_CTOR && kind <= sceneAsset::PREFAB_CONSTANT_GET)
+    if (kind >= sceneAsset::PREFAB_DATA_GET && kind <= sceneAsset::PREFAB_CONSTRUCT)
         return sceneAsset::dispatchPrefab(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
@@ -11806,17 +11806,8 @@ bool invoke(Value method, Value receiver, const Arguments &arguments, Value &res
 }
 bool defineProperty(Value receiver, Value key, Object descriptor) { return ::define(receiver, key, descriptor); }
 bool defineProperties(Value receiver, Object descriptors) { return ::defineAll(receiver, descriptors); }
-bool sourceMatches(Value method, const char *source, bool engine, const char *resource, bool passive) {
-    return ::functionSource(method, source, engine, resource, passive);
-}
 bool makeMethod(Method kind, const char *name, int length, Arguments captures, Value &result, bool constructible, bool strict) {
     return ::make(nativeMethod(kind), name, length, std::move(captures), result, constructible, strict);
-}
-bool tagMethod(Value method, Method kind, Arguments captures) {
-    return ::tagAssetMethod(method, nativeMethod(kind), std::move(captures));
-}
-bool getMethodMetadata(Value method, Value &data) {
-    return method.As<v8::Object>()->GetPrivate(context(), methodKey.Get(isolate())).ToLocal(&data);
 }
 bool installMember(Object prototype, Object descriptors, const char *name, Method kind, int length,
                    bool getter, Method setter, Arguments captures, bool classMember, bool strict) {
@@ -11850,7 +11841,6 @@ const NativePrefabPlanServices &prefabPlanServices() {
     };
     return services;
 }
-const se::Value &prefabValueType() { return valueType; }
 bool rememberPrefabCloneDefaults(Value setup) {
     Value records;
     if (!captureUICloneDefaults() || !nodeViewCalls.read(setup, key("records"), records)) return false;
@@ -11866,7 +11856,6 @@ bool rememberPrefabCloneDefaults(Value setup) {
 bool cloneConstruct(Value ctor, const Arguments &arguments, Value &result) { return ::cloneConstruct(ctor, arguments, result); }
 bool cloneValue(CCObject *object, Value &result) { return nativeCloneValue(object, result); }
 Value cloneSource(const CCObject *object) { return nativeCloneSource(object); }
-bool withCloneState(Value runtime, const std::function<bool()> &body) { return withNativeCloneState(runtime, body); }
 Node *runCloneOperation(Prefab *prefab, NodeCloneContext &graph, Prefab::InstantiateOperation operation) {
     return runScopedCloneOperation(prefab, graph, operation);
 }

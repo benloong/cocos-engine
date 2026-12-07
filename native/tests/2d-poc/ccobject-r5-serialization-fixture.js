@@ -114,6 +114,15 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         trace.push(['instantiated', a !== b, a !== copy.prefab.data, a.children[0] !== b.children[0],
             a.children[0].getComponent(UIOpacity).opacity, b.children[0].getComponent(UIOpacity).opacity,
             a.children[0].parent === a, b.children[0].parent === b]);
+        if (globalThis.jsb) {
+            if (!copy.prefab.validate() || new Prefab().validate()) throw Error('Prefab validation did not read native data');
+            copy.prefab.createNode((err, node) => {
+                if (err || node === copy.prefab.data || node.name !== copy.prefab.name || node.children[0].getComponent(UIOpacity).opacity !== 123) {
+                    throw Error('Prefab.createNode did not assemble the named prefab graph');
+                }
+                node.destroy();
+            });
+        }
         const oldRoot = copy.prefab.data, oldChild = oldRoot.children[0], oldComponent = oldChild.getComponent(UIOpacity);
         a.destroy();
         b.destroy();

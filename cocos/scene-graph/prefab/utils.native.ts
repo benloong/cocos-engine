@@ -36,7 +36,6 @@ import {
     TargetOverrideInfo,
 } from './prefab-info';
 import { ValueType } from '../../core/value-types';
-import { nativePrefabUtilityBindings } from './utils-bindings.jsb';
 import { assignPrefabOverride, recordPrefabUndo, savePrefabComponents, savePrefabRoot, withPrefabAssembly } from './assembly-transaction.native';
 
 export * from './prefab-info';
@@ -488,16 +487,3 @@ export function applyNodeAndComponentId (prefabInstanceNode: Node, rootId: strin
         }
     }
 }
-
-Object.defineProperties(nativePrefabUtilityBindings, {
-    createNodeWithPrefab: { set (value: typeof createNodeWithPrefab) { createNodeWithPrefab = value; } },
-    generateTargetMap: { set (value: typeof generateTargetMap) { generateTargetMap = value; } },
-    getTarget: { set (value: typeof getTarget) { getTarget = value; } },
-    applyMountedChildren: { set (value: typeof applyMountedChildren) { applyMountedChildren = value; } },
-    applyMountedComponents: { set (value: typeof applyMountedComponents) { applyMountedComponents = value; } },
-    applyRemovedComponents: { set (value: typeof applyRemovedComponents) { applyRemovedComponents = value; } },
-    applyPropertyOverrides: { set (value: typeof applyPropertyOverrides) { applyPropertyOverrides = value; } },
-    applyTargetOverrides: { set (value: typeof applyTargetOverrides) { applyTargetOverrides = value; } },
-    expandPrefabInstanceNode: { set (value: typeof expandPrefabInstanceNode) { expandPrefabInstanceNode = value; } },
-    expandNestedPrefabInstanceNode: { set (value: typeof expandNestedPrefabInstanceNode) { expandNestedPrefabInstanceNode = value; } },
-});
