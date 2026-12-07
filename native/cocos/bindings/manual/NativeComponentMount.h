@@ -8,10 +8,9 @@
 
 namespace cc::bindings {
 
-bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass);
+bool initializeComponentMount(se::Object *prototype);
 const se::Value &componentClassMatchOperations();
 bool rememberComponentShellState(se::Object *prototype);
-bool rememberNodeSetActive(se::Object *prototype);
 bool resolveNamedComponent(const se::Value &operations, const se::Value &registry, const se::Value &nameSlot,
                            se::Value &constructor, bool &found);
 bool resolveDirectComponent(const se::Value &operations, const se::Value &classes,
@@ -23,23 +22,6 @@ enum class ComponentClassMatch { MATCH,
 ComponentClassMatch matchScriptComponentClass(const se::Value &operations, const se::Value &type, const se::Value &base);
 bool invokeComponentMount(const se::Value &operations, const se::Value &node, const se::Value &component, uint8_t hooks, bool &attached);
 bool clearRestoredComponentNode(const se::Value &operations, const se::Value &state, const se::Value &component);
-
-struct NodeAdditionAdapters {
-    const se::Value &classes;
-    const se::Value &operations;
-    const se::Value &registry;
-    const se::Value &legacy;
-    bool (*throwDiagnostic)(const se::Value &exception);
-    bool (*commitMount)(const se::Value &node, const se::Value &nodeSlot, const se::Value &componentSlot);
-    bool (*raiseTypeError)(const char *message);
-};
-
-bool installNodeComponentAddition(const se::Value &prototype, const se::Value &descriptors, const se::Value &setup,
-                                  const NodeAdditionAdapters &adapters);
-bool dispatchNodeComponentAddition(const se::Value &setup, const se::Value &invocation, se::Value &result);
-bool dispatchNodeActiveSetter(const se::Value &operations, const se::Value &invocation);
-bool installNodeActiveSetter(const se::Value &prototype, const se::Value &descriptors, const se::Value &operations,
-                             bool (*raiseTypeError)(const char *));
 
 struct ComponentRestoreAdapters {
     const se::Value &operations;

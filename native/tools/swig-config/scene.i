@@ -870,16 +870,8 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     const auto &args = s.args();
     return cc::bindings::instantiate(args[0], args.size() > 1 ? args[1] : se::Value::Undefined, s.rval());
 }
-%exception cc::Node::_dispatchComponentAddition {
-    return cc::bindings::dispatchNodeComponentAddition(s.args()[0], s.args()[3], s.rval());
-}
-%exception cc::Node::_dispatchActiveSetter {
-    return cc::bindings::dispatchNodeActiveSetter(s.args()[0], s.args()[3]);
-}
 %extend cc::Node {
     static void instantiate(const se::Value &source, const se::Value &parent = se::Value::Undefined);
-    static void _dispatchComponentAddition(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
-    static void _dispatchActiveSetter(const se::Value &operations, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
 }
 #endif
 // Keep Node ownership alive while conversion runs wrapper constructors. A
@@ -921,17 +913,6 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     void _destroyNode(const se::Value &immediate);
     static void _requestDestruction();
     static void _requestDestruction(const se::Value &receiver, const se::Value &immediate);
-}
-#endif
-#if defined(CC_SWIG_NATIVE_DIRECTOR) || defined(CC_SWIG_ROLLBACK_QUERY)
-%{
-#include "bindings/manual/NativeComponentQuery.h"
-%}
-%exception cc::Node::_dispatchLegacyComponentQuery {
-    return cc::bindings::dispatchLegacyComponentQuery(s.args()[0], s.args()[1], s.rval());
-}
-%extend cc::Node {
-    static void _dispatchLegacyComponentQuery(const se::Value &config, const se::Value &invocation);
 }
 #endif
 %include "core/scene-graph/Node.h"

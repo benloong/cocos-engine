@@ -2296,11 +2296,11 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         !wrapComponentLifecycleEntry(nodeVal.toObject(), "_createSpriteComponent", spriteFactoryEntry)) return false;
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject()) ||
-        !cc::bindings::initializeComponentMount(__jsb_cc_Node_proto, nodeVal.toObject())) return false;
+        !cc::bindings::initializeComponentMount(__jsb_cc_Node_proto)) return false;
     #endif
 #endif
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8 && !defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject())) return false;
+    if (!cc::bindings::initializeComponentQueryProperties()) return false;
     #if defined(CC_NATIVE_COMPONENT_API)
     if (!cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
     #endif
@@ -2309,11 +2309,10 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
 #if defined(CC_NATIVE_COMPONENT_API) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     activator.setFrameScheduler(&frameScheduler);
     #if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::bindings::initializeLegacyComponentQueries(nodeVal.toObject()) ||
+    if (!cc::bindings::initializeComponentQueryProperties() ||
         !cc::bindings::installGeneratedChildQueries(nodeVal.toObject())) return false;
     if (!register_node_events(nodeVal.toObject())) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_initAndReturnSharedBuffer", js_cc_Node_initAndReturnSharedBuffer, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_getLocalTransformBuffer", getNodeLocalTransformBuffer, true)) return false;
-    if (!cc::bindings::rememberNodeSetActive(__jsb_cc_Node_proto)) return false;
     if (!cc::bindings::registerNativeNodeShell(nodeVal.toObject(), [](cc::Node *node) { js_scene_Node_registerListeners(node); })) return false;
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);

@@ -24,10 +24,7 @@ constexpr const char *DIRECT_COMPONENT_TYPES[]{
 Value generatedMount;
 Value generatedUnmount;
 Value generatedRead;
-Value generatedAddition;
-Value generatedActiveSetter;
 Value nativeShellState;
-Value nativeSetActive;
 Value box;
 Value isUndefined;
 Value guardedIteratorVisit;
@@ -175,13 +172,11 @@ AdditionIntrinsics addition;
 const Value &restoreOperations(const Value &operations) {
     return operations.isObject() ? operations : addition.restoreOperations;
 }
-const NodeAdditionAdapters *additionAdapters = nullptr;
 const WritableComponentAdapters *writableAdapters = nullptr;
 const ComponentSnapshotAdapters *restoreSnapshotAdapters = nullptr;
 const ComponentReplacementAdapters *restoreReplacementAdapters = nullptr;
 RunComponentRestoreScope restoreScopeEntry = nullptr;
 bool (*snapshotTypeError)(const char *) = nullptr;
-bool (*nodeActiveTypeError)(const char *) = nullptr;
 
 bool initializeLegacyRestoreOperations(const Value &arrayPrototype, const Value &bind) {
     se::HandleObject seed(se::Object::createPlainObject());
@@ -389,16 +384,13 @@ bool runComponentCleanup(const std::function<bool()> &body, const std::function<
     return failure.isObject() ? raiseRestoreSlot(failure, 1) : completed;
 }
 
-bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
+bool initializeComponentMount(se::Object *prototype) {
     auto *engine = se::ScriptEngine::getInstance();
     engine->addBeforeCleanupHook([] {
         generatedMount.setUndefined();
         generatedUnmount.setUndefined();
         generatedRead.setUndefined();
-        generatedAddition.setUndefined();
-        generatedActiveSetter.setUndefined();
         nativeShellState.setUndefined();
-        nativeSetActive.setUndefined();
         box.setUndefined();
         isUndefined.setUndefined();
         guardedIteratorVisit.setUndefined();
@@ -410,22 +402,13 @@ bool initializeComponentMount(se::Object *prototype, se::Object *nodeClass) {
         legacyRestoreInstanceOf.setUndefined();
         legacyClassMatchers.setUndefined();
         addition = {};
-        additionAdapters = nullptr;
         writableAdapters = nullptr;
         restoreSnapshotAdapters = nullptr;
         restoreReplacementAdapters = nullptr;
         restoreScopeEntry = nullptr;
         snapshotTypeError = nullptr;
-        nodeActiveTypeError = nullptr;
     });
-    // Keep the generated apply callbacks private to the Native binding.
-    const auto takeCallback = [nodeClass](const char *name, Value &callback) {
-        return nodeClass->getProperty(name, &callback) && callback.isObject() &&
-               callback.toObject()->isFunction() && nodeClass->deleteProperty(name);
-    };
-    if (!initializeComponentRestoreGuards(engine) ||
-        !takeCallback("_dispatchComponentAddition", generatedAddition) ||
-        !takeCallback("_dispatchActiveSetter", generatedActiveSetter)) return false;
+    if (!initializeComponentRestoreGuards(engine)) return false;
     // Object.prototype.valueOf applies ToObject, including the error for
     // nullish receivers. Bind Function.prototype.call before loading the SDK.
     Value object, objectPrototype, valueOf, call, bind, is;
@@ -456,10 +439,6 @@ const se::Value &componentClassMatchOperations() {
 
 bool rememberComponentShellState(se::Object *prototype) {
     return prototype->getProperty("_shellState", &nativeShellState) && nativeShellState.isObject() && nativeShellState.toObject()->isFunction();
-}
-
-bool rememberNodeSetActive(se::Object *prototype) {
-    return prototype->getProperty("setActive", &nativeSetActive) && nativeSetActive.isObject() && nativeSetActive.toObject()->isFunction();
 }
 
 bool resolveNamedComponent(const Value &operations, const Value &registry, const Value &nameSlot, Value &constructor, bool &found) {
@@ -690,26 +669,6 @@ bool componentStateTruthy(const ComponentCalls &ops, ComponentListResult &result
     return ops.valueTruthy(result.value, result.slot, truthy);
 }
 
-struct ComponentAddition : ComponentCalls {
-    ComponentAddition(const NodeAdditionAdapters &adapters, const Value &node, const Value &nodeSlot)
-    : ComponentCalls(restoreOperations(adapters.operations), adapters.raiseTypeError),
-      adapters(adapters), node(node), nodeSlot(nodeSlot) {}
-
-    bool readNode(const char *name, Value &slot) const {
-        return member(node, nodeSlot, name, slot);
-    }
-
-    bool invokeNode(const char *name, const Value &arguments, const char *projection, Value &result) const {
-        Value slot, method;
-        return readNode(name, slot) && slot.toObject()->getArrayElement(0, &method) &&
-               invokeWithSlots(method, node, nodeSlot, arguments, projection, result);
-    }
-
-    const NodeAdditionAdapters &adapters;
-    const Value &node;
-    const Value &nodeSlot;
-};
-
 bool sameComponentDeclaration(const ScriptValueSlots &ops, const Value &a, const Value &aSlot,
                               const Value &b, const Value &bSlot, bool &same);
 
@@ -796,87 +755,6 @@ bool iterateRestoredValues(const ComponentCalls &ops, const Value &source, Visit
     }
 }
 
-bool reportUnknownComponent(const ComponentAddition &ops, const Value &setup, const Value &name) {
-    Value frame, active;
-    if (!ops.readSlot(ops.adapters.legacy, Value("_RF"), ops.adapters.legacy, frame) ||
-        !callSlotMember(ops, frame, "peek", addition.emptyArguments, "truth", active)) return false;
-    if (!active.toBoolean()) return true;
-    Value report, arguments, ignored;
-    return ops.read(setup, "errorID", report) && makeArgumentArray({Value(3808), Value::Undefined}, arguments) &&
-           copyAdditionValue(name, "0", arguments, "1") &&
-           ops.invokeWithSlots(report, Value::Undefined, addition.undefinedArgument, arguments, nullptr, ignored);
-}
-
-bool formatDebugDiagnostic(const ComponentAddition &ops, const Value &setup, const Value &name, Value &message) {
-    Value helpers, helpersSlot, formatter, formatterSlot, original, originalSlot, arguments;
-    bool useOriginal = false;
-    if (!ops.readSlot(ops.adapters.legacy, Value("js"), ops.adapters.legacy, helpersSlot) ||
-        !helpersSlot.toObject()->getArrayElement(0, &helpers) || !ops.member(helpers, helpersSlot, "formatStr", formatterSlot) ||
-        !formatterSlot.toObject()->getArrayElement(0, &formatter) || !ops.readSlot(setup, Value("format"), setup, originalSlot) ||
-        !originalSlot.toObject()->getArrayElement(0, &original) ||
-        !sameComponentDeclaration(ops, formatter, formatterSlot, original, originalSlot, useOriginal)) return false;
-    if (!useOriginal) {
-        Value applyArguments;
-        return makeArgumentArray({Value::Undefined, Value::Undefined}, arguments) &&
-               copyAdditionValue(message, "0", arguments, "0") && copyAdditionValue(name, "0", arguments, "1") &&
-               makeArgumentArray({Value::Null, arguments}, applyArguments) &&
-               callSlotMember(ops, formatterSlot, "apply", applyArguments, "capture", message);
-    }
-
-    se::HandleObject pattern(se::Object::createObjectWithConstructor(addition.regexp.toObject(), {Value("%s")}));
-    Value patternSlot, matches;
-    if (!pattern || !makeArgumentArray({Value(pattern)}, patternSlot) ||
-        !callSlotMember(ops, patternSlot, "test", message, "truth", matches)) return false;
-    if (matches.toBoolean()) {
-        return makeArgumentArray({Value(pattern), Value::Undefined}, arguments) &&
-               copyAdditionValue(name, "0", arguments, "1") &&
-               callSlotMember(ops, message, "replace", arguments, "capture", message);
-    }
-    const Value empty("");
-    Value text, primitive, receiver;
-    // Addition uses the default hint before the literal space makes the result a string.
-    return message.toObject()->getArrayElement(0, &text) && getComponentPrimitive(ops, text, message, "default", primitive) &&
-           makeArgumentArray({empty}, receiver) && makeArgumentArray({Value::Undefined, Value(" "), Value::Undefined}, arguments) &&
-           copyAdditionValue(primitive, "0", arguments, "0") && copyAdditionValue(name, "0", arguments, "2") &&
-           ops.invokeWithSlots(addition.concat, empty, receiver, arguments, "capture", message);
-}
-
-bool buildDebugDiagnostic(const ComponentAddition &ops, const Value &setup, int code, const Value *name, Value &message) {
-    Value map, mapSlot, truthy;
-    if (!ops.readSlot(setup, Value("debugInfos"), setup, mapSlot) || !mapSlot.toObject()->getArrayElement(0, &map) ||
-        !ops.member(map, mapSlot, std::to_string(code).c_str(), message) ||
-        !ops.apply.toObject()->call({ops.boolean, Value::Undefined, message}, nullptr, &truthy)) return false;
-    if (!truthy.toBoolean() && !makeArgumentArray({Value("unknown id")}, message)) return false;
-    return !name || formatDebugDiagnostic(ops, setup, *name, message);
-}
-
-bool buildReleaseDiagnostic(const ComponentAddition &ops, const Value &setup, int code, const Value *name, Value &message) {
-    const auto id = std::to_string(code);
-    const auto prefix = "Error " + id + ", please go to https://github.com/cocos/cocos-engine/blob/";
-    const auto suffix = "/EngineErrorMap.md#" + id + " to see details.";
-    Value beginning, version, terms;
-    if (!makeArgumentArray({Value(prefix)}, beginning) || !ops.readSlot(setup, Value("version"), setup, version) ||
-        !makeArgumentArray({Value::Undefined, Value(suffix)}, terms) || !copyAdditionValue(version, "0", terms, "0") ||
-        !ops.invokeWithSlots(addition.concat, Value(prefix), beginning, terms, "capture", message)) return false;
-    if (!name) return true;
-
-    Value argumentList, joinReceiver, separator, rendered, base;
-    return makeArgumentArray({Value::Undefined}, argumentList) && copyAdditionValue(*name, "0", argumentList, "0") &&
-           makeArgumentArray({argumentList}, joinReceiver) && makeArgumentArray({Value(", ")}, separator) &&
-           callSlotMember(ops, joinReceiver, "join", separator, "capture", rendered) &&
-           makeArgumentArray({Value(" Arguments: "), Value::Undefined}, terms) && copyAdditionValue(rendered, "0", terms, "1") &&
-           message.toObject()->getArrayElement(0, &base) &&
-           ops.invokeWithSlots(addition.concat, base, message, terms, "capture", message);
-}
-
-bool throwAdditionException(const ComponentAddition &ops, const char *name, const Value &message) {
-    Value factory, exception;
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    if (!ops.read(global, name, factory) ||
-        !ops.invokeWithSlots(factory, Value::Undefined, addition.undefinedArgument, message, "capture", exception)) return false;
-    return ops.adapters.throwDiagnostic(exception);
-}
-
 bool constructDiagnostic(const ComponentCalls &ops, const char *name, const Value &message, Value &exception) {
     const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
     Value constructor, arguments;
@@ -885,48 +763,6 @@ bool constructDiagnostic(const ComponentCalls &ops, const char *name, const Valu
            copyAdditionValue(constructor, "0", arguments, "0") && copyAdditionValue(constructor, "0", arguments, "2") &&
            ops.evaluate(ops.apply, {Value::Undefined, addition.construct, Value::Undefined, arguments}, "capture", exception);
 }
-
-bool nodeAdditionError(const ComponentAddition &ops, const Value &setup, int code, const Value *name = nullptr) {
-    bool debug = false;
-    Value message;
-    return (!name || reportUnknownComponent(ops, setup, *name)) && ops.propertyTruthy(setup, "debug", debug) &&
-           (debug ? buildDebugDiagnostic(ops, setup, code, name, message) : buildReleaseDiagnostic(ops, setup, code, name, message)) &&
-           throwAdditionException(ops, "TypeError", message);
-}
-
-bool checkEditorNodeState(const ComponentAddition &ops) {
-    Value arguments, converted, flags;
-    if (!ops.readNode("_objFlags", arguments) ||
-        !ops.apply.toObject()->call({addition.int32ArrayOf, Value::Undefined, arguments}, nullptr, &converted) ||
-        !ops.read(converted, "0", flags) || !flags.isNumber()) return false;
-    if ((flags.toInt32() & static_cast<int32_t>(CCObject::Flags::DESTROYING)) == 0) return true;
-    return makeArgumentArray({Value("isDestroying")}, arguments) && throwAdditionException(ops, "Error", arguments);
-}
-
-bool checkEditorComponentType(const ComponentAddition &ops, const Value &type) {
-    bool restricted = false;
-    if (!ops.propertyTruthy(type, "_disallowMultiple", restricted)) return false;
-    if (!restricted) return true;
-    Value arguments, ignored;
-    return makeArgumentArray({type}, arguments) && ops.invokeNode("_checkMultipleComp", arguments, nullptr, ignored);
-}
-
-bool addRequiredComponent(const ComponentAddition &ops, const Value &type) {
-    Value found, ignored;
-    return ops.invokeNode("getComponent", type, "truth", found) &&
-           (found.toBoolean() || ops.invokeNode("addComponent", type, nullptr, ignored));
-}
-
-bool addRequiredComponentCallback(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[0].isObject() || !args[3].isObject() || !additionAdapters) return false;
-    Value arguments, node, type;
-    if (!args[0].toObject()->getArrayElement(0, &node)) return false;
-    ComponentAddition ops(*additionAdapters, node, args[0]);
-    return ops.setup() && args[3].toObject()->getArrayElement(2, &arguments) && arguments.isObject() &&
-           copyFirstArgument(arguments, type) && addRequiredComponent(ops, type);
-}
-SE_BIND_FUNC(addRequiredComponentCallback)
 
 bool makeComponentTrap(const Value &callback, const Value &captures, bool project, Value &trap) {
     Value reader, bound;
@@ -964,193 +800,6 @@ bool createComponentCallback(const Value &callback, const Value &captures, const
            bindComponentCallback(callback, captures, target, result, project);
 }
 
-bool addRequiredComponents(const ComponentAddition &ops, const Value &type) {
-    const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-    Value required, value, array, method, isArray;
-    bool present = false;
-    if (!ops.member(type, Value::Undefined, "_requireComponent", required) || !ops.unpack(required, value, present)) return false;
-    if (!present) return true;
-    Value arraySlot, methodSlot;
-    if (!ops.member(global, Value::Undefined, "Array", arraySlot) || !arraySlot.toObject()->getArrayElement(0, &array) ||
-        !ops.member(array, arraySlot, "isArray", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
-        !ops.invokeWithSlots(method, array, arraySlot, required, "truth", isArray)) return false;
-    if (!isArray.toBoolean()) return addRequiredComponent(ops, required);
-    se::HandleObject functions(se::Object::createPlainObject());
-    se::HandleObject arguments(se::Object::createArrayObject(1));
-    Value callback, wrapped, ignored;
-    return functions && arguments && functions->defineFunction("required", _SE(addRequiredComponentCallback)) &&
-           functions->getProperty("required", &callback) && createComponentCallback(callback, ops.nodeSlot, "", wrapped) &&
-           arguments->defineOwnProperty("0", wrapped) && ops.member(value, required, "forEach", methodSlot) &&
-           methodSlot.toObject()->getArrayElement(0, &method) &&
-           ops.invokeWithSlots(method, value, required, Value(arguments), nullptr, ignored);
-}
-
-bool registerEditorComponent(const ComponentAddition &ops, const Value &setup, const Value &component,
-                             const Value &componentSlot) {
-    Value apiSlot, api, nodeTypeSlot, componentTypeSlot, ignored;
-    bool available = false;
-    if (!ops.readSlot(setup, Value("editorAPI"), setup, apiSlot) || !apiSlot.toObject()->getArrayElement(0, &api) ||
-        !ops.member(api, apiSlot, "Node", nodeTypeSlot) || !ops.unpack(nodeTypeSlot, ignored, available)) return false;
-    if (!available) return true;
-    if (!ops.member(api, apiSlot, "Component", componentTypeSlot) || !ops.unpack(componentTypeSlot, ignored, available)) return false;
-    if (!available) return true;
-
-    Value id, registered, arguments;
-    if (!ops.readNode("_id", id) || !callSlotMember(ops, nodeTypeSlot, "getNode", id, "truth", registered)) return false;
-    return !registered.toBoolean() || (ops.member(component, componentSlot, "_id", id) &&
-           makeArgumentArray({Value::Undefined, Value::Undefined}, arguments) &&
-           copyAdditionValue(componentSlot, "0", arguments, "1") && copyAdditionValue(id, "0", arguments, "0") &&
-           callSlotMember(ops, componentTypeSlot, "add", arguments, nullptr, ignored));
-}
-
-bool notifyAddedComponent(const ComponentAddition &ops, const Value &setup, const Value &component,
-                          const Value &componentSlot, const char *direct, bool editor) {
-    if (direct && std::string_view(direct) == "Canvas") {
-        Value native, ignored;
-        if (!ops.member(component, componentSlot, "_native", native) ||
-            !callSlotMember(ops, native, "ensureRenderRoot", addition.emptyArguments, nullptr, ignored)) return false;
-    }
-    if (editor && !registerEditorComponent(ops, setup, component, componentSlot)) return false;
-    if (ops.node.isObject() && component.isObject()) {
-        if (!ops.invokeNamed(ops.node, "emit", {Value("component-added"), component})) return false;
-    } else {
-        Value arguments, ignored;
-        if (!makeArgumentArray({Value("component-added"), Value::Undefined}, arguments) ||
-            !copyAdditionValue(componentSlot, "0", arguments, "1") ||
-            !ops.invokeNode("emit", arguments, nullptr, ignored)) return false;
-    }
-    Value activeSlot, activeValue;
-    bool active = false, reset = false;
-    if (!ops.readNode("_activeInHierarchy", activeSlot) || !ops.unpack(activeSlot, activeValue, active)) return false;
-    if (active) {
-        Value director, activator, method, ignored;
-        if (!ops.read(ops.adapters.legacy, "director", director) || !ops.read(director, "_nodeActivator", activator) ||
-            !ops.read(activator, "activateComp", method) ||
-            !ops.invokeWithSlots(method, activator, Value::Undefined, componentSlot, nullptr, ignored)) return false;
-    }
-    if (!ops.propertyTruthy(setup, "editorNotInPreview", reset)) return false;
-    if (!reset) return true;
-    Value method, slot, absent;
-    if (!ops.member(component, componentSlot, "resetInEditor", slot) || !slot.toObject()->getArrayElement(0, &method)) return false;
-    if (method.isNull()) return true;
-    if (method.isUndefined()) {
-        if (!ops.apply.toObject()->call({isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
-        if (absent.toBoolean()) return true;
-    }
-    return ops.invokeWithSlots(method, component, componentSlot, addition.emptyArguments, nullptr, absent);
-}
-
-bool addNodeComponent(const ComponentAddition &ops, const Value &setup,
-                      const Value &slot, bool editor, Value &result) {
-    const auto &operations = restoreOperations(ops.adapters.operations);
-    Value type;
-    bool present = false;
-    if ((editor && !checkEditorNodeState(ops)) || !ops.unpack(slot, type, present)) return false;
-    if (type.isString()) {
-        if (!resolveNamedComponent(operations, ops.adapters.registry, slot, type, present)) return false;
-        if (!present) return nodeAdditionError(ops, setup, 3807, &slot);
-    } else if (!present) {
-        return nodeAdditionError(ops, setup, 3804);
-    }
-    if (!type.isObject() || !type.toObject()->isFunction()) return nodeAdditionError(ops, setup, 3809);
-    if (!validateScriptComponentBase(ops.adapters.classes, operations, type,
-                                     DIRECT_COMPONENT_TYPES, std::size(DIRECT_COMPONENT_TYPES))) return false;
-    Value base;
-    if (!ops.read(setup, "component", base)) return false;
-    using Match = ComponentClassMatch;
-    switch (matchScriptComponentClass(operations, type, base)) {
-        case Match::NO_MATCH: return nodeAdditionError(ops, setup, 3810);
-        case Match::NOT_CALLABLE: return ops.adapters.raiseTypeError("Node runtime method is not callable");
-        case Match::SCRIPT_ERROR: return false;
-        case Match::MATCH: break;
-    }
-    const char *direct = nullptr;
-    if (!resolveDirectComponent(operations, ops.adapters.classes, type, direct)) return false;
-    if (!direct) {
-        Value namespaceObject, sprite;
-        if (!ops.read(ops.adapters.classes, "namespace", namespaceObject) ||
-            !ops.read(namespaceObject, "Sprite", sprite)) return false;
-        if (!sprite.isObject() || !type.toObject()->strictEquals(sprite.toObject())) {
-            return ops.adapters.raiseTypeError("User-defined or unsupported components cannot be attached on this native runtime");
-        }
-    }
-    if ((editor && !checkEditorComponentType(ops, type)) || !addRequiredComponents(ops, type)) return false;
-    Value instanceSlot, instance, intrinsics;
-    if (direct) {
-        const Value global(se::ScriptEngine::getInstance()->getGlobalObject());
-        Value binding, bindingSlot, owner, ownerSlot, method, methodSlot;
-        se::HandleObject args(se::Object::createArrayObject(1));
-        if (!args || !args->defineOwnProperty("0", Value(direct)) ||
-            !ops.member(global, Value::Undefined, "jsb", bindingSlot) || !bindingSlot.toObject()->getArrayElement(0, &binding) ||
-            !ops.member(binding, bindingSlot, "Node", ownerSlot) || !ownerSlot.toObject()->getArrayElement(0, &owner) ||
-            !ops.member(owner, ownerSlot, "_createUIComponent", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method) ||
-            !ops.invokeWithSlots(method, owner, ownerSlot, Value(args), "capture", instanceSlot) ||
-            !instanceSlot.toObject()->getArrayElement(0, &instance)) return false;
-    } else {
-        // Sprite uses the generated constructor and its existing wrapper
-        // initialization rather than the general UI factory.
-        se::HandleObject created(se::Object::createObjectWithConstructor(type.toObject()));
-        if (!created) return false;
-        instance.setObject(created, true);
-    }
-    if (!ops.read(setup, "queryIntrinsics", intrinsics) ||
-        (!instanceSlot.isObject() && !makeArgumentArray({instance}, instanceSlot))) return false;
-    bool matches = false;
-    if (intrinsics.isObject() && instance.isObject()) {
-        if (!matchesComponentInstance(intrinsics, instanceSlot, type, matches)) return false;
-    } else {
-        Value legacyMatch;
-        if (!legacyRestoreInstanceOf.toObject()->call({instanceSlot, type}, nullptr, &legacyMatch)) return false;
-        matches = legacyMatch.toBoolean();
-    }
-    if (!matches) {
-        Value message, exception;
-        return makeArgumentArray({Value("Component constructor returned a different type")}, message) &&
-               constructDiagnostic(ops, "TypeError", message, exception) && ops.adapters.throwDiagnostic(exception);
-    }
-    if (!ops.adapters.commitMount(ops.node, ops.nodeSlot, instanceSlot) ||
-        !notifyAddedComponent(ops, setup, instance, instanceSlot, direct, editor)) return false;
-    result = instance;
-    return true;
-}
-
-} // namespace
-
-bool dispatchNodeActiveSetter(const Value &operations, const Value &invocation) {
-    if (!operations.isObject() || !invocation.isObject()) return false;
-    ComponentCalls ops(operations, nodeActiveTypeError);
-    Value receiver, receiverSlot, method, arguments, input, value, ignored;
-    if (!invocation.toObject()->getArrayElement(1, &receiver)) return false;
-    if (receiver.isObject()) {
-        if (!addition.get.toObject()->call({receiver, Value("setActive")}, nullptr, &method)) return false;
-    } else {
-        Value methodSlot;
-        bool nullish = false;
-        if (!ops.setup() || !makeArgumentArray({Value::Undefined}, receiverSlot) || !copyAdditionValue(invocation, "1", receiverSlot, "0") ||
-            !isNullishSlot(ops, receiver, receiverSlot, nullish)) return false;
-        if (nullish) {
-            return ops.raise(receiver.isNull() ? "Cannot read properties of null (reading 'setActive')"
-                                               : "Cannot read properties of undefined (reading 'setActive')");
-        }
-        if (!ops.member(receiver, receiverSlot, "setActive", methodSlot) || !methodSlot.toObject()->getArrayElement(0, &method)) return false;
-    }
-    if (!method.isObject() || !method.toObject()->isFunction()) return ops.raise("this.setActive is not a function");
-    bool enabled = false;
-    if (!invocation.toObject()->getArrayElement(2, &arguments) || !arguments.isObject() || !copyFirstArgument(arguments, input) ||
-        !input.toObject()->getArrayElement(0, &value) || !slotValueTruthy(value, input, addition.apply, addition.boolean, enabled)) return false;
-    if (receiver.isObject()) {
-        auto *node = sameComponentMethod(method, nativeSetActive) ? boundNode(receiver) : nullptr;
-        if (node) {
-            node->setActive(enabled);
-            return true;
-        }
-        return method.toObject()->call({Value(enabled)}, receiver.toObject());
-    }
-    return makeArgumentArray({Value(enabled)}, arguments) && ops.invokeWithSlots(method, receiver, receiverSlot, arguments, nullptr, ignored);
-}
-
-namespace {
-
 bool readAdditionDescriptor(const Value &descriptor, Value &method) {
     if (!descriptor.isObject()) return true;
     Value own;
@@ -1170,54 +819,6 @@ bool readReplaceableNodeMethod(const Value &prototype, const Value &descriptors,
     return true;
 }
 } // namespace
-
-bool dispatchNodeComponentAddition(const Value &setup, const Value &invocation, Value &result) {
-    if (!invocation.isObject() || !additionAdapters) return false;
-    Value node;
-    if (!invocation.toObject()->getArrayElement(1, &node)) return false;
-    const auto &adapters = *additionAdapters;
-    Value nodeSlot;
-    if (node.isObject()) {
-        if (!makeArgumentArray({node}, nodeSlot)) return false;
-    } else if (!makeArgumentArray({Value::Undefined}, nodeSlot) || !copyAdditionValue(invocation, "1", nodeSlot, "0")) return false;
-    ComponentAddition ops(adapters, node, nodeSlot);
-    bool editor = false;
-    if (!ops.setup() || !ops.propertyTruthy(setup, "editor", editor)) return false;
-    Value arguments, slot;
-    return invocation.toObject()->getArrayElement(2, &arguments) && arguments.isObject() && copyFirstArgument(arguments, slot) &&
-           addNodeComponent(ops, setup, slot, editor, result);
-}
-
-bool installNodeActiveSetter(const Value &prototype, const Value &descriptors, const Value &operations,
-                             bool (*raiseTypeError)(const char *)) {
-    const Value name("active");
-    Value expected, actual, original, current, configurable;
-    if (!addition.get.toObject()->call({descriptors, name}, nullptr, &expected) ||
-        !addition.describe.toObject()->call({prototype, name}, nullptr, &actual)) return false;
-    if (!expected.isObject() || !actual.isObject()) return true;
-    if (!expected.toObject()->getProperty("set", &original) || !actual.toObject()->getProperty("set", &current) ||
-        !actual.toObject()->getProperty("configurable", &configurable)) return false;
-    if (!sameComponentMethod(original, current) || !configurable.toBoolean()) return true;
-    Value replacement, installed;
-    nodeActiveTypeError = raiseTypeError;
-    return createComponentCallback(generatedActiveSetter, operations, "set", replacement) &&
-           actual.toObject()->defineOwnProperty("set", replacement) &&
-           addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
-}
-
-bool installNodeComponentAddition(const Value &prototype, const Value &descriptors, const Value &setup,
-                                  const NodeAdditionAdapters &adapters) {
-    const Value name("addComponent");
-    Value actual;
-    bool replaceable = false;
-    if (!readReplaceableNodeMethod(prototype, descriptors, name, actual, replaceable)) return false;
-    if (!replaceable) return true;
-    Value replacement, installed;
-    if (!createComponentCallback(generatedAddition, setup, "addComponent", replacement) ||
-        !actual.toObject()->defineOwnProperty("value", replacement)) return false;
-    additionAdapters = &adapters;
-    return addition.define.toObject()->call({prototype, name, actual}, nullptr, &installed) && installed.toBoolean();
-}
 
 namespace {
 bool sameComponentDeclaration(const ScriptValueSlots &ops, const Value &a, const Value &aSlot,
