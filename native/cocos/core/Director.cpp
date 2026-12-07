@@ -130,6 +130,37 @@ bool Director::enqueuePlatformWindowPointer(bool entered) {
     return _platformPointerInput.enqueueMouse(packet);
 }
 
+void Director::enqueuePlatformKeyboard(const KeyboardEvent &event) {
+    if (event.action == KeyboardEvent::Action::UNKNOWN) return;
+    auto &packet = _platformKeyboard.emplace_back(event);
+    if (event.action == KeyboardEvent::Action::RELEASE) {
+        _pressedPlatformKeys.erase(event.key);
+    } else {
+        packet.action = _pressedPlatformKeys.insert(event.key).second
+            ? KeyboardEvent::Action::PRESS
+            : KeyboardEvent::Action::REPEAT;
+    }
+}
+
+bool Director::pumpPlatformKeyboard() {
+    if (_platformKeyboard.empty()) return true;
+
+    // Callbacks may enqueue keyboard events. They are processed in the next
+    // input slot, and cannot invalidate a payload already being dispatched.
+    std::vector<KeyboardEvent> pending;
+    pending.swap(_platformKeyboard);
+    RuntimeEventTarget::NativeDispatchScope nativeDispatch;
+    for (const auto &event : pending) {
+        const char *type = event.action == KeyboardEvent::Action::RELEASE ? "keyup"
+                           : event.action == KeyboardEvent::Action::REPEAT ? "key-pressing"
+                                                                          : "keydown";
+        RuntimeEventTarget::Event payload;
+        payload.keyboardEvent = &event;
+        if (!_inputEvents.emit(type, payload)) return false;
+    }
+    return true;
+}
+
 void Director::setViewResizePolicy(ViewScaleMode mode, double width, double height) {
     _designWidth = width;
     _designHeight = height;
@@ -338,6 +369,8 @@ void Director::initialize(ComponentScheduler *components, StageCallback callback
 void Director::shutdown() {
     _platformPointerInput.reset();
     _platformMousePacket = {};
+    _platformKeyboard.clear();
+    _pressedPlatformKeys.clear();
     _pointerInput.reset();
     _pointerInput.configure(nullptr, nullptr);
     setEngineDriven(false);
@@ -385,7 +418,7 @@ bool Director::stage(Stage event, double dt) {
                 return false;
             }
         }
-        if (_inputFrame) return _inputFrame();
+        return _inputFrame ? _inputFrame() : pumpPlatformKeyboard();
     }
     if (_frameMaintenance && event == Stage::FRAME_CLEANUP) return _frameMaintenance(dt);
     if (_nativeUIQueue && event == Stage::PREPARE_RENDER) return true;

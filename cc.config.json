@@ -372,6 +372,7 @@
                 "cocos/input/system-event.ts": "cocos/input/system-event.jsb.ts",
                 "pal/input/native/mouse-input.js": "cocos/input/native/mouse-input.js",
                 "pal/input/native/touch-input.js": "cocos/input/native/touch-input.js",
+                "pal/input/native/keyboard-input.js": "cocos/input/native/keyboard-input.js",
                 "pal/input/touch-manager.js": "cocos/input/native/touch-manager.js",
                 "cocos/core/scheduler.ts": "cocos/core/scheduler.jsb.ts",
                 "cocos/core/math/index.ts": "cocos/core/math/index.jsb.ts",

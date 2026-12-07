@@ -121,6 +121,7 @@ bool pumpEvents() {
         if (!get(owner, "_frameDispatchEvents", method)) return false;
         if (!same(method, FRAME)) return invoke(owner, method);
         if (!dispatchList(owner, "_eventHMDList") || !dispatchList(owner, "_eventHandheldList")) return false;
+        if (!cc::Director::getInstance()->pumpPlatformKeyboard()) return false;
         for (const auto* name : {"_eventKeyboardList", "_eventAccelerationList", "_eventGamepadList", "_eventHandleList"}) {
             if (!dispatchList(owner, name)) return false;
         }

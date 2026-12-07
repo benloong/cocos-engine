@@ -1,4 +1,4 @@
-function installNativeDesktopInput(cc, observeResizeNotification) {
+function installNativeDesktopInput(cc, observeResizeNotification, _activation, _frames, _shrink, _resize, observeKeyboard) {
     const { director, Node, Scene, Layers, Camera, RenderRoot2D, UITransform, Button, Sprite, Widget, Color, screen, view, input, Touch } = cc;
     const loadScene = director.loadScene;
     const check = (value, reason) => { if (!value) throw Error(reason); };
@@ -52,6 +52,7 @@ function installNativeDesktopInput(cc, observeResizeNotification) {
             view.setDesignResolutionSize(480, 320, cc.ResolutionPolicy.FIXED_HEIGHT);
 
             const result = { native: Button === n2d.Button && Widget === n2d.Widget, samples: {} };
+            if (observeKeyboard) result.keyboardBridge = 'onKeyDown' in jsb || 'onKeyUp' in jsb;
             let platformTouch;
             const checkTouchQuery = (name) => {
                 if (!jsb.Input || !name.startsWith('touch-')) return;
@@ -133,6 +134,7 @@ function installNativeDesktopInput(cc, observeResizeNotification) {
                         next('resize', () => {
                             const remaining = observeResizeNotification ? []
                                 : ['touch-start', 'touch-move', 'touch-end', 'touch-restart', 'touch-cancel'];
+                            if (observeKeyboard) remaining.push('key-press', 'key-repeat', 'key-release');
                             const finish = () => {
                                 const name = remaining.shift();
                                 if (name) return next(name, finish);

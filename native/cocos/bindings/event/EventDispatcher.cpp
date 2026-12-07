@@ -47,8 +47,8 @@ se::ValueArray tickArgsValArr(1);
 ccstd::vector<se::Object *> jsTouchObjPool;
 se::Object *jsTouchObjArray = nullptr;
 se::Object *jsMouseEventObj = nullptr;
-#endif
 se::Object *jsKeyboardEventObj = nullptr;
+#endif
 se::Object *jsControllerEventArray = nullptr;
 se::Object *jsControllerChangeEventArray = nullptr;
 se::Object *jsResizeEventObj = nullptr;
@@ -151,11 +151,13 @@ void EventDispatcher::destroy() {
         jsControllerChangeEventArray = nullptr;
     }
 
+#if !defined(CC_NATIVE_DIRECTOR)
     if (jsKeyboardEventObj != nullptr) {
         jsKeyboardEventObj->unroot();
         jsKeyboardEventObj->decRef();
         jsKeyboardEventObj = nullptr;
     }
+#endif
 
     if (jsResizeEventObj != nullptr) {
         jsResizeEventObj->unroot();
@@ -295,6 +297,9 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
 }
 
 void EventDispatcher::dispatchKeyboardEvent(const KeyboardEvent &keyboardEvent) {
+#if defined(CC_NATIVE_DIRECTOR)
+    if (inited) Director::getInstance()->enqueuePlatformKeyboard(keyboardEvent);
+#else
     se::AutoHandleScope scope;
     if (!jsKeyboardEventObj) {
         jsKeyboardEventObj = se::Object::createPlainObject();
@@ -327,6 +332,7 @@ void EventDispatcher::dispatchKeyboardEvent(const KeyboardEvent &keyboardEvent) 
     se::ValueArray args;
     args.emplace_back(se::Value(jsKeyboardEventObj));
     EventDispatcher::doDispatchJsEvent(eventName, args);
+#endif
 }
 
 void EventDispatcher::dispatchControllerEvent(const ControllerEvent &controllerEvent) {

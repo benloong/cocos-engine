@@ -101,7 +101,8 @@ async function main() {
     const scenario = process.argv.slice(5);
     const desktopInputDiagnostic = scenario[0] === '--native-desktop-input-diagnostic';
     const desktopResizeNotify = scenario[0] === '--native-desktop-resize-notify';
-    const desktopInput = scenario[0] === '--native-desktop-input' || desktopInputDiagnostic || desktopResizeNotify;
+    const desktopKeyboard = scenario[0] === '--native-desktop-keyboard';
+    const desktopInput = scenario[0] === '--native-desktop-input' || desktopInputDiagnostic || desktopResizeNotify || desktopKeyboard;
     const nativeComponentTimers = scenario[0] === '--component-timers';
     const builtinShrink = scenario[0] === '--native-builtin-shrink-sample';
     const builtinResize = scenario[0] === '--native-builtin-resize-sample';
@@ -159,7 +160,7 @@ async function main() {
     fs.writeFileSync(entry, original.replace(hook, () =>
         (cameraCanvas ? fs.readFileSync(cameraFixture, 'utf8') + '\n' : '') +
         (composite ? fs.readFileSync(compositeFixture, 'utf8') + '\n' : '') + (renderers ? fs.readFileSync(rendererFixture, 'utf8') + '\n' : '') + (ui ? fs.readFileSync(uiFixture, 'utf8') + '\n' : '') + (frames ? fs.readFileSync(frameFixture, 'utf8') + '\n' : '') + fs.readFileSync(fixture, 'utf8') + '\njsb.fileUtils.setWritablePath(' +
-        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (desktopResizeNotify || componentAPI || nativeDestruction || builtinDriver || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ', ' + (builtinShrink || builtinDriver) + ', ' + builtinResize + ');\n' + hook));
+        JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');\napplication.showFPS = false;\n' + install + '(cc, ' + (desktopResizeNotify || componentAPI || nativeDestruction || builtinDriver || ['--widgets', '--native-director', '--native-driver', '--native-frame-sample', '--node-events', '--node-transforms', '--native-systems', '--native-scheduler', '--component-timers'].includes(scenario[0])) + ', ' + (nativeSample ? coverage : activation) + ', ' + frames + ', ' + (builtinShrink || builtinDriver) + ', ' + builtinResize + ', ' + desktopKeyboard + ');\n' + hook));
     const logfile = path.join(run, 'player.log');
     const fd = fs.openSync(logfile, 'w');
     console.log('Raw trace:', logfile);
@@ -186,7 +187,7 @@ async function main() {
     if (coverage) assert.doesNotMatch(log, /FRAME_COVERAGE_ERROR/);
     else assert.doesNotMatch(log, /FRAME_COVERAGE /, 'execution observer unexpectedly enabled');
     if (desktopInput) {
-        const result = require('./verify-native-desktop-input.cjs')(log, desktopResizeNotify);
+        const result = require('./verify-native-desktop-input.cjs')(log, desktopResizeNotify, desktopKeyboard);
         fs.writeFileSync(output, JSON.stringify({ ...result, diagnosticOnly: desktopInputDiagnostic,
             resizeNotificationTest: desktopResizeNotify,
             player: hash(player), fixture: hash(fixture),

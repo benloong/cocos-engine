@@ -4,12 +4,15 @@
 #pragma once
 
 #include <cstdint>
+#include <set>
 #include <string>
+#include <vector>
 #include "2d/framework/WidgetManager.h"
 #include "core/SystemScheduler.h"
 #include "core/event/RuntimeEventTarget.h"
 #include "core/input/PointerEventDispatcher.h"
 #include "core/input/PointerInput.h"
+#include "engine/EngineEvents.h"
 
 namespace cc {
 namespace core {
@@ -92,6 +95,8 @@ public:
     bool enqueuePlatformMouse(const MouseEvent &event);
     bool enqueuePlatformTouch(const TouchEvent &event);
     bool enqueuePlatformWindowPointer(bool entered);
+    void enqueuePlatformKeyboard(const KeyboardEvent &event);
+    bool pumpPlatformKeyboard();
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
@@ -138,6 +143,8 @@ private:
     input::PointerInput _pointerInput;
     input::PointerInput _platformPointerInput;
     input::PointerInput::MousePacket _platformMousePacket;
+    std::vector<KeyboardEvent> _platformKeyboard;
+    std::set<int> _pressedPlatformKeys;
     core::Scheduler *_scheduler{nullptr};
     bool _nativeSystems{false};
     bool _nativeUIQueue{false};

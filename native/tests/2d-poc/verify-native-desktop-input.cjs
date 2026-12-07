@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 
-module.exports = function verifyNativeDesktopInput(log, observeResizeNotification) {
+module.exports = function verifyNativeDesktopInput(log, observeResizeNotification, observeKeyboard) {
     const frames = new Map();
     const actions = new Map();
     let current;
@@ -35,7 +35,8 @@ module.exports = function verifyNativeDesktopInput(log, observeResizeNotificatio
     const result = JSON.parse(/R6_DESKTOP_RESULT (\{.*\})/.exec(log)?.[1] || 'null');
     assert.ok(result, /R6_DESKTOP_FAILED [^\r\n]+/.exec(log)?.[0] || 'missing desktop observations');
     const touchActions = ['touch-start', 'touch-move', 'touch-end', 'touch-restart', 'touch-cancel'];
-    assert.deepEqual([...actions.keys()], ['press', 'release', 'resize', ...(observeResizeNotification ? [] : touchActions)]);
+    const keyboardActions = observeKeyboard ? ['key-press', 'key-repeat', 'key-release'] : [];
+    assert.deepEqual([...actions.keys()], ['press', 'release', 'resize', ...(observeResizeNotification ? [] : touchActions), ...keyboardActions]);
     const counts = intervals => ['end', 'gap'].map(kind => {
         const rows = intervals.filter(interval => interval.kind === kind);
         const functions = rows.flatMap(row => row.scripts);
@@ -106,6 +107,14 @@ module.exports = function verifyNativeDesktopInput(log, observeResizeNotificatio
         result.checks.nativeTouch = touchActions.every((name, index) =>
             JSON.stringify(result.samples[name].color) === (index === 2 || index === 4 ? '[11,12,13]' : '[81,82,83]')
             && result.actions[name].transition.every(noScriptExecution));
+    }
+    if (observeKeyboard) {
+        const keyboard = [...log.matchAll(/^R7_DESKTOP_KEY ([\w-]+) (-?\d+) (\d+)\r?$/gm)]
+            .map(([, type, key, action]) => [type, Number(key), Number(action)]);
+        assert.deepEqual(keyboard, [['keydown', 65, 0], ['key-pressing', 65, 2], ['keyup', 65, 1]]);
+        result.keyboard = keyboard;
+        result.checks.nativeKeyboard = !result.keyboardBridge
+            && keyboardActions.flatMap(name => result.actions[name].transition).every(noScriptExecution);
     }
     return result;
 };

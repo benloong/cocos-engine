@@ -456,9 +456,24 @@ static bool runNativePointerOS(se::State& s) {
 }
 SE_BIND_FUNC(runNativePointerOS)
 
-enum class DesktopAction { PRESS, RELEASE, RESIZE, TOUCH_START, TOUCH_MOVE, TOUCH_END, TOUCH_RESTART, TOUCH_CANCEL };
+enum class DesktopAction { PRESS, RELEASE, RESIZE, TOUCH_START, TOUCH_MOVE, TOUCH_END, TOUCH_RESTART, TOUCH_CANCEL, KEY_PRESS, KEY_REPEAT, KEY_RELEASE };
 static DesktopAction desktopAction;
-static constexpr const char *desktopActions[]{"press", "release", "resize", "touch-start", "touch-move", "touch-end", "touch-restart", "touch-cancel"};
+static constexpr const char *desktopActions[]{"press", "release", "resize", "touch-start", "touch-move", "touch-end", "touch-restart", "touch-cancel",
+                                              "key-press", "key-repeat", "key-release"};
+
+class DesktopKeyboardListener final : public cc::RuntimeEventTarget::Listener {
+public:
+    explicit DesktopKeyboardListener(const char *type) : _type(type) {}
+
+    bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
+        if (!payload.keyboardEvent || !cc::RuntimeEventTarget::isNativeDispatch()) return false;
+        std::printf("R7_DESKTOP_KEY %s %d %d\n", _type, payload.keyboardEvent->key, static_cast<int>(payload.keyboardEvent->action));
+        return true;
+    }
+
+private:
+    const char *_type;
+};
 
 static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD) {
     KillTimer(hwnd, timer);
@@ -482,6 +497,18 @@ static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD
             delivered = GetWindowRect(hwnd, &outer)
                         && SetWindowPos(hwnd, nullptr, 0, 0, outer.right - outer.left + 160,
                                         outer.bottom - outer.top + 80, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            break;
+        }
+        case DesktopAction::KEY_PRESS:
+        case DesktopAction::KEY_REPEAT:
+        case DesktopAction::KEY_RELEASE: {
+            constexpr WPARAM key = 'A';
+            const bool release = desktopAction == DesktopAction::KEY_RELEASE;
+            const auto scan = MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC);
+            uint32_t flags = 1U | (scan << 16U);
+            if (desktopAction != DesktopAction::KEY_PRESS) flags |= 1U << 30U;
+            if (release) flags |= 1U << 31U;
+            delivered = PostMessageW(hwnd, release ? WM_KEYUP : WM_KEYDOWN, key, static_cast<LPARAM>(flags));
             break;
         }
         default: {
@@ -508,6 +535,15 @@ static bool scheduleDesktopAction(se::State &s) {
     const auto selected = std::find(std::begin(desktopActions), std::end(desktopActions), action);
     if (selected == std::end(desktopActions)) return false;
     desktopAction = static_cast<DesktopAction>(selected - std::begin(desktopActions));
+    if (desktopAction == DesktopAction::KEY_PRESS) {
+        for (const auto *type : {"keydown", "key-pressing", "keyup"}) {
+            auto *listener = new DesktopKeyboardListener(type);
+            listener->addRef();
+            listener->callback = reinterpret_cast<uintptr_t>(listener);
+            cc::Director::getInstance()->getInputEvents().on(type, listener);
+            listener->release();
+        }
+    }
     auto *manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>();
     auto *window = manager ? manager->getWindow(1) : nullptr;
     if (!window) return false;

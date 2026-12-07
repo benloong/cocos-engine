@@ -13,6 +13,7 @@
 
 namespace cc {
 class CCObject;
+class KeyboardEvent;
 struct NodeEvent;
 // Runtime listeners share the same ordering for native and script subscribers.
 // The payload belongs to the caller and is valid only during synchronous dispatch.
@@ -49,6 +50,7 @@ public:
         // Optional binding-owned arguments, borrowed for this synchronous emit.
         const void *rawScriptArguments{nullptr};
         NodeEvent *nodeEvent{nullptr};
+        const KeyboardEvent *keyboardEvent{nullptr};
         std::array<Argument, 5> arguments;
     };
     class Listener : public RefCounted {
