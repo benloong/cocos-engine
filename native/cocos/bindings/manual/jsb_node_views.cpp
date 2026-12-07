@@ -31,7 +31,7 @@ enum Method {
     CHILDREN_SET,
 };
 
-se::Value sharedProcessor, processorTarget, processorConstructor, uiProperties, vec3, quat, valueType;
+se::Value vec3, quat, valueType;
 se::Value arrayForEach, arrayIncludes;
 
 v8::Isolate *isolate() { return v8::Isolate::GetCurrent(); }
@@ -203,15 +203,21 @@ bool coordinates(Value node, Value values) {
 bool installNodeCoordinates(const se::Value &owner, const se::Value &values) {
     return coordinates(js(owner), js(values));
 }
+bool callNodeViewFactory(const char *name, const se::ValueArray &args, se::Value &result) {
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value cc, internal, factory;
+    return global->getProperty("cc", &cc) && cc.isObject() &&
+           cc.toObject()->getProperty("internal", &internal) && internal.isObject() &&
+           internal.toObject()->getProperty(name, &factory) && factory.isObject() &&
+           factory.toObject()->call(args, internal.toObject(), &result) && result.isObject();
+}
+
 bool createNodeProcessor(se::Object *owner, se::Value &result) {
-    se::HandleObject nodeSlot(se::Object::createArrayObject(1));
-    return nodeSlot && nodeSlot->defineOwnProperty("0", se::Value(owner)) &&
-           cc::bindings::createNodeProcessorView(processorTarget, processorConstructor, se::Value(nodeSlot),
-                                                 sharedProcessor, result, fail);
+    return callNodeViewFactory("createNodeEventView", {se::Value(owner)}, result);
 }
 
 bool createNodeUIProps(se::Value &result) {
-    return cc::bindings::allocateNodeView(uiProperties, result);
+    return callNodeViewFactory("createNodeUIProperties", {}, result);
 }
 
 bool installNodeUIAccessor(se::Object *object) {
@@ -225,6 +231,14 @@ bool installNodeUIAccessor(se::Object *object) {
 }
 
 bool installNodeTransformViews(se::Object *object) {
+    if (!vec3.isObject()) {
+        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+        se::Value cc;
+        if (!global->getProperty("cc", &cc) || !cc.isObject() ||
+            !cc.toObject()->getProperty("Vec3", &vec3) || !vec3.isObject() ||
+            !cc.toObject()->getProperty("Quat", &quat) || !quat.isObject() ||
+            !cc.toObject()->getProperty("ValueType", &valueType) || !valueType.isObject()) return false;
+    }
     return cc::bindings::initializeNodeTransformViews(se::Value(object), vec3, quat, valueType, true, installNodeCoordinates, fail);
 }
 
@@ -301,7 +315,7 @@ bool initializeScriptNodeViews(se::Object *owner) {
     return initializeScriptNodeRuntimeViews(owner, operations, fail);
 }
 
-bool initializeNativeNodeViewFactories() {
+bool initializeNativeNodeViewFactories(std::vector<se::Value> &getters) {
     auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
     se::Value array, prototype;
     if (!global->getProperty("Array", &array) || !array.isObject() ||
@@ -309,61 +323,17 @@ bool initializeNativeNodeViewFactories() {
         !prototype.toObject()->getProperty("forEach", &arrayForEach) ||
         !prototype.toObject()->getProperty("includes", &arrayIncludes)) return false;
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        for (auto *value : {&sharedProcessor, &processorTarget, &processorConstructor, &uiProperties,
-                            &vec3, &quat, &valueType, &arrayForEach, &arrayIncludes}) {
+        for (auto *value : {&vec3, &quat, &valueType, &arrayForEach, &arrayIncludes}) {
             value->setUndefined();
         }
     });
-    return true;
-}
-
-bool configureNativeNodeViews(const se::Value &metadata, const se::Value &reflectGet,
-                              se::Value &runtime) {
-    const auto read = [&](const char *field, se::Value &result) {
-        return reflectGet.toObject()->call({metadata, se::Value(field)}, nullptr, &result);
-    };
-    for (const auto &[field, value] : {std::pair<const char *, se::Value *>{"processor", &sharedProcessor},
-                                       {"ui", &uiProperties},
-                                       {"vec3", &vec3},
-                                       {"quat", &quat},
-                                       {"valueType", &valueType}}) {
-        if (!read(field, *value) || !value->isObject() || !value->toObject()->isFunction()) return fail("Invalid Node runtime metadata");
-    }
-    se::Value legacy;
-    if (!read("legacy", legacy) || !legacy.isObject()) return fail("Invalid Node legacy namespace");
-    publishSharedNodeRuntimeTypes(legacy, vec3, quat, valueType);
-
-    se::Value prototype;
-    if (!bind_node_event_processor(sharedProcessor.toObject()) ||
-        !createNodeProcessorConstructor(sharedProcessor, processorTarget, prototype, processorConstructor, fail)) return false;
-    auto owner = js(prototype).As<v8::Object>();
-    const struct {
-        const char *name;
-        Method method;
-        int length;
-    } methods[]{{"setEnabled", SET_ENABLED, 1}, {"reattach", REATTACH, 0}, {"destroy", DESTROY, 0}};
-    Value method;
-    for (const auto &entry : methods) {
-        if (!make(entry.method, entry.name, entry.length, {}, method) ||
-            !owner->DefineOwnProperty(context(), key(entry.name), method, v8::None).FromMaybe(false)) return false;
-    }
-    if (!make(ENABLED, "get", 0, {}, method)) return false;
-    v8::PropertyDescriptor enabled(method, undefined());
-    enabled.set_configurable(true);
-    if (!owner->DefineProperty(context(), key("isEnabled"), enabled).FromMaybe(false)) return false;
-
-    se::HandleObject packet(se::Object::createPlainObject());
-    se::HandleObject getters(se::Object::createPlainObject());
-    if (!packet || !getters) return false;
     for (const auto *field : NODE_RUNTIME_FIELDS) {
-        se::Value getter;
+        Value method;
         if (!make(FIELD, "", 0, {key(field)}, method)) return false;
+        se::Value getter;
         root(method, getter);
-        if (!getters->defineOwnProperty(field, getter)) return false;
+        getters.emplace_back(std::move(getter));
     }
-    if (!packet->defineOwnProperty("getters", se::Value(getters)) ||
-        !packet->defineOwnProperty("processor", processorConstructor)) return false;
-    runtime.setObject(packet, true);
     return true;
 }
 
@@ -373,12 +343,6 @@ bool createNativeNodeChildrenAccessors(se::Value &getter, se::Value &setter) {
     root(getChildren, getter);
     root(setChildren, setter);
     return true;
-}
-bool bindNativeNodePointerViews(se::Object *nodePrototype) {
-    if (!processorConstructor.isObject()) return true;
-    se::Value prototype;
-    return processorConstructor.toObject()->getProperty("prototype", &prototype) && prototype.isObject() &&
-           bind_pointer_node_views(nodePrototype, prototype.toObject());
 }
 } // namespace cc::bindings
 #endif

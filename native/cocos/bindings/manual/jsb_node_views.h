@@ -26,9 +26,7 @@ inline constexpr const char *NODE_RUNTIME_FIELDS[]{
     "_sharedFloat32Arr",
 };
 
-bool initializeNativeNodeViewFactories();
-bool configureNativeNodeViews(const se::Value &metadata, const se::Value &reflectGet, se::Value &runtime);
-bool bindNativeNodePointerViews(se::Object *nodePrototype);
+bool initializeNativeNodeViewFactories(std::vector<se::Value> &getters);
 bool initializeScriptNodeViews(se::Object *owner);
 bool createNativeNodeChildrenAccessors(se::Value &getter, se::Value &setter);
 bool installNativeNodeVectorAccessor(v8::Local<v8::Value> owner, v8::Local<v8::Value> key,

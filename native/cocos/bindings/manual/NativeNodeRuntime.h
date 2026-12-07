@@ -54,8 +54,7 @@ struct NativeNodeViewCompatibility {
 };
 const NativeNodeViewCompatibility &nativeNodeViewCompatibility();
 bool tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::Local<v8::Array> data);
-void publishSharedNodeRuntimeTypes(const se::Value &legacy, const se::Value &vec3,
-                                   const se::Value &quat, const se::Value &valueType);
+bool initializeNativeNodeScriptTypes();
 } // namespace cc::bindings
 enum class DirectorAssetOperation { PERSISTENT_SCENE_CHANGED,
                                     RELEASE_SCENE_ASSETS,

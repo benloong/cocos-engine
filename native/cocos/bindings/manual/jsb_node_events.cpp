@@ -268,6 +268,12 @@ public:
         if (map.IsEmpty() || !map->Get(context, v8::Number::New(isolate, static_cast<double>(handle))).ToLocal(&entry) || !entry->IsArray() || !entry.As<v8::Array>()->Get(context, 0).ToLocal(&function) || !function->IsFunction()) return true;
         se::Value callbackValue;
         se::internal::jsToSeValue(isolate, function, &callbackValue);
+        if (payload.scriptArgumentArray) {
+            const auto &array = *static_cast<const se::Value *>(payload.scriptArgumentArray);
+            se::Value callback, result;
+            return callbackValue.toObject()->getProperty("invokeWithArguments", &callback) && callback.isObject() &&
+                   callback.toObject()->call({array}, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        }
         se::ValueArray args(5);
         std::vector<cc::NodeEvent *> argumentEvents;
         if (payload.scriptArguments)
@@ -357,6 +363,13 @@ bool onNodeEvent(se::State &s) {
     listener->once = a[6].toBoolean();
     node->getRuntimeEventProcessor()->listeners(a[5].toBoolean()).on(a[1].toString(), listener);
     listener->release();
+    const auto &type = a[1].toString();
+    if (type.rfind("touch-", 0) == 0 || type.rfind("mouse-", 0) == 0) {
+        se::Value processor;
+        if (cc::bindings::getNativeNodeProcessor(node, processor) && processor.isObject()) {
+            return set_pointer_processor_registered(processor.toObject(), true);
+        }
+    }
     return true;
 }
 SE_BIND_FUNC(onNodeEvent)
@@ -405,9 +418,15 @@ bool emitNodeEvent(se::State &s) {
     if (!node || s.args().size() < 2 || !s.args()[1].isString()) return false;
     if (auto *processor = node->getRuntimeEventProcessor(false)) {
         se::ValueArray args(5);
-        for (size_t i = 2; i < s.args().size() && i < 7; ++i) args[i - 2] = s.args()[i];
+        const bool boxed = s.args().size() == 3 && s.args()[2].isObject() && s.args()[2].toObject()->isArray();
+        if (boxed) {
+            for (size_t i = 0; i < args.size(); ++i) s.args()[2].toObject()->getArrayElement(i, &args[i]);
+        } else {
+            for (size_t i = 2; i < s.args().size() && i < 7; ++i) args[i - 2] = s.args()[i];
+        }
         cc::RuntimeEventTarget::Event payload;
         payload.scriptArguments = &args;
+        if (boxed) payload.scriptArgumentArray = &s.args()[2];
         for (size_t i = 0; i < args.size(); ++i) {
             const auto &value = args[i];
             if (value.isNull())

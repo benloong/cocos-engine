@@ -95,8 +95,7 @@ function handleNativeTouchEnd (this: TouchEndProcessor, event: EventTouch): void
     }
 }
 
-const runtimeSetup = jsb.Node._installNativeShell;
-const nativeNodeRuntime = typeof runtimeSetup === 'function';
+const nativeNodeRuntime = typeof jsb.Node.prototype._getChildrenView === 'function';
 const NodeCls: any = Node;
 
 NodeCls.reserveContentsForAllSyncablePrefabTag = reserveContentsForAllSyncablePrefabTag;
@@ -1829,20 +1828,20 @@ nodeProto._setFinalOpacity = function (v: number): void {
     this._sharedFloat32Arr[3] = v;
 }
 
-Object.assign(SharedNodeEventProcessor.prototype, { _handleTouchEnd: handleNativeTouchEnd });
-if (typeof nodeProto._destroyShellProcessor === 'function') installNativeHoverHandlers(SharedNodeEventProcessor.prototype);
 cclegacy.internal.invokeNodeViewHook = (receiver, hook, argument) => invokeScriptEvent(() => {
     if (argument) hook(receiver);
     else hook.call(receiver);
 });
-const runtimeViews = nativeNodeRuntime ? runtimeSetup(undefined, { runtime: {
-    processor: SharedNodeEventProcessor, ui: NodeUIProperties, vec3: Vec3, quat: Quat, valueType: ValueType, legacy: cclegacy,
-} }) : undefined;
-const nodeRuntime = createLegacyNodeRuntime(runtimeViews?.processor);
+const nodeRuntime = createLegacyNodeRuntime();
 const NodeEventProcessor = nodeRuntime.processor;
-if (!nativeNodeRuntime && typeof nodeProto._destroyShellProcessor === 'function') {
+Object.assign(NodeEventProcessor.prototype, { _handleTouchEnd: handleNativeTouchEnd });
+if (typeof nodeProto._destroyShellProcessor === 'function') {
     Object.assign(NodeEventProcessor.prototype, { destroy (): void { (this.node as any)._destroyShellProcessor(); } });
+    installNativeHoverHandlers(NodeEventProcessor.prototype);
 }
+cclegacy.internal.createNodeEventView = (node: Node) => new NodeEventProcessor(node);
+cclegacy.internal.createNodeUIProperties = (node: Node) => new NodeUIProperties(node);
+cclegacy.internal.destroyNodeEventListeners = SharedNodeEventProcessor.prototype.destroy;
 nodeProto._ctor = nodeRuntime.ctor;
 
 nodePolyfill(Node);

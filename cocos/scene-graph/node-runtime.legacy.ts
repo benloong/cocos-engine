@@ -5,10 +5,12 @@ import { NodeUIProperties } from './node-ui-properties';
 import { Vec3, Quat } from '../core/math';
 import { installNodeTransformViews } from './node-local-transform.jsb';
 import { cclegacy } from '../core/global-exports';
+import { callNativeEvent, eventIdentity, invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
+import { CCObject, isValid } from '../core/data/object';
 import { nativeComponentAPI } from './component.jsb';
 declare const jsb: any;
 
-export function createLegacyNodeRuntime (nativeProcessor?: typeof SharedNodeEventProcessor): any {
+export function createLegacyNodeRuntime (): any {
 class NodeEventProcessor extends SharedNodeEventProcessor {
     constructor (node: Node) {
         super(node);
@@ -36,9 +38,68 @@ class NodeEventProcessor extends SharedNodeEventProcessor {
             },
         });
     }
+    private nativeListeners (capture: boolean): any {
+        const node = this.node;
+        const api = jsb.Node;
+        return {
+            on: (type, callback, target, once = false) => {
+                const callbackId = eventIdentity(callback);
+                const targetId = eventIdentity(target);
+                if (api._hasEvent(node, String(type), callbackId, targetId, capture)) return callback;
+                (this as any)._tryEmittingAddEvent(type);
+                const invoke = (...args: unknown[]): boolean => invokeScriptEvent(() => {
+                    this.refreshPointerFlags();
+                    if (!(target instanceof CCObject) || isValid(target, true)) callback.apply(target || undefined, args);
+                });
+                Object.assign(invoke, { invokeWithArguments: (args: unknown[]): boolean => invoke(...args) });
+                api._onEvent(node, String(type), callbackId, targetId, invoke, capture, once, target);
+                return callback;
+            },
+            off: (type, callback, target) => {
+                api._offEvent(node, String(type), callback ? eventIdentity(callback) : 0, eventIdentity(target), capture);
+                this.refreshPointerFlags();
+            },
+            hasEventListener: (type, callback, target) => api._hasEvent(node, String(type), callback ? eventIdentity(callback) : 0, eventIdentity(target), capture),
+            removeAll: (type) => {
+                if (typeof type === 'string' || typeof type === 'number') api._offEvent(node, String(type), 0, 0, capture);
+                else if (type) api._removeEventTarget(node, eventIdentity(type), capture, type);
+                this.refreshPointerFlags();
+            },
+            clear: () => {
+                api._clearEvents(node, capture);
+                this.refreshPointerFlags();
+            },
+        };
+    }
+
+    private refreshPointerFlags (): void {
+        this.shouldHandleEventTouch = (this as any)._hasTouchListeners();
+        this.shouldHandleEventMouse = (this as any)._hasMouseListeners();
+    }
+
+    public on (type, callback, target?, useCapture = false): any {
+        const listeners = useCapture ? (this.capturingTarget ??= this.nativeListeners(true))
+            : (this.bubblingTarget ??= this.nativeListeners(false));
+        return listeners.on(type, callback, target);
+    }
+
+    public once (type, callback, target?, useCapture = false): any {
+        const listeners = useCapture ? (this.capturingTarget ??= this.nativeListeners(true))
+            : (this.bubblingTarget ??= this.nativeListeners(false));
+        return listeners.on(type, callback, target, true);
+    }
+
+    public emit (type, arg0?: unknown, arg1?: unknown, arg2?: unknown, arg3?: unknown, arg4?: unknown): void {
+        callNativeEvent(() => jsb.Node._emitEvent(this.node, String(type), [arg0, arg1, arg2, arg3, arg4]));
+    }
+
+    public dispatchEvent (event): void {
+        callNativeEvent(() => jsb.Node._dispatchEvent(this.node, event));
+    }
+
 }
 
-if (!nativeProcessor && typeof jsb.Node._inputEnabled === 'function') {
+if (typeof jsb.Node._inputEnabled === 'function') {
     Object.defineProperty(NodeEventProcessor.prototype, 'isEnabled', {
         configurable: true,
         get () { return jsb.Node._inputEnabled(this.node); },
@@ -58,8 +119,7 @@ function initializeNodeMathViews (this: any): void {
 }
 
 function initializeNodeRuntimeViews (this: any): void {
-    const Processor = nativeProcessor ?? NodeEventProcessor;
-    this._eventProcessor = new Processor(this);
+    this._eventProcessor = new NodeEventProcessor(this);
     this._rememberShellProcessor?.(this._eventProcessor);
     this._uiProps = new NodeUIProperties(this);
     if (jsb.Node._createUIComponent) {
@@ -112,26 +172,6 @@ nodeProto._ctor = function (name?: string) {
 
     return {
         ctor: nodeProto._ctor,
-        processor: nativeProcessor ?? NodeEventProcessor, initializeRuntime: initializeNodeRuntimeViews, initializeMath: initializeNodeMathViews,
-        installGetters (getters: any, runtimeFields: string[]) {
-    for (const field of runtimeFields) {
-        getters[field] = function () {
-            if (this._isShellReleased?.() && ['_lpos', '_lrot', '_lscale'].includes(field)) {
-                for (const name of ['_lpos', '_lrot', '_lscale']) Object.defineProperty(this, name, {
-                    configurable: true, enumerable: true, writable: true, value: null,
-                });
-                initializeNodeMathViews.call(this);
-                return this[field];
-            }
-            // Replace all lazy accessors before constructors can read another
-            // view of this same node. C++ already owns hierarchy and lifetime.
-            for (const name of runtimeFields) Object.defineProperty(this, name, {
-                configurable: true, enumerable: true, writable: true, value: null,
-            });
-            initializeNodeRuntimeViews.call(this);
-            return this[field];
-        };
-    }
-        },
+        processor: NodeEventProcessor, initializeRuntime: initializeNodeRuntimeViews, initializeMath: initializeNodeMathViews,
     };
 }

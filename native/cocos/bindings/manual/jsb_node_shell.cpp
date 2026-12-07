@@ -202,6 +202,19 @@ bool rememberProcessor(se::State& state) {
         ? static_cast<Node*>(state.nativeThisObject()) : nullptr;
     uint64_t identity = 0;
     if (node && !native_event_identity(state.args()[0].toObject()->_getJSObject(), identity)) return false;
+    if (node && !processorDestructMethod.isObject()) {
+        const auto &view = state.args()[0];
+        se::Value cc, internal, prototype;
+        auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+        if (!initializeNativeNodeScriptTypes() ||
+            !global->getProperty("cc", &cc) || !cc.isObject() ||
+            !cc.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
+            !internal.toObject()->getProperty("destroyNodeEventListeners", &legacyProcessorDestruct) ||
+            !shell.getPrototype.toObject()->call({view}, nullptr, &prototype) || !prototype.isObject() ||
+            !bind_pointer_node_views(__jsb_cc_Node_proto, prototype.toObject()) ||
+            !prototype.toObject()->getProperty("onUpdatingSiblingIndex", &defaultOrderMethod) ||
+            !prototype.toObject()->getProperty("destroy", &processorDestructMethod)) return false;
+    }
     if (!shell.write(owner, "processor", state.args()[0])) return false;
     if (node) {
         node->ensureRuntimeChildSignals();
@@ -350,33 +363,6 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
     return true;
 }
 
-bool installShell(se::State& state) {
-    if (state.args().size() != 2 || !state.args()[1].isObject()) return false;
-    se::Value metadata, type, prototype;
-    if (!shell.reflectGet.toObject()->call({state.args()[1], se::Value("runtime")}, nullptr, &metadata) || !metadata.isObject() ||
-        !metadata.toObject()->getProperty("processor", &type) || !type.isObject() ||
-        !type.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
-        !prototype.toObject()->getProperty("onUpdatingSiblingIndex", &defaultOrderMethod) ||
-        !prototype.toObject()->getProperty("destroy", &legacyProcessorDestruct)) return false;
-    se::Value fields, processor;
-    if (!configureNativeNodeViews(metadata, shell.reflectGet, state.rval()) ||
-        !state.rval().toObject()->getProperty("getters", &fields) || !fields.isObject() ||
-        !state.rval().toObject()->getProperty("processor", &processor) || !processor.isObject() ||
-        !processor.toObject()->getProperty("prototype", &prototype) || !prototype.isObject() ||
-        !prototype.toObject()->getProperty("destroy", &processorDestructMethod)) return false;
-    std::vector<se::Value> getters;
-    for (auto* name : NODE_RUNTIME_FIELDS) {
-        se::Value value;
-        if (!fields.toObject()->getProperty(name, &value) || !value.isObject() || !value.toObject()->isFunction()) return false;
-        getters.emplace_back(value.toObject(), true);
-    }
-    se::Value descriptors;
-    if (!describeRuntimeViews(getters, descriptors)) return false;
-    runtimeGetters = std::move(getters);
-    runtimeAccessorDescriptors = std::move(descriptors);
-    return bindNativeNodePointerViews(__jsb_cc_Node_proto);
-}
-SE_BIND_FUNC(installShell)
 } // namespace
 
 bool hasNativeNodeShell() { return !runtimeGetters.empty(); }
@@ -570,7 +556,8 @@ bool destructNativeNodeShell(Node* node) {
     return true;
 }
 bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
-    if (!shell.initialize() || !initializeNativeNodeViewFactories()) return false;
+    if (!shell.initialize() || !initializeNativeNodeViewFactories(runtimeGetters) ||
+        !describeRuntimeViews(runtimeGetters, runtimeAccessorDescriptors)) return false;
     installListeners = listeners;
     Node::setChildrenViewObserver(synchronizeNativeChildren);
     Director::getInstance()->getPointerEvents().setHoverObserver([](Node* node) {
@@ -596,7 +583,7 @@ bool registerNativeNodeShell(se::Object* nodeClass, void (*listeners)(Node*)) {
         installListeners = nullptr;
         shell = {};
     });
-    const bool installed = nodeClass->defineFunction("_installNativeShell", _SE(installShell)) && nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
+    const bool installed = nodeClass->defineFunction("_hoveredNode", _SE(hoveredNode)) && __jsb_cc_Node_proto->defineFunction("_getChildrenView", _SE(getChildrenView)) && __jsb_cc_Node_proto->defineFunction("_rememberShellProcessor", _SE(rememberProcessor)) && __jsb_cc_Node_proto->defineFunction("_rememberShellViews", _SE(rememberViews)) && __jsb_cc_Node_proto->defineFunction("_shellState", _SE(shellState)) && __jsb_cc_Node_proto->defineFunction("_destructShell", _SE(destructFields)) && __jsb_cc_Node_proto->defineFunction("_destroyShellProcessor", _SE(destroyProcessor)) && __jsb_cc_Node_proto->defineFunction("_isShellReleased", _SE(shellReleased)) && __jsb_cc_Node_proto->defineFunction("_setChildrenView", _SE(setChildrenView));
     if (!installed || !__jsb_cc_Node_proto->getProperty("destruct", &nativeDestructMethod) ||
         !__jsb_cc_Node_proto->getProperty("_destructShell", &fieldDestructMethod)) return false;
     if (!register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellProcessor", rememberProcessor, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_rememberShellViews", rememberViews, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_isShellReleased", shellReleased, true) || !register_native_node_runtime_method(__jsb_cc_Node_proto, "_destroyShellProcessor", destroyProcessor, true)) return false;

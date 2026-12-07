@@ -2067,13 +2067,18 @@ bool cc::bindings::tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::L
            method->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
 }
 
-void cc::bindings::publishSharedNodeRuntimeTypes(const se::Value &nodeNamespace, const se::Value &vector,
-                                                const se::Value &rotation, const se::Value &base) {
+bool cc::bindings::initializeNativeNodeScriptTypes() {
+    if (legacy.isObject()) return true;
     initialize();
-    legacy = nodeNamespace;
-    vec3 = vector;
-    quat = rotation;
-    valueType = base;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value object;
+    if (!global->getProperty("cc", &object) || !object.isObject()) return false;
+    auto *scope = object.toObject();
+    if (!scope->getProperty("Vec3", &vec3) || !vec3.isObject() ||
+        !scope->getProperty("Quat", &quat) || !quat.isObject() ||
+        !scope->getProperty("ValueType", &valueType) || !valueType.isObject()) return false;
+    legacy = object;
+    return true;
 }
 
 bool initialize_native_component_class_lookup() {
@@ -2101,7 +2106,7 @@ bool initialize_native_component_class_lookup() {
 }
 
 bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second) {
-    if (!legacy.isObject()) return false;
+    if (!cc::bindings::initializeNativeNodeScriptTypes()) return false;
     v8::TryCatch catcher(isolate());
     Value a, b, release, ignored;
     se::internal::seToJsValue(isolate(), first, &a);
