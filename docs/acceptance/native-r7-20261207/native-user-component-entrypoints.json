@@ -1,0 +1,308 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "source": "d0944add6b36e0c40e8e29905401bb2143a5bf4c",
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "d3e2ddc3250f381e8f7acf2bfd4b1bda659744ab70942abdef1c6e7746d8e949",
+  "engineJSSHA256": "b3cbba05c8180b824bb6e40ee38fb68e2834ab9c6594ddb84b8e87a798b93533",
+  "webImplementationChanged": false,
+  "seApiChanged": false,
+  "swigInterfacesChanged": true,
+  "fixture": {
+    "base": "r7-layout-codec-data",
+    "preparedData": "r7-native-only-pure-data",
+    "exportedScene": "assets/main/import/9a/9a028175-6776-465c-9586-ae4e3436e786.json",
+    "exportedSceneSHA256": "17ad2d883379b61e7a03d2cedc7106d608c6c8e3057a93c5ab7b604d9985662d",
+    "legacyComponentId": "2768fg9y79HRb2uMwJMsTuZ",
+    "scope": "Current Native engine rebuilt from source. An existing Native export was copied and its project preload module replaced by an empty module for pure built-in boot. The old compiled Scene bytes are identical. The old Prefab uses a serialized legacy-format fixture."
+  },
+  "lifecycle": {
+    "report": "r7-native-only-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ]
+  },
+  "specialized": {
+    "specialized": {
+      "report": "r7-native-only-specialized/results.json",
+      "cases": [
+        {
+          "name": "r7-component-entrypoints",
+          "states": {
+            "constructRejected": true,
+            "decorateRejected": true,
+            "registerRejected": true,
+            "unregistered": true,
+            "privateFactoryClosed": true,
+            "addRejected": true,
+            "noDependencyAttached": true,
+            "boundMountRejected": true,
+            "ordinaryRegistration": true,
+            "publicAPI": true,
+            "spriteBindingConstructor": true
+          },
+          "logSHA256": "7ee30d630487869ec1433d75c770a06a6102141746e0b10aa1a17ae81b07712f"
+        },
+        {
+          "name": "r7-reject-old-scene",
+          "states": {
+            "publicDeserializeRejected": true,
+            "assetImportRejected": true,
+            "exportedSceneRejected": true,
+            "legacyClassFinderRejected": true,
+            "userConstructorSkipped": true,
+            "sceneUnchanged": true,
+            "cloningRestored": true,
+            "recoveredObjectGraph": true
+          },
+          "logSHA256": "a0a83563130aee2c285371d8ca59c59638ebcd0c40caa0c1d9727d83e96d759f"
+        },
+        {
+          "name": "r7-reject-old-prefab",
+          "states": {
+            "publicDeserializeRejected": true,
+            "assetImportRejected": true,
+            "legacyClassFinderRejected": true,
+            "userConstructorSkipped": true,
+            "sceneUnchanged": true,
+            "cloningRestored": true,
+            "recoveredObjectGraph": true,
+            "recoveredPrefabInstance": true
+          },
+          "logSHA256": "f780cacf5e235bdec629ba52548ce9905e7ec2f821f892fdae3722ca04c98cfd"
+        }
+      ]
+    },
+    "serialization": {
+      "report": "r7-native-only-serialization/results.json",
+      "reference": "r5-closeout-accepted-roundtrip/results.json",
+      "cases": [
+        {
+          "name": "r5-prefab-roundtrip",
+          "logSHA256": "97c791c711a2f70cd3d195057ca2a8f6718dae7f68489a01781091c255a9215c"
+        },
+        {
+          "name": "r5-scene-roundtrip",
+          "logSHA256": "07e428bfe4e3e0f146b11806bf1cfeaa64cdc14ffbd747a71c458a500fff194d"
+        },
+        {
+          "name": "r5-scene-globals-roundtrip",
+          "logSHA256": "46890d5d9400484e26bd70d4075cdb3f0c7420ec94f56b77b14355764d96a8db"
+        }
+      ]
+    },
+    "assembly": {
+      "report": "r7-native-only-assembly/results.json",
+      "reference": "r5-closeout-accepted-prefab/results.json",
+      "cases": [
+        {
+          "name": "r5-prefab-nested",
+          "logSHA256": "223afbf5b9b67b067d533f5f202a0e7b530ffc6710a085dc35e3940890f1f235"
+        },
+        {
+          "name": "r5-prefab-override-failure",
+          "states": {
+            "failedAttempt": {
+              "originalError": true,
+              "unexpanded": true,
+              "targetMapRestored": true,
+              "rootStillAttached": true,
+              "rootName": "instance",
+              "childCount": 0,
+              "mountedChildDetached": true,
+              "mountedComponentDetached": true,
+              "cloneStillValid": false
+            }
+          },
+          "logSHA256": "fdce9fe6b37431addae8a46ad28514e229deb89d3405bd42b125e8a58b2ab21a"
+        },
+        {
+          "name": "r5-prefab-target-failure",
+          "states": {
+            "failedAttempt": {
+              "originalError": true,
+              "unexpanded": true,
+              "targetMapRestored": true,
+              "rootStillAttached": true,
+              "rootName": "instance",
+              "childCount": 0,
+              "mountedChildDetached": true,
+              "mountedComponentDetached": true,
+              "cloneStillValid": false,
+              "targetLinkUnpublished": true,
+              "siblingUnexpanded": true,
+              "siblingMapRestored": true,
+              "siblingChildCount": 0,
+              "siblingCloneStillValid": false
+            }
+          },
+          "logSHA256": "aa88035388499f8e16248b7dd62446e725fd236654f56e47721b4c9c25fcb302"
+        }
+      ]
+    }
+  },
+  "desktop": {
+    "report": "r7-native-only-desktop.json",
+    "rawLog": "frame-baseline-sTIG27/player.log",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 15,
+        "gaps": 16
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 15,
+        "gaps": 16
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": "r7-native-only-shrink.json",
+    "rawLog": "frame-baseline-lGbztb/player.log",
+    "measuredFrames": 175,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "swig": {
+    "reference": "docs/acceptance/native-r7-20261205/installer-and-public-surface.json",
+    "unchangedGeneratedFiles": [
+      {
+        "file": "jsb_scene_auto.h",
+        "sha256": "ed0c33194d52b4361c6532cc5d4306747c0fe5b421a9c6e9b5fe4e8986e98dd8"
+      },
+      {
+        "file": "jsb_2d_auto.h",
+        "sha256": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1"
+      },
+      {
+        "file": "jsb_2d_auto.cpp",
+        "sha256": "556522602a846a8a5dd36f882603c23db3c45db2f663a9893efe1023e4ced59e"
+      },
+      {
+        "file": "jsb_assets_auto.h",
+        "sha256": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5"
+      },
+      {
+        "file": "jsb_assets_auto.cpp",
+        "sha256": "95a9c7478477f62b33d0fed4e41b811838f7d53e488e037f05bbdf3c86b9ab22"
+      },
+      {
+        "file": "jsb_render_auto.h",
+        "sha256": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3"
+      },
+      {
+        "file": "jsb_render_auto.cpp",
+        "sha256": "f45ea24fe9f102406dd12fa69f445784f728643ff6f1d5fad222aa7f1e757177"
+      }
+    ],
+    "regeneratedScene": {
+      "file": "jsb_scene_auto.cpp",
+      "sha256": "f510d6192b510e063499754e7671c3dcb2087fdd46af2672240b8dc895e77f49",
+      "rejectingOverloads": 2
+    }
+  },
+  "reproduction": {
+    "workingDirectory": "repository root",
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "coverage": "CC_NATIVE_FRAME_COVERAGE=1 for frame tests",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/build-graphics-gpu-engine.cjs WINDOWS graphics --release-out native/tests/2d-poc/build/r7-native-only-engine",
+      "node native/tests/2d-poc/prepare-native-only-data.cjs native/tests/2d-poc/build/r7-layout-codec-data native/tests/2d-poc/build/r7-native-only-engine native/tests/2d-poc/build/r7-native-only-pure-data",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> native/tests/2d-poc/build/r7-native-only-pure-data --extension=ccobject-r7-native-only-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> native/tests/2d-poc/build/r7-native-only-pure-data --extension=ccobject-r5-serialization-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> native/tests/2d-poc/build/r7-native-only-pure-data --extension=ccobject-r5-prefab-assembly-fixture.js",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> <player> native/tests/2d-poc/build/r7-native-only-pure-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs <player> native/tests/2d-poc/build/r7-native-only-pure-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs <player> native/tests/2d-poc/build/r7-native-only-pure-data <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
