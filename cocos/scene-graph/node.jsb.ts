@@ -53,7 +53,6 @@ import { patch_cc_Node } from '../native-binding/decorators';
 import type { Node as JsbNode } from './node';
 import { DispatcherEventType, NodeEventProcessor as SharedNodeEventProcessor } from './node-event-processor';
 import type { EventTouch, Touch } from '../input/types';
-import { EventMouse } from '../input/types/event/event-mouse';
 import { invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
 import { installNativeHoverHandlers } from './node-hover.jsb';
 
@@ -1907,19 +1906,6 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     } else jsb.Node._installNativeShell(getters);
 }
 
-if (typeof jsb.Director?._installNodePointerMethods === 'function') {
-    const proto = NodeEventProcessor.prototype as any;
-    jsb.Director._installNodePointerMethods({
-        ui: nodeProto._getUITransformComp, dispatch: nodeProto.dispatchEvent,
-        mouse: proto._handleEventMouse, down: proto._handleMouseDown, up: proto._handleMouseUp,
-        move: proto._handleMouseMove, wheel: proto._handleMouseWheel,
-        enter: proto._handleMouseEnter, leave: proto._handleMouseLeave,
-        location: EventMouse.prototype.getLocation,
-        mousePrototype: EventMouse.prototype,
-        touch: proto._handleEventTouch, tstart: proto._handleTouchStart, tmove: proto._handleTouchMove,
-        tend: proto._handleTouchEnd, tcancel: proto._handleTouchCancel,
-    });
-}
 
 if (nativeDestruction && jsb.Node._installNativeShell?.length === 5) {
     jsb.Node._installNativeShell(undefined, { objectDestruction: {

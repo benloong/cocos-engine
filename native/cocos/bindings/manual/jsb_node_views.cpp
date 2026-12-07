@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_node_views.h"
+#include "bindings/manual/jsb_pointer_dispatcher.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>
@@ -369,6 +370,12 @@ bool createNativeNodeChildrenAccessors(se::Value &getter, se::Value &setter) {
     root(getChildren, getter);
     root(setChildren, setter);
     return true;
+}
+bool bindNativeNodePointerViews(se::Object *nodePrototype) {
+    if (!processorConstructor.isObject()) return true;
+    se::Value prototype;
+    return processorConstructor.toObject()->getProperty("prototype", &prototype) && prototype.isObject() &&
+           bind_pointer_node_views(nodePrototype, prototype.toObject());
 }
 } // namespace cc::bindings
 #endif

@@ -28,6 +28,7 @@ inline constexpr const char *NODE_RUNTIME_FIELDS[]{
 
 bool initializeNativeNodeViewFactories();
 bool configureNativeNodeViews(const se::Value &metadata, const se::Value &reflectGet, se::Value &runtime, se::Value &legacy);
+bool bindNativeNodePointerViews(se::Object *nodePrototype);
 bool initializeScriptNodeViews(se::Object *owner);
 bool createNativeNodeChildrenAccessors(se::Value &getter, se::Value &setter);
 bool installNativeNodeVectorAccessor(v8::Local<v8::Value> owner, v8::Local<v8::Value> key,

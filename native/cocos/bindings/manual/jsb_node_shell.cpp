@@ -444,7 +444,7 @@ bool installShell(se::State& state) {
     nativeCleanup = cleanup;
     runtimeGetters = std::move(getters);
     runtimeAccessorDescriptors = std::move(descriptors);
-    return true;
+    return bindNativeNodePointerViews(__jsb_cc_Node_proto);
 }
 SE_BIND_FUNC(installShell)
 } // namespace
