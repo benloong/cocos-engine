@@ -12,8 +12,13 @@ function installScreenFacadeObserver(override) {
     };
     Object.defineProperty(wrapped, 'length', { value: setup.length }); jsb.Director._installPointerSources = wrapped;
 }
-function installScreenFacadeFixture(cc, mode, override) {
+function installScreenFacadeFixture(cc, mode, override, withoutInstaller) {
     const { director, screen, settings } = cc, native = mode === 'ON', restart = ['ON', 'OLD'].includes(mode), load = director.loadScene;
+    if (withoutInstaller && override) {
+        const prototype = Object.getPrototypeOf(screen);
+        const original = Object.getOwnPropertyDescriptor(prototype, 'devicePixelRatio').get;
+        Object.defineProperty(prototype, 'devicePixelRatio', { configurable: true, get() { return Reflect.apply(original, this, []); } });
+    }
     const check = (ok, why) => { if (!ok) throw Error(why); };
     director.loadScene = function (_name, launched, unloaded) { director.loadScene = load; director.runSceneImmediate(new cc.Scene('Public Screen'), unloaded, launched); setTimeout(() => run().catch(error => { console.error('SCREEN_FACADE_FAILED ' + error.stack); cc.game.end(); }), 250); return true; };
     async function run() {
@@ -21,8 +26,8 @@ function installScreenFacadeFixture(cc, mode, override) {
         const adapter = globalThis.__screenAdapter, legacy = globalThis.__screenLegacy, proto = Object.getPrototypeOf(screen), state = globalThis.__screenFacadeState;
         const entries = [['init','value',0],['devicePixelRatio','get',0],['windowSize','get',0],['windowSize','set',1],['resolution','get',0],['supportsFullScreen','get',0],['fullScreen','value',0],['requestFullScreen','value',3],['exitFullScreen','value',0],['autoFullScreen','value',2],['disableAutoFullScreen','value',1],['on','value',3],['once','value',3],['off','value',3]];
         const methods = entries.map(([name, part]) => Object.getOwnPropertyDescriptor(proto, name)[part]);
-        const signatures = methods.map((fn, i) => { const flag = Function.prototype.toString.call(fn).includes('[native code]'); check(flag === (native && !(override && i === 1)), 'method implementation'); if (!(override && i === 1)) check(fn.length === entries[i][2] && fn.name === (entries[i][1] === 'value' ? entries[i][0] : entries[i][1] + ' ' + entries[i][0]), 'method metadata'); return flag; });
-        check(state.early === (native ? 1 : 0) && !state.probed, 'metadata/getter');
+        const signatures = methods.map((fn, i) => { const flag = Function.prototype.toString.call(fn).includes('[native code]'); check(flag === (native && !withoutInstaller && !(override && i === 1)), 'method implementation'); if (!(override && i === 1)) check(fn.length === entries[i][2] && fn.name === (entries[i][1] === 'value' ? entries[i][0] : entries[i][1] + ' ' + entries[i][0]), 'method metadata'); return flag; });
+        check(state.early === (native && !withoutInstaller ? 1 : 0) && !state.probed, 'metadata/getter');
         const cases = {}, observations = [], trace = [], symbol = Symbol('value'), sentinel = Symbol('error'), large = (1n << 231n) + 17n; let result;
         const driver = { invoke() { try { result = { value: Reflect.apply(this.method, this.owner, this.args) }; } catch (error) { result = { threw: true, error }; } } };
         const attempt = (name, owner, method, args = []) => { Object.assign(driver, { owner, method, args }); observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return result; };

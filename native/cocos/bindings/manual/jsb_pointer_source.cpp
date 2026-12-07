@@ -12,11 +12,6 @@ bool install(se::State& state) {
         state.rval().setBoolean(installed);
         return installed;
     }
-    if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "screen-facade") {
-        const bool installed = install_native_screen_facade_methods(state.args()[0].toObject()->_getJSObject());
-        state.rval().setBoolean(installed);
-        return installed;
-    }
     if (state.args().size() == 2 && state.args()[0].isObject() && state.args()[1].isString() && state.args()[1].toString() == "screen") {
         const bool installed = install_native_screen_adapter_methods(state.args()[0].toObject()->_getJSObject());
         state.rval().setBoolean(installed);

@@ -374,7 +374,6 @@
                 "pal/input/native/touch-input.js": "cocos/input/native/touch-input.js",
                 "pal/input/touch-manager.js": "cocos/input/native/touch-manager.js",
                 "pal/screen-adapter/native/screen-adapter.js": "cocos/input/native/screen-adapter.js",
-                "cocos/core/platform/screen.ts": "cocos/core/platform/screen.jsb.ts",
                 "cocos/core/scheduler.ts": "cocos/core/scheduler.jsb.ts",
                 "cocos/core/math/index.ts": "cocos/core/math/index.jsb.ts",
                 "cocos/core/math/vec2.ts": "cocos/core/math/vec2.jsb.ts",

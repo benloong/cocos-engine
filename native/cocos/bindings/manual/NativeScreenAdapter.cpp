@@ -42,29 +42,6 @@ enum Method {
     COUNT
 };
 std::array<se::Value, COUNT> methods;
-enum Facade {
-    F_INIT,
-    F_RATIO,
-    F_WINDOW_GET,
-    F_WINDOW_SET,
-    F_RESOLUTION,
-    F_SUPPORT,
-    F_FULL,
-    F_REQUEST,
-    F_EXIT,
-    F_AUTO,
-    F_DISABLE,
-    F_ON,
-    F_ONCE,
-    F_OFF,
-    F_COUNT
-};
-enum FacadeCallback { SHADING,
-                      CHANGE,
-                      FAILURE,
-                      AUTO_FAILURE };
-std::array<se::Value, F_COUNT> facadeMethods;
-se::Value facadeAdapter, facadeSettings, facadeLegacy, facadeError, facadeWarn, facadeWarnID, facadeGetError;
 enum ViewMethod {
     V_INIT,
     V_RESIZE,
@@ -188,7 +165,6 @@ bool set(Value owner, const char* name, Value value, bool fresh = false) {
     return js(reflectSet).As<v8::Function>()->Call(context(), undefined(), 4, args).ToLocal(&result) && (result->IsTrue() || fail("Cannot assign screen field"));
 }
 bool run(Method method, Value owner, const std::vector<Value>& args, Value& result);
-bool runFacade(Facade method, Value owner, const std::vector<Value>& args, Value& result);
 bool runView(ViewMethod method, Value owner, const std::vector<Value>& args, Value& result);
 bool runPolicy(PolicyMethod method, Value owner, const std::vector<Value>& args, Value& result);
 bool data(Value owner, const char* name, Value& result, bool getter = false);
@@ -209,8 +185,6 @@ bool call(Value owner, Value method, const std::vector<Value>& args, Value& resu
     if (handled) return true;
     for (unsigned i = 0; i < COUNT; ++i)
         if (methods[i].isObject() && method->StrictEquals(js(methods[i]))) return run(static_cast<Method>(i), owner, args, result);
-    for (unsigned i = 0; i < F_COUNT; ++i)
-        if (facadeMethods[i].isObject() && method->StrictEquals(js(facadeMethods[i]))) return runFacade(static_cast<Facade>(i), owner, args, result);
     for (unsigned i = 0; i < V_COUNT; ++i)
         if (viewMethods[i].isObject() && method->StrictEquals(js(viewMethods[i]))) return runView(static_cast<ViewMethod>(i), owner, args, result);
     for (unsigned i = 0; i < P_COUNT; ++i)
@@ -380,85 +354,6 @@ bool run(Method method, Value owner, const std::vector<Value>& args, Value& resu
         if (!get(context()->Global(), "jsb", ns) || !makeCallback(owner, resize, value) || !set(ns, resize ? "onResize" : "onOrientationChanged", value)) return false;
     }
     return true;
-}
-void facadeCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
-    const auto data = args.Data().As<v8::Array>();
-    Value code, callback, director, current, pipeline, value, method, ignored;
-    if (!data->Get(context(), 0).ToLocal(&code) || !data->Get(context(), 1).ToLocal(&callback)) return;
-    const auto kind = static_cast<FacadeCallback>(code.As<v8::Integer>()->Value());
-    if (kind == SHADING) {
-        if (!get(js(facadeLegacy), "director", director) || !get(director, "root", current)) return;
-        value = undefined();
-        if (!current->IsNullOrUndefined() && !get(current, "pipeline", value)) return;
-        if (!value->BooleanValue(isolate())) {
-            call(undefined(), js(facadeWarnID), {v8::Integer::New(isolate(), 1220)}, ignored);
-            return;
-        }
-        if (get(director, "root", current) && get(current, "pipeline", pipeline) && get(js(facadeAdapter), "resolutionScale", value)) set(pipeline, "shadingScale", value);
-        return;
-    }
-    if (kind == AUTO_FAILURE) {
-        call(undefined(), js(facadeWarn), {args.Length() ? args[0] : undefined()}, ignored);
-        return;
-    }
-    if (kind == FAILURE && !call(undefined(), js(facadeError), {args.Length() ? args[0] : undefined()}, ignored)) return;
-    if (callback->IsNullOrUndefined()) return;
-    // .call is selected before the global document argument is evaluated.
-    if (get(callback, "call", method) && get(context()->Global(), "document", value)) call(callback, method, {value}, ignored);
-}
-bool makeFacadeCallback(FacadeCallback kind, Value callback, Value& result) {
-    const auto data = v8::Array::New(isolate(), 2);
-    if (!data->CreateDataProperty(context(), 0, v8::Integer::New(isolate(), kind)).FromMaybe(false) || !data->CreateDataProperty(context(), 1, callback).FromMaybe(false)) return false;
-    v8::Local<v8::Function> function;
-    if (!v8::Function::New(context(), facadeCallback, data, kind == SHADING || kind == CHANGE ? 0 : 1, v8::ConstructorBehavior::kThrow).ToLocal(&function)) return false;
-    result = function;
-    return true;
-}
-bool runFacade(Facade method, Value owner, const std::vector<Value>& args, Value& result) {
-    const auto arg = [&](size_t i) { return i < args.size() ? args[i] : undefined(); };
-    const auto adapter = js(facadeAdapter);
-    result = undefined();
-    Value value, selected, maximum, exactFit, orientation, mode, options, callback, ignored, message, constructor;
-    if (method == F_INIT) {
-        const auto settings = js(facadeSettings);
-        if (!invoke(settings, "querySettings", {key("screen"), key("maxDevicePixelRatio")}, maximum) || !invoke(settings, "querySettings", {key("screen"), key("exactFitScreen")}, exactFit) || !invoke(settings, "querySettings", {key("screen"), key("orientation")}, orientation) || !invoke(settings, "querySettings", {key("rendering"), key("renderMode")}, mode)) return false;
-        const auto object = v8::Object::New(isolate());
-        if (!object->CreateDataProperty(context(), key("exactFitScreen"), exactFit->IsNullOrUndefined() ? Value(v8::True(isolate())) : exactFit).FromMaybe(false) || !object->CreateDataProperty(context(), key("configOrientation"), orientation->IsNullOrUndefined() ? Value(key("auto")) : orientation).FromMaybe(false) || !object->CreateDataProperty(context(), key("isHeadlessMode"), v8::Boolean::New(isolate(), mode->StrictEquals(v8::Integer::New(isolate(), 3)))).FromMaybe(false)) return false;
-        if (!maximum->IsNullOrUndefined() && !object->CreateDataProperty(context(), key("maxDevicePixelRatio"), maximum).FromMaybe(false)) return false;
-        if (!get(adapter, "init", selected) || !makeFacadeCallback(SHADING, undefined(), callback) || !call(adapter, selected, {object, callback}, ignored)) return false;
-        if (maximum->IsNullOrUndefined()) return true;
-        Object target;
-        if (!adapter->ToObject(context()).ToLocal(&target)) return false;
-        const auto has = target->Has(context(), key("maxDevicePixelRatio"));
-        if (has.IsNothing()) return false;
-        if (!has.FromJust()) return true;
-        if (!get(adapter, "maxDevicePixelRatio", value)) return false;
-        if (value->StrictEquals(maximum)) return true;
-        if (!get(context()->Global(), "Error", constructor) || !call(undefined(), js(facadeGetError), {v8::Integer::New(isolate(), 9205)}, message) || !construct(constructor, {message}, value)) return false;
-        isolate()->ThrowException(value);
-        return false;
-    }
-    if (method == F_RATIO || method == F_WINDOW_GET || method == F_RESOLUTION || method == F_SUPPORT || method == F_FULL) {
-        const char* name = method == F_RATIO ? "devicePixelRatio" : method == F_WINDOW_GET ? "windowSize"
-                                                                : method == F_RESOLUTION   ? "resolution"
-                                                                : method == F_SUPPORT      ? "supportFullScreen"
-                                                                                           : "isFullScreen";
-        return get(adapter, name, result);
-    }
-    if (method == F_WINDOW_SET) return set(adapter, "windowSize", arg(0));
-    if (method == F_EXIT) return invoke(adapter, "exitFullScreen", {}, result);
-    if (method == F_DISABLE) return true;
-    if (method == F_ON || method == F_ONCE || method == F_OFF) return invoke(adapter, method == F_ON ? "on" : method == F_ONCE ? "once"
-                                                                                                                               : "off",
-                                                                             {arg(0), arg(1), arg(2)}, ignored);
-    if (method == F_REQUEST) {
-        if (!args.empty() && !call(undefined(), js(facadeWarnID), {v8::Integer::New(isolate(), 1400), key("screen.requestFullScreen(element, onFullScreenChange?, onFullScreenError?)"), key("screen.requestFullScreen(): Promise")}, ignored)) return false;
-        if (!invoke(adapter, "requestFullScreen", {}, value) || !get(value, "then", selected) || !makeFacadeCallback(CHANGE, arg(1), callback) || !call(value, selected, {callback}, value) || !get(value, "catch", selected) || !makeFacadeCallback(FAILURE, arg(2), callback)) return false;
-        return call(value, selected, {callback}, result);
-    }
-    if (!invoke(owner, "requestFullScreen", {arg(0), arg(1)}, value)) return false;
-    if (value->IsNullOrUndefined()) return true;
-    return get(value, "catch", selected) && makeFacadeCallback(AUTO_FAILURE, undefined(), callback) && call(value, selected, {callback}, ignored);
 }
 bool positive(Value value, bool& result) {
     int order;
@@ -748,9 +643,8 @@ void methodCallback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Value result;
     const int code = args.Data().As<v8::Integer>()->Value();
     const bool ok = code < COUNT ? run(static_cast<Method>(code), args[1], values, result)
-        : code < COUNT + F_COUNT ? runFacade(static_cast<Facade>(code - COUNT), args[1], values, result)
-        : code < COUNT + F_COUNT + V_COUNT ? runView(static_cast<ViewMethod>(code - COUNT - F_COUNT), args[1], values, result)
-        : runPolicy(static_cast<PolicyMethod>(code - COUNT - F_COUNT - V_COUNT), args[1], values, result);
+        : code < COUNT + V_COUNT ? runView(static_cast<ViewMethod>(code - COUNT), args[1], values, result)
+        : runPolicy(static_cast<PolicyMethod>(code - COUNT - V_COUNT), args[1], values, result);
     if (ok) args.GetReturnValue().Set(result);
 }
 struct Entry {
@@ -760,8 +654,6 @@ struct Entry {
 };
 const Entry entries[]{
     {"supportFullScreen", "get", 0}, {"isFullScreen", "get", 0}, {"devicePixelRatio", "get", 0}, {"windowSize", "get", 0}, {"windowSize", "set", 1}, {"resolution", "get", 0}, {"resolutionScale", "get", 0}, {"resolutionScale", "set", 1}, {"orientation", "get", 0}, {"orientation", "set", 1}, {"safeAreaEdge", "get", 0}, {"isProportionalToFrame", "get", 0}, {"isProportionalToFrame", "set", 1}, {"init", "value", 2}, {"requestFullScreen", "value", 0}, {"exitFullScreen", "value", 0}, {"_ccprivate$_registerEvent", "value", 0}};
-const Entry facadeEntries[]{
-    {"init", "value", 0}, {"devicePixelRatio", "get", 0}, {"windowSize", "get", 0}, {"windowSize", "set", 1}, {"resolution", "get", 0}, {"supportsFullScreen", "get", 0}, {"fullScreen", "value", 0}, {"requestFullScreen", "value", 3}, {"exitFullScreen", "value", 0}, {"autoFullScreen", "value", 2}, {"disableAutoFullScreen", "value", 1}, {"on", "value", 3}, {"once", "value", 3}, {"off", "value", 3}};
 const Entry viewEntries[]{
     {"init", "value", 0}, {"resizeWithBrowserSize", "value", 1}, {"setResizeCallback", "value", 1}, {"_updateResolutionPolicy", "value", 1}, {"setResolutionPolicy", "value", 1}, {"setDesignResolutionSize", "value", 3}, {"getDesignResolutionSize", "value", 0}, {"setRealPixelResolution", "value", 3}, {"getViewportRect", "value", 0}, {"getScaleX", "value", 0}, {"getScaleY", "value", 0}, {"getDevicePixelRatio", "value", 0}, {"_convertToUISpace", "value", 1}, {"_updateAdaptResult", "value", 3}, {"getVisibleSize", "value", 0}};
 const Entry policyEntries[]{
@@ -817,10 +709,10 @@ bool register_native_screen_adapter_methods() {
     root(value, mathAbs);
     if (!get(math, "round", value) || !value->IsFunction()) return false;
     root(value, mathRound);
-    for (unsigned i = 0; i < COUNT + F_COUNT + V_COUNT + P_COUNT; ++i) {
-        const auto& entry = i < COUNT ? entries[i] : i < COUNT + F_COUNT                   ? facadeEntries[i - COUNT]
-                                                 : i < COUNT + F_COUNT + V_COUNT           ? viewEntries[i - COUNT - F_COUNT]
-                                                                                           : policyEntries[i - COUNT - F_COUNT - V_COUNT];
+    for (unsigned i = 0; i < COUNT + V_COUNT + P_COUNT; ++i) {
+        const auto& entry = i < COUNT ? entries[i]
+                           : i < COUNT + V_COUNT ? viewEntries[i - COUNT]
+                                                 : policyEntries[i - COUNT - V_COUNT];
         v8::Local<v8::Function> target, apply;
         v8::Local<v8::Proxy> proxy;
         const auto handler = v8::Object::New(isolate());
@@ -831,20 +723,18 @@ bool register_native_screen_adapter_methods() {
         const std::string name = std::string(entry.part) == "value" ? entry.name : std::string(entry.part) + " " + entry.name;
         target->SetName(key(name.c_str()));
         if (!handler->CreateDataProperty(context(), key("apply"), apply).FromMaybe(false) || !v8::Proxy::New(context(), target, handler).ToLocal(&proxy)) return false;
-        root(proxy, i < COUNT ? methods[i] : i < COUNT + F_COUNT                   ? facadeMethods[i - COUNT]
-                                         : i < COUNT + F_COUNT + V_COUNT           ? viewMethods[i - COUNT - F_COUNT]
-                                                                                   : policyMethods[i - COUNT - F_COUNT - V_COUNT]);
+        root(proxy, i < COUNT ? methods[i]
+                    : i < COUNT + V_COUNT ? viewMethods[i - COUNT]
+                                          : policyMethods[i - COUNT - V_COUNT]);
     }
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         clear_native_screen_projection();
         for (auto& method : methods) method.setUndefined();
-        for (auto& method : facadeMethods) method.setUndefined();
         for (auto& method : viewMethods) method.setUndefined();
         for (auto& method : policyMethods) method.setUndefined();
         policyRect.setUndefined();
         for (auto* value : {&viewScreen, &viewAdapter, &viewSettings, &viewLegacy, &viewVisible, &viewSize, &viewPolicy, &viewSingleton, &viewError, &viewAssert}) value->setUndefined();
         viewEditor = false;
-        for (auto* value : {&facadeAdapter, &facadeSettings, &facadeLegacy, &facadeError, &facadeWarn, &facadeWarnID, &facadeGetError}) value->setUndefined();
         for (auto* value : {&sizeClass, &valueType, &orientations, &warn, &warnID, &reflectGet, &reflectSet, &reflectConstruct, &reflectPrototype, &deviceRatio, &mathAbs, &mathRound, &rootResize}) value->setUndefined();
         editor = installed = false;
     });
@@ -869,17 +759,6 @@ bool install_native_screen_adapter_methods(Object metadata) {
     if (!installEntries(prototype, snapshot, entries, methods)) return false;
     installed = true;
     return true;
-}
-bool install_native_screen_facade_methods(Object metadata) {
-    Value prototype, snapshot, value;
-    if (!get(metadata, "prototype", prototype) || !prototype->IsObject() || prototype->IsProxy() || !get(metadata, "descriptors", snapshot) || !snapshot->IsObject()) return false;
-    const char* fields[]{"adapter", "settings", "legacyCC", "error", "warn", "warnID", "getError"};
-    se::Value* targets[]{&facadeAdapter, &facadeSettings, &facadeLegacy, &facadeError, &facadeWarn, &facadeWarnID, &facadeGetError};
-    for (unsigned i = 0; i < 7; ++i) {
-        if (!get(metadata, fields[i], value) || !value->IsObject()) return false;
-        root(value, *targets[i]);
-    }
-    return installEntries(prototype, snapshot, facadeEntries, facadeMethods);
 }
 bool install_native_view_methods(Object metadata) {
     Value prototype, snapshot, value;
