@@ -1,0 +1,1242 @@
+{
+  "status": "passed",
+  "originalBaseline": "d0a2554f5",
+  "implementation": "1c14184e560075f0489ce76c9ca901f0054738fc",
+  "playerSHA256": "3dd9bf4ff8c3cb55e45f0032f09b0a291935d1699612d1df473f5616a4dcefd5",
+  "profile": "Windows x64 Release",
+  "productionInstallerScan": {
+    "matches": 0,
+    "pattern": "\\b(_install[A-Z][A-Za-z0-9_]*|_dispatchComponentAddition|_dispatchActiveSetter|_dispatchLegacyComponentQuery)\\b",
+    "paths": [
+      "cocos",
+      "native/cocos",
+      "native/tools/swig-config",
+      "native/tests/2d-poc/build/component-lifecycle-player-release/generated/cocos/bindings/auto",
+      "native/tests/2d-poc/build/r7-installer-swig-closeout-engine/cc.js",
+      "native/tests/2d-poc/build/r7-installer-swig-closeout-direct/Resources/src"
+    ]
+  },
+  "generatedBindingsSHA256": {
+    "jsb_2d_auto.cpp": "4247db5614fddc857896938b3b6b4ac4944de8c3288159a8b33b4b1302f46836",
+    "jsb_2d_auto.h": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1",
+    "jsb_assets_auto.cpp": "4bb250a9ea0fa108ec6c5694579623e704512e203bbd5f7140b651d64ec06b71",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5",
+    "jsb_render_auto.cpp": "88453c7c4288031796ca9e5ce6ab405850ea20a04a487d6cae5a0510eacc16c2",
+    "jsb_render_auto.h": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3",
+    "jsb_scene_auto.cpp": "300b5957d3c6b38d303cbe9db2abbcdc7f230991036953e4a5232a2844306274",
+    "jsb_scene_auto.h": "a56e25dad54c371f835631ec5dbf19bd586bbdd0914917f989220f49ffed3891"
+  },
+  "sourceCheck": {
+    "webImplementationChanged": false,
+    "seApiChanged": false
+  },
+  "lifecycle": {
+    "main": 39,
+    "equal": 36,
+    "unavailableOnBoth": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "focused": [
+    {
+      "case": "r7-retired-installers",
+      "status": "observed",
+      "trace": [],
+      "states": {
+        "checked": 32,
+        "namespaces": 2
+      }
+    },
+    {
+      "case": "r7-explicit-event-errors",
+      "status": "observed",
+      "trace": [
+        [
+          "outer",
+          "inner",
+          true,
+          true
+        ],
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-sibling-order",
+      "status": "observed",
+      "trace": [
+        [
+          "indices",
+          "second#0,first#1"
+        ],
+        [
+          "literal",
+          "second#0,first#1"
+        ],
+        [
+          "afterUpdate",
+          "second#0,first#1"
+        ]
+      ],
+      "states": {
+        "sameView": true
+      }
+    },
+    {
+      "case": "r7-node-event-shell",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-layout-signals",
+      "status": "observed",
+      "trace": [
+        [
+          "size",
+          30,
+          45
+        ],
+        [
+          "anchor",
+          true,
+          0.25,
+          0.75
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-component-class",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        [
+          true,
+          true
+        ],
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-instantiate-reentry",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-destruction-retry",
+      "status": "observed",
+      "trace": [
+        true,
+        true
+      ],
+      "states": {
+        "calls": 2
+      }
+    },
+    {
+      "case": "r7-native-activation-timers",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-transform-hit",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        17
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-control-events",
+      "status": "observed",
+      "trace": [
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-sprite-atlas-binding",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    }
+  ],
+  "scenarios": {
+    "prefab": [
+      {
+        "case": "r5-prefab-nested",
+        "status": "observed",
+        "trace": [
+          [
+            "prepared",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            "overridden",
+            125,
+            2,
+            3,
+            true,
+            true,
+            true,
+            1,
+            true,
+            false,
+            "original",
+            90,
+            true,
+            true,
+            255
+          ],
+          [
+            "repeat",
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-prefab-override-failure",
+        "status": "observed",
+        "trace": [
+          [
+            "prepared",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            "overridden",
+            125,
+            2,
+            3,
+            true,
+            true,
+            true,
+            1,
+            true,
+            false,
+            "original",
+            90,
+            true,
+            true,
+            255
+          ],
+          [
+            "repeat",
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            true
+          ]
+        ],
+        "states": {
+          "failedAttempt": {
+            "originalError": true,
+            "unexpanded": true,
+            "targetMapRestored": true,
+            "rootStillAttached": true,
+            "rootName": "instance",
+            "childCount": 0,
+            "mountedChildDetached": true,
+            "mountedComponentDetached": true,
+            "cloneStillValid": false
+          }
+        }
+      },
+      {
+        "case": "r5-prefab-target-failure",
+        "status": "observed",
+        "trace": [
+          [
+            "prepared",
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            "overridden",
+            125,
+            2,
+            3,
+            true,
+            true,
+            true,
+            1,
+            true,
+            false,
+            "original",
+            90,
+            true,
+            true,
+            255
+          ],
+          [
+            "repeat",
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            true
+          ]
+        ],
+        "states": {
+          "failedAttempt": {
+            "originalError": true,
+            "unexpanded": true,
+            "targetMapRestored": true,
+            "rootStillAttached": true,
+            "rootName": "instance",
+            "childCount": 0,
+            "mountedChildDetached": true,
+            "mountedComponentDetached": true,
+            "cloneStillValid": false,
+            "targetLinkUnpublished": true,
+            "siblingUnexpanded": true,
+            "siblingMapRestored": true,
+            "siblingChildCount": 0,
+            "siblingCloneStillValid": false
+          }
+        }
+      }
+    ],
+    "transition": [
+      {
+        "case": "r5-scene-persistent-order",
+        "status": "observed",
+        "trace": [
+          [
+            "persist",
+            "source",
+            true,
+            true,
+            true
+          ],
+          [
+            "unload",
+            null,
+            false,
+            false,
+            true,
+            false,
+            null,
+            false
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "launch",
+            true,
+            true,
+            "next"
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "migrated",
+            0,
+            false,
+            true,
+            true,
+            true,
+            [
+              "persistent",
+              "next-child"
+            ]
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-persistent-registration-reentry",
+        "status": "observed",
+        "trace": [
+          [
+            "persist",
+            "source",
+            true,
+            true,
+            true
+          ],
+          [
+            "unload",
+            null,
+            false,
+            true,
+            true,
+            false,
+            null,
+            false
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "launch",
+            true,
+            true,
+            "next"
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "migrated",
+            2,
+            true,
+            true,
+            false,
+            true,
+            [
+              "duplicate",
+              "next-child",
+              "persistent"
+            ]
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-load-failure",
+        "status": "observed",
+        "trace": [
+          [
+            "caught",
+            true,
+            "source",
+            true,
+            false
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "next",
+            true
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-persist-failure",
+        "status": "observed",
+        "trace": [
+          [
+            "caught",
+            true,
+            "source",
+            true,
+            false
+          ],
+          [
+            "partial-move",
+            true,
+            true,
+            false,
+            true
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "next",
+            true
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "retry-move",
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-persist-attach-failure",
+        "status": "observed",
+        "trace": [
+          [
+            "caught",
+            true,
+            "source",
+            true,
+            false
+          ],
+          [
+            "partial-attachment",
+            true,
+            true,
+            true
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "next",
+            true
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "retry-attachment",
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-before-reentry",
+        "status": "observed",
+        "trace": [
+          [
+            "outer-unload",
+            null
+          ],
+          [
+            "before",
+            "inner",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "inner",
+            true
+          ],
+          [
+            "after",
+            "inner",
+            "inner",
+            true
+          ],
+          [
+            "inner-return",
+            "inner"
+          ],
+          [
+            "before",
+            "next",
+            "inner",
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "next",
+            true
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "outer-return",
+            "next",
+            true,
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-launched-reentry",
+        "status": "observed",
+        "trace": [
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "outer-launched",
+            "next"
+          ],
+          [
+            "before",
+            "inner",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "inner",
+            true
+          ],
+          [
+            "after",
+            "inner",
+            "inner",
+            true
+          ],
+          [
+            "inner-return",
+            "inner"
+          ],
+          [
+            "after",
+            "",
+            "inner",
+            false
+          ],
+          [
+            "outer-return",
+            "inner",
+            false
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-launch-failures",
+        "status": "observed",
+        "trace": [
+          [
+            "caught",
+            true,
+            null,
+            false,
+            false
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "caught",
+            true,
+            "next",
+            false,
+            true
+          ],
+          [
+            "before",
+            "inner",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "inner",
+            true
+          ],
+          [
+            "after",
+            "inner",
+            "inner",
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-frame-queue",
+        "status": "observed",
+        "trace": [
+          [
+            "queued",
+            "source"
+          ],
+          [
+            "earlier-end-frame",
+            "source"
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "first-queued",
+            "next"
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "later-end-frame",
+            "next"
+          ],
+          [
+            "first-frame",
+            "next"
+          ],
+          [
+            "earlier-end-frame",
+            "next"
+          ],
+          [
+            "before",
+            "inner",
+            null,
+            false
+          ],
+          [
+            "next-frame-queued",
+            "inner"
+          ],
+          [
+            "after",
+            "inner",
+            "inner",
+            true
+          ],
+          [
+            "later-end-frame",
+            "inner"
+          ],
+          [
+            "second-frame",
+            "inner"
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-prefab-load",
+        "status": "observed",
+        "trace": [
+          [
+            "prepared",
+            "source",
+            true,
+            100,
+            false
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "launched",
+            true,
+            true,
+            "next",
+            true
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ],
+          [
+            "active",
+            "next",
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-scene-bundle-retry",
+        "status": "observed",
+        "trace": [
+          [
+            "request",
+            true
+          ],
+          [
+            "busy",
+            false,
+            "source"
+          ],
+          [
+            "load-error",
+            true,
+            "source"
+          ],
+          [
+            "retry",
+            true
+          ],
+          [
+            "bundle-unload",
+            null
+          ],
+          [
+            "before",
+            "next",
+            null,
+            false
+          ],
+          [
+            "bundle-launched",
+            true,
+            true,
+            "next",
+            true
+          ],
+          [
+            "after",
+            "next",
+            "next",
+            true
+          ]
+        ],
+        "states": {}
+      }
+    ],
+    "vm": [
+      {
+        "case": "r5-closeout-vm-rebuild",
+        "status": "observed",
+        "trace": [
+          {
+            "before": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              101,
+              35,
+              true
+            ],
+            "activated": true,
+            "destroyed": true
+          },
+          {
+            "before": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              101,
+              35,
+              true
+            ],
+            "activated": true,
+            "destroyed": true
+          }
+        ],
+        "states": {
+          "restarted": true
+        }
+      }
+    ],
+    "load": [
+      {
+        "case": "r5-closeout-prefab-construction",
+        "status": "observed",
+        "trace": [
+          [
+            "retry",
+            true,
+            "template",
+            "leaf",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            true
+          ]
+        ],
+        "states": {
+          "cloningRestored": true,
+          "failedAttempt": {
+            "errorUnchanged": true,
+            "unexpanded": true,
+            "mapRestored": true,
+            "intactPlaceholder": true,
+            "cloneDestroyed": true
+          }
+        }
+      },
+      {
+        "case": "r5-closeout-prefab-remove",
+        "status": "observed",
+        "trace": [
+          [
+            "retry",
+            true,
+            "template",
+            "leaf",
+            true,
+            false,
+            true,
+            true
+          ],
+          [
+            "attached",
+            true,
+            null
+          ]
+        ],
+        "states": {
+          "removedBeforeOverride": true,
+          "failedAttempt": {
+            "errorUnchanged": true,
+            "unexpanded": true,
+            "mapRestored": true,
+            "intactPlaceholder": true,
+            "cloneDestroyed": true,
+            "removedDestroyed": true
+          }
+        }
+      },
+      {
+        "case": "r5-closeout-prefab-deep",
+        "status": "observed",
+        "trace": [
+          [
+            "clone",
+            128,
+            true,
+            true,
+            "128",
+            true,
+            180,
+            true
+          ],
+          [
+            "attached",
+            true
+          ],
+          [
+            "destroyed",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "cached",
+            true,
+            180,
+            180
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-closeout-bundle-load-only",
+        "status": "observed",
+        "trace": [
+          [
+            "preloaded",
+            true,
+            true,
+            0
+          ],
+          [
+            "loaded",
+            true,
+            true,
+            true,
+            143,
+            true,
+            true,
+            0,
+            true
+          ],
+          [
+            "published",
+            true,
+            [
+              "Disk format scene"
+            ],
+            true
+          ]
+        ],
+        "states": {}
+      },
+      {
+        "case": "r5-closeout-scene-assembly-error",
+        "status": "observed",
+        "trace": [
+          [
+            "before-commit",
+            true,
+            true,
+            true,
+            true,
+            0
+          ],
+          [
+            "retried",
+            true,
+            true,
+            106,
+            [
+              "prepared"
+            ]
+          ]
+        ],
+        "states": {
+          "assemblyRestored": true,
+          "temporaryDestroyed": true
+        }
+      },
+      {
+        "case": "r5-closeout-queued-cancel",
+        "status": "observed",
+        "trace": [
+          [
+            "queued",
+            true,
+            true,
+            true
+          ],
+          [
+            "cancelled",
+            true,
+            0
+          ],
+          [
+            "replacement",
+            "replacement",
+            [
+              "replacement"
+            ]
+          ]
+        ],
+        "states": {
+          "cancelledReceiverCollected": true
+        }
+      },
+      {
+        "case": "r5-closeout-scene-deactivate-error",
+        "status": "observed",
+        "trace": [
+          [
+            "deactivation-error",
+            true,
+            "source",
+            true,
+            false,
+            false,
+            []
+          ],
+          [
+            "retried",
+            true,
+            false,
+            true,
+            [
+              "next"
+            ]
+          ]
+        ],
+        "states": {}
+      }
+    ],
+    "native-only": [
+      {
+        "case": "r7-component-entrypoints",
+        "status": "observed",
+        "trace": [],
+        "states": {
+          "constructRejected": true,
+          "decorateRejected": true,
+          "registerRejected": true,
+          "unregistered": true,
+          "privateFactoryClosed": true,
+          "addRejected": true,
+          "noDependencyAttached": true,
+          "boundMountRejected": true,
+          "ordinaryRegistration": true,
+          "publicAPI": true,
+          "spriteBindingConstructor": true,
+          "noScriptHookQueries": true
+        }
+      },
+      {
+        "case": "r7-reject-old-scene",
+        "status": "observed",
+        "trace": [],
+        "states": {
+          "publicDeserializeRejected": true,
+          "assetImportRejected": true,
+          "exportedSceneRejected": true,
+          "legacyClassFinderRejected": true,
+          "userConstructorSkipped": true,
+          "sceneUnchanged": true,
+          "cloningRestored": true,
+          "recoveredObjectGraph": true
+        }
+      },
+      {
+        "case": "r7-reject-old-prefab",
+        "status": "observed",
+        "trace": [],
+        "states": {
+          "publicDeserializeRejected": true,
+          "assetImportRejected": true,
+          "legacyClassFinderRejected": true,
+          "userConstructorSkipped": true,
+          "sceneUnchanged": true,
+          "cloningRestored": true,
+          "recoveredObjectGraph": true,
+          "recoveredPrefabInstance": true
+        }
+      }
+    ]
+  },
+  "prefabDefaults": {
+    "vmRuns": 2,
+    "operations": 34
+  },
+  "richTextOwnership": {
+    "vmRuns": 2,
+    "operations": 32
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 358,
+    "end": 209,
+    "gap": 208,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-installer-swig-closeout-"
+}

@@ -743,11 +743,9 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `b35a704c5b`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 2 处，分别是 Node 包装工厂接线的 C++ 注册和 JSB 读取。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**生产安装入口已清零。** `2ed29f4bf9` 删除最后的 Node 壳安装调用和 C++ 注册。 `8510db230d` 删除处理器代理、私有方法标签和原始值分派。 `1c14184e56` 删除 SWIG 中只为旧组件添加、激活和查询安装协议服务的三个分派入口。生产 TypeScript、C++、SWIG 配置、八份生成绑定、打包前引擎脚本及正式包引擎脚本扫描均为零命中。Native 运行时的 `jsb` 和 `n2d` 导出表也通过检查。
 
-| 剩余入口 | 生产职责及退场条件 |
-|---|---|
-| `_installNativeShell` | Node 包装、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
+Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项资产在两端均无测试入口。Scene／Prefab、VM 重建、拒绝用户组件及回滚、Prefab 默认值、RichText 分段、事件传播及真实窗口均通过。27 文件正式纯内置包加载并渲染非空场景，209 帧及 208 个帧间区间均为零引擎 JS、零 VM API 入口。[最终验收记录](acceptance/native-r7-20261207/installer-closeout.json)
 
 #### `_installNativeShell` 逐包退场进度
 
@@ -931,7 +929,7 @@ Windows Release 的 Node 包装专项覆盖当前包、原型 getter 覆写和 R
 
 | 当前调用方 | 仍使用的接线及退场条件 |
 | --- | --- |
-| `jsb_node_shell.cpp` | 仍依赖运行时视图的创建、处理器构造和子节点访问器函数工厂，以及通用安装包。把视图工厂交给 Node 绑定，并验证新旧包的 getter、重建和任务顺序后，移除该依赖。 |
+| `jsb_node_shell.cpp` | 生产安装入口及回调数据包已删除。Native 包装在需要时创建视图，现有 se 管理包装映射。后续收敛仍在使用的共享视图与包装清理。 |
 | `jsb_scene_manual.cpp` | Scene 旧加载、常驻节点资产交接、组件清理、Canvas 视图、显式 Director 事件和几组模块登记仍在用。当前包使用的接线归各宿主绑定，支持中的旧包保留参数、返回和原始异常。 |
 | `jsb_node_events.cpp`、`jsb_pointer_dispatcher.cpp`、`jsb_pointer_touch_state.cpp` | 冷视图读取、方法身份登记和兼容调用仍在。逐项迁入各自的输入或 Node 事件适配，验证可覆写方法、旧数据包和 VM 重建后，移除通用分派。 |
 | `NativeCallbackTarget.cpp`、`NativePointerMethods.cpp`、`NativePointerSourceMethods.cpp`、`NativeRichTextInput.cpp` | 仍使用原型方法调用、Vec2 构造重定向及组件层级 getter 身份。由各值类型和回调适配接续，逐项验收接收者、覆写及原始异常。 |
