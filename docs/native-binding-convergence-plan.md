@@ -820,6 +820,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `b503c77ebc` 删除 `vector3` 角色、构造代理和旧数学方法分派，公开 `Vec3` 沿用原始值类型，几何继续通过显式登记。专项验证构造和类注册、数学结果、Node 变换以及几何属性和 VM 重建，纯内置主表、正式包和实窗均已复验。[Vec3 安装协议验收](acceptance/native-r7-20261207/vec3-installer-retirement.json)
 
+`a7546cb23d` 删除 `rootAssetView` 和 Root 工厂、构图、设置视图的旧方法分派。窗口尺寸 getter 由现有显式登记直接接入，移除按源码识别的路径。Root 生成绑定、自定义模型工厂、构图、39 项主表、正式包和实窗均已复验。Canvas 销毁专项与前版的 52 条操作覆盖一致，历史 `graphics-release` 的脚本入口仍存在。[Root 资源视图验收](acceptance/native-r7-20261207/root-asset-view-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
