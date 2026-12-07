@@ -929,14 +929,20 @@ bool layoutFieldsAbsent(Value prototype) {
     }
     return true;
 }
-bool decodeLayout(Value constructor, Value input, Value& result, bool& handled) {
+bool decodeLayout(Value constructor, Value input, Value registeredInflate, Value registeredDecompress, Value& result, bool& handled) {
     handled = false;
-    // Complete source identities belong to the bundled codec version. They are
-    // inspected through V8, never through user Function.prototype.toString.
+    // Older resource bundles do not supply the bundled codec identities.
     constexpr const char* CONSTRUCTOR = R"(functionva(a,c){vard,b;this.input=a;this.a=0;if(c||!(c={}))c.index&&(this.a=c.index),c.verify&&(this.s=c.verify);d=a[this.a++];b=a[this.a++];switch(d&15){casewa:this.method=wa;break;default:m(Error("unsupportedcompressionmethod"));}0!==((d<<8)+b)%31&&m(Error("invalidfcheckflag:"+((d<<8)+b)%31));b&32&&m(Error("fdictflagisnotsupported"));this.n=newba(a,{index:this.a,bufferSize:c.bufferSize,bufferType:c.bufferType,resize:c.resize});})";
     constexpr const char* DECOMPRESS = R"(function(){vara=this.input,c,d;c=this.n.i();this.a=this.n.a;if(this.s){d=(a[this.a++]<<24|a[this.a++]<<16|a[this.a++]<<8|a[this.a++])>>>0;varb=c;if("string"===typeofb){vare=b.split(""),g,f;g=0;for(f=e.length;g<f;g++)e[g]=(e[g].charCodeAt(0)&255)>>>0;b=e;}for(varl=1,h=0,k=b.length,n,p=0;0<k;){n=1024<k?1024:k;k-=n;dol+=b[p++],h+=l;while(--n);l%=65521;h%=65521;}d!==(h<<16|l)>>>0&&m(Error("invalidadler-32checksum"));}returnc;})";
     Value prototype, method, type, number;
-    if (!input->IsUint8Array() || input->IsProxy() || !functionSource(constructor, CONSTRUCTOR, true) || !passiveProperty(constructor, key("prototype"), "value", prototype) || !passiveProperty(prototype, key("decompress"), "value", method) || !functionSource(method, DECOMPRESS, true) || !layoutFieldsAbsent(prototype) || !layoutFieldsAbsent(js(objectPrototype))) return true;
+    if (!input->IsUint8Array() || input->IsProxy()) return true;
+    const bool legacy = registeredInflate->IsUndefined();
+    if (legacy ? !functionSource(constructor, CONSTRUCTOR, true) : !constructor->StrictEquals(registeredInflate)) return true;
+    if (!constructor->IsFunction() || constructor->IsProxy() ||
+        !passiveProperty(constructor, key("prototype"), "value", prototype) ||
+        !passiveProperty(prototype, key("decompress"), "value", method)) return true;
+    if (legacy ? !functionSource(method, DECOMPRESS, true) : !method->StrictEquals(registeredDecompress)) return true;
+    if (!method->IsFunction() || method->IsProxy() || !layoutFieldsAbsent(prototype) || !layoutFieldsAbsent(js(objectPrototype))) return true;
     for (const auto* name : {"Uint8Array", "Uint16Array", "Uint32Array"})
         if (!standardLayoutArray(name, type)) return true;
     if (!passiveProperty(context()->Global(), key("Number"), "value", number) || !functionSource(number, "functionNumber(){[nativecode]}")) return true;
@@ -10283,9 +10289,13 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             if (!get(context()->Global(), "DataView", type) || !construct(type, {data, v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)}, type, header) || !dynamic(header, "getUint32", {v8::Integer::New(isolate(), 0)}, value)) return false;
             if (value->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), 0xFFFFFFFF))) {
                 compressed = true;
-                Value inflater;
+                Value inflater, registeredInflate, registeredDecompress;
                 bool decoded;
-                if (!get(setup, "zlib", value) || !get(value, "Inflate", inflater) || !get(context()->Global(), "Uint8Array", type) || !construct(type, {data, v8::Integer::New(isolate(), 8)}, type, value) || !decodeLayout(inflater, value, decompressed, decoded)) return false;
+                if (!get(setup, "zlib", value) || !get(value, "Inflate", inflater) ||
+                    !get(context()->Global(), "Uint8Array", type) ||
+                    !construct(type, {data, v8::Integer::New(isolate(), 8)}, type, value) ||
+                    !capture(3, registeredInflate) || !capture(4, registeredDecompress) ||
+                    !decodeLayout(inflater, value, registeredInflate, registeredDecompress, decompressed, decoded)) return false;
                 if (!decoded && (!construct(inflater, {value}, inflater, value) || !dynamic(value, "decompress", {}, decompressed))) return false;
             }
         }
@@ -12699,6 +12709,21 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "renderPipelineServices", setup)) return false;
     if (setup->IsObject()) {
         initialize();
+        Value registration = undefined(), inflate = v8::Null(isolate()), decompress = undefined();
+        if (!setup->IsProxy() &&
+            !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("layoutCodec")).ToLocal(&registration)) return false;
+        if (registration->IsUndefined()) {
+            inflate = undefined();
+        } else {
+            Value codec, constructor, method;
+            if (registration->IsObject() && own(registration.As<v8::Object>(), "value", codec) &&
+                codec->IsObject() && !codec->IsProxy() &&
+                own(codec.As<v8::Object>(), "inflate", constructor) && constructor->IsFunction() && !constructor->IsProxy() &&
+                own(codec.As<v8::Object>(), "decompress", method) && method->IsFunction() && !method->IsProxy()) {
+                inflate = constructor;
+                decompress = method;
+            }
+        }
         Value builders;
         if (!get(setup, "builders", builders)) return false;
         if (builders->IsMap()) {
@@ -12722,8 +12747,11 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             {"phase", "getPhaseID", PIPELINE_PHASE, 2},
             {"complete", "completePhaseName", PIPELINE_COMPLETE, 1},
         };
-        for (const auto& service : services)
-            if (!make(service.method, service.name, service.length, {setup, state}, value, true) || !packet->CreateDataProperty(context(), key(service.field), value).FromMaybe(false)) return false;
+        for (const auto& service : services) {
+            const Arguments captures = service.method == PIPELINE_INIT ? Arguments{setup, state, inflate, decompress} : Arguments{setup, state};
+            if (!make(service.method, service.name, service.length, captures, value, true) ||
+                !packet->CreateDataProperty(context(), key(service.field), value).FromMaybe(false)) return false;
+        }
         response = packet;
     }
     if (!get(metadata, "diagnosticsState", setup)) return false;

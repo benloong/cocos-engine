@@ -1,10 +1,28 @@
-function installPipelineDecodeObserver(override) {
+function installPipelineDecodeObserver(override, codecProfile) {
     const original = jsb.Node._installNativeShell, state = globalThis.__pipelineDecode = { observations: [], reads: 0 };
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
-        const metadata = args[1], result = Reflect.apply(original, this, args);
-        if (!state.done && !state.setup && metadata?.renderPipelineServices) {
-            state.setup = metadata.renderPipelineServices;
+        const setup = args[1]?.renderPipelineServices;
+        const first = !state.done && !state.setup && setup;
+        if (first) {
+            state.setup = setup;
+            state.codecProfile = codecProfile;
+            if (codecProfile.startsWith('registered-codec')) {
+                const { inflate, decompress } = setup.layoutCodec;
+                if (inflate !== setup.zlib.Inflate || decompress !== inflate.prototype.decompress ||
+                    !Function.prototype.toString.call(inflate).includes('registered-inflate-fixture') ||
+                    !Function.prototype.toString.call(decompress).includes('registered-decompress-fixture')) {
+                    throw Error('expected rewritten engine codec identities');
+                }
+            } else if (codecProfile === 'legacy-codec') {
+                if (Object.hasOwn(setup, 'layoutCodec')) throw Error('expected an old pipeline services packet');
+                Object.setPrototypeOf(setup, Object.create(Object.getPrototypeOf(setup), {
+                    layoutCodec: { get() { throw Error('inherited codec registration getter ran'); } },
+                }));
+            }
+        }
+        const result = Reflect.apply(original, this, args);
+        if (first) {
             if (result?.init) {
                 const init = result.init;
                 result.init = new Proxy(init, { apply(target, receiver, values) {
@@ -92,6 +110,27 @@ function installPipelineDecodeFixture(cc, mode, override) {
         const nativeSetup = { ...setup, zlib: { Inflate: Uint8Array } };
         const nativeCtor = jsb.Node._installNativeShell?.length === 5 && jsb.Node._installNativeShell(undefined, { renderPipelineServices: nativeSetup }) || legacyPipelineServices(nativeSetup);
         const missingMethod = attempt('nativeConstructorOverride', () => nativeCtor.init(raw, stored)); check(missingMethod.threw && missingMethod.error instanceof TypeError, 'unknown native constructor preserved');
+        if (state.codecProfile) {
+            const output = Uint8Array.of(8, 9);
+            patch(Inflate.prototype, 'decompress', { value() {
+                check(this instanceof Inflate && arguments.length === 0, 'custom decompressor receiver and arguments');
+                return output;
+            } }, () => call('decompressDataOverride', () => api.init(raw, stored)));
+            check(received === output.buffer, 'custom decompressor output');
+            const create = options => jsb.Node._installNativeShell(undefined, { renderPipelineServices: options });
+            let registrationReads = 0;
+            const malformedSetup = { ...setup, get layoutCodec() { ++registrationReads; throw raw; } };
+            const malformed = create(malformedSetup);
+            call('codecAccessorFallback', () => malformed.init(raw, stored));
+            check(registrationReads === 0, 'registration accessor must not run');
+            if (state.codecProfile.startsWith('registered-codec')) {
+                const packet = { inflate: Inflate, decompress };
+                const snapshotted = create({ ...setup, layoutCodec: packet });
+                packet.inflate = null;
+                packet.decompress = null;
+                call('codecSnapshot', () => snapshotted.init(raw, stored));
+            }
+        }
         const result = { mode, override, publicNative, observations, outcomes, overrides: true };
         const marker = jsb.fileUtils.getWritablePath() + 'pipeline-decode-restarted', restarted = jsb.fileUtils.isFileExist(marker), id = restarted ? 1 : 0;
         jsb.fileUtils.writeStringToFile(JSON.stringify(result), marker + '.' + id + '.json'); console.log('PIPELINE_DECODE ' + JSON.stringify({ id }));

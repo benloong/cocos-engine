@@ -2,7 +2,9 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const [playerArg, dataArg, outputArg, mode, profile] = process.argv.slice(2); assert.ok(playerArg && dataArg && outputArg && ['ON', 'OFF', 'BEFORE', 'OLD'].includes(mode));
-assert.ok(profile === undefined || profile === '--prototype-getter'); const getterOverride = profile === '--prototype-getter';
+assert.ok(profile === undefined || ['--prototype-getter', '--registered-codec', '--registered-codec-getter', '--legacy-codec'].includes(profile));
+const getterOverride = profile === '--prototype-getter' || profile === '--registered-codec-getter';
+const codecProfile = profile?.includes('codec') ? profile.slice(2) : '';
 const player = path.resolve(playerArg), data = path.resolve(dataArg), output = path.resolve(outputArg), restart = mode === 'ON';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const run = fs.mkdtempSync(path.join(__dirname, 'build/pipeline-decode-')), resources = path.join(run, 'Resources'); fs.cpSync(data, resources, { recursive: true });
@@ -30,7 +32,7 @@ const corpus = require('./pipeline-layout-corpus.cjs')().map(({ bytes, ...label 
 });
 const corpusFile = path.join(resources, 'pipeline-decode-corpus.json'); fs.writeFileSync(corpusFile, JSON.stringify(corpus));
 const early = "return System.import('cc').then((cc) => {"; assert.equal(main.split(early).length, 2);
-main = main.replace(early, () => [fixtureSource, 'installPipelineDecodeObserver(' + getterOverride + ');', early].join('\n'));
+main = main.replace(early, () => [fixtureSource, 'installPipelineDecodeObserver(' + getterOverride + ', ' + JSON.stringify(codecProfile) + ');', early].join('\n'));
 assert.equal(main.split(hook).length, 2); const writable = path.join(run, 'writable'); fs.mkdirSync(writable);
 fs.writeFileSync(entry, main.replace(hook, () => [fixtureSource, 'jsb.fileUtils.setWritablePath(' + JSON.stringify(writable.replaceAll('\\', '/') + '/') + ');',
     'application.showFPS = false;', 'installPipelineDecodeFixture(cc, ' + JSON.stringify(mode) + ', ' + getterOverride + ');', hook].join('\n')));
@@ -52,7 +54,8 @@ if (process.env.CC_NATIVE_FRAME_COVERAGE === '1') {
     for (const [index, record] of records.entries()) record.operation = names[index % names.length];
 }
 fs.writeFileSync(output, JSON.stringify({ samples, records, player: hash(player), engineJS: hash(path.join(data, 'src/cocos-js/cc.js')), observedEngineJS: hash(bundle), fixture: hash(fixture),
-    runner: hash(__filename), corpus: hash(corpusFile), corpusSource: hash(path.join(__dirname, 'pipeline-layout-corpus.cjs')), fallback: crypto.createHash('sha256').update(fallbackSource).digest('hex'), pipelineSource: hash(pipelineFile), getterOverride, probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
+    runner: hash(__filename), corpus: hash(corpusFile), corpusSource: hash(path.join(__dirname, 'pipeline-layout-corpus.cjs')), fallback: crypto.createHash('sha256').update(fallbackSource).digest('hex'), pipelineSource: hash(pipelineFile), getterOverride,
+    ...(codecProfile ? { codecProfile } : {}), probe: hash(path.join(__dirname, 'component-perf-probe.h')), diagnosticOnly: true, performanceComparable: false }, null, 2) + '\n');
 console.log('Verified PipelineDecode', output);
 
 

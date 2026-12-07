@@ -121,8 +121,25 @@ function completePhaseName (name: string | number | undefined): string {
     }
 }
 
-const nativePipelineServices = jsb.Node._installNativeShell?.length === 5
-    ? jsb.Node._installNativeShell(undefined, { renderPipelineServices: { namespace: render, zlib, builders: customPipelineBuilderMap, resize: forceResizeAllWindows } }) : undefined;
+const nativePipelineServices = installNativePipelineServices();
+
+function installNativePipelineServices () {
+    if (jsb.Node._installNativeShell?.length !== 5) return undefined;
+
+    const inflate = Object.getOwnPropertyDescriptor(zlib, 'Inflate')?.value;
+    const prototype = typeof inflate === 'function' ? Object.getOwnPropertyDescriptor(inflate, 'prototype')?.value : undefined;
+    const decompress = prototype && Object.getOwnPropertyDescriptor(prototype, 'decompress')?.value;
+    return jsb.Node._installNativeShell(undefined, {
+        renderPipelineServices: {
+            namespace: render,
+            zlib,
+            builders: customPipelineBuilderMap,
+            resize: forceResizeAllWindows,
+            layoutCodec: { inflate, decompress },
+        },
+    });
+}
+
 const publicSetCustomPipeline: typeof setCustomPipeline = nativePipelineServices?.setBuilder || setCustomPipeline;
 const publicGetCustomPipeline: typeof getCustomPipeline = nativePipelineServices?.getBuilder || getCustomPipeline;
 const publicInit: typeof init = nativePipelineServices?.init || init;
