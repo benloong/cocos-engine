@@ -37,7 +37,7 @@ declare const jsb: any;
  */
 export type CreateNodeCallback = (error: Error | null, node: Node) => void;
 
-applyMixins(jsb.Asset, [CallbacksInvoker, ExtraEventMethods]);
+applyMixins(jsb.Asset, [jsb.EventTarget ?? CallbacksInvoker, ExtraEventMethods]);
 
 const assetProto: any = jsb.Asset.prototype;
 

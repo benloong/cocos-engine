@@ -118,6 +118,13 @@ function installNodeEventsAPIFixture(cc, mode, override) {
         class Overrides { on () { return symbol; } }
         check(new (cc.Eventify(Overrides))().on() === symbol, 'Eventify replaced an inherited method');
         cases.eventify = true;
+        const asset = new cc.Asset();
+        if (mode !== 'OFF') check(asset.emit === cc.EventTarget.prototype.emit, 'Asset lost its native event methods');
+        asset.once('ready', value => eventifiedTrace.push(value));
+        asset.emit('ready', symbol);
+        asset.emit('ready', null);
+        check(eventifiedTrace.length === 2 && eventifiedTrace[1] === symbol, 'Asset event mixin');
+        cases.assetEvents = true;
         nodes.forEach(value => value._destroyImmediate());
         driver.owner = driver.method = driver.args = driver.result = null;
         let weakNode, weakCallback;
