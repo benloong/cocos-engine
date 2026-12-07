@@ -83,10 +83,6 @@ function activate (target: Component | Node, enabled?: boolean, changeLocal = fa
     }
 }
 
-// Version 1 event codes are shared with jsb_scene_manual.cpp. Keep accepting
-// strings so this thin shell also works with native binaries predating the codes.
-const enum ActivationEvent { Schedule = 5, PostActivate = 6 }
-
 const tracksComponentTimers = nativeFrames && typeof jsb.Node._trackComponentTimers === 'function';
 if (tracksComponentTimers) {
     const { schedule, scheduleUpdate } = Scheduler.prototype;
@@ -113,32 +109,6 @@ if (tracksComponentTimers) {
 }
 
 if (nativeActivation) {
-    const dispatch = (receiver, event: string | ActivationEvent, value: boolean): boolean => {
-        try {
-            if (event === ActivationEvent.PostActivate || event === 'postActivate') {
-                receiver._onPostActivated(value);
-            } else if (event === ActivationEvent.Schedule || event === 'schedule') {
-                if (nativeFrames) {
-                    const timers = legacyCC.director.getScheduler();
-                    if (value) timers.resumeTarget(receiver);
-                    else timers.pauseTarget(receiver);
-                } else {
-                    const scheduler = legacyCC.director._compScheduler;
-                    if (value) scheduler._onEnabled(receiver);
-                    else scheduler._onDisabled(receiver);
-                }
-            }
-            return true;
-        } catch (error) {
-            if (activationState.caller) activationState.caller.error = error;
-            else throw error;
-            return false;
-        }
-    };
-    // Registration passes values, so Native never probes optional properties.
-    if (!jsb.Node._installComponentActivation(dispatch, 1, tracksComponentTimers)) {
-        throw new Error('Native component activation registration failed');
-    }
     nativeFlagAccessors = typeof jsb.Node._componentFlags === 'function';
     const reset = NodeActivator.prototype.reset;
     NodeActivator.prototype.reset = function () {

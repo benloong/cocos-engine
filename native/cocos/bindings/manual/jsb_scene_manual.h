@@ -76,7 +76,6 @@ bool mountComponent(Node *node, const se::Value &receiver, int32_t hooks, bool &
     #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
 bool requestNodeDestruction(se::State &state);
 bool destroyNode(se::State &state);
-bool dispatchComponentActivationInstall(se::State &state);
 bool componentActivation(se::State &state);
 bool dispatchComponentFramePhase(se::State &state);
 bool trackComponentTimers(se::State &state);

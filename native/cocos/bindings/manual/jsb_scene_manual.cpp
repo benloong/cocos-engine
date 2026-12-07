@@ -1518,27 +1518,8 @@ se::Object *findComponentReceiver(const cc::Component *component) {
     return se::NativePtrToObjectMap::isValid() ? se::NativePtrToObjectMap::findFirst(const_cast<cc::Component *>(component)) : nullptr;
 }
 
-// Installed once per VM and released before the script engine shuts down.
-se::Value activationCallback;
-se::Value activationInstaller;
 se::Value framePhaseEntry;
 se::Value spriteFactoryEntry;
-// Enabled only by an explicit version on the installed callback; old thin
-// shells keep receiving strings. Codes match ActivationEvent in component.jsb.ts.
-bool activationEventCodes{false};
-bool tracksComponentTimers{false};
-enum class ActivationEvent : uint32_t {
-    SCHEDULE = 5,
-    POST_ACTIVATE = 6,
-};
-
-const char *activationEventName(ActivationEvent event) {
-    switch (event) {
-        case ActivationEvent::SCHEDULE: return "schedule";
-        case ActivationEvent::POST_ACTIVATE: return "postActivate";
-    }
-    return "";
-}
 
 cc::ComponentScheduler frameScheduler;
 
@@ -1783,34 +1764,37 @@ bool setDirectorScene(se::State &s) {
 SE_BIND_FUNC(setDirectorScene)
     #endif
 
-bool notifyActivation(const se::Value &target, ActivationEvent event, bool value) {
-    se::Value result;
+bool setFallbackComponentTimerState(cc::Component *component, bool enabled) {
+    // NodeActivator handles the active native Scheduler directly. This path
+    // only addresses explicitly scheduled components on the script Scheduler.
+    if (!component->isScriptTimerTarget()) return true;
+    auto *target = findComponentReceiver(component);
+    if (!target) return true;
     se::AutoHandleScope scope;
-    const se::ValueArray args{target,
-                              activationEventCodes ? se::Value(static_cast<uint32_t>(event)) : se::Value(activationEventName(event)),
-                              se::Value(value)};
-    return activationCallback.toObject()->call(args, nullptr, &result) && result.isBoolean() && result.toBoolean();
-}
-
-bool notifyComponent(cc::Component *component, ActivationEvent event, bool value) {
-    auto *wrapper = findComponentReceiver(component);
-    if (!wrapper) return true;
-    se::AutoHandleScope scope;
-    se::Value receiver(wrapper, true);
-    return notifyActivation(receiver, event, value);
+    se::Value receiver(target, true);
+    se::Value legacy, director, getScheduler, scheduler, method;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    return global->getProperty("cc", &legacy) && legacy.isObject() &&
+           legacy.toObject()->getProperty("director", &director) && director.isObject() &&
+           director.toObject()->getProperty("getScheduler", &getScheduler) && getScheduler.isObject() &&
+           getScheduler.toObject()->call(se::EmptyValueArray, director.toObject(), &scheduler) && scheduler.isObject() &&
+           scheduler.toObject()->getProperty(enabled ? "resumeTarget" : "pauseTarget", &method) && method.isObject() &&
+           method.toObject()->call({receiver}, scheduler.toObject());
 }
 
 cc::NodeActivator activator({
-    [](cc::Component *component, bool enabled) {
-        if (tracksComponentTimers && !component->isScriptTimerTarget()) return true;
-        return notifyComponent(component, ActivationEvent::SCHEDULE, enabled);
-    },
+    setFallbackComponentTimerState,
     [](cc::Node *node, bool active) {
     #if CC_NATIVE_DIRECTOR
         return true;
     #else
         auto *wrapper = findLiveNodeWrapper(node);
-        return !wrapper || notifyActivation(se::Value(wrapper), ActivationEvent::POST_ACTIVATE, active);
+        if (!wrapper) return true;
+        se::AutoHandleScope scope;
+        se::Value receiver(wrapper, true);
+        se::Value method;
+        return wrapper->getProperty("_onPostActivated", &method) && method.isObject() &&
+               method.toObject()->call({se::Value(active)}, receiver.toObject());
     #endif
     },
 });
@@ -1825,16 +1809,7 @@ void notifyTransform(cc::UITransform *transform, cc::UITransform::Change change)
     se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTransformChange", 1, &event);
 }
 
-bool installComponentActivation(se::State &s) {
-    const auto &args = s.args();
-    s.rval().setBoolean(false);
-    if ((args.size() != 1 && args.size() != 3) || !args[0].isObject() || !args[0].toObject()->isFunction()) return true;
-    if (args.size() == 3 && (!args[1].isNumber() || (args[1].toDouble() != 0 && args[1].toDouble() != 1) || !args[2].isBoolean())) return true;
-    // One argument is the legacy string-event contract. Never inspect callback
-    // properties: original se cannot distinguish missing from failed lookup.
-    activationEventCodes = args.size() == 3 && args[1].toDouble() == 1;
-    tracksComponentTimers = args.size() == 3 && args[2].toBoolean();
-    activationCallback.setObject(args[0].toObject(), true);
+void configureComponentActivation() {
     cc::NodeActivator::setRuntime(&activator);
     cc::UITransform::setChangeListener(notifyTransform);
     cc::Canvas::setViewBridge([](cc::Canvas *canvas, cc::Component::Hook hook) {
@@ -1874,15 +1849,6 @@ bool installComponentActivation(se::State &s) {
         se::ScriptEngine::getInstance()->callFunction(receiver.toObject(), "_onNativeTouchListening", 1, &enabled);
     });
     #endif
-    if (args.size() == 3) s.rval().setBoolean(true);
-    #if defined(CC_NATIVE_DIRECTOR)
-    else
-        s.rval().setBoolean(true);
-    #else
-    else
-        s.rval().setUndefined(); // Legacy result was the flag-accessor capability.
-    #endif
-    return true;
 }
 
 bool wrapComponentLifecycleEntry(se::Object *nodeClass, const char *name, se::Value &entry) {
@@ -1927,10 +1893,6 @@ bool cc::bindings::commitPreparedDirectorScene(se::State &state) {
     return commitDirectorScene(state);
 }
 #endif
-
-bool cc::bindings::dispatchComponentActivationInstall(se::State &state) {
-    return invokeComponentLifecycleEntry(state, activationInstaller, 3, installComponentActivation);
-}
 
 bool cc::bindings::trackComponentTimers(se::State &s) {
     if (s.args().empty() || s.args().size() > 2) return false;
@@ -2266,15 +2228,14 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     // Static functions generated on the class template acquire the property name.
     // Keep the descriptor of the existing anonymous function used by older SDKs.
     for (const char *name : {"_componentBindingInfo", "_componentFlags", "_requestDestruction",
-                             "_installComponentActivation", "_componentActivation",
+                             "_componentActivation",
                              "_componentFramePhase", "_trackComponentTimers", "_installDestruction",
                              "_createUIComponent", "_createSpriteComponent"}) {
         se::Value method;
         if (!nodeVal.toObject()->getProperty(name, &method) || !method.isObject() ||
             !method.toObject()->defineOwnProperty("name", se::Value(""), false, false, true)) return false;
     }
-    if (!wrapComponentLifecycleEntry(nodeVal.toObject(), "_installComponentActivation", activationInstaller) ||
-        !wrapComponentLifecycleEntry(nodeVal.toObject(), "_componentFramePhase", framePhaseEntry) ||
+    if (!wrapComponentLifecycleEntry(nodeVal.toObject(), "_componentFramePhase", framePhaseEntry) ||
         !wrapComponentLifecycleEntry(nodeVal.toObject(), "_createSpriteComponent", spriteFactoryEntry)) return false;
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::initializeComponentFlagAccessors(nodeVal.toObject()) ||
@@ -2354,6 +2315,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
                emit.toObject()->call({se::Value("component-added"), receiver}, owner.toObject());
     });
     #endif
+    configureComponentActivation();
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
         cc::deferred::install(nullptr);
         destructionCallback.setUndefined();
@@ -2368,12 +2330,8 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
         activator.reset();
         activator.setFrameScheduler(nullptr);
         frameScheduler.reset();
-        activationCallback.setUndefined();
-        activationInstaller.setUndefined();
         framePhaseEntry.setUndefined();
         spriteFactoryEntry.setUndefined();
-        activationEventCodes = false;
-        tracksComponentTimers = false;
     });
     #if defined(CC_NATIVE_DIRECTOR)
     if (!cc::bindings::rememberComponentActivation(nodeVal.toObject(), cc::bindings::componentActivation)) return false;

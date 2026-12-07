@@ -1,5 +1,6 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
+    'r7-native-activation-timers',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -18,6 +19,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     if (caseName === 'r7-retired-installers') {
         const names = [
             [jsb.Node, '_installComponentFrames'],
+            [jsb.Node, '_installComponentActivation'],
             [jsb.Director, '_installFrameStages'],
             [jsb.Director, '_installFrameMaintenance'],
             [jsb.Director, '_installSceneAdapter'],
@@ -31,6 +33,27 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-activation-timers') {
+        const scene = new Scene('Native activation timers');
+        const node = new Node('timer target');
+        scene.addChild(node);
+        const sprite = node.addComponent(cc.Sprite);
+        director.runSceneImmediate(scene);
+        const scheduler = director.getScheduler();
+        const callback = () => { throw new Error('Long-delay timer should not fire'); };
+        sprite.schedule(callback, 1000);
+        sprite.enabled = false;
+        const disabled = scheduler.isTargetPaused(sprite);
+        sprite.enabled = true;
+        const enabled = !scheduler.isTargetPaused(sprite);
+        node.active = false;
+        const inactive = scheduler.isTargetPaused(sprite);
+        node.active = true;
+        const reactivated = !scheduler.isTargetPaused(sprite) && scheduler.isScheduled(callback, sprite);
+        sprite.unscheduleAllCallbacks();
+        if (!disabled || !enabled || !inactive || !reactivated) throw new Error('Native activation did not update the timer target');
+        return { case: caseName, status: 'observed', trace: [disabled, enabled, inactive, reactivated], states: {} };
+    }
     if (caseName === 'r7-native-layout-signals') {
         const node = new Node('Native layout signals');
         const transform = node.addComponent(UITransform);

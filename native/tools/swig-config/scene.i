@@ -783,9 +783,6 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %exception cc::Node::_componentFlags {
     return cc::bindings::componentFlags(s);
 }
-%exception cc::Node::_installComponentActivation {
-    return cc::bindings::dispatchComponentActivationInstall(s);
-}
 %exception cc::Node::_componentActivation {
     return cc::bindings::componentActivation(s);
 }
@@ -881,7 +878,6 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
     static void _createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
     static void _componentBindingInfo(const se::Value &receiver);
     static void _componentFlags(const se::Value &receiver, const se::Value &value = se::Value::Undefined);
-    static void _installComponentActivation(const se::Value &dispatcher = se::Value::Undefined, const se::Value &protocol = se::Value::Undefined, const se::Value &tracksTimers = se::Value::Undefined);
     static void _componentActivation(const se::Value &receiver = se::Value::Undefined, const se::Value &enabled = se::Value::Undefined, const se::Value &changeLocal = se::Value::Undefined);
     static void _componentFramePhase(const se::Value &phase = se::Value::Undefined, const se::Value &dt = se::Value::Undefined, const se::Value &reserved = se::Value::Undefined);
     static void _trackComponentTimers(const se::Value &receiver = se::Value::Undefined, const se::Value &key = se::Value::Undefined);
