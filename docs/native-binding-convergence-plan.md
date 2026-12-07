@@ -393,7 +393,7 @@ R0 审计时 Node 使用 `Component *` 数组。R2 的 `c886b62c7a` 将挂载槽
 | R4 2D 与 Asset 扩展（已完成，2026-12-05） | 对应 R3 纯内置 Native 单元通过 | 按资源依赖复核既定 2D 组件与 Asset。对齐销毁请求、共享引用和清理顺序，复测 Camera、RenderRoot2D、Canvas 的组合路径 | Windows Release 纯内置主表 36 项一致、3 项两端无入口。8 项补充入口一致。23 张 GPU 图像逐字节一致，两次 VM 均通过包装回收。独立再生 10 份 SWIG 产物逐字节一致。非空场景的 276 个稳态帧和校准后 10 帧均为零引擎 JS、零 VM API 入口。[R4 退出验收](acceptance/native-r4-20261204/r4-closeout.json) |
 | R5 Prefab 与 Scene 状态收口（纯内置已验收，2026-12-05） | R2、对应 R3 纯内置 Native 单元；R4 供实际图验证 | JSB 编排加载、实例化、嵌套/覆盖、目标映射和根重定向，复用已有 Native 创建、复制和缓存能力；Native 持有组装后的对象图并提交、激活 Scene 与 SceneGlobals | 组装与切换分别验收；共享、循环引用、失败回滚、重入、常驻节点、取消、深层图与销毁重建逐项记录。序列化及稳态执行单列。[R5 纯内置收口](acceptance/native-r5-20261205/r5-closeout.json) |
 | R6 Director、输入、渲染与维护（Windows Release 纯内置已验收，2026-12-05） | R4、R5 的对应原生单元 | Director 消费场景提交请求。完成 C++ 系统、内部事件派发、窗口适配、池、内置管线和帧末流程。对齐唯一销毁提交点和 reset/purge | 实际输入、窗口、UI 与绘制变化、启停及销毁帧行为正确，渲染有像素证据。纯内置实窗调整全程帧内、帧间均零引擎 JS、零 VM API 入口，resize 事件留在 C++。[R6 退出验收](acceptance/native-r6-20261205/r6-closeout.json) |
-| R7 直接加载、删除兼容协议和公开面收口 | 对应 R3–R6 原生单元通过 | 当前导出包经 SWIG 和 JSB 正式加载。删除旧安装、标签、分派、TS 源码／坐标／SDK 指纹选择及回退入口。退出用户组件专用路径 | 当前正式导出包无兼容入口也能直接启动、组装并渲染。通用绑定仅依赖现有 se，内部类隐藏，生成文件可复现。 |
+| R7 直接加载、删除兼容协议和公开面收口 | 对应 R3–R6 原生单元通过 | 当前导出包经 SWIG 和 JSB 正式加载。删除旧安装、标签、分派、TS 源码／坐标／SDK 指纹选择及回退入口。退出用户组件专用路径，清除 Native 类下划线内部 API 的脚本导出与调用 | 当前正式导出包直接启动、组装并渲染。通用绑定仅依赖现有 se，内部类和内部 API 均留在 Native，生成文件可复现。按[脚本导出门禁](#r7-native-内部-api-脚本导出门禁)验收。 |
 | R8 纯内置发布矩阵 | 适用的 R0–R7 门禁通过 | 复跑正式导出包冷启动、Bundle、Scene 和 Prefab、序列化往返、纯内置主表、实窗、渲染、公开 API 及稳定性 | 按有证据的配置签收。CCObject 生命周期对齐冻结 Web。纯内置帧内与帧间零引擎 JS、零 VM API 入口。 |
 
 Windows Release 的纯内置主表包含 7 项基础 CCObject、21 项 Asset、10 项内置组件和 1 项 Sprite 共享资源。基础对象的 JS 覆写作为测试探针，零引擎 JS 单独在有可见绘制的非空纯内置场景测量，覆盖完整帧及帧间。用户组件和混合场景结果保留为历史证据。Web 沿用原实现和冻结基线。
@@ -675,13 +675,30 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 **迁移顺序**
 
 1. **建立正式导出和直接加载。** 通过现有 Native 导出入口产出无用户自定义脚本的包。播放器按实际入口启动并打开 Bundle。JSB 读取现有数据格式，经 SWIG 组装未激活的 Scene 或 Prefab，按对象模型合同交接给 Native。覆盖完整导出物，夹具只用于观察，不替换启动脚本或补装私有入口。
-2. **收口当前 SDK。** 按模块核对从 `*.jsb.ts` 到生成绑定和 Native 宿主的调用链。当前路径仍使用旧安装、手写分派或后端原值操作时，先将受支持的行为接到生成绑定和现有 se。依赖缺口记录到对应门禁。
+2. **收口当前 SDK。** 按模块核对从 `*.jsb.ts` 到生成绑定和 Native 宿主的调用链。内部调用迁回 C++ 宿主，脚本需要的既有公开操作接到生成绑定和现有 se。依赖缺口记录到对应门禁。
 3. **删除兼容入口。** 随替代单元删除旧 SDK 和 OFF 兼容入口、旧计划、编译条件与注册项。清理 `_install*`、方法标签、描述符接管、旧数值分派及源码、坐标和整包指纹选择。已有用户组件入口和回桥的移除结果继续验收，残余构建引用一并删除。
 4. **分节点验收和提交。** 每批检查正式导出包加载、对应专项、SWIG 可复现性、纯内置主表和相关实窗或非空帧零入口。核对 Native 以外的源码差分与公开面，再分别提交实现和验收。
 
 **当前包接线门禁。** 对外公开的 Native 类型使用 SWIG 生成绑定，各目标类型沿用一个对应的 `.jsb.ts` 薄壳。通过移除对应旧入口验证当前 SDK 的实际调用链。普通参数、序列化元数据及包装适配留在薄壳或现有 se 边界。帧内执行由 Native 管理。
 
 **兼容入口退场门禁。** 最终产物删除旧包和回退路径的注册名、分派实现和构建项。仅迁移文件或增加生成转发器仍未删除对应路径。正式导出物须独立完成启动、加载、激活、绘制与 VM 重建。
+
+#### R7 Native 内部 API 脚本导出门禁
+
+适用于所有 Native 实现的类，包括 Node、Sprite、Label、RichText、Scene、Director、Scheduler、Root 及其基类和子类。以 `_` 开头的 Native 方法、属性、静态成员和绑定辅助方法一律归内部 API。SWIG 只为确认属于用户公开 API 的成员生成脚本入口。对会被自动遍历到的内部 C++ 成员用 `%ignore` 排除，删除面向脚本的内部 `%extend` 声明、转发和手写注册。组装和序列化仍由 JSB 负责。序列化字段名与类元数据按数据合同处理，带下划线的序列化键本身不产生 Native 脚本访问器。
+
+内部接口在 C++ 宿主之间直接调用。JSB 薄壳和用户脚本都不得调用这类接口，包括动态属性访问。发布后的 `jsb` 命名空间、构造器、实例及其原型链上均不可见。启动时短暂注册后再删除、改名导出、放入内部命名空间或设置为不可枚举均不满足门禁。
+
+以 [`scene.i` 的 Director 扩展声明](../native/tools/swig-config/scene.i#L1077)为首批退场清单，现存绑定只记录迁移进度。逐项核对调用方和替代路径，再删除声明及实现接线。
+
+| 当前内部入口 | 最终职责 |
+| --- | --- |
+| `_commitPreparedScene` | JSB 通过现行公开场景入口提交组装好的 Scene。C++ 在该入口内部完成提交与激活，并保持重入、失败回滚和旧场景保留语义。 |
+| `_registerSystems`、`_addSystem`、`_unregisterSystem`、`_getSystems`、`_registerScheduler`、`_bindScheduler` | 系统登记、顺序、查询视图和 Scheduler 绑定由 Native Director 与 Scheduler 管理。既有公开操作通过对应公开 API 交付。 |
+| `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot`、`_trySetRenderRoot` | 默认管线选择、构图和 Root 管理由 Native 管理。既有公开渲染扩展仍走正式公开 API。 |
+| `_enableNativeUIQueue`、`_addUIRenderer`、`_removeUIRenderer`、`_markUIRendererDirty`、`_flushUIRenderers` | Native UI 渲染器和队列管理器直接完成启用、登记、脏标记、移除与提交。 |
+
+**验收。** 逐类核对 `.i` 声明、可复现的 SWIG 产物和手写注册，检查实例、静态成员、继承链及 `jsb` 运行时公开面。扫描所有 `*.jsb.ts`、启动代码和生成包中的对应调用及动态访问。确认内部 API 没有脚本绑定记录，也没有 SDK 内部调用残留。复验公开 API 和正式导出包的冷启动、Scene／Prefab 组装及场景切换，复跑纯内置主表和稳态帧内、帧间零入口验收。Web 保持原实现。
 
 #### C++ 与 JSB 清理对象
 
@@ -695,7 +712,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 | `jsb_input_frame.*`、`jsb_input_dispatch.*`、`jsb_pointer_*`、`NativePointer*`、`jsb_node_events.*`、`input/*.jsb.ts` | 默认数据包由 C++ 入队、消费及派发。清理旧数据包协议、源安装、缓存投影与 Node 原型接管。保留公开的输入值及其正式绑定。 |
 | `NativeCallbackStorage.*`、`NativeCallbackTarget.*`、`NativeEventScope.*`、`core/event/native-event-bridge.jsb.ts` | 区分现行公开 API 的回调合同与旧安装、组件专用回桥。前者限于现有 se 和正式生成入口，后者清理。 |
 | `NativeFrameTasks.*`、`jsb_frame_maintenance.*`、`NativeFrameMaintenanceCompatibility.*` | 保留 C++ 帧任务和容器维护，退出现行包仍用的旧登记后删除安装、身份识别与脚本默认分派。复验真实容器收缩、时钟及重入。 |
-| `jsb_scheduler.*`、`NativeSchedulerCompatibility.*`、`jsb_systems.*`、`director.jsb.ts`、`scheduler.jsb.ts` | 保留现行生成的系统、队列及计时调用。删除 `_dispatch` 等旧数字路由、`_installScheduler`、`_setScheduler`、`_installSystems` 和旧 UI 队列别名。Scene 加载和组装留在 JSB。 |
+| `jsb_scheduler.*`、`NativeSchedulerCompatibility.*`、`jsb_systems.*`、`director.jsb.ts`、`scheduler.jsb.ts` | 保留已有公开系统与计时 API。系统登记、调度绑定及队列操作由 Native 执行。删除旧数字路由、安装入口及现行生成绑定中仍暴露的下划线内部成员。Scene 加载和组装留在 JSB。 |
 | 组件与 Asset 的现行 `.jsb.ts`、2D 薄壳辅助模块 | 保留类 ID、序列化元数据和公开绑定。清除旧组件构造、启停、帧和事件回桥，以及已被实际 C++ 继承与生成属性取代的辅助入口。 |
 
 #### NativeNodeRuntime.h 与 NativeNodeRuntime.cpp 退场门禁
@@ -741,9 +758,11 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `44d7e04ef5` 使用 CLI 真实导出的 Scene 与 Sprite Prefab 冷启动，27 个资源文件逐一保持原字节。整树 SHA-256 为 `be960a8400ae412c53053806531d8beccde6920a8dc9f8c2fabacd18238a4989`，玩家 SHA-256 为 `55c4b4264f074f6d7872221f2f10ee93522ba535aa77a73099d8e47819c212a7`。第 150 至 352 帧包含 203 个帧内区间和 202 个帧间区间，均为零引擎 JS、零 VM API 入口。日志位于 `native/tests/2d-poc/build/r7-shell-query-direct`。
 
-最新节点的组件查询、SceneAsset 与 Prefab 组装专项通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无测试构造入口。Windows 实窗鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内与帧间均为零 VM API 入口。复跑结果位于 `native/tests/2d-poc/build/r7-shell-query-*`。
+该节点的组件查询、SceneAsset 与 Prefab 组装专项通过。39 项纯内置主表中 36 项与冻结 Web 基线一致，三个资产类型在两端均无测试构造入口。Windows 实窗鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内与帧间均为零 VM API 入口。复跑结果位于 `native/tests/2d-poc/build/r7-shell-query-*`。
 
 同一文本扫描范围内，`_installNativeShell` 由 50 个文件、118 处命中下降到 38 个文件、93 处。SWIG 备用实现已退场。现行 `jsb_node_shell.cpp` 注册的主入口仍处理 Node 视图和组件恢复，并转交 Prefab、渲染及 Asset 的活跃登记包。删除主入口的门禁是逐项迁完这些实际消费者，以及复验构造、克隆、销毁、VM 重建和零入口场景。
+
+`ad915fd662` 删除 `Director._installPointerCaches` 的脚本注册和旧双参数输入启动分支。指针缓存由 C++ 输入启动路径初始化，当前 SDK 仍调用 `_installPointerSources`。输入启动与 VM 重建、39 项纯内置主表、Windows 实窗输入和正式包零入口已复验。[验收记录](acceptance/native-r7-20261207/pointer-cache-installer-retirement.json)
 
 #### R7 历史检查点
 

@@ -55,7 +55,7 @@ Native 运行时由 C++ 管理发布范围内所有内置组件的生命周期�
 6. 同一个组件不能同时被 TS 与 C++ 两套生命周期系统调度。
 7. Native 平台通过 JSB 接入现有 TS 加载器和序列化系统，使用内置类 ID、序列化元数据和当前导出格式。JSB 编排 Scene 加载和 Prefab 实例化，在未激活的对象图上完成组装与准备失败后的清理。C++ 提供对象工厂、运行时属性、挂载和场景提交接口，不实现 `serialize` 或 `deserialize`。 [加载与提交合同](#91-序列化prefab-实例化与场景提交)
 8. 需要薄壳的公开 Asset、Node、Component 及其子类，各自使用一个对应的 `*.jsb.ts`。内部管理器和渲染后端留在 Native。兼容别名和旧安装入口随 R7 退场。
-9. 仅导出用户公开 API 所需类型。激活器、调度器与初始化入口保持私有。后续提交遵守[脚本公开面与 JSB 职责门禁](native-frame-runtime-plan.md#脚本公开面与-jsb-职责门禁2026-11-27-确认)。
+9. SWIG 只导出用户公开 API 所需的类型及成员。Node、Sprite、Label、RichText、Scene、Director、Scheduler、Root 等 Native 类上以 `_` 开头的内部 API 由 C++ 调用，JSB 薄壳和用户脚本均不可见。活跃调用的迁移及删除按 [R7 脚本导出门禁](native-binding-convergence-plan.md#r7-native-内部-api-脚本导出门禁)验收。
 10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。新增 C++ 代码禁用 RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常沿用原始 se 协议（`false` 返回、引擎挂起异常并向上传播），不新增 se 功能。
 11. 整个 C++ CCObject 对象系统的生命周期对齐 Web 运行时，涵盖基类与受支持子类的正常、异常、重入和重复调用路径。不能只对齐 onDestroy；已记录的 Native 特有行为须重新按 Web 实测审查，不再以“更安全”豁免。
 
@@ -359,6 +359,8 @@ P5 的子树遍历和组件立即销毁均由 C++ Node 执行。JSB 在节点销
 ### 8.1 脚本入口
 
 `component.jsb.ts` 提供内置组件的公共基类视图。普通脚本可以通过 `node.addComponent(Sprite)` 创建已登记的 Sprite，通过 `getComponent(Sprite)` 取得同一包装，再读写公开属性。
+
+JSB 通过正式公开绑定完成对象创建、字段恢复和组装后的场景交接。组件恢复、场景提交、调度登记、Root 管理与渲染队列的 Native 内部方法由 C++ 直接调用。序列化元数据继续遵循现有格式，数据中的下划线键可通过薄壳适配到公开属性或序列化逻辑。
 
 ### 8.2 Native 组件薄壳：沿用 Asset/Material 绑定适配模式
 
