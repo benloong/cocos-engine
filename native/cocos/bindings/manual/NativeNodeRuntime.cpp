@@ -207,7 +207,6 @@ se::Value cloneComponentFactories;
 se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
 se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
-se::Value materialViews;
 constexpr std::array GEOMETRY_MATH_NAMES{"abs", "sqrt"};
 std::array<se::Value, GEOMETRY_MATH_NAMES.size()> geometryMathMethods;
 se::Value renderBeginSetup;
@@ -3603,7 +3602,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiSize, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiSize, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
@@ -3973,20 +3972,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "prefab", setup)) return false;
     if (setup->IsObject()) {
         if (!cc::bindings::installNativePrefabBinding(setup, response)) return false;
-    }
-    if (!get(metadata, "materialSlots", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "views", value) || !value->IsObject()) return false;
-        root(value, materialViews);
-        se::Value bind, sync, release;
-        if (!cc::bindings::configureRendererMaterialCallbacks(materialViews, cc::bindings::visitScriptIterable,
-                                                             cc::bindings::visitComponentIteratorValue, bind, sync, release,
-                                                             cc::bindings::raiseComponentTypeError)) return false;
-        const auto packet = v8::Object::New(isolate());
-        if (!packet->CreateDataProperty(context(), key("bind"), js(bind)).FromMaybe(false) ||
-            !packet->CreateDataProperty(context(), key("sync"), js(sync)).FromMaybe(false) ||
-            !packet->CreateDataProperty(context(), key("release"), js(release)).FromMaybe(false)) return false;
-        response = packet;
     }
     if (!get(metadata, "sprite", setup)) return false;
     if (setup->IsObject()) {

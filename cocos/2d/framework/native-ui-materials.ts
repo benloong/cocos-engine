@@ -28,8 +28,6 @@ import type { Material } from '../../asset/assets/material';
 import type { MaterialInstance } from '../../render-scene/core/material-instance';
 import type { UIRenderer } from './ui-renderer';
 
-declare const jsb: any;
-
 // Component identity and serialized references stay in JS. All live material
 // slots and instances belong to native; arrays here are API compatibility views.
 type Owner = UIRenderer & {
@@ -37,6 +35,7 @@ type Owner = UIRenderer & {
     _materials: (Material | null)[];
     _materialInstances: (MaterialInstance | null)[];
     _customMaterial: Material | null;
+    _materialViewBindings?: { shared?: SlotBinding; instances?: SlotBinding };
 };
 
 export function releaseNativeMaterialSlots (component: UIRenderer): void {
@@ -77,7 +76,7 @@ export function syncNativeMaterialSlots (component: UIRenderer): void {
     }
 }
 
-type SlotBinding = { owner: Owner | null; view: (Material | null)[] };
+type SlotBinding = { owner: Owner | null; slots: (Material | null)[]; view: (Material | null)[] };
 const materialViews = new WeakMap<(Material | null)[], SlotBinding>();
 
 function slotIndex (key: PropertyKey): number {
@@ -89,8 +88,17 @@ function slotIndex (key: PropertyKey): number {
 function materialView (owner: Owner, shared: boolean): (Material | null)[] {
     const slots = shared ? owner._materials : owner._materialInstances;
     const existing = materialViews.get(slots);
-    if (existing) return existing.view;
-    const binding: SlotBinding = { owner, view: slots };
+    const bindings = owner._materialViewBindings ?? {};
+    if (!owner._materialViewBindings) {
+        Object.defineProperty(owner, '_materialViewBindings', { configurable: true, writable: true, value: bindings });
+    }
+    const key = shared ? 'shared' : 'instances';
+    if (existing) {
+        bindings[key] = existing;
+        return existing.view;
+    }
+    const binding: SlotBinding = { owner, slots, view: slots };
+    bindings[key] = binding;
     function detachRemovedInstances (removed: (Material | null)[]): void {
         for (const value of removed) {
             const instance = value as any;
@@ -138,7 +146,6 @@ function materialView (owner: Owner, shared: boolean): (Material | null)[] {
     materialViews.set(slots, binding);
     return view;
 }
-
 export function bindNativeMaterialSlots (component: UIRenderer): void {
     const owner = component as Owner;
     const shared = owner._materials.slice(), instances = owner._materialInstances.slice();
@@ -236,15 +243,4 @@ export function patchNativeMaterialAPIs (Component: typeof UIRenderer, fallback?
             },
         },
     });
-}
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    const native = jsb.Node._installNativeShell(undefined, { materialSlots: {
-        views: materialViews,
-    } });
-    if (native) {
-        bindNativeMaterialSlots = native.bind;
-        syncNativeMaterialSlots = native.sync;
-        releaseNativeMaterialSlots = native.release;
-    }
 }

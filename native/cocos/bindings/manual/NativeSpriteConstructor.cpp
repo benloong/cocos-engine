@@ -10,6 +10,7 @@
     #include "2d/assets/SpriteAtlas.h"
     #include "2d/components/Sprite.h"
     #include "bindings/auto/jsb_assets_auto.h"
+    #include "bindings/manual/NativeComponentMount.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_scene_manual.h"
 
@@ -73,9 +74,6 @@ struct SpriteFacade {
 };
 
 SpriteFacade facade;
-Value materialViewBindings;
-decltype(&visitScriptIterable) iterateMaterialValues = nullptr;
-VisitScriptIteratorValue guardMaterialIterator = nullptr;
 const SpriteShellOperations *shellAdapters = nullptr;
 Value legacyShellOperations;
 
@@ -492,9 +490,6 @@ bool registerSpriteConstructor(se::Object *global) {
         shellAdapters = nullptr;
         legacyShellOperations.setUndefined();
         facade = {};
-        materialViewBindings.setUndefined();
-        iterateMaterialValues = nullptr;
-        guardMaterialIterator = nullptr;
         frame = {};
         spriteAccessors = {};
     });
@@ -1309,27 +1304,35 @@ bool bindMaterialViews(const Value &owner) {
 
 template <class Visitor>
 bool visitMaterialSlots(const Value &iterable, Visitor visitor) {
-    return iterateMaterialValues(legacyShellOperations, iterable, guardMaterialIterator, spriteAccessors.raisePublicTypeError,
-                                 &visitor, [](void *data, const Value &value) { return (*static_cast<Visitor *>(data))(value); });
+#if defined(CC_NATIVE_DIRECTOR)
+    return visitScriptIterable(legacyShellOperations, iterable, visitComponentIteratorValue, spriteAccessors.raisePublicTypeError,
+                               &visitor, [](void *data, const Value &value) { return (*static_cast<Visitor *>(data))(value); });
+#else
+    return false;
+#endif
 }
 
 bool releaseMaterialViews(const Value &owner) {
-    Value shared, instances;
-    se::HandleObject sources(se::Object::createArrayObject(2));
-    se::HandleObject iterable(se::Object::createArrayObject(1));
+    Value shared, instances, bindings;
     se::HandleObject nullOwner(se::Object::createArrayObject(1));
-    if (!iterateMaterialValues || !guardMaterialIterator || !legacyShellOperations.isObject() || !sources || !iterable || !nullOwner ||
+    if (!legacyShellOperations.isObject() || !nullOwner || !nullOwner->defineOwnProperty("0", Value::Null) ||
         !captureSpriteProperty(owner, "_materials", shared) || !captureSpriteProperty(owner, "_materialInstances", instances) ||
-        !copySpriteValue(shared, "0", Value(sources), "0") || !copySpriteValue(instances, "0", Value(sources), "1") ||
-        !iterable->defineOwnProperty("0", Value(sources)) || !nullOwner->defineOwnProperty("0", Value::Null)) return false;
-    if (!visitMaterialSlots(Value(iterable), [&](const Value &slots) {
-            Value method, binding;
+        !captureSpriteProperty(owner, "_materialViewBindings", bindings)) return false;
+    bool hasBindings = false;
+    if (!spriteSlotTruthy(bindings, hasBindings)) return false;
+    if (hasBindings) {
+        const auto detachView = [&](const char *name, const Value &slots) {
+            Value binding, backingSlots;
             bool present = false;
-            return selectSpriteMethod(materialViewBindings, "get", method) &&
-                   captureSpritePublicCall(materialViewBindings, method, slots, binding) && spriteSlotTruthy(binding, present) &&
-                   (!present || writeSpriteField(binding, "owner", Value(nullOwner), spriteAccessors.raisePublicTypeError));
-        }) ||
-        !captureSpriteProperty(owner, "_materialInstances", instances) ||
+            bool same = false;
+            return captureSpriteProperty(bindings, name, binding) && spriteSlotTruthy(binding, present) &&
+                   (!present || (captureSpriteProperty(binding, "slots", backingSlots) && sameSpriteSlots(backingSlots, slots, same) &&
+                                 (!same || writeSpriteField(binding, "owner", Value(nullOwner), spriteAccessors.raisePublicTypeError))));
+        };
+        if (!detachView("shared", shared) || !detachView("instances", instances) ||
+            !writeSpriteField(owner, "_materialViewBindings", Value(nullOwner), spriteAccessors.raisePublicTypeError)) return false;
+    }
+    if (!captureSpriteProperty(owner, "_materialInstances", instances) ||
         !visitMaterialSlots(instances, [&](const Value &instance) {
             Value instanceOwner;
             bool present = false, same = false;
@@ -1501,36 +1504,6 @@ bool createSpriteProjectedCallback(decltype(_SE(accessSpritePriority)) callback,
            createSpriteAccessor(spriteAccessors.getterTarget, handler, name, result) &&
            (length == 0 || result.toObject()->defineOwnProperty("length", Value(length), false, false, true));
 }
-
-bool createRendererOperationCallback(decltype(_SE(accessSpritePriority)) callback, uint32_t operation, const char *name,
-                                     uint32_t length, Value &result) {
-    Value traps, method, bound;
-    if (!facade.create.toObject()->call({Value::Null}, nullptr, &traps) ||
-        !traps.toObject()->defineFunction("apply", callback) || !traps.toObject()->getProperty("apply", &method) ||
-        !spriteAccessors.bind.toObject()->call({Value::Undefined, Value(operation)}, method.toObject(), &bound) ||
-        !traps.toObject()->defineOwnProperty("apply", bound)) return false;
-    se::HandleObject invoke(se::Object::createObjectWithConstructor(spriteAccessors.proxy.toObject(), {spriteAccessors.setterTarget, traps}));
-    return invoke && createSpriteCall(Value(invoke), result, name, length);
-}
-
-enum class MaterialViewOperation { BIND, SYNC, RELEASE };
-
-bool dispatchMaterialView(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 4 || !args[0].isNumber() || !args[3].isObject()) return false;
-    Value owner;
-    if (!firstSpriteArgument(args[3], owner)) return false;
-    switch (static_cast<MaterialViewOperation>(args[0].toUint32())) {
-        case MaterialViewOperation::BIND:
-            return bindMaterialViews(owner);
-        case MaterialViewOperation::SYNC:
-            return syncMaterialViews(owner);
-        case MaterialViewOperation::RELEASE:
-            return releaseMaterialViews(owner);
-    }
-    return false;
-}
-SE_BIND_FUNC(dispatchMaterialView)
 
 bool createSpritePublicFieldAccessor(const Value &metadata, const char *name, const char *field, const char *backend, bool getter,
                                      Value &result, bool classMember = true) {
@@ -1837,22 +1810,6 @@ bool syncRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(co
 bool bindRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {
     spriteAccessors.raisePublicTypeError = raiseTypeError;
     return bindMaterialViews(ownerSlot);
-}
-
-bool configureRendererMaterialCallbacks(const Value &views, decltype(&visitScriptIterable) iterate, VisitScriptIteratorValue guard,
-                                       Value &bind, Value &sync, Value &release, bool (*raiseTypeError)(const char *)) {
-    se::HandleObject slot(se::Object::createArrayObject(1));
-    if (!slot || !slot->defineOwnProperty("0", views)) return false;
-    materialViewBindings.setObject(slot, true);
-    iterateMaterialValues = iterate;
-    guardMaterialIterator = guard;
-    spriteAccessors.raisePublicTypeError = raiseTypeError;
-    return createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::BIND),
-                                           "bindNativeMaterialSlots", 1, bind) &&
-           createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::SYNC),
-                                           "syncNativeMaterialSlots", 1, sync) &&
-           createRendererOperationCallback(_SE(dispatchMaterialView), static_cast<uint32_t>(MaterialViewOperation::RELEASE),
-                                           "releaseNativeMaterialSlots", 1, release);
 }
 
 bool releaseRendererMaterialViews(const Value &ownerSlot, bool (*raiseTypeError)(const char *)) {

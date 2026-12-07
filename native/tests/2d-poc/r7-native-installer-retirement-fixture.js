@@ -4,7 +4,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
-    'r7-sprite-cleanup', 'r7-sprite-backend',
+    'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -177,6 +177,27 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ switched, restored, fallback, defaultPass, defaultPhase }));
         }
         return { case: caseName, status: 'observed', trace: [switched, restored, fallback, defaultPass, defaultPhase], states: {} };
+    }
+
+    if (caseName === 'r7-material-slot-destruction') {
+        const owner = new cc.Node('Material slots owner');
+        const renderer = owner.addComponent(cc.Sprite);
+        const material = new cc.Material();
+        renderer.setSharedMaterial(material, 0);
+        const instance = renderer.getMaterialInstance(0);
+        const slots = renderer.materials;
+        slots[1] = instance;
+        delete slots[0];
+        const moved = instance.parent === material && instance.owner === renderer && instance._subModelIdx === 1;
+        renderer.destroy();
+        cc.CCObject._deferredDestroy();
+        const detached = !cc.isValid(renderer) && instance.owner === null && slots.length === 0;
+        slots[0] = instance;
+        const retained = slots[0] === instance && instance.owner === null && cc.isValid(material);
+        if (!moved || !detached || !retained) {
+            throw new Error(JSON.stringify({ moved, detached, retained }));
+        }
+        return { case: caseName, status: 'observed', trace: [moved, detached, retained], states: {} };
     }
 
     if (caseName === 'r7-public-material-slots') {

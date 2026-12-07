@@ -25,8 +25,6 @@ bool installSpriteRestoration(const se::Value &prototype, const se::Value &descr
                               const se::Value &getPrototype, bool (*raiseTypeError)(const char *));
 bool syncRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
 bool bindRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
-bool configureRendererMaterialCallbacks(const se::Value &views, decltype(&visitScriptIterable) iterate, VisitScriptIteratorValue guard,
-                                       se::Value &bind, se::Value &sync, se::Value &release, bool (*raiseTypeError)(const char *));
 bool releaseRendererMaterialViews(const se::Value &ownerSlot, bool (*raiseTypeError)(const char *));
 bool installSpriteFieldAccessors(const se::Value &prototype, const se::Value &descriptors, const se::Value &metadata,
                                  const char *name, const char *field, const char *backend, bool (*raiseTypeError)(const char *),
