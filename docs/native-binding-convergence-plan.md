@@ -858,6 +858,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `c9713cfe6f` 删除 `spriteCleanup` 安装角色。C++ 销毁阶段释放 Sprite 材质视图并解绑填充中心视图，沿用既有清理失败传播顺序。Sprite 克隆与保留视图、RichText 两次 VM、3 项 Prefab、39 项主表和实窗通过。正式包采样 154 个非空帧和 154 个帧间区间，均为零引擎 JS、零 VM API 入口。[Sprite 销毁验收](acceptance/native-r7-20261207/sprite-cleanup-retirement.json)
 
+`4bb2559de2` 删除 Node 的 `cloneDefaults` 安装接线。Prefab 准备阶段直接读取原有序列化默认值，并调用实际数学值构造器和比较方法。默认值与覆盖的两次 VM 共 34 次操作与前一版一致，3 项 Prefab 组装、39 项主表和实窗通过。正式包 220 个非空帧与 219 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 默认值验收](acceptance/native-r7-20261207/prefab-defaults-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
