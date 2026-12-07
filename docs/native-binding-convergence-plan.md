@@ -733,7 +733,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 | 3 | `_installNativeTouch*`、`_installPointer*`、`_installNodePointerMethods`、`_installInput*`、`_installEventPrototype`、`_installUITransformSignals`、`_installNativeEventContext` | 默认输入、窗口和渲染信号交由 C++ 直接处理。普通脚本显式调用公开 API 的语义按现行设计复验。 |
 | 4 | `_installFrameStages`、`_installFrameMaintenance`、`_installNativeWidgets`、`_installUISiblingOrder` | 调度、容器、Widget 和 UI 排序使用 Native 宿主和 SWIG。验证真实实窗和容器收缩。 |
 | 5 | `_installComponentActivation`、`_installComponentFrames`、`_installDestruction`、`_installSceneAdapter`、`_installNativeShell` | 先拆解仍活跃的 Node／Component 恢复、对象销毁、Prefab 构造和缓存、Asset、内置组件及渲染登记。将对象行为交给 C++，JSB 保留序列化、包加载、图组装和公开 API 适配。保留错误原值、重试及事务回滚。 |
-| 6 | `NativeNodeRuntime.h/.cpp` 剩余直接引用及 V8 方法标记、脚本编译观察、原始值分派 | 复核 `jsb_node_shell`、`jsb_node_views`、`jsb_scene_manual`、`jsb_geometry_manual`、`jsb_module_register`、`NativeRichTextInput`、`NativePointerSourceMethods` 及后端 `HelperMacros`、`ScriptEngine`。全部生产引用归零后删除文件及构建接线。 |
+| 6 | `NativeNodeRuntime.h/.cpp` 已退场 | 已删除通用分派与源码及构建引用，见本节最终验收。 |
 
 每个节点使用现行导出链产生的无用户自定义脚本包验证，沿用现有 se 和 SWIG，不改 Web。源码变更、专项结果、39 项主表和实窗零入口分别记录，验证后按功能提交。
 
@@ -919,6 +919,10 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 `4e26829049` 删除管理器方法替换和容器维护数字分派。保留 C++ 时钟、容器收缩、显式回调及异常顺序。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 226 帧以及 225 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-frame-maintenance.json)
 
 `eaf8b37240` 删除几何安装入口、通用方法标签和数字分派。几何保留既有公开 API 和原有原生缓冲区。 39 项主表、Scene／Prefab、VM 重建、默认值和实窗已复验。正式包 219 帧以及 219 个帧间区间均为零引擎 JS、零 VM API 入口。[验收记录](acceptance/native-r7-20261207/runtime-geometry.json)
+
+`72bfce7e1e` 删除 `NativeNodeRuntime.h/.cpp`、旧 Scene／Prefab 通用接口文件及 CMake 编译项。Node、Director 资源交接、容器维护、几何和渲染登记均无来自该运行时的依赖。Prefab 绑定使用已有 Native 克隆和缓存实现，公开入口由 SWIG 生成并通过 se 接入，JSB 继续组装场景与资源。保留 Prefab 缓存边界使用的原始值和异常处理。方法标签、数字路由、通用分派和启动后删除均已退出。源码、生成绑定、构建清单与正式包扫描均为零命中。
+
+同一份 Windows Release 玩家通过 39 项主表与实窗。正式包 27 个文件逐一与导出目录一致，220 帧与 219 个帧间区间均为零引擎 JS、零 VM API 入口。实际缩池从 40 缩到 16，277 个采样帧及帧间均为零入口。中间版本在实际缩池帧观测到 48 次 VM API 入口。最终修正保留了 Root 对显式销毁覆盖的读取顺序和默认 C++ 销毁路径。[最终验收记录](acceptance/native-r7-20261207/runtime-removal.json)
 
 #### R7 历史检查点
 

@@ -1,0 +1,247 @@
+{
+  "status": "passed",
+  "implementation": "72bfce7e1ea69656b57a9ca907ce3bf5202060da",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "50fbe1e39ab385eddc46eb3f93bce8c5f7acdd35830360f400bfc957a297e0b0",
+  "productionAndGeneratedReferences": 0,
+  "pattern": "NativeNodeRuntime|NativeSceneAssetCompatibility|invokeLegacyRuntimeMethod|tagNativeNodeViewMethod|cc\\.node\\.runtime\\.method|\\b_install[A-Z][A-Za-z0-9_]*\\b",
+  "source": [
+    "cocos",
+    "native/cocos",
+    "native/tools/swig-config",
+    "native/CMakeLists.txt",
+    "scripts",
+    "editor/assets",
+    "exports",
+    "pal"
+  ],
+  "generatedBindings": {
+    "jsb_2d_auto.cpp": "4247db5614fddc857896938b3b6b4ac4944de8c3288159a8b33b4b1302f46836",
+    "jsb_2d_auto.h": "cac2d7e74a8072703eb6a6afbbce86bc749e1d61db14fcc33f1bdc3ab146afc1",
+    "jsb_assets_auto.cpp": "4bb250a9ea0fa108ec6c5694579623e704512e203bbd5f7140b651d64ec06b71",
+    "jsb_assets_auto.h": "22ac3a75a1cb6311bd075ed2a6ef042024f3c5b11ef821c332dd59374b9283a5",
+    "jsb_render_auto.cpp": "88453c7c4288031796ca9e5ce6ab405850ea20a04a487d6cae5a0510eacc16c2",
+    "jsb_render_auto.h": "dada7633fa49cb5cacc7c766d21ad6b4f380379dd16138627cd755b964a86bf3",
+    "jsb_scene_auto.cpp": "a5499ca19c62cd55b5c3375b376abbc66ab21f7c6e5019ee973aa36805a4e6d1",
+    "jsb_scene_auto.h": "a56e25dad54c371f835631ec5dbf19bd586bbdd0914917f989220f49ffed3891"
+  },
+  "results": {
+    "main39": {
+      "file": "r7-runtime-removed-main39/results.json",
+      "cases": 39,
+      "equal": 36,
+      "unavailableOnBoth": [
+        "asset-TextureBase",
+        "asset-SimpleTexture",
+        "asset-MaterialInstance"
+      ]
+    },
+    "prefab": {
+      "file": "r7-runtime-removed-prefab/results.json",
+      "count": 3
+    },
+    "transition": {
+      "file": "r7-runtime-removed-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-removed-vm/results.json",
+      "count": 1
+    },
+    "load": {
+      "file": "r7-runtime-removed-load/results.json",
+      "count": 7
+    },
+    "native-only": {
+      "file": "r7-runtime-removed-native-only/results.json",
+      "count": 3
+    }
+  },
+  "focused": [
+    {
+      "case": "r7-retired-installers",
+      "status": "observed",
+      "trace": [],
+      "states": {
+        "checked": 32,
+        "namespaces": 2
+      }
+    },
+    {
+      "case": "r7-native-geometry-values",
+      "status": "observed",
+      "trace": [
+        true,
+        2,
+        3,
+        4,
+        0.5,
+        true,
+        3,
+        4,
+        5,
+        1,
+        2,
+        3,
+        1
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-instantiate-reentry",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-destruction-retry",
+      "status": "observed",
+      "trace": [
+        true,
+        true
+      ],
+      "states": {
+        "calls": 2
+      }
+    },
+    {
+      "case": "r7-explicit-event-errors",
+      "status": "observed",
+      "trace": [
+        [
+          "outer",
+          "inner",
+          true,
+          true
+        ],
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-node-event-shell",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-component-class",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        [
+          true,
+          true
+        ],
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-render-pipeline-services",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-canvas-view",
+      "status": "observed",
+      "trace": [
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "case": "r7-native-math-views",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    }
+  ],
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 369,
+    "end": 220,
+    "gap": 219,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "d08e0c5874b0cbd8f1666d6dd5a64ed785fbb92c1dc038924df0b0248d9fa301",
+    "cacheWrite": 3
+  },
+  "actualRootShrink": {
+    "before": 40,
+    "after": 16,
+    "samples": 277,
+    "entries": {
+      "min": 0,
+      "max": 0
+    },
+    "intermediateMaxVMEntries": 48
+  },
+  "prefabDefaults": {
+    "vmRuns": 2,
+    "operations": 34
+  },
+  "richTextOwnership": {
+    "vmRuns": 2,
+    "operations": 32
+  },
+  "rootPublicFactory": {
+    "vmRuns": 2
+  },
+  "rootExplicitDestroy": {
+    "vmRuns": 2
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-removed-"
+}
