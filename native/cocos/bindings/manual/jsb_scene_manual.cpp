@@ -2325,7 +2325,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     directorVal.toObject()->defineFunction("_applyUISiblingOrder", _SE(applyUISiblingOrder));
     if (!register_director_systems(directorVal.toObject())) return false;
     if (!register_frame_maintenance(directorVal.toObject())) return false;
-    if (!register_native_event_scope(directorVal.toObject())) return false;
+    if (!initialize_native_event_scope()) return false;
     if (!register_pointer_dispatcher(directorVal.toObject())) return false;
     if (!register_native_builtin_2d_binding(jsbVal.toObject())) return false;
     if (!register_native_geometry_binding(jsbVal.toObject())) return false;

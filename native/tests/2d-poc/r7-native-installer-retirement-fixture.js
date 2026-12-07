@@ -4,10 +4,63 @@ ccObjectLifecycleCaseNames = () => [
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
-    'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction',
+    'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-explicit-event-errors') {
+        const director = cc.director;
+        const nested = Symbol('nested event error');
+        const wide = 2n ** 90n + 17n;
+        const target = Object.freeze({});
+        const trace = [];
+        const inner = () => { trace.push('inner'); throw nested; };
+        const outer = () => {
+            trace.push('outer');
+            try {
+                director.emit('r7-inner');
+            } catch (error) {
+                trace.push(error === nested);
+            }
+            throw wide;
+        };
+        director.on('r7-inner', inner, target);
+        director.once('r7-outer', outer, target);
+        try {
+            director.emit('r7-outer');
+        } catch (error) {
+            trace.push(error === wide);
+        } finally {
+            director.off('r7-inner', inner, target);
+        }
+        director.emit('r7-outer');
+        const removed = !director.hasEventListener('r7-inner') && !director.hasEventListener('r7-outer');
+        director.once('r7-undefined', () => { throw undefined; }, target);
+        let caughtUndefined = false;
+        try {
+            director.emit('r7-undefined');
+        } catch (error) {
+            caughtUndefined = error === undefined;
+        }
+        const scheduler = new cc.Scheduler();
+        const timerTarget = { id: 'r7-error-target' };
+        const timer = () => { throw nested; };
+        let caughtTimer = false;
+        scheduler.schedule(timer, timerTarget, 0, 0, 0, false);
+        try {
+            scheduler.update(0.01);
+            scheduler.update(0.01);
+        } catch (error) {
+            caughtTimer = error === nested;
+        } finally {
+            scheduler.unschedule(timer, timerTarget);
+        }
+        if (JSON.stringify(trace) !== '["outer","inner",true,true]' || !removed || !caughtUndefined || !caughtTimer) {
+            throw new Error(JSON.stringify({ trace, removed, caughtUndefined, caughtTimer }));
+        }
+        return { case: caseName, status: 'observed', trace: [trace, removed, caughtUndefined, caughtTimer], states: {} };
+    }
+
     if (caseName === 'r7-public-pool') {
         const disposed = [];
         const failure = Symbol('pool destructor failure');

@@ -12,13 +12,13 @@ bool native_event_invoke(v8::Local<v8::Value> receiver, v8::Local<v8::Value> met
                          v8::Local<v8::Array> arguments, v8::Local<v8::Value>& result);
 #endif
 namespace se { class Object; }
-bool register_native_event_scope(se::Object* directorClass);
+bool initialize_native_event_scope();
 bool has_native_event_caller();
 // The envelope owns an ordinary "error" data field. Keep the raw VM value,
 // including Symbol/large BigInt, rather than converting it through se::Value.
 bool capture_native_event_error(se::Object* envelope);
 // Keep the original error until input recovery has finished. The JS bridge
-// writes into this plain context without a control-flow callback into TS.
+// uses the current error frame to return the original value.
 class NativeEventScope final {
 public:
     NativeEventScope();
