@@ -57,7 +57,7 @@ bool tagNativeNodeViewMethod(v8::Local<v8::Function> method, v8::Local<v8::Array
 void publishSharedNodeRuntimeTypes(const se::Value &legacy, const se::Value &vec3,
                                    const se::Value &quat, const se::Value &valueType);
 } // namespace cc::bindings
-bool configure_native_node_views(v8::Local<v8::Object> metadata, v8::Local<v8::Value>& response, bool generatedFirst);
+bool configure_native_node_views(v8::Local<v8::Object> metadata);
 enum class DirectorAssetOperation { PERSISTENT_SCENE_CHANGED,
                                     RELEASE_SCENE_ASSETS,
                                     SET_PERSISTENT_REFERENCE,

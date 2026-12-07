@@ -51,7 +51,7 @@ import { patch_cc_Node } from '../native-binding/decorators';
 import type { Node as JsbNode } from './node';
 import { DispatcherEventType, NodeEventProcessor as SharedNodeEventProcessor } from './node-event-processor';
 import type { EventTouch, Touch } from '../input/types';
-import { invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
+import { callNativeEvent, invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
 import { installNativeHoverHandlers } from './node-hover.jsb';
 
 const reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSyncablePrefab');
@@ -486,6 +486,14 @@ if (nativeComponentAPI) {
             if (restoringNodes && !restoringNodes.has(this)) restoringNodes.set(this, this._readComponents());
         },
     });
+    for (const method of ['setParent', 'removeChild', 'removeAllChildren', 'removeFromParent']) {
+        const invoke = nodeProto[method];
+        if (typeof invoke === 'function') {
+            nodeProto[method] = function (...args): void {
+                callNativeEvent(() => invoke.apply(this, args));
+            };
+        }
+    }
     if (typeof nodeProto._destructShell !== 'function') {
         const destruct = nodeProto._destruct;
         nodeProto._destruct = function (): void {
@@ -887,7 +895,7 @@ function installFirstQueries (): boolean {
 }
 const firstQueries = { getComponent: nodeProto.getComponent, getComponentInChildren: nodeProto.getComponentInChildren,
     find: NodeCls._findComponent, findChild: NodeCls._findChildComponent };
-if (!nativeNodeRuntime) installFirstQueries();
+installFirstQueries();
 
 /**
  * @en Determine whether the given object is a normal Node. Will return false if [[Scene]] given.
@@ -1869,12 +1877,6 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
     if (nativeNodeRuntime) Object.assign(getters, runtimeViews.getters);
     else nodeRuntime.installGetters(getters, runtimeFields);
     if (nativeNodeRuntime) {
-        jsb.Node._installNativeShell(getters, {
-            children: Object.getOwnPropertyDescriptor(nodeProto, '_children'),
-            nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto),
-                findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,
-                runtimeViews: true,
-                staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls) },
-        });
+        jsb.Node._installNativeShell(getters, { nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto) } });
     } else jsb.Node._installNativeShell(getters);
 }

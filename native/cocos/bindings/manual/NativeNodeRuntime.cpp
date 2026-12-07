@@ -74,13 +74,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               CLONE_NESTED,
               CONSTANT_GET,
               FIELD_GET,
-              NODE_PARENT_GET,
-              NODE_PARENT_SET,
-              NODE_PUBLIC_PARENT_GET,
-              NODE_PUBLIC_PARENT_SET,
-              NODE_ADD_CHILD,
-              NODE_HIERARCHY_METHOD,
-              NODE_ACTIVE_SET,
               NATIVE_GEOMETRY_CACHE_GET,
               NATIVE_GEOMETRY_CACHE_SET,
               NATIVE_GEOMETRY_BUFFER,
@@ -1733,16 +1726,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind >= GEOMETRY_SPHERE_SET && kind <= GEOMETRY_FRUSTUM) return geometryCall(kind, data, receiver, arguments, result);
     const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
     Value value, other, name, method, ignored;
-    if (kind == NODE_PARENT_GET) return get(receiver, "_parentInternal", value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
-    if (kind == NODE_PARENT_SET) return set(receiver, "_parentInternal", arg(0)) && set(receiver, "_parentRef", arg(0));
-    if (kind == NODE_PUBLIC_PARENT_GET) return dynamic(receiver, "getParent", {}, value) && set(receiver, "_parentRef", value) && get(receiver, "_parentRef", result);
-    if (kind == NODE_PUBLIC_PARENT_SET) return set(receiver, "_parentRef", arg(0)) && dynamic(receiver, "setParent", {arg(0)}, ignored);
-    if (kind == NODE_ADD_CHILD) return dynamic(arg(0), "setParent", {receiver}, ignored);
-    if (kind == NODE_HIERARCHY_METHOD) {
-        if (!capture(1, method)) return false;
-        return directorScope([&] { return call(method, receiver, arguments, result); });
-    }
-    if (kind == NODE_ACTIVE_SET) return dynamic(receiver, "setActive", {v8::Boolean::New(isolate(), truth(arg(0)))}, ignored);
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
@@ -2131,59 +2114,16 @@ bool initialize_native_component_class_lookup() {
     return true;
 }
 
-bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
-    response = undefined();
-    Value setup, prototype, descriptors, type, statics;
-    if (!get(metadata, "nodeViews", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        Value runtimeViews;
-        if (!get(setup, "runtimeViews", runtimeViews)) return false;
-        if (truth(runtimeViews)) {
-            Value activeDescriptor, activeGetter, nativeActive;
-            if (!get(snapshot, "active", activeDescriptor)) return false;
-            bool boundActivation = false;
-            if (activeDescriptor->IsObject()) {
-                if (!get(activeDescriptor, "get", activeGetter) || !get(proto, "isActive", nativeActive)) return false;
-                boundActivation = activeGetter->IsFunction() && activeGetter->StrictEquals(nativeActive);
-            }
-            if (!boundActivation && !installMember(proto, snapshot, "active", BIT_GET, 0, true, NODE_ACTIVE_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}, false, true)) return false;
-            if (boundActivation && componentClassOperations.isObject()) {
-                se::Value owner, members;
-                root(prototype, owner);
-                root(descriptors, members);
-                if (!cc::bindings::installNodeActiveSetter(owner, members, componentClassOperations, fail)) return false;
-            }
-            if (!installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", FIELD_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
-            if (!installMember(proto, snapshot, "siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
-            for (const char* name : {"activeInHierarchy", "_activeInHierarchy"})
-                if (!boundActivation && !installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
-            if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;
-            if (!installMember(proto, snapshot, "_static", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 4)}) ||
-                !installMember(proto, snapshot, "_skewType", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 1)})) return false;
-            if (!installMember(proto, snapshot, "parent", NODE_PUBLIC_PARENT_GET, 0, true, NODE_PUBLIC_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "addChild", NODE_ADD_CHILD, 1, false, NO_SETTER, {}, false, true)) return false;
-            for (const char* name : {"setParent", "removeChild", "removeAllChildren", "removeFromParent"}) {
-                Value expected, original;
-                if (!get(snapshot, name, expected)) return false;
-                if (!expected->IsObject()) continue;
-                if (!get(expected, "value", original) || !original->IsFunction() || !installMember(proto, snapshot, name, NODE_HIERARCHY_METHOD, 0, false, NO_SETTER, {original}, true, true)) return false;
-            }
-        }
-        se::Value querySetup;
-        root(setup, querySetup);
-        if (!cc::bindings::installLegacyDirectorQueries(querySetup, generatedFirst)) return false;
-        const struct {
-            const char* name;
-            int index;
-            bool setter;
-        } floats[]{
-            {"_getSkewX", 0, false}, {"_setSkewX", 0, true}, {"_getSkewY", 1, false}, {"_setSkewY", 1, true}, {"_getLocalOpacity", 2, false}, {"_setLocalOpacity", 2, true}, {"_getFinalOpacity", 3, false}, {"_setFinalOpacity", 3, true}};
-        for (const auto& entry : floats)
-            if (!installMember(proto, snapshot, entry.name, entry.setter ? BUFFER_SET : BUFFER_GET, entry.setter ? 1 : 0, false, NO_SETTER, {key("_sharedFloat32Arr"), v8::Integer::New(isolate(), entry.index)})) return false;
-        if (!installMember(proto, snapshot, "_colorDirty", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)})) return false;
-    }
-    return true;
+bool configure_native_node_views(Object metadata) {
+    Value setup, type, prototype, descriptors;
+    if (!get(metadata, "nodeViews", setup) || !setup->IsObject() ||
+        !get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() ||
+        !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
+    const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
+    return installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) &&
+           installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)}) &&
+           installMember(proto, snapshot, "_static", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 4)}) &&
+           installMember(proto, snapshot, "_skewType", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 1)});
 }
 bool adapt_native_director_assets(DirectorAssetOperation operation, const se::Value& first, const se::Value& second) {
     if (!legacy.isObject()) return false;

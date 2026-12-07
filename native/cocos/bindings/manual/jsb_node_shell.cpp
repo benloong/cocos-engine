@@ -344,37 +344,6 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
     return true;
 }
 
-bool installNodeChildrenAccessors(const se::Value &metadata) {
-    const se::Value prototype(__jsb_cc_Node_proto);
-    const se::Value property("_children");
-    se::Value expected, current, configurable;
-    if (!shell.reflectGet.toObject()->call({metadata, se::Value("children")}, nullptr, &expected)) {
-        return false;
-    }
-    if (!expected.isObject()) {
-        return true;
-    }
-    if (!shell.descriptor.toObject()->call({prototype, property}, nullptr, &current)) {
-        return false;
-    }
-    if (!current.isObject()) {
-        return true;
-    }
-    auto *descriptor = current.toObject();
-    se::Value originalGetter, currentGetter, originalSetter, currentSetter;
-    if (!descriptor->getProperty("configurable", &configurable) || !configurable.toBoolean() ||
-        !readOwnData(expected, "get", originalGetter) || !readOwnData(current, "get", currentGetter) ||
-        !readOwnData(expected, "set", originalSetter) || !readOwnData(current, "set", currentSetter) ||
-        !matchesShellMethod(currentGetter, originalGetter) || !matchesShellMethod(currentSetter, originalSetter)) {
-        return true;
-    }
-    se::Value getter, setter, installed;
-    return createNativeNodeChildrenAccessors(getter, setter) &&
-           descriptor->defineOwnProperty("get", getter) && descriptor->defineOwnProperty("set", setter) &&
-           shell.defineProperty.toObject()->call({prototype, property, current}, nullptr, &installed) &&
-           installed.isBoolean() && installed.toBoolean();
-}
-
 bool installShell(se::State& state) {
     if (state.args().size() == 2) {
         if (state.args()[1].isObject()) {
@@ -384,14 +353,7 @@ bool installShell(se::State& state) {
                 return configureNativeNodeViews(runtime, shell.reflectGet, state.rval());
             }
         }
-        v8::Local<v8::Value> response;
-        if (!state.args()[1].isObject()) return false;
-        auto* metadata = state.args()[1].toObject();
-        bool generatedFirst = false;
-        if (!installNodeChildrenAccessors(se::Value(metadata)) ||
-            !installFirstComponentQueries(metadata, "nodeViews", generatedFirst) ||
-            !configure_native_node_views(metadata->_getJSObject(), response, generatedFirst)) return false;
-        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), response, &state.rval());
+        if (!state.args()[1].isObject() || !configure_native_node_views(state.args()[1].toObject()->_getJSObject())) return false;
         if (state.args()[0].isUndefined()) {
             return true;
         }
