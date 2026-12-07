@@ -1,5 +1,20 @@
 function installBuiltinRenderObserver(variant) {
     const original = jsb.Node._installNativeShell, state = globalThis.__builtinRender = { lookupCalls: 0 };
+    if (variant.startsWith('generated-director')) {
+        const register = jsb.Director._registerRenderPipeline;
+        state.generatedRegistration = Function.prototype.toString.call(register).includes('[native code]');
+        jsb.Director._registerRenderPipeline = function (forward) {
+            if (variant === 'generated-director-override') {
+                const originalForward = jsb.buildRenderPipeline;
+                state.projectForwarderCalls = 0;
+                state.projectForwarder = jsb.buildRenderPipeline = function () {
+                    ++state.projectForwarderCalls;
+                    return Reflect.apply(originalForward, this, []);
+                };
+            }
+            return Reflect.apply(register, this, [forward]);
+        };
+    }
     if (original?.length !== 5) return;
     const wrapped = function (...args) {
         const scene = args[1]?.renderSceneView;
@@ -23,6 +38,10 @@ function installBuiltinRenderObserver(variant) {
             state.mainLightDescriptor = originalDescriptor;
         }
         const root = args[1]?.rootAssetView;
+        if (variant.startsWith('generated-director')) {
+            if (root && Object.hasOwn(root, 'pipelineBuildOwner')) throw Error('current Root uses legacy forwarder metadata');
+            if (args[1]?.directorScheduler?.initialization) throw Error('current Director uses legacy rendering metadata');
+        }
         if (root?.pipelineBuildDefault && variant.startsWith('registered-forwarder')) {
             if (root.pipelineBuildDefault.name !== 'pipelineForwarderFixture' ||
                 root.pipelineBuildDescriptor.value !== root.pipelineBuildDefault) throw Error('missing rewritten registration');
@@ -79,15 +98,20 @@ function installBuiltinRenderFixture(cc, mode, variant) {
         const nativeSource = value => Function.prototype.toString.call(value).includes('[native code]');
         const state = globalThis.__builtinRender; state.done = true;
         const builder = cc.rendering.getCustomPipeline('Builtin'), proto = Object.getPrototypeOf(builder), original = state.original || Object.getOwnPropertyDescriptors(proto), ui = builder._uiPass, originalUi = state.ui || Object.getOwnPropertyDescriptors(Object.getPrototypeOf(ui));
-        const registered = variant.startsWith('registered-forwarder'), customForwarder = variant === 'registered-forwarder-override';
-        const native = mode === 'ON' && variant !== 'unknown' && !registered && !variant.startsWith('registered-main-light');
+        const generated = variant.startsWith('generated-director');
+        const registered = variant.startsWith('registered-forwarder');
+        const customForwarder = variant === 'registered-forwarder-override' || variant === 'generated-director-override';
+        const native = mode === 'ON' && variant !== 'unknown' && !registered && !generated && !variant.startsWith('registered-main-light');
         const cases = { simple: nativeSource(proto._buildSimplePipeline), forward: nativeSource(proto._buildForwardPipeline), ui: nativeSource(ui.setup), bridge: nativeSource(jsb.buildRenderPipeline) };
-        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) && cases.bridge === (mode === 'ON' && !customForwarder), 'render implementation selection');
+        check(['simple', 'forward', 'ui'].every(name => cases[name] === native) &&
+            cases.bridge === (mode === 'ON' && !customForwarder && !generated), 'render implementation selection ' + JSON.stringify(cases));
+        if (generated) check(state.generatedRegistration, 'generated Director registration');
         if (registered) {
             check(state.forwarderRegistered, 'expected explicit forwarder registration');
             cases.projectForwarderPreserved = customForwarder && jsb.buildRenderPipeline === state.projectForwarder;
             if (customForwarder) check(cases.projectForwarderPreserved, 'project forwarder survives installation');
         }
+        if (customForwarder) check(jsb.buildRenderPipeline === state.projectForwarder, 'project forwarder survives registration');
         check(state.lookupCalls === 0, 'unknown loader lookup executed');
         const raw = Symbol('render'), observations = [], driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { error, threw: true }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };

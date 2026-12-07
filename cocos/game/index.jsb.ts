@@ -4,5 +4,9 @@
 import './deprecated';
 import './splash-screen';
 
-export * from './director.jsb';
+import { installNativeDirector } from './director.jsb';
+
+installNativeDirector();
+
+export { Director, DirectorEvent, director } from './director.jsb';
 export * from './game.jsb';

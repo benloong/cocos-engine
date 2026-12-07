@@ -11,7 +11,9 @@ function installRootOwnerFixture(cc, mode) {
         const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };
         const source = value => typeof value === 'function' && Function.prototype.toString.call(value).includes('[native code]');
-        const descriptor = Object.getOwnPropertyDescriptor(director, '_root'), native = source(descriptor.get) && source(descriptor.set);
+        const descriptor = Object.getOwnPropertyDescriptor(director, '_root');
+        const generated = descriptor.get === jsb.Director?._getRenderRoot && source(jsb.Director?._trySetRenderRoot);
+        const native = source(descriptor.get) && (source(descriptor.set) || generated);
         check(native === (mode === 'ON') && descriptor.configurable && descriptor.enumerable, 'selected Root authority and original visibility');
         check(Object.hasOwn(descriptor, 'value') !== native, 'canonical Root has no VM data field');
         check(!jsb.Director || (!('getRoot' in jsb.Director.prototype) && !('setRoot' in jsb.Director.prototype)), 'no internal Director exports');

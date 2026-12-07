@@ -515,8 +515,6 @@ bool registeredBuiltin2DReady{false};
 bool builtin2DRegistered{false};
 se::Value renderSelectionBuilders;
 se::Value renderPipelineNameState;
-enum class RenderPipelineName { UNTRACKED, BUILTIN, CUSTOM };
-RenderPipelineName renderPipelineName{RenderPipelineName::UNTRACKED};
 se::Value builtin2DSettings;
 se::Value renderBeginSetup;
 se::Value renderEndSetup;
@@ -4701,7 +4699,7 @@ bool tryBuiltin2DGraphList(Value builder, Value pipeline, Value cameras, Value e
 }
 
 bool installRenderPipelineName(Value initialization) {
-    if (renderPipelineName != RenderPipelineName::UNTRACKED) return true;
+    if (renderPipelineNameState.isObject()) return true;
     Value macro;
     if (!get(initialization, "macro", macro)) return false;
     if (!macro->IsObject() || macro->IsProxy()) return true;
@@ -4720,7 +4718,7 @@ bool installRenderPipelineName(Value initialization) {
         return false;
     }
     root(state, renderPipelineNameState);
-    renderPipelineName = name->StrictEquals(key("Builtin")) ? RenderPipelineName::BUILTIN : RenderPipelineName::CUSTOM;
+    cc::render::setBuiltinFrameSelected(name->StrictEquals(key("Builtin")));
     return true;
 }
 
@@ -4734,8 +4732,7 @@ bool updateBuiltin2DRegistration() {
 }
 
 bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
-    if (renderPipelineName != RenderPipelineName::BUILTIN ||
-        !builtin2DRegistered || !registeredBuiltin2DReady || !frameResizeState.isObject() ||
+    if (!builtin2DRegistered || !registeredBuiltin2DReady || !frameResizeState.isObject() ||
         frameResizePending || !watched_native_callback_slots_empty()) {
         return false;
     }
@@ -8777,7 +8774,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!capture(1, state)) return false;
         if (kind == PIPELINE_NAME_GET) return get(state, "value", result);
         if (!set(state, "value", arg(0))) return false;
-        renderPipelineName = arg(0)->StrictEquals(key("Builtin")) ? RenderPipelineName::BUILTIN : RenderPipelineName::CUSTOM;
+        cc::render::setBuiltinFrameSelected(arg(0)->StrictEquals(key("Builtin")));
         return true;
     }
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
@@ -9772,7 +9769,7 @@ void initialize() {
         renderSelectionBuilders.setUndefined();
         builtin2DRegistered = false;
         renderPipelineNameState.setUndefined();
-        renderPipelineName = RenderPipelineName::UNTRACKED;
+        cc::render::setBuiltinFrameSelected(false);
         builtin2DSettings.setUndefined();
         for (auto& method : builtin2DMethods) method.setUndefined();
         diagnosticState.setUndefined();
@@ -10829,7 +10826,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         Value initialization;
         if (!get(setup, "initialization", initialization)) return false;
-        if (initialization->IsObject()) {
+        // Director packets emitted by older SDKs still carry the original install metadata.
+        const bool generatedRendering = cc::bindings::usesGeneratedDirectorRenderPipeline();
+        if (!generatedRendering && initialization->IsObject()) {
             if (!installRenderPipelineName(initialization)) return false;
             if (!directScheduler && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true)) return false;
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true) ||
@@ -10849,7 +10848,8 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             }
             runtime = calls;
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-            if (!cc::bindings::scene_asset_compat::installDirectorLoadingState(owner.As<v8::Object>(), own) || !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
+            if (!cc::bindings::scene_asset_compat::installDirectorLoadingState(owner.As<v8::Object>(), own) ||
+                (!generatedRendering && !installDirectorRootState(owner.As<v8::Object>(), own))) return false;
             const bool directSystems = cc::bindings::systems_compat::usesDirectRegistration();
             if (!directSystems && !cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime)) return false;
             if (!directScheduler) {

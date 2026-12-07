@@ -968,6 +968,10 @@ public:
 #include "bindings/manual/jsb_scene_manual.h"
 #include "bindings/manual/jsb_scheduler.h"
 #include "bindings/manual/jsb_systems.h"
+#include "renderer/pipeline/custom/NativePipelineFrame.h"
+static void cc_Director__selectBuiltinPipeline(bool selected) {
+    cc::render::setBuiltinFrameSelected(selected);
+}
 static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
     return scheduler->tick(dt);
 }
@@ -993,6 +997,15 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
 %exception cc::Director::_bindScheduler {
     return cc::bindings::bindDirectorScheduler(s);
 }
+%exception cc::Director::_registerRenderPipeline {
+    return cc::bindings::registerDirectorRenderPipeline(s);
+}
+%exception cc::Director::_getRenderRoot {
+    return cc::bindings::getDirectorRenderRoot(s);
+}
+%exception cc::Director::_trySetRenderRoot {
+    return cc::bindings::setDirectorRenderRoot(s);
+}
 %extend cc::Director {
     void _commitPreparedScene(const se::Value &scene, const se::Value &before, const se::Value &launched);
     static void _registerSystems(const se::Value &update, const se::Value &postUpdate);
@@ -1002,6 +1015,10 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
     void _getSystems();
     static void _registerScheduler(const se::Value &update);
     void _bindScheduler(const se::Value &controller);
+    static void _registerRenderPipeline(const se::Value &build);
+    static void _selectBuiltinPipeline(bool selected);
+    static se::Value _getRenderRoot();
+    static bool _trySetRenderRoot(const se::Value &root);
 }
 
 %rename(_Scheduler) cc::core::Scheduler;

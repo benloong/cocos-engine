@@ -67,6 +67,7 @@
     #include "bindings/manual/NativeComponentMount.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
+    #include "renderer/pipeline/custom/NativePipelineFrame.h"
     #include "scene/Camera.h"
 #endif
 #include "scene/Model.h"
@@ -81,6 +82,20 @@ se::Value cameraPipelineSettings;
 se::Value getCameraPipelineSettings;
 se::Value setCameraPipelineSettings;
 se::Value cameraSettingsBoolean;
+se::Value directorRenderGraph;
+se::Value directorRenderRoot;
+
+void retainDirectorRenderRoot(Root *root) {
+    se::Value wrapper;
+    if (root && nativevalue_to_se(root, wrapper) && wrapper.isObject()) {
+        wrapper.setObject(wrapper.toObject(), true);
+    }
+    directorRenderRoot = std::move(wrapper);
+}
+
+void buildDirectorRenderGraph() {
+    directorRenderGraph.toObject()->call({}, nullptr);
+}
 
 bool initializeCameraPipelineSettings() {
     if (cameraPipelineSettings.isObject()) return true;
@@ -109,6 +124,59 @@ bool initializeCameraPipelineSettings() {
     return true;
 }
 } // namespace
+
+bool registerDirectorRenderPipeline(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) {
+        return false;
+    }
+    if (!directorRenderGraph.isObject()) {
+        auto *director = Director::getInstance();
+        director->setRootOwnership(retainDirectorRenderRoot);
+        retainDirectorRenderRoot(director->getRoot());
+        se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
+            Director::getInstance()->setRootOwnership(nullptr);
+            directorRenderRoot.setUndefined();
+            render::setDirectorRenderGraphBuilder(nullptr);
+            render::setBuiltinFrameSelected(false);
+            directorRenderGraph.setUndefined();
+        });
+    }
+    directorRenderGraph.setObject(args[0].toObject(), true);
+    render::setDirectorRenderGraphBuilder(buildDirectorRenderGraph);
+    return true;
+}
+
+bool usesGeneratedDirectorRenderPipeline() {
+    return directorRenderGraph.isObject();
+}
+
+bool getDirectorRenderRoot(se::State &state) {
+    if (directorRenderRoot.isObject()) {
+        state.rval() = directorRenderRoot;
+    } else {
+        state.rval().setNull();
+    }
+    return true;
+}
+
+bool setDirectorRenderRoot(se::State &state) {
+    const auto &args = state.args();
+    if (args.size() != 1) {
+        return false;
+    }
+    const auto &value = args[0];
+    auto *wrapper = value.isObject() ? value.toObject() : nullptr;
+    auto *root = wrapper && wrapper->_getClass() == __jsb_cc_Root_class
+                     ? wrapper->getTypedPrivateData<Root>()
+                     : nullptr;
+    const bool accepted = root || value.isNull();
+    if (accepted) {
+        Director::getInstance()->setRoot(root);
+    }
+    state.rval().setBoolean(accepted);
+    return true;
+}
 
 bool scriptCameraPipelineSettings(se::State &state) {
     auto *owner = state.thisObject();

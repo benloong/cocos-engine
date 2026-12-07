@@ -384,7 +384,7 @@
                 "cocos/scene-graph/prefab/utils.ts": "cocos/scene-graph/prefab/utils.native.ts",
                 "cocos/core/memop/pool.ts": "cocos/core/memop/pool.jsb.ts",
                 "cocos/core/platform/debug.ts": "cocos/core/platform/debug.jsb.ts",
-                "cocos/game/director.ts": "cocos/game/director-export.jsb.ts",
+                "cocos/game/director.ts": "cocos/game/director.jsb.ts",
                 "cocos/scene-graph/component-scheduler.ts": "cocos/scene-graph/component-scheduler.legacy.ts",
                 "cocos/scene-graph/component-event-handler.ts": "cocos/scene-graph/component-event-handler.jsb.ts",
                 "cocos/core/utils/id-generator.ts": "cocos/core/utils/id-generator.jsb.ts",

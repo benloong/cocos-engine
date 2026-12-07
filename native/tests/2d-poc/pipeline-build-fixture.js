@@ -23,7 +23,9 @@ function installPipelineBuildFixture(cc, mode, override) {
         const check = (value, message) => { if (!value) throw Error(message); }, equal = (value, expected, message) => check(JSON.stringify(value) === JSON.stringify(expected), message + ': ' + JSON.stringify(value));
         const source = value => Function.prototype.toString.call(value).includes('[native code]'), state = globalThis.__pipelineBuild; state.done = true;
         const observations = [], native = mode === 'ON', cases = { directorNative: source(cc.Director.prototype.buildRenderPipeline), rootNative: source(cc.Root.prototype.onGlobalPipelineStateChanged), frameworkNative: ['setEditorPipelineSettings', 'getEditorPipelineSettings', 'defaultWindowResize', 'dispatchResizeEvents'].every(name => source(cc.rendering[name])) };
-        check(cases.directorNative === (native || mode === 'OLD') && cases.rootNative === native && cases.frameworkNative === native, 'public implementation selection');
+        const generated = native && Object.getOwnPropertyDescriptor(director, '_root').get === jsb.Director?._getRenderRoot;
+        check(cases.directorNative === ((native && !generated) || mode === 'OLD') &&
+            cases.rootNative === native && cases.frameworkNative === native, 'public implementation selection');
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { observations.push(name); driver.action = action; check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };

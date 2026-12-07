@@ -1376,6 +1376,8 @@ void buildLayoutGraphNodeBuffer(
 se::Value buildRPVal;
 NativePipeline *activeGraphBuilder = nullptr;
 BuiltinFrameEligibility builtinFrameEligibility = nullptr;
+bool builtinFrameSelected = false;
+void (*directorRenderGraphBuilder)() = nullptr;
 bool builtinFrameResizeForced = false;
 
 bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
@@ -1393,7 +1395,11 @@ bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
 }
 
 void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
-    if (builtinFrameEligibility && tryBuildBuiltin2DFrame(pipeline, cameras)) {
+    if (builtinFrameSelected && builtinFrameEligibility && tryBuildBuiltin2DFrame(pipeline, cameras)) {
+        return;
+    }
+    if (directorRenderGraphBuilder) {
+        directorRenderGraphBuilder();
         return;
     }
     if (buildRPVal.isUndefined()) {
@@ -1629,6 +1635,14 @@ void NativePipeline::render(const ccstd::vector<scene::Camera *> &cameras) {
 
 void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility) {
     builtinFrameEligibility = eligibility;
+}
+
+void setBuiltinFrameSelected(bool selected) {
+    builtinFrameSelected = selected;
+}
+
+void setDirectorRenderGraphBuilder(void (*build)()) {
+    directorRenderGraphBuilder = build;
 }
 
 bool isBuiltinFrameResizeForced() {
