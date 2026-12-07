@@ -205,7 +205,7 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 所有计划统一以提交 `d0a2554f5`（完整 SHA：`d0a2554f5c7bf049d234e2905e4048cd3154c01e`，Windows M0–M6 签收节点）为唯一原始版本。R0–R8、生命周期、整帧、2D、Prefab、输入及 Widget 的后续实施与约束审计均适用；此前使用其他提交作为“原始引擎/原始 se”的比较口径由此替代。
 
 - **约束与越界比较：** 直接比较 `git diff d0a2554f5 <被审计提交> -- <范围>`。原始提交已包含的接口与平台实现作为既有能力保留，不列为本次迁移新增越界；原始提交之后的差异仍须按当前架构与改动范围审查。不得把较晚检查点当作原始版本来掩盖增量。
-- **se 边界：** “原始 se / 现有接口”专指 d0a2554f5 已有能力，包括 invalidateBorrowedObject 和 ValueArray 调用；不包括其后新增的借用参数 call 重载。既有后端/Platform 实现可以通过原接口使用，不因此获得继续修改它们的授权。
+- **se 边界。** 以 `d0a2554f5` 的接口为原始基线，继续沿用其中仍使用的能力，例如 `ValueArray` 调用。原版的 `invalidateBorrowedObject()` 已按 R7 退场清单删除。借用参数的 `call` 重载是基线之后的历史变更。
 - **Web 生命周期：** 以该提交 Web 运行时 TS 实现为原始行为依据；当前相同源码的实测可复用，存在变化的入口须重新核对原始实现，不自动把当前行为替换为新基准。已核对本轮生命周期涉及的 93 个 Web 源文件与原始提交一致。
 - **证据溯源：** 原始版本、被审计源码、实际被测源码、SDK/播放器和发布验收提交分别记录。历史日志、哈希、候选与签收提交保留真实值；它们不再表示唯一原始版本，也不重标为 d0a2554f5 的运行证据。
 
@@ -693,7 +693,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 | `NativePipelineInflater.*` | `NativeNodeRuntime.cpp` 的 `decodeLayout` 在 `PIPELINE_INIT` 处理标准压缩布局。 | Native 渲染模块负责默认解码算法。薄壳与兼容适配负责选择自定义或旧包解压路径。Inflater 保持内部可见。 | 阶段 1–3 迁移调用和识别逻辑。有效、损坏、自定义及旧包解码专项通过后退出旧接线。文件名和位置可随归属调整，仍在使用的算法保留。 |
 | `jsb_scene_manual.*`、`jsb_pipeline_manual.*` | `jsb_module_register.cpp` 注册两组绑定。组件构造、挂载和清理使用 scene manual。渲染薄壳通过 `nr.PipelineStateManager.getOrCreatePipelineState` 使用 pipeline manual 的转换入口。 | Native 场景和渲染服务拥有业务，新增及迁移范围内的常规公开方法归 SWIG，脚本语义和自定义管线扩展保留相应适配。 | 阶段 1–3 逐项替换迁移引入的默认场景、Root 和管线分派，核对注册与公开面。旧场景协议和仍被调用的管线转换入口保留到等价替代通过。 |
 | `jsb_scheduler.*`、`jsb_systems.*` | Scheduler／Director 薄壳登记 `_installScheduler`、`_installSystems`。两组 manual 与 NativeNodeRuntime 仍相互接线。 | C++ Scheduler、SystemScheduler 持有任务和顺序。窄适配持有用户接收者并返回结果。 | 阶段 1–3 清理默认方法身份分派，保留公开系统及计时 API。阶段 4 清理组件专用计时器桥接并复验独立定时器。 |
-| `se::Object::invalidateBorrowedObject()`（`bindings/jswrapper/MappingUtils.cpp`） | `b7195e6caf` 将 RichText 分段组件交由 Node 持有，移除唯一的调用点。当前仅剩实现与 V8、JSVM、NAPI、SM 的 `Object.h` 声明，无 SWIG 或 JSB 导出。 | **待删除。** RichText 与 Node 使用现有组件所有权和包装清理机制。旧资源包兼容无需保留此方法。 | 阶段 5 单独清理这个原始 se 接口。确认仓库内生成绑定、测试及受支持的仓库外 C++ 调用与 ABI 均无依赖后，一并删除实现及四份声明，复验构建和 RichText 分段销毁、包装回收。此项不阻塞 NativeNodeRuntime 退场。 |
+| `se::Object::invalidateBorrowedObject()`（`bindings/jswrapper/MappingUtils.cpp`） | `b7195e6caf` 将 RichText 分段组件交由 Node 持有，移除最后一个调用点。 | **已删除。** RichText 与 Node 沿用现有组件所有权和包装清理机制。 | 阶段 5 已移除实现和 V8、JSVM、NAPI、SM 四份声明。核对了生成绑定、Windows 播放器导出表及旧 SDK 的 RichText 行为。[验收记录](acceptance/native-r7-20261207/borrowed-object-invalidation-removal.json) |
 
 #### JSB 文件
 
@@ -731,6 +731,12 @@ Windows Release 的拒绝与恢复专项三项通过。内置 Prefab、Scene、S
 产品提交 `eede70e28c` 移除 ScriptComponent 的生命周期查询与调用、帧批处理和接收者缓存、未挂载销毁请求的额外包装保活、激活事件分派及旧构造和克隆适配。Native Node 继续持有内置组件。JSB 保留内置组件的序列化、组装、恢复与公开 API，以及旧包仍调用的私有签名。历史 C++ 回调契约探针限于组件 API OFF 的独立测试配置。
 
 Windows Release 复验旧 Scene／Prefab 拒绝和回滚，增加内置组件启停和销毁期间零脚本 hook 读取的检查。内置资源往返与组装共六项与 R5 Native 基线一致。39 项主表中 36 项与冻结 Web 基线一致，其余三个资产类型在两端均不可用。八项实窗和 Native 触摸操作、非空场景 231 帧及校准后 10 帧的帧内和帧间均为零引擎 JS、零 VM API 入口。八份 SWIG 生成文件与上一批逐字节一致。[验收记录](acceptance/native-r7-20261207/native-user-component-bridge-retirement.json)
+
+#### 2026-12-07 闲置 se 借用包装接口退场
+
+产品提交 `45c80cc578` 删除共用实现和 V8、JSVM、NAPI、SM 的声明。Windows Release 重建后，44 份 SWIG 生成文件与删除前逐字节一致，播放器导出名称一致。复用当前 SDK 和 R5 旧 SDK，分别在首次 VM 和重建 VM 验证 RichText 文本与图片分段、复用、销毁后包装失效及 GC，专项结果与删除前一致。非 Windows 后端核对源码声明。[验收记录](acceptance/native-r7-20261207/borrowed-object-invalidation-removal.json)
+
+39 项纯内置主表复验中，36 项与冻结 Web 基线一致，`TextureBase`、`SimpleTexture`、`MaterialInstance` 在两端均无可用测试入口。八项实窗和 Native 触摸操作、非空场景 179 帧及校准后 10 帧的帧内和帧间均为零引擎 JS、零 VM API 入口。
 
 ### R8 纯内置发布验收
 

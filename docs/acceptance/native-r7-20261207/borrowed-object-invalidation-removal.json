@@ -1,0 +1,278 @@
+{
+  "status": "batch-passed",
+  "originalBaseline": "d0a2554f5",
+  "source": "45c80cc5785c5e1fff266c0d8f67bde84ff6090e",
+  "build": "Windows x64 Release with Native Director enabled",
+  "playerSHA256": "3a1cac370809f9f9ac784b5bc55a0e004a15bc24de46f34d279e8213d5b69821",
+  "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+  "webImplementationChanged": false,
+  "swigInterfacesChanged": false,
+  "removal": {
+    "implementation": "native/cocos/bindings/jswrapper/MappingUtils.cpp",
+    "backendDeclarations": [
+      "v8",
+      "jsvm",
+      "napi",
+      "sm"
+    ],
+    "lastProductionCallerRemovedBy": "b7195e6caf",
+    "remainingRepositoryCodeReferences": 0,
+    "nativeBinaryScope": "Compared Windows Release player exports and inspected rebuilt MappingUtils object. Backend declarations were audited in source. No separate backend device builds or third-party binaries examined.",
+    "exportsBefore": "r7-borrowed-api-before-exports.log",
+    "exportsAfter": "r7-borrowed-api-after-exports.log",
+    "implementationObjectSymbols": "r7-borrowed-api-mapping-symbols.log",
+    "windowsExportCount": 2
+  },
+  "swig": {
+    "wholeGeneratedTreeCompared": true,
+    "generatedHeadersAndSources": 44,
+    "filesContainingRemovedSymbol": 0,
+    "baselineHashes": "r7-borrowed-api-generated-before.json"
+  },
+  "richText": [
+    {
+      "profile": "current SDK",
+      "report": "r7-borrowed-api-richtext.json",
+      "baselineReport": "r7-borrowed-api-richtext-before.json",
+      "log": {
+        "path": "native/tests/2d-poc/build/richtext-component-ownership-QvquVw/player.log",
+        "sha256": "bfd8672d43eb76c53e2c60d2eaf5ba41978269a69b6e0897e6257477a3fea8ab"
+      },
+      "sdkSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "vmRuns": 2,
+      "coveredOperations": 32,
+      "observations": [
+        "activate",
+        "first-child",
+        "first-label",
+        "first-layout",
+        "first-components",
+        "first-style",
+        "disable",
+        "deferred-text",
+        "enable",
+        "pool",
+        "reuse",
+        "reused-label",
+        "image-segment",
+        "image-node",
+        "image-sprite",
+        "destroy-owner"
+      ],
+      "results": [
+        {
+          "text": "native",
+          "size": 24,
+          "bold": true,
+          "color": [
+            239,
+            18,
+            52,
+            255
+          ],
+          "wrap": false,
+          "overflow": 0,
+          "cache": 2
+        },
+        {
+          "segmentCount": 2,
+          "nodeOwned": true,
+          "pooled": true,
+          "retired": true
+        }
+      ],
+      "matchingCoverage": true
+    },
+    {
+      "profile": "legacy SDK",
+      "report": "r7-borrowed-api-legacy.json",
+      "baselineReport": "r7-borrowed-api-legacy-before.json",
+      "log": {
+        "path": "native/tests/2d-poc/build/richtext-component-ownership-aX9IQI/player.log",
+        "sha256": "e7275cb130ecff8db46098042f3396c1a09013a683626a26e8929ba333f180fc"
+      },
+      "sdkSHA256": "0771f0f9169af18f97bbef00641b5adda0913ac87f4f6eefa709b552e14e617a",
+      "vmRuns": 2,
+      "coveredOperations": 32,
+      "observations": [
+        "activate",
+        "first-child",
+        "first-label",
+        "first-layout",
+        "first-components",
+        "first-style",
+        "disable",
+        "deferred-text",
+        "enable",
+        "pool",
+        "reuse",
+        "reused-label",
+        "image-segment",
+        "image-node",
+        "image-sprite",
+        "destroy-owner"
+      ],
+      "results": [
+        {
+          "text": "native",
+          "size": 24,
+          "bold": true,
+          "color": [
+            239,
+            18,
+            52,
+            255
+          ],
+          "wrap": false,
+          "overflow": 0,
+          "cache": 2
+        },
+        {
+          "segmentCount": 2,
+          "nodeOwned": true,
+          "pooled": true,
+          "retired": true
+        }
+      ],
+      "matchingCoverage": true
+    }
+  ],
+  "lifecycle": {
+    "report": "r7-borrowed-api-main/results.json",
+    "frozenWebReference": "r5-prefab-assembly-final-web-main/results.json",
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ],
+    "comparedFields": [
+      "status",
+      "trace",
+      "states"
+    ]
+  },
+  "desktop": {
+    "report": "r7-borrowed-api-desktop.json",
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-JAaGeF/player.log",
+      "sha256": "6c474f18b3b6533b16a82c59a168e26faaf68ae0f7062127248189ca2a1904f2"
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 20,
+        "gaps": 21
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 15,
+        "gaps": 16
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 18,
+        "gaps": 19
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 17,
+        "gaps": 18
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": "r7-borrowed-api-shrink.json",
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-Pi8b2g/player.log",
+      "sha256": "c3810fa5e23aa0af4d07df42cba4c40a77b330642dd97fa464b977956e1fd420"
+    },
+    "measuredFrames": 179,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyData": "native/tests/2d-poc/build/r7-borrowed-api-legacy-data",
+    "legacyFixture": "Copy of the R5 export and its existing SDK. Only the project script preload module is emptied for pure built-in boot.",
+    "previousAcceptance": "docs/acceptance/native-r7-20261207/native-user-component-bridge-retirement.json",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/prepare-native-only-data.cjs native/tests/2d-poc/build/r5-closeout-data native/tests/2d-poc/build/r5-closeout-data/src/cocos-js native/tests/2d-poc/build/r7-borrowed-api-legacy-data",
+      "node native/tests/2d-poc/run-richtext-component-ownership.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-richtext-component-ownership.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-borrowed-api-legacy-data <report> ON",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <new-output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-builtin-shrink-sample"
+    ]
+  }
+}
