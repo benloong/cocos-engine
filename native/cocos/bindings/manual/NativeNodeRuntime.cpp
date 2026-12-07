@@ -67,20 +67,14 @@ using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
 enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               NO_SETTER,
-              VIEW_GET,
-              VIEW_SET,
               BUFFER_GET,
               BUFFER_SET,
               BIT_GET,
               BIT_SET,
-              COMPONENT_PUBLIC_VIEW,
-              NODE_WORLD_POSITION,
               CONTROL_CLASS_NAME,
               CLONE_NESTED,
               CONSTANT_GET,
               FIELD_GET,
-              NODE_BATCH,
-              NODE_SYNC,
               NODE_PARENT_GET,
               NODE_PARENT_SET,
               NODE_PUBLIC_PARENT_GET,
@@ -113,7 +107,7 @@ struct StrictMethod {
 std::vector<StrictMethod> strictMethods;
 se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
-se::Value legacy, classRegistry, applyBuiltin;
+se::Value legacy, applyBuiltin;
 se::Value componentState, uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value cloneCleanup, cloneNestedCallback;
@@ -700,17 +694,6 @@ bool controlClassName(Value value, Value& result) {
 }
 bool cloneObjectValue(Value value) {
     return value->IsObject() && !value.As<v8::Object>()->IsCallable();
-}
-bool componentPublicView(Object data, Value receiver, Value& result) {
-    Value cache, native, snapshot, object, freeze, copy, ignored;
-    if (!data->Get(context(), 1).ToLocal(&cache) || !data->Get(context(), 2).ToLocal(&native) || !get(receiver, "_components", snapshot)) return false;
-    if (!truth(native) || snapshot->IsNull()) {
-        result = snapshot;
-        return true;
-    }
-    if (!dynamic(cache, "get", {snapshot}, result)) return false;
-    if (truth(result)) return true;
-    return get(context()->Global(), "Object", object) && get(object, "freeze", freeze) && dynamic(snapshot, "slice", {}, copy) && call(freeze, object, {copy}, result) && dynamic(cache, "set", {snapshot, result}, ignored);
 }
 bool cloneConstruct(Value constructor, const Arguments& arguments, Value& result) {
     return construct(constructor, arguments, constructor, result);
@@ -1669,38 +1652,6 @@ bool nativeGeometryViewCall(Method kind, Object data, Value receiver, const Argu
     if (!get(receiver, cacheKey, cached)) return false;
     return kind == NATIVE_GEOMETRY_SCALAR_GET ? get(cached, key("0"), result) : set(cached, key("0"), value);
 }
-bool coordinateVector(Value type, const Arguments& arguments, Value& result) {
-    if (!componentValue(type, result)) return false;
-    const auto first = arguments.empty() ? undefined() : arguments[0];
-    const bool object = (first->IsObject() && !first.As<v8::Object>()->IsCallable()) || first->IsNull();
-    uint32_t index = 0;
-    for (const char* field : {"x", "y", "z"}) {
-        Value value;
-        if (object) {
-            if (!get(first, field, value)) return false;
-        } else {
-            value = index < arguments.size() ? arguments[index] : undefined();
-            if (!truth(value)) value = v8::Integer::New(isolate(), 0);
-        }
-        if (!set(result, field, value)) return false;
-        ++index;
-    }
-    return true;
-}
-bool getNodeWorldPosition(Object data, Value receiver, const Arguments& arguments, Value& result) {
-    Value setup, type, buffer, value, method, ignored;
-    Value out = arguments.empty() ? undefined() : arguments[0];
-    if (!data->Get(context(), 1).ToLocal(&setup) || !get(setup, "vector", type) ||
-        !dynamic(receiver, "_getWorldPosition", {}, ignored)) return false;
-    if (!truth(out) && !coordinateVector(type, {}, out)) return false;
-    if (!get(out, "set", method) || !get(setup, "buffer", buffer)) return false;
-    Arguments coordinates;
-    for (uint32_t i = 0; i < 3; ++i) {
-        if (!get(buffer, v8::Integer::NewFromUnsigned(isolate(), i), value)) return false;
-        coordinates.push_back(value);
-    }
-    return call(method, out, coordinates, result);
-}
 cc::Node* prefabNode(Value value) {
     auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
     return wrapper && (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node*>(wrapper->getPrivateData()) : nullptr;
@@ -1882,43 +1833,10 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return directorScope([&] { return call(method, receiver, arguments, result); });
     }
     if (kind == NODE_ACTIVE_SET) return dynamic(receiver, "setActive", {v8::Boolean::New(isolate(), truth(arg(0)))}, ignored);
-    if (kind == NODE_BATCH) {
-        Value setup;
-        if (!capture(1, setup)) return false;
-            if (!get(setup, "components", value)) return false;
-            if (truth(value)) {
-                if (!dynamic(receiver, "_shellState", {v8::Integer::New(isolate(), 0)}, value)) return false;
-                if (truth(value)) {
-                    if (!restoreCommit(receiver)) return false;
-                }
-            }
-            Value mask;
-            int32_t bits, active;
-            if (!get(receiver, "_eventMask", mask) || !mask->Int32Value(context()).To(&bits) || !get(setup, "active", mask) || !mask->Int32Value(context()).To(&active)) return false;
-            if (bits & active) {
-                if (!get(receiver, "_activeInHierarchy", value)) return false;
-                if (!truth(value) && (!get(receiver, "emit", method) || !get(setup, "events", value) || !get(value, "ACTIVE_CHANGED", value) || !call(method, receiver, {value, receiver, v8::False(isolate())}, ignored))) return false;
-            }
-            if (!get(setup, "trs", value) || !set(receiver, "hasChangedFlags", value)) return false;
-        Value children, length;
-        if (!get(receiver, "_children", children) || !get(children, "length", length)) return false;
-        for (double i = 0;; ++i) {
-            int order;
-            bool unordered;
-            if (!compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
-            if (unordered || order >= 0) break;
-            Value child;
-            if (!get(children, v8::Number::New(isolate(), i), child) || !set(child, "_siblingIndex", v8::Number::New(isolate(), i)) || !dynamic(child, "_onBatchCreated", {arg(0)}, ignored)) return false;
-        }
-        return get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored);
-    }
-    if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == CLONE_NESTED) return cloneNested(arg(0), arg(1), result);
     if (kind == CONTROL_CLASS_NAME) return controlClassName(arg(0), result);
-    if (kind == VIEW_GET) return capture(1, name) && get(receiver, name, result);
-    if (kind == VIEW_SET) return capture(1, name) && set(receiver, name, arg(0));
     if (kind == BUFFER_GET || kind == BUFFER_SET || kind == BIT_GET || kind == BIT_SET) {
         Value index, bit;
         if (!capture(1, name) || !capture(2, index) || !get(receiver, name, value)) return false;
@@ -1944,8 +1862,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), receiver, arguments);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
-    if (kind == NODE_WORLD_POSITION) return getNodeWorldPosition(data, receiver, arguments, result);
-    if (kind == COMPONENT_PUBLIC_VIEW) return componentPublicView(data, receiver, result);
     return runBody(data, receiver, arguments, result);
 }
 void initialize() {
@@ -1975,7 +1891,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup, &cloneNestedCallback}) value->setUndefined();
         nativeComponentCleanup = false;
         geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
@@ -2359,8 +2275,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (!get(metadata, "nodeViews", setup)) return false;
     if (setup->IsObject()) {
         if (!get(setup, "type", type) || !type->IsObject() || !get(type, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "staticDescriptors", statics) || !statics->IsObject()) return false;
-        if (!get(setup, "classRegistry", value) || !value->IsObject()) return false;
-        root(value, classRegistry);
         const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
         if (!get(setup, "nativeDestruction", value)) return false;
         Value runtimeViews;
@@ -2381,22 +2295,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!cc::bindings::installNodeActiveSetter(owner, members, componentClassOperations, fail)) return false;
             }
             if (!installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", FIELD_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
-            Value identity, current, expected, selected, getter, setter, configurable, enumerable;
-            if (!get(snapshot, "id", identity)) return false;
-            if (identity->IsObject() && proto->GetOwnPropertyDescriptor(context(), key("id")).ToLocal(&current) && current->IsObject() && own(identity.As<v8::Object>(), "set", expected) && own(current.As<v8::Object>(), "set", selected) && expected->StrictEquals(selected)) {
-                if (!get(current, "configurable", configurable) || !get(current, "enumerable", enumerable)) return false;
-                if (truth(configurable)) {
-                    if (!get(current, "get", getter) || !make(VIEW_SET, "set", 1, {key("_id")}, setter, false, true)) return false;
-                    v8::PropertyDescriptor descriptor(getter, setter);
-                    descriptor.set_configurable(true);
-                    descriptor.set_enumerable(truth(enumerable));
-                    if (!proto->DefineProperty(context(), key("id"), descriptor).FromMaybe(false)) return false;
-                }
-            }
             if (!installMember(proto, snapshot, "siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
-            Value view, cache, enabled;
-            if (!get(setup, "componentsView", view)) return false;
-            if (view->IsObject() && (!get(view, "cache", cache) || !get(view, "native", enabled) || !installMember(proto, snapshot, "components", COMPONENT_PUBLIC_VIEW, 0, true, NO_SETTER, {cache, enabled}, false, true))) return false;
             for (const char* name : {"activeInHierarchy", "_activeInHierarchy"})
                 if (!boundActivation && !installMember(proto, snapshot, name, BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 1)}, false, true)) return false;
             if (!installMember(proto, snapshot, "_layer", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedUint32Arr"), v8::Integer::New(isolate(), 1)}) || !installMember(proto, snapshot, "_active", BIT_GET, 0, true, BIT_SET, {key("_sharedUint8Arr"), v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 2)})) return false;
@@ -2410,15 +2309,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!get(expected, "value", original) || !original->IsFunction() || !installMember(proto, snapshot, name, NODE_HIERARCHY_METHOD, 0, false, NO_SETTER, {original}, true, true)) return false;
             }
         }
-        Value worldPosition;
-        if (!get(setup, "worldPosition", worldPosition)) return false;
-        if (worldPosition->IsObject() && !installMember(proto, snapshot, "getWorldPosition", NODE_WORLD_POSITION, 1, false, NO_SETTER, {worldPosition}, false, true, false, "getWorldPosition")) return false;
-        Value batch;
-        if (!get(setup, "batch", batch)) return false;
-        if (batch->IsObject()) {
-            Value sync;
-            if (!get(batch, "sync", sync) || !tagAssetMethod(sync, NODE_SYNC, {}) || !installMember(proto, snapshot, "_onBatchCreated", NODE_BATCH, 1, false, NO_SETTER, {batch}, false, true)) return false;
-        }
         if (truth(value)) {
             se::Value owner, members;
             root(prototype, owner);
@@ -2428,15 +2318,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         se::Value querySetup;
         root(setup, querySetup);
         if (!cc::bindings::installLegacyDirectorQueries(querySetup, generatedFirst)) return false;
-        const struct {
-            const char* name;
-            const char* field;
-            Method setter;
-        } views[]{
-            {"eventProcessor", "_eventProcessor", NO_SETTER}, {"children", "_children", VIEW_SET}, {"scene", "_scene", NO_SETTER}, {"name", "_name", VIEW_SET}};
-        for (const auto& entry : views)
-            if (!installMember(proto, snapshot, entry.name, VIEW_GET, 0, true, entry.setter, {key(entry.field)})) return false;
-        if (!installMember(proto, snapshot, "position", VIEW_GET, 0, true, NO_SETTER, {key("_lpos")}, false, true)) return false;
         const struct {
             const char* name;
             int index;

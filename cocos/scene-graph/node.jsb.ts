@@ -1875,11 +1875,7 @@ if (typeof jsb.Node._installNativeShell === 'function' && typeof nodeProto._getC
             nodeViews: { type: Node, descriptors: Object.getOwnPropertyDescriptors(nodeProto), nativeDestruction,
                 findComponentSlot, findChildSlot, generatedListAPI, publicComponentSlot, publicChildSlot, installFirstQueries,
                 runtimeViews: true,
-                componentsView: { cache: publicComponentViews, native: nativeComponentAPI },
-                worldPosition: { vector: Vec3, buffer: _tempFloatArray },
-                batch: typeof jsb.Director?.prototype?._commitPreparedScene === 'function' ? undefined
-                    : { components: nativeComponentAPI, commit: commitComponents, sync: syncNodeValues, active: ACTIVE_ON, trs: TRANSFORMBIT_TRS, events: NodeEventType },
-                staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls), classRegistry: _nameToClass },
+                staticDescriptors: Object.getOwnPropertyDescriptors(NodeCls) },
             componentCleanup: { prototype: Component.prototype, descriptors: Object.getOwnPropertyDescriptors(Component.prototype), nativePreDestroy,
                 operations: { ...componentMatchIntrinsics, int32: Int32Array.of.bind(Int32Array),
                     invalidMethod: () => { throw new BuiltinTypeError('Node runtime method is not callable'); } } },
