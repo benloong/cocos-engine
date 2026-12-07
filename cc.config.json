@@ -369,7 +369,6 @@
                 "cocos/2d/framework/ui-transform.ts": "cocos/2d/framework/ui-transform.jsb.ts",
                 "cocos/2d/event/index.ts": "cocos/2d/event/index.jsb.ts",
                 "cocos/input/types/index.ts": "cocos/input/types/index.jsb.ts",
-                "cocos/input/system-event.ts": "cocos/input/system-event.jsb.ts",
                 "pal/input/native/mouse-input.js": "cocos/input/native/mouse-input.js",
                 "pal/input/native/touch-input.js": "cocos/input/native/touch-input.js",
                 "pal/input/native/keyboard-input.js": "cocos/input/native/keyboard-input.js",

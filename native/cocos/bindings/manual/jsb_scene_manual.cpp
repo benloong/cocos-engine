@@ -36,7 +36,6 @@
 #include "bindings/manual/NativeSceneAssetCompatibility.h"
 #include "bindings/manual/NativeRichTextInput.h"
 #include "jsb_frame_maintenance.h"
-#include "jsb_input_frame.h"
 #include "jsb_node_events.h"
 #include "jsb_pointer_dispatcher.h"
 #include "jsb_scheduler.h"
@@ -2251,7 +2250,7 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     directorVal.toObject()->defineFunction("_applyUISiblingOrder", _SE(applyUISiblingOrder));
     if (!register_director_systems(directorVal.toObject())) return false;
     if (!register_frame_maintenance(directorVal.toObject())) return false;
-    if (!register_input_frame(directorVal.toObject())) return false;
+    if (!register_native_event_scope(directorVal.toObject())) return false;
     if (!register_pointer_dispatcher(directorVal.toObject())) return false;
     if (!register_native_builtin_2d_binding(jsbVal.toObject())) return false;
     if (!register_native_geometry_binding(jsbVal.toObject())) return false;

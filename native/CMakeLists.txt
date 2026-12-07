@@ -2271,8 +2271,6 @@ cocos_source_files(
     cocos/bindings/manual/jsb_frame_maintenance.h
     cocos/bindings/manual/jsb_frame_maintenance.cpp
     cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
-    cocos/bindings/manual/jsb_input_frame.h
-    cocos/bindings/manual/jsb_input_frame.cpp
     cocos/bindings/manual/NativeEventScope.h
     cocos/bindings/manual/NativeLegacyBinding.cpp
     cocos/bindings/manual/NativeEventScope.cpp
@@ -2289,8 +2287,6 @@ cocos_source_files(
     cocos/bindings/manual/NativeRichTextInput.cpp
     cocos/bindings/manual/NativePointerConstructors.h
     cocos/bindings/manual/NativePointerConstructors.cpp
-    cocos/bindings/manual/jsb_input_dispatch.h
-    cocos/bindings/manual/jsb_input_dispatch.cpp
     cocos/bindings/manual/jsb_pointer_dispatcher.h
     cocos/bindings/manual/jsb_pointer_dispatcher.cpp
     cocos/bindings/manual/jsb_touch.h
@@ -3557,7 +3553,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
                         ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
                         ${CWD}/cocos/bindings/manual/NativeFrameMaintenanceCompatibility.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_input_frame.cpp
                         ${CWD}/cocos/bindings/manual/NativeLegacyBinding.cpp
                         ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
                         ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
@@ -3570,7 +3565,6 @@ if(CC_NATIVE_DIRECTOR)
                         ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp
                         ${CWD}/cocos/bindings/manual/NativeRichTextInput.cpp
                         ${CWD}/cocos/bindings/manual/NativePointerConstructors.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_input_dispatch.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_dispatcher.cpp
                         ${CWD}/cocos/bindings/manual/jsb_touch.cpp
                         ${CWD}/cocos/bindings/manual/jsb_pointer_touch_state.cpp

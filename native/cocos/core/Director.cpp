@@ -386,7 +386,6 @@ void Director::shutdown() {
     _nativeUIQueue = false;
     _stageCallback = nullptr;
     _frameMaintenance = nullptr;
-    _inputFrame = nullptr;
     _purgeCallback = nullptr;
     _components = nullptr;
     setScene(nullptr);
@@ -418,7 +417,6 @@ bool Director::stage(Stage event, double dt) {
                 return false;
             }
         }
-        if (_inputFrame) return _inputFrame();
         if (!pumpPlatformKeyboard()) return false;
     }
     if (_frameMaintenance && event == Stage::FRAME_CLEANUP) return _frameMaintenance(dt);

@@ -96,13 +96,11 @@ public:
     bool enqueuePlatformTouch(const TouchEvent &event);
     bool enqueuePlatformWindowPointer(bool entered);
     void enqueuePlatformKeyboard(const KeyboardEvent &event);
-    bool pumpPlatformKeyboard();
     core::Scheduler *getScheduler() const { return _scheduler; }
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
     void enableNativeUIQueue() { _nativeUIQueue = true; }
     void setFrameMaintenance(bool (*callback)(double)) { _frameMaintenance = callback; }
-    void setInputFrame(bool (*callback)()) { _inputFrame = callback; }
     bool isEngineDriven() const { return _engineDriven; }
     void setEngineDriven(bool driven);
     bool adoptFrameDriver(uint64_t handle);
@@ -127,6 +125,7 @@ private:
     Director() = default;
     ~Director();
     bool stage(Stage event, double dt);
+    bool pumpPlatformKeyboard();
     ViewResize getWindowLayout(double width, double height, double ratio) const;
     Scene *_scene{nullptr};
     Root *_root{nullptr};
@@ -157,7 +156,6 @@ private:
     ComponentScheduler *_components{nullptr};
     StageCallback _stageCallback{nullptr};
     bool (*_frameMaintenance)(double){nullptr};
-    bool (*_inputFrame)(){nullptr};
     PurgeCallback _purgeCallback{nullptr};
     uint64_t _totalFrames{0};
     bool _paused{false};

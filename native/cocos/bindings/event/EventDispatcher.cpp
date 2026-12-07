@@ -101,8 +101,10 @@ void EventDispatcher::init() {
         listenerTouch.bind(&dispatchTouchEvent);
         listenerMouse.bind(&dispatchMouseEvent);
         listenerKeyboard.bind(&dispatchKeyboardEvent);
+#if !defined(CC_NATIVE_DIRECTOR)
         listenerConroller.bind(&dispatchControllerEvent);
         listenerConrollerChange.bind(&dispatchControllerChangeEvent);
+#endif
         listenerTick.bind(&dispatchTickEvent);
         listenerResize.bind(&dispatchResizeEvent);
         listenerOrientation.bind(&dispatchOrientationChangeEvent);

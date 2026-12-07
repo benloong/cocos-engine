@@ -14,8 +14,6 @@
 #include "bindings/manual/NativePrefabPlan.h"
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/manual/jsb_frame_maintenance.h"
-#include "bindings/manual/jsb_input_dispatch.h"
-#include "bindings/manual/jsb_input_frame.h"
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_touch.h"
@@ -330,19 +328,6 @@ static bool pumpNativeFrameTasks(se::State& s) {
     return cc::frameTasks::pump(s.args()[0].toDouble());
 }
 SE_BIND_FUNC(pumpNativeFrameTasks)
-static bool runNativeInputFrame(se::State& s) {
-    const bool observed = s.args().empty() || s.args()[0].toBoolean();
-#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-    if (observed) se::frameTrace::executionCheckpoint("input-before");
-#endif
-    const bool ok = dispatch_input_frame();
-#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-    if (observed) se::frameTrace::executionCheckpoint("input-after");
-#endif
-    s.rval().setBoolean(ok);
-    return true;
-}
-SE_BIND_FUNC(runNativeInputFrame)
 static bool runNativePointerIngress(se::State& s) {
     if (s.args().size() != 5) return false;
     const bool touch = s.args()[0].toBoolean();
@@ -603,47 +588,6 @@ static bool runNativeNodeMouse(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(runNativeNodeMouse)
-static bool runNativeInputDispatch(se::State& s) {
-    cc::Node* node = nullptr;
-    if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node) return false;
-    auto* root = cc::Root::getInstance();
-    auto* batcher = root ? root->getBatcher2D() : nullptr;
-    auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
-    if (!camera) return false;
-    cc::PointerEvent event;
-    event.type = s.args()[1].toString();
-    event.button = 0;
-    const auto point = camera->worldToScreen(cc::Vec3(s.args()[2].toFloat(), s.args()[3].toFloat(), 0));
-    event.x = point.x;
-    event.y = point.y;
-    event.windowId = camera->getSystemWindowId();
-    if (event.type.compare(0, 6, "touch-") == 0) {
-        event.device = cc::PointerEvent::Device::TOUCH;
-        auto* touch = new cc::input::Touch(point.x, point.y, 71);
-        touch->addRef();
-        event.setTouch(touch);
-        event.setTouchLists({touch}, {touch});
-        touch->release();
-    }
-#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-    se::frameTrace::executionCheckpoint("input-dispatch-before");
-#endif
-    auto* isolate = v8::Isolate::GetCurrent();
-    mouseProbeEntries = 0;
-    isolate->AddBeforeCallEnteredCallback(countMouseProbe);
-    const bool ok = dispatch_native_input_event(event, true);
-    if (event.releaseScriptCache) {
-        event.releaseScriptCache(event);
-        event.releaseScriptCache = nullptr;
-    }
-    isolate->RemoveBeforeCallEnteredCallback(countMouseProbe);
-#if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
-    se::frameTrace::executionCheckpoint("input-dispatch-after");
-#endif
-    s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries));
-    return true;
-}
-SE_BIND_FUNC(runNativeInputDispatch)
 static bool runNativeNodeTouch(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 5 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isNumber() || !s.args()[3].isNumber() || !s.args()[4].isNumber()) return false;
@@ -1190,12 +1134,12 @@ static bool registerProbe(se::Object* global) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseCacheClaims);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseCppPrefabClaims);
 #endif
-    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativeInputFrame", _SE(runNativeInputFrame)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
+    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
            && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
            && global->defineFunction("scheduleDesktopAction", _SE(scheduleDesktopAction))
 #endif
-           && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeInputDispatch", _SE(runNativeInputDispatch)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
+           && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
            && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe)) && global->defineFunction("nativeOwnershipClaim", _SE(nativeOwnershipClaim)) && global->defineFunction("nativePrefabPlanClaim", _SE(nativePrefabPlanClaim))
 #endif

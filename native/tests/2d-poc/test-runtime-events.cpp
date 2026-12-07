@@ -44,7 +44,6 @@ int Listener::alive{0};
 std::function<bool(cc::Node *)> sortBridge;
 int sortOwnership{0};
 std::function<bool()> maintenanceShrink;
-std::function<bool()> inputFrame;
 std::function<void(cc::Batcher2d *)> batcherDestroyed;
 struct TestSystem final : cc::core::System {
     explicit TestSystem(std::function<bool(Phase, double)> callback) : callback(std::move(callback)) { ++alive; }
@@ -620,43 +619,50 @@ int main() {
         auto *director = cc::Director::getInstance();
         director->shutdown();
         cc::ComponentScheduler components;
-        int compatibilityInput = 0;
-        static int *compatibilityCalls;
-        compatibilityCalls = &compatibilityInput;
-        const auto fallback = +[](cc::Director::Stage stage, double) {
-            if (stage == cc::Director::Stage::INPUT) ++*compatibilityCalls;
+        int inputStages = 0;
+        static int *observedStages;
+        observedStages = &inputStages;
+        const auto observeStages = +[](cc::Director::Stage stage, double) {
+            if (stage == cc::Director::Stage::INPUT) ++*observedStages;
             return true;
         };
-        director->initialize(&components, fallback);
+        director->initialize(&components, observeStages);
         std::string phases;
         on(director->getEvents(), "director_begin_frame", 1, [&] { phases += 'b'; return true; });
         on(director->getEvents(), "director_before_update", 2, [&] { phases += 'u'; return true; });
-        inputFrame = [&] { phases += 'i'; return true; };
-        director->setInputFrame([] { return inputFrame(); });
+        bool acceptInput = true;
+        on(director->getInputEvents(), "keydown", 3, [&] {
+            phases += 'i';
+            return acceptInput;
+        });
+        const auto enqueueKey = [director](int key) {
+            cc::KeyboardEvent event;
+            event.key = key;
+            event.action = cc::KeyboardEvent::Action::PRESS;
+            director->enqueuePlatformKeyboard(event);
+        };
+        enqueueKey(65);
         director->tick(0.25);
-        require(phases == "biu" && compatibilityInput == 0 && director->getTotalFrames() == 1, "native input occupies the original stage once");
+        require(phases == "biu" && inputStages == 1 && director->getTotalFrames() == 1, "keyboard input precedes the stage observer and update");
         phases.clear();
-        inputFrame = [&] { phases += 'i'; return false; };
+        acceptInput = false;
+        enqueueKey(66);
         director->tick(0.25);
-        require(phases == "bi" && director->getTotalFrames() == 1, "failed input aborts this frame before update");
+        require(phases == "bi" && inputStages == 1 && director->getTotalFrames() == 1, "failed input aborts this frame before update");
         phases.clear();
-        inputFrame = [&] { phases += 'i'; return true; };
+        acceptInput = true;
+        enqueueKey(67);
         director->pause();
         director->tick(0.25);
-        require(phases == "bi" && director->getTotalFrames() == 2, "paused frames still process native input");
-        director->setInputFrame(nullptr);
-        director->resume();
+        require(phases == "bi" && inputStages == 2 && director->getTotalFrames() == 2, "paused frames still process native input");
+        enqueueKey(68);
+        director->shutdown();
+        director->initialize(&components, observeStages);
         phases.clear();
         director->tick(0.25);
-        require(phases == "bu" && compatibilityInput == 1, "input fallback remains available without the native adapter");
-        director->setInputFrame([] { require(false, "stale input callback survived shutdown"); return false; });
+        require(phases.empty() && inputStages == 3, "shutdown clears the pending input and old listeners");
         director->shutdown();
-        director->initialize(&components, fallback);
-        director->tick(0.25);
-        require(compatibilityInput == 2, "VM reinitialization restores the compatibility stage");
-        director->shutdown();
-        inputFrame = {};
-        compatibilityCalls = nullptr;
+        observedStages = nullptr;
     }
     std::puts("NATIVE_RUNTIME_EVENTS_OK");
 }

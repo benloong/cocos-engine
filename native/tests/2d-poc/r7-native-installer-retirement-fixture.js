@@ -69,6 +69,8 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb.Director, '_installPointerDispatcher'],
             [jsb.Director, '_pointerDispatcher'],
             [jsb.Director, '_installPointerSources'],
+            [jsb.Director, '_installInputDispatch'],
+            [jsb.Director, '_inputForward'],
             [jsb.Director, '_inputTarget'],
             [jsb.Director, '_dispatchInput'],
             [jsb.Director, '_installNativeWidgets'],
