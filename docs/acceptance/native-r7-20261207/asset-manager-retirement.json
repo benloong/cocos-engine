@@ -1,0 +1,69 @@
+{
+  "implementation": "3a6e81bbd822b8f357bf31c3ea7bf6b1f0329bd5",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "assetManagement",
+    "AssetManager, cache, bundle and release-manager prototype replacements"
+  ],
+  "behavior": "Scene transition uses the existing asset manager at the original Native Director lifecycle stages. The existing exception boundary remains until event scope retirement.",
+  "suites": [
+    {
+      "name": "main39",
+      "result": "native/tests/2d-poc/build/r7-asset-manager-retirement-main39/results.json",
+      "baseline": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "equal": 36,
+      "unavailableOnBoth": 3
+    },
+    {
+      "name": "transition",
+      "result": "native/tests/2d-poc/build/r7-asset-manager-retirement-transition/results.json",
+      "baseline": "native/tests/2d-poc/build/r5-closeout-accepted-transition/results.json",
+      "equal": 11,
+      "unavailableOnBoth": 0
+    },
+    {
+      "name": "handoff",
+      "result": "native/tests/2d-poc/build/r7-asset-manager-retirement-handoff/results.json",
+      "baseline": "native/tests/2d-poc/build/r5-closeout-accepted-scene-asset/results.json",
+      "equal": 2,
+      "unavailableOnBoth": 0
+    },
+    {
+      "name": "assets",
+      "result": "native/tests/2d-poc/build/r7-asset-manager-retirement-assets/results.json",
+      "baseline": "native/tests/2d-poc/build/r4-final-render-assets/results.json",
+      "equal": 4,
+      "unavailableOnBoth": 0
+    }
+  ],
+  "paths": {
+    "desktop": "native/tests/2d-poc/build/r7-asset-manager-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-asset-manager-retirement-direct/summary.json"
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 360,
+    "end": 211,
+    "gap": 210,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "a9295ededf87b50e7b43524b6f5018a55037216aa1fec22fc808aab10a21368d"
+}

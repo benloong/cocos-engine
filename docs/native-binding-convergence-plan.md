@@ -834,6 +834,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `c47b2b8989` 删除 Vec2 构造代理和 setter 替换。Touch 的公开查询需要向量时沿用 se 取公开 Vec2 类型，平台输入仍由 Native 处理。通过 Touch 包装、公开 setter 覆写、两次 VM 几何对照、39 项主表与实窗复验。历史脚本手动派发 Touch 的原始 ID 用例在前后版本同样失败。正式包的 210 个非空帧和 209 个帧间区间均为零引擎 JS、零 VM API 入口。[Vec2 和 Touch 验收](acceptance/native-r7-20261207/vec2-touch-retirement.json)
 
+`3a6e81bbd8` 删除 `assetManagement` 安装角色及其资源缓存、依赖和释放方法替换。Native Director 在原有切换、常驻节点交接和清理时点使用资产管理器，沿用现有原始异常传播边界。11 项场景切换、2 项 SceneAsset 交接、4 项共享渲染资源与既有基线一致，39 项主表与实窗通过。正式包 211 个非空帧和 210 个帧间区间均为零引擎 JS、零 VM API 入口。[场景资源安装清理验收](acceptance/native-r7-20261207/asset-manager-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |
