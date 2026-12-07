@@ -125,10 +125,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               RICH_LISTEN_REMOVE,
               RICH_LISTEN_CHANGE,
               UI_CTOR,
-              CONTROL_COLOR_GET,
-              CONTROL_COLOR_SET,
-              CONTROL_NODE_METHOD,
-              CONTROL_METHOD,
               CONTROL_CLASS_NAME,
               PUBLIC_UTILITY_APPLY,
               PUBLIC_UTILITY_CONSTRUCT,
@@ -497,17 +493,6 @@ Object descriptor(bool enumerable = false) {
     result->CreateDataProperty(context(), key("configurable"), v8::True(isolate())).Check();
     if (enumerable) result->CreateDataProperty(context(), key("enumerable"), v8::True(isolate())).Check();
     return result;
-}
-bool describeAccessor(Object descriptors, const char* name, Method getter, Method setter, Arguments captures, bool enumerable) {
-    const auto property = descriptor(enumerable);
-    Value method;
-    if (!make(getter, "get", 0, captures, method)) return false;
-    property->CreateDataProperty(context(), key("get"), method).Check();
-    if (setter != NO_SETTER) {
-        if (!make(setter, "set", 1, captures, method)) return false;
-        property->CreateDataProperty(context(), key("set"), method).Check();
-    }
-    return descriptors->CreateDataProperty(context(), key(name), property).FromMaybe(false);
 }
 bool booleanValue(Value value, Value& result) {
     Value boolean;
@@ -1009,14 +994,6 @@ bool configureComponentValues(Value values) {
         }
     }
     return true;
-}
-cc::Component* nativeControl(Value receiver) {
-    auto* object = receiver->IsObject() && !receiver->IsProxy() ? se::internal::getPrivate(isolate(), receiver) : nullptr;
-    if (!object) return nullptr;
-    const auto* type = object->_getClass();
-    return type == __jsb_cc_Button_class || type == __jsb_cc_Toggle_class || type == __jsb_cc_ToggleContainer_class
-               ? static_cast<cc::Component*>(object->getPrivateData())
-               : nullptr;
 }
 bool controlClassName(Value value, Value& result) {
     se::Value input, name;
@@ -1841,67 +1818,6 @@ bool cloneInstantiate(Value source, Value force, Value& result) {
         if (asset) return cloneError(6903);
     }
     return withNativeCloneState(runtime, [&] { return cloneDoInstantiate(source, undefined(), result); }) && cloneUpdateChildren(result);
-}
-bool initializeControl(Value receiver, Value info) {
-    auto* component = nativeControl(receiver);
-    if (!component) return fail("Invalid native control receiver");
-    auto* button = cc::Component::cast<cc::Button>(component);
-    if (button) {
-        Value buffer;
-        if (!get(info, "colors", buffer) || !buffer->IsArrayBuffer()) return false;
-        const auto views = v8::Array::New(isolate(), 4);
-        for (uint32_t i = 0; i < 4; ++i) {
-            Value view;
-            if (!colorValue({}, view) || !set(view, "_data", v8::Uint8ClampedArray::New(buffer.As<v8::ArrayBuffer>(), i * 4, 4)) || !views->CreateDataProperty(context(), i, view).FromMaybe(false)) return false;
-        }
-        if (!receiver.As<v8::Object>()->SetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.control.colors")), views).FromMaybe(false) || !set(receiver, "clickEvents", v8::Array::New(isolate()))) return false;
-    }
-    if (auto* toggle = cc::Component::cast<cc::Toggle>(component)) {
-        if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
-    } else if (auto* container = cc::Component::cast<cc::ToggleContainer>(component)) {
-        if (!set(receiver, "checkEvents", v8::Array::New(isolate()))) return false;
-    }
-    return true;
-}
-bool defineControlMethod(Object prototype, const char* name, Method kind, int length, Arguments captures) {
-    Value function;
-    if (!make(kind, name, length, std::move(captures), function, false, true)) return false;
-    v8::PropertyDescriptor property(function, true);
-    property.set_enumerable(false);
-    property.set_configurable(true);
-    return prototype->DefineProperty(context(), key(name), property).FromMaybe(false);
-}
-bool configureControl(Value setup, Object prototype, Value backend) {
-    Value control;
-    if (!get(setup, "control", control)) return false;
-    if (!control->IsObject()) return true;
-    const auto properties = v8::Object::New(isolate());
-    uint32_t index = 0;
-    Value name;
-    if (!get(setup, "name", name)) return false;
-    const bool button = name->StrictEquals(key("Button")) || name->StrictEquals(key("Toggle"));
-    if (button) {
-        for (const char* property : {"normalColor", "hoverColor", "pressedColor", "disabledColor"}) {
-            const Arguments captures{v8::Integer::NewFromUnsigned(isolate(), index++)};
-            if (!describeAccessor(properties, property, CONTROL_COLOR_GET, CONTROL_COLOR_SET, captures, true) || !describeAccessor(properties, (std::string("_") + property).c_str(), CONTROL_COLOR_GET, CONTROL_COLOR_SET, captures, true)) return false;
-        }
-        for (const char* method : {"on", "off", "targetOff"}) {
-            const int length = std::string_view(method) == "targetOff" ? 1 : 3;
-            if (!defineControlMethod(prototype, method, CONTROL_NODE_METHOD, length, {key(method)})) return false;
-        }
-    }
-    for (const char* method : {"setIsCheckedWithoutNotify", "activeToggles", "anyTogglesChecked", "notifyToggleCheck"}) {
-        Value descriptor, original;
-        if (!get(backend, method, descriptor)) return false;
-        if (!descriptor->IsObject()) continue;
-        const int length = std::string_view(method) == "notifyToggleCheck" || std::string_view(method) == "setIsCheckedWithoutNotify" ? 1 : 0;
-        if (!get(descriptor, "value", original) || !defineControlMethod(prototype, method, CONTROL_METHOD, length, {original, key(method)})) return false;
-    }
-    if (name->StrictEquals(key("ToggleContainer"))) {
-        Value descriptor, method;
-        if (!get(backend, "getToggleItems", descriptor) || !get(descriptor, "value", method) || !describeAccessor(properties, "toggleItems", CONTROL_METHOD, NO_SETTER, {method, key("toggleItems")}, true)) return false;
-    }
-    return defineAll(prototype, properties);
 }
 bool configureBackendFacade(Value calls, Value backend) {
     Value names;
@@ -3256,7 +3172,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             Value object, calls, facade;
             if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
         }
-        if (type->StrictEquals(key("Button")) || type->StrictEquals(key("Toggle")) || type->StrictEquals(key("ToggleContainer"))) return initializeControl(receiver, value);
         Value renderer;
         if (!get(setup, "baseRenderer", renderer)) return false;
         if (renderer->IsObject()) return initializeRenderer(receiver, value, type, renderer);
@@ -3265,32 +3180,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (type->StrictEquals(key("Camera")) && componentColor.isObject() && componentRect.isObject()) return initializeCamera(receiver);
         if (type->StrictEquals(key("RichText")) && componentColor.isObject()) return initializeRichText(receiver);
         return get(setup, "initialize", method) && call(method, undefined(), {receiver, value}, ignored);
-    }
-    if (kind == CONTROL_COLOR_GET || kind == CONTROL_COLOR_SET) {
-        auto* button = cc::Component::cast<cc::Button>(nativeControl(receiver));
-        if (!button) return error("Invalid Button color receiver");
-        Value views;
-        uint32_t index;
-        if (!capture(1, value) || !value->Uint32Value(context()).To(&index) || index >= 4 || !receiver.As<v8::Object>()->GetPrivate(context(), v8::Private::ForApi(isolate(), key("cc.control.colors"))).ToLocal(&views) || !get(views, value, result)) return false;
-        if (kind == CONTROL_COLOR_GET || arg(0)->StrictEquals(result)) return true;
-        if (!dynamic(result, "set", {arg(0)}, ignored)) return false;
-        // The view already changed the backing bytes. Setters which trigger a
-        // transition receive a value copy, preserving their identity fast path.
-        const auto color = button->getColorState()->values[index];
-        if (index == 0) button->setNormalColor(color);
-        if (index == 3) button->setDisabledColor(color);
-        result = undefined();
-        return true;
-    }
-    if (kind == CONTROL_NODE_METHOD) {
-        if (!capture(1, name) || !get(receiver, "node", value) || !get(value, name, method)) return false;
-        const Arguments passed = name->StrictEquals(key("targetOff")) ? Arguments{arg(0)} : Arguments{arg(0), arg(1), arg(2)};
-        return call(method, value, passed, ignored);
-    }
-    if (kind == CONTROL_METHOD) {
-        if (!capture(1, method) || !call(method, receiver, arguments, value) || !capture(2, name)) return false;
-        if (name->StrictEquals(key("activeToggles")) || name->StrictEquals(key("anyTogglesChecked")) || name->StrictEquals(key("toggleItems"))) result = value;
-        return true;
     }
     if (kind == CLONE_INSTANTIATE) return cloneInstantiate(arg(0), arg(1), result);
     if (kind == CLONE_DO_INSTANTIATE) return cloneDoInstantiate(arg(0), arg(1), result);
@@ -3872,7 +3761,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             const auto snapshot = v8::Object::New(isolate());
             snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
             if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original, setup})) return false;
-            if (!configureControl(setup, prototype.As<v8::Object>(), backend)) return false;
             if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
     }

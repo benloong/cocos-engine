@@ -5,7 +5,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
-    'r7-prefab-default-assembly', 'r7-sprite-atlas-binding',
+    'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -488,6 +488,38 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ nativeOnly, explicit, received }));
         }
         return { case: caseName, status: 'observed', trace: [nativeOnly, explicit], states: {} };
+    }
+
+    if (caseName === 'r7-native-control-views') {
+        const parent = new Node('Toggle group');
+        const container = parent.addComponent(cc.ToggleContainer);
+        const child = new Node('Toggle');
+        parent.addChild(child);
+        const toggle = child.addComponent(cc.Toggle);
+        const buttonOwner = new Node('Button');
+        const button = buttonOwner.addComponent(cc.Button);
+        const view = button.normalColor;
+        button.normalColor = new cc.Color(17, 23, 37, 255);
+        view.g = 42;
+        const copy = cc.instantiate(buttonOwner).getComponent(cc.Button);
+        const cloned = button.normalColor === view && button._normalColor === view && copy.normalColor.equals(view);
+        toggle.normalColor = new cc.Color(39, 72, 18, 255);
+        const inherited = toggle.normalColor.r === 39 && button.normalColor.r === 17
+            && toggle.clickEvents.length === 0 && toggle.checkEvents.length === 0;
+        toggle.setIsCheckedWithoutNotify(true);
+        const entries = container.toggleItems;
+        const sameToggle = entries.length === 1 && entries[0] === toggle
+            && container.activeToggles()[0] === toggle;
+        const calls = [];
+        const listener = (value) => calls.push(value);
+        button.on(cc.Button.EventType.CLICK, listener);
+        buttonOwner.emit(cc.Button.EventType.CLICK, 71);
+        button.off(cc.Button.EventType.CLICK, listener);
+        buttonOwner.emit(cc.Button.EventType.CLICK, 99);
+        if (!cloned || !inherited || !sameToggle || JSON.stringify(calls) !== '[71]') {
+            throw new Error(JSON.stringify({ cloned, inherited, sameToggle, calls }));
+        }
+        return { case: caseName, status: 'observed', trace: [cloned, inherited, sameToggle, calls], states: {} };
     }
 
     if (caseName === 'r7-native-widget-api') {

@@ -242,6 +242,10 @@ static bool constructManagedComponent(se::State &s) {
 %attribute(cc::RenderEntity, uint32_t, stencilStage, getStencilStage, setStencilStage);
 %attribute(cc::UITransform, uint32_t, cameraPriority, getCameraPriority);
 %attribute(cc::Sprite, cc::SpriteAtlas*, spriteAtlas, getAtlas, setAtlas);
+%attribute(cc::Button, cc::Color, normalColor, getNormalColor, setNormalColor);
+%attribute(cc::Button, cc::Color, hoverColor, getHoverColor, setHoverColor);
+%attribute(cc::Button, cc::Color, pressedColor, getPressedColor, setPressedColor);
+%attribute(cc::Button, cc::Color, disabledColor, getDisabledColor, setDisabledColor);
 
 // ----- Import Section ------
 // Brief: Import header files which are depended by 'Include Section'
