@@ -23,12 +23,6 @@ enum Method {
     COORDINATE_SET,
     COORDINATE_INSTALL,
     UI_TRANSFORM,
-    ENABLED,
-    SET_ENABLED,
-    REATTACH,
-    DESTROY,
-    CHILDREN_GET,
-    CHILDREN_SET,
 };
 
 se::Value vec3, quat, valueType;
@@ -252,8 +246,6 @@ bool dispatchNativeNodeViewMethod(v8::Local<v8::Array> data, Value receiver,
     const auto arg = [&](size_t i) { return i < arguments.size() ? arguments[i] : undefined(); };
     const auto capture = [&](uint32_t i, Value &target) { return data->Get(context(), i + 1).ToLocal(&target); };
     result = undefined();
-    if (kind == CHILDREN_GET) return dynamic(receiver, "_getChildrenView", {}, result);
-    if (kind == CHILDREN_SET) return dynamic(receiver, "_setChildrenView", {arg(0)}, ignored);
     if (kind == FIELD) {
         if (!capture(1, name) || !optional(receiver, "_isShellReleased", {}, value)) return false;
         const auto names = v8::Array::New(isolate(), 3);
@@ -290,11 +282,7 @@ bool dispatchNativeNodeViewMethod(v8::Local<v8::Array> data, Value receiver,
         return capture(1, view) && capture(2, values) && capture(3, offset) && installNodeCoordinate(view, arg(0), values, offset, arg(1));
     }
     if (kind == UI_TRANSFORM) return capture(1, value) && dynamic(value, "getComponent", {key("cc.UITransform")}, result);
-    if (kind == REATTACH) return true;
-    if (!get(receiver, "node", value)) return false;
-    if (kind == ENABLED) return nativeNodeViewCompatibility().input("_inputEnabled", {value}, result);
-    if (kind == SET_ENABLED) return nativeNodeViewCompatibility().input("_setInputEnabled", {value, arg(0), arg(1)->IsUndefined() ? Value(v8::False(isolate())) : arg(1)}, ignored);
-    return dynamic(value, "_destroyShellProcessor", {}, ignored);
+    return false;
 }
 
 bool installNativeNodeVectorAccessor(Value owner, Value name, Value view, Value keys) {
@@ -337,12 +325,5 @@ bool initializeNativeNodeViewFactories(std::vector<se::Value> &getters) {
     return true;
 }
 
-bool createNativeNodeChildrenAccessors(se::Value &getter, se::Value &setter) {
-    Value getChildren, setChildren;
-    if (!make(CHILDREN_GET, "get", 0, {}, getChildren) || !make(CHILDREN_SET, "set", 1, {}, setChildren)) return false;
-    root(getChildren, getter);
-    root(setChildren, setter);
-    return true;
-}
 } // namespace cc::bindings
 #endif

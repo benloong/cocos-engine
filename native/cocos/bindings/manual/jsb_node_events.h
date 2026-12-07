@@ -4,13 +4,6 @@
 #pragma once
 #include <cstddef>
 #include "bindings/jswrapper/config.h"
-#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include <v8.h>
-    #include <vector>
-bool invoke_native_node_processor_method(v8::Local<v8::Value> receiver, v8::Local<v8::Value> method,
-                                         const std::vector<v8::Local<v8::Value>>& arguments,
-                                         v8::Local<v8::Value>& result, bool& handled);
-#endif
 namespace se {
 class Object;
 }
@@ -26,7 +19,6 @@ struct PointerEvent;
 }
 bool register_node_events(se::Object *nodeClass);
 void bind_node_event_prototypes(se::Object* event, se::Object* mouse, se::Object* touch);
-bool bind_node_event_processor(se::Object* processor);
 bool dispatch_bound_node_event(cc::Node* node, cc::NodeEvent& event, const se::Value& value, bool& scriptFailed);
 bool ensure_pointer_event_view(cc::PointerEvent& event, se::Value& value);
 bool existing_pointer_event_view(cc::PointerEvent& event, se::Value& value);

@@ -210,8 +210,6 @@ bool call(Value method, Value receiver, const Arguments& arguments, Value& resul
     bool handled;
     if (!cc::bindings::invokeLegacyBindingMethod(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
-    if (!invoke_native_node_processor_method(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
     if (!invoke_native_callback_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!project_native_callback_storage(receiver)) return false;

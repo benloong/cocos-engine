@@ -60,10 +60,6 @@ bool createNodeVectorAccessors(const se::Value &view, const se::Value &keys, se:
                                 bool (*raiseTypeError)(const char *));
 bool publishNodeTransformAccessor(const se::Value &arguments, const se::Value &getter, const se::Value &setter,
                                    bool (*raiseTypeError)(const char *));
-bool createNodeProcessorView(const se::Value &target, const se::Value &newTarget, const se::Value &nodeSlot,
-                             const se::Value &base, se::Value &result, bool (*raiseTypeError)(const char *));
-bool createNodeProcessorConstructor(const se::Value &base, se::Value &target, se::Value &prototype, se::Value &constructor,
-                                    bool (*raiseTypeError)(const char *));
 struct ScriptNodeViewOperations {
     bool (*createProcessor)(se::Object *, se::Value &);
     bool (*createUIProps)(se::Value &);

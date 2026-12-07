@@ -625,8 +625,6 @@ bool rawCall(Value method, Value receiver, std::vector<Value> arguments, Value& 
     bool handled;
     if (!cc::bindings::invokeLegacyRuntimeMethod(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
-    if (!invoke_native_node_processor_method(receiver, method, arguments, result, handled)) return false;
-    if (handled) return true;
     if (!invoke_native_callback_method(receiver, method, arguments, result, handled)) return false;
     if (handled) return true;
     if (!method->IsFunction()) {

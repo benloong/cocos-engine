@@ -55,10 +55,6 @@ cc::NodeEvent *nodeEvent(const cc::RuntimeEventTarget::Event &event) {
     return value ? *value : nullptr;
 }
 bool eventValue(const cc::RuntimeEventTarget::Event &event, Value &result) {
-    if (event.rawScriptArguments) {
-        result = (*static_cast<const std::array<Value, 5> *>(event.rawScriptArguments))[0];
-        return true;
-    }
     se::Value value;
     if (auto *node = nodeEvent(event)) {
         if (!ensure_bound_node_event_view(*node, value)) return false;

@@ -229,6 +229,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
 
     if (caseName === 'r7-retired-installers') {
         const names = [
+            [jsb.Node, '_installNativeShell'],
             [jsb.Node, '_installComponentFrames'],
             [jsb.Node, '_installComponentActivation'],
             [jsb.Node, '_installDestruction'],
@@ -262,8 +263,20 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             [jsb, 'onTouchMove'],
         ];
         const exposed = names.filter(([owner, name]) => name in owner || (owner.prototype && name in owner.prototype));
+        const namespaces = [jsb, n2d];
+        for (const namespace of namespaces) {
+            const bindings = [namespace, ...Object.values(namespace).filter(value => typeof value === 'function')];
+            for (const binding of bindings) {
+                for (const owner of [binding, binding.prototype]) {
+                    if (!owner) continue;
+                    for (const name of Object.getOwnPropertyNames(owner)) {
+                        if (/^_install[A-Z]/.test(name)) exposed.push([owner, name]);
+                    }
+                }
+            }
+        }
         if (exposed.length) throw new Error('Unexpected Native entry points: ' + exposed.map(([, name]) => name).join(', '));
-        return { case: caseName, status: 'observed', trace: [], states: { checked: names.length } };
+        return { case: caseName, status: 'observed', trace: [], states: { checked: names.length, namespaces: namespaces.length } };
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;

@@ -28,7 +28,6 @@ inline constexpr const char *NODE_RUNTIME_FIELDS[]{
 
 bool initializeNativeNodeViewFactories(std::vector<se::Value> &getters);
 bool initializeScriptNodeViews(se::Object *owner);
-bool createNativeNodeChildrenAccessors(se::Value &getter, se::Value &setter);
 bool installNativeNodeVectorAccessor(v8::Local<v8::Value> owner, v8::Local<v8::Value> key,
                                      v8::Local<v8::Value> view, v8::Local<v8::Value> keys);
 bool dispatchNativeNodeViewMethod(v8::Local<v8::Array> data, v8::Local<v8::Value> receiver,
