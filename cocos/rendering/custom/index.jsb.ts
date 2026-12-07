@@ -44,15 +44,10 @@ const LAYOUT_HEADER_SIZE = 8;
 
 let _renderModule: RenderingModule;
 
-function createCustomPipeline (): Pipeline {
+export function createCustomPipeline (): Pipeline {
     _pipeline = render.Factory.createPipeline() as Pipeline;
     return _pipeline;
 }
-
-const nativePipelineFactory = jsb.Node._installNativeShell?.length === 5
-    ? jsb.Node._installNativeShell(undefined, { renderPipelineFactory: { namespace: render } }) : undefined;
-const publicCreateCustomPipeline: typeof createCustomPipeline = nativePipelineFactory?.create || createCustomPipeline;
-export { publicCreateCustomPipeline as createCustomPipeline };
 
 export const customPipelineBuilderMap = new Map<string, PipelineBuilder>();
 

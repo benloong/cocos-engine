@@ -155,3 +155,68 @@ function installPipelineSetupFixture(cc, mode, override) {
         }, 0);
     }
 }
+
+function installPipelineFactoryFixture(cc, mode) {
+    const { director, DirectorEvent } = cc;
+    const loadScene = director.loadScene;
+    director.loadScene = function (_name, launched, unloaded) {
+        director.loadScene = loadScene;
+        director.runSceneImmediate(new cc.Scene('Native pipeline factory'), unloaded, launched);
+        setTimeout(() => run().catch(error => {
+            console.error('PIPELINE_SETUP_FAILED ' + error.stack);
+            cc.game.end();
+        }), 250);
+        return true;
+    };
+    const check = (condition, message) => {
+        if (!condition) throw Error(message);
+    };
+    async function run() {
+        const marker = jsb.fileUtils.getWritablePath() + 'pipeline-setup-restarted';
+        const restarted = jsb.fileUtils.isFileExist(marker);
+        const { Factory } = render;
+        const descriptor = Object.getOwnPropertyDescriptor(Factory, 'createPipeline');
+        const { createCustomPipeline } = cc.rendering;
+        check(descriptor && Function.prototype.toString.call(descriptor.value).includes('[native code]'), 'generated Factory binding');
+        const pipeline = createCustomPipeline();
+        check(pipeline && pipeline === createCustomPipeline(), 'stable native pipeline wrapper');
+
+        const withFactory = callback => {
+            Object.defineProperty(Factory, 'createPipeline', { configurable: true, value: callback });
+            try { return createCustomPipeline(); }
+            finally { Object.defineProperty(Factory, 'createPipeline', descriptor); }
+        };
+        const sentinel = Symbol('factory failure');
+        let probe;
+        try { withFactory(() => { throw sentinel; }); }
+        catch (error) { probe = error; }
+        check(probe === sentinel, 'propagate the original factory failure');
+
+        const weak = new WeakRef(withFactory(function () {
+            check(this === Factory && arguments.length === 0, 'factory call receiver and arity');
+            return {};
+        }));
+        const collect = async () => {
+            for (let i = 0; i < 5; ++i) {
+                await new Promise(resolve => director.once(DirectorEvent.END_FRAME, resolve));
+                jsb.garbageCollect();
+            }
+        };
+        await collect();
+        check(weak.deref(), 'last pipeline wrapper is retained until replacement');
+        check(createCustomPipeline() === pipeline, 'restore the actual Native factory');
+        await collect();
+        check(!weak.deref(), 'replaced result can be collected');
+
+        const id = restarted ? 1 : 0;
+        const sample = { mode, cases: { stablePipeline: true, rawFactoryError: true, wrapperRetention: true }, observations: [] };
+        jsb.fileUtils.writeStringToFile(JSON.stringify(sample), marker + '.' + id + '.json');
+        console.log('PIPELINE_SETUP ' + JSON.stringify({ id }));
+        if (mode === 'ON' && !restarted) {
+            jsb.fileUtils.writeStringToFile('1', marker);
+            director.once(DirectorEvent.END_FRAME, () => __restartVM());
+        } else {
+            cc.game.end();
+        }
+    }
+}
