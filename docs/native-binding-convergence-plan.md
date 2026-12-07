@@ -826,6 +826,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `aa44b79779` 和 `4534844176` 删除 Canvas 的 `canvasView` 安装角色。默认 Canvas 预加载和每次启用均由 Native 对齐 Widget 并设置相机正交高度。Canvas 专项和 39 项主表通过。正式包 27 个构建产物逐字节一致，227 个非空帧和 226 个帧间区间均为零引擎 JS、零 VM API 入口，实窗验收通过。[Canvas 验收](acceptance/native-r7-20261207/canvas-view-retirement.json)
 
+`37ddbf2380` 删除 Widget 与 Camera 属性的安装角色。纯内置 Widget 专项覆盖 `target`、`left`、`setDirty()` 和 `updateAlignment()`，子节点横坐标由 -78 更新为 -66。Camera 属性与坐标专项均通过两次 VM，39 项主表与冻结 Web 基线一致。实窗通过，正式包的 202 个非空帧和 201 个帧间区间均为零引擎 JS、零 VM API 入口。[Widget 和 Camera 验收](acceptance/native-r7-20261207/widget-camera-view-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

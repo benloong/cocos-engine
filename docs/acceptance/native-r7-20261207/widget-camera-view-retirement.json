@@ -1,0 +1,54 @@
+{
+  "implementation": "37ddbf2380a741d343076697199deb90e343f67e",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "widget",
+    "cameraViews"
+  ],
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-widget-camera-shell-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "widget": "native/tests/2d-poc/build/r7-widget-camera-shell-widget/results.json",
+    "cameraViews": "native/tests/2d-poc/build/r7-widget-camera-shell-special-views.json",
+    "cameraCoordinates": "native/tests/2d-poc/build/r7-widget-camera-shell-coordinate.json",
+    "desktop": "native/tests/2d-poc/build/r7-widget-camera-shell-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-widget-camera-shell-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "widget": {
+    "alignedX": [
+      -78,
+      -66
+    ]
+  },
+  "historicalWidgetFixture": "The historical fixture requires the retired widget installer and mounts a user component. The new focused fixture covers the public Widget API with built-ins only.",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 351,
+    "end": 202,
+    "gap": 201,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "0f8eeed83d9ee0e0fe8805e4f43048e2c039c0f4505fc479197de959f13caf91"
+}
