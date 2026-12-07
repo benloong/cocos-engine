@@ -811,24 +811,6 @@ bool initializeRenderer(Value receiver, Value info, Value type, Value metadata) 
     }
     return get(metadata, "initialize", method) && call(method, undefined(), {receiver}, ignored);
 }
-bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
-    static const cc::bindings::SpriteShellOperations adapters{
-        componentValueType,
-        objectPrototype,
-        reflectPrototype,
-        reflectConstruct,
-        componentColor,
-        installComponentStateSlot,
-        cc::bindings::raiseComponentTypeError,
-    };
-    se::Value owner, snapshot, metadata;
-    root(prototype, owner);
-    root(descriptors, snapshot);
-    root(setup, metadata);
-    return cc::bindings::installSpriteShellConstructor(owner, snapshot, metadata, adapters) &&
-           cc::bindings::installSpriteCenterMethods(owner, snapshot);
-}
-
 bool loopLength(Value list, uint32_t index, bool& inside);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
@@ -2447,13 +2429,6 @@ bool rendererRestoreCall(Method kind, Object data, Value receiver, const Argumen
 }
 bool installRendererRestoration(Value prototype, Value descriptors, Value type, Value dependencies, Value home) {
     if (!prototype->IsObject() || !descriptors->IsObject()) return false;
-    if (type->StrictEquals(key("Sprite"))) {
-        se::Value owner, snapshot, methodHome;
-        root(prototype, owner);
-        root(descriptors, snapshot);
-        root(home, methodHome);
-        return cc::bindings::installSpriteRestoration(owner, snapshot, methodHome, reflectPrototype, cc::bindings::raiseComponentTypeError);
-    }
     if (!type->StrictEquals(key("Label")) && !type->StrictEquals(key("Graphics")) && !type->StrictEquals(key("RichText")) && !type->StrictEquals(key("UIRenderer"))) return true;
     const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
     const Arguments captures{type, dependencies};
@@ -2474,39 +2449,6 @@ bool installRendererRestoration(Value prototype, Value descriptors, Value type, 
             if (!installMember(proto, snapshot, entry.first, entry.second, 0, false, NO_SETTER, {}, true, true)) return false;
     }
     return true;
-}
-bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
-    se::Value owner, snapshot, metadata;
-    root(prototype, owner);
-    root(descriptors, snapshot);
-    root(setup, metadata);
-    const struct {
-        const char* name;
-        const char* field;
-        const char* backend;
-    } fields[]{
-        {"spriteAtlas", "_atlas", ""},
-        {"trim", "_isTrimmedMode", "setTrim"},
-        {"grayscale", "_useGrayscale", "setGrayscale"},
-        {"type", "_type", "setType"},
-        {"fillType", "_fillType", "setFillType"},
-        {"fillStart", "_fillStart", "setFillStart"},
-        {"fillRange", "_fillRange", "setFillRange"},
-        {"sizeMode", "_sizeMode", "setSizeMode"},
-        {"srcBlendFactor", "_srcBlendFactor", "setSrcBlendFactor"},
-        {"dstBlendFactor", "_dstBlendFactor", "setDstBlendFactor"},
-        {"spriteFrame", "_spriteFrame", ""},
-        {"fillCenter", "", ""},
-        {"customMaterial", "_customMaterial", ""}};
-    for (const auto& entry : fields) {
-        if (!cc::bindings::installSpriteFieldAccessors(owner, snapshot, metadata, entry.name, entry.field, entry.backend,
-                                                      cc::bindings::raiseComponentTypeError, [] {
-                return cc::bindings::raiseComponentReferenceError("Math is not defined");
-            })) return false;
-    }
-    return cc::bindings::installSpriteAtlasMethod(owner, snapshot, metadata, cc::bindings::raiseComponentTypeError) &&
-           cc::bindings::installSpriteMaterialSync(owner, snapshot, cc::bindings::raiseComponentTypeError) &&
-           cc::bindings::installSpriteMaterialRefresh(owner, snapshot, cc::bindings::raiseComponentTypeError);
 }
 bool labelPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     Value setup, field, backend, value, native, method, ignored;
@@ -3796,22 +3738,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "legacy", owner) || !get(owner, "instantiate", current)) return false;
         if (current->StrictEquals(original) && !set(owner, "instantiate", proxy)) return false;
         response = proxy;
-    }
-    if (!get(metadata, "sprite", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        if (!renderEntityClass.isObject()) {
-            Value entityPrototype, entityDescriptors;
-            if (!get(setup, "entity", type) || !type->IsFunction() || !get(type, "prototype", entityPrototype) || !entityPrototype->IsObject() || !get(setup, "entityDescriptors", entityDescriptors) || !entityDescriptors->IsObject() || !installMember(entityPrototype.As<v8::Object>(), entityDescriptors.As<v8::Object>(), "initSharedBuffer", ENTITY_SHARED_BUFFER, 0, false, NO_SETTER, {}, true, true)) return false;
-            root(type, renderEntityClass);
-        }
-        const auto proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-        if (!installSpriteShell(prototype, descriptors, setup)) return false;
-        Value home;
-        if (!get(setup, "home", home) || !installRendererRestoration(prototype, descriptors, key("Sprite"), undefined(), home)) return false;
-        Value api;
-        if (!get(setup, "api", api)) return false;
-        if (api->IsObject() && !installSpritePublic(proto, snapshot, api)) return false;
     }
     if (!get(metadata, "componentState", setup)) return false;
     if (setup->IsObject()) {

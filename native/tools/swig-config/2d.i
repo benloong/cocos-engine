@@ -241,6 +241,7 @@ static bool constructManagedComponent(se::State &s) {
 %attribute(cc::RenderEntity, uint32_t, staticDrawInfoSize, getStaticDrawInfoSize, setStaticDrawInfoSize);
 %attribute(cc::RenderEntity, uint32_t, stencilStage, getStencilStage, setStencilStage);
 %attribute(cc::UITransform, uint32_t, cameraPriority, getCameraPriority);
+%attribute(cc::Sprite, cc::SpriteAtlas*, spriteAtlas, getAtlas, setAtlas);
 
 // ----- Import Section ------
 // Brief: Import header files which are depended by 'Include Section'
@@ -492,12 +493,8 @@ public:
     const auto &args = s.args();
     return cc::bindings::dispatchSpriteConstruction(args[0], args[1], args[2], args[3], s.rval());
 }
-%exception cc::Sprite::_dispatchSpriteShell {
-    return cc::bindings::dispatchSpriteShell(s.args()[0], s.args()[3]);
-}
 %extend cc::Sprite {
     static void _dispatchSpriteConstruction(const se::Value &handler, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
-    static void _dispatchSpriteShell(const se::Value &metadata, const se::Value &target, const se::Value &receiver, const se::Value &invocation);
 }
 #endif
 %include "2d/components/Sprite.h"

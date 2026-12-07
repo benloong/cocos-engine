@@ -28,7 +28,6 @@ import { ccenum, cclegacy, warnID } from '../../core';
 import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
 import { BlendFactor } from '../../gfx';
-import { NativeRenderEntity } from '../renderer/native-2d';
 import { assertScriptComponentBase, installBoundState, nativeComponentAPI, nativeDestruction } from '../../scene-graph/component.jsb';
 import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
 import { CACHE_KEY } from '../../core/data/decorators/utils';
@@ -355,6 +354,7 @@ function installBoundSprite (): typeof TSSprite {
     const calls = Object.create(null);
     const nativeMethods = Object.create(null);
     const backend = nativeBindingDescriptors(binding);
+    const nativeAtlas = backend.spriteAtlas;
     for (const name of Object.keys(backend)) {
         const desc = backend[name];
         if (name !== 'constructor' && typeof desc.value === 'function' && !(name in calls)) {
@@ -393,10 +393,15 @@ function installBoundSprite (): typeof TSSprite {
         this.__prefab = this._sceneGetter = null;
         this._materials = [];
         this._materialInstances = [];
-        this._customMaterial = this._atlas = this._mask = null;
+        this._customMaterial = this._mask = null;
         this._internalId = this._dirtyVersion = this._instanceMaterialType = this._flagChangedVersion = -1;
         this._renderData = this._assembler = this._postAssembler = this._lastParent = null;
         this._renderFlag = true;
+        Object.defineProperty(this, '_atlas', {
+            configurable: true, enumerable: true,
+            get () { return nativeAtlas.get!.call(this); },
+            set (atlas: SpriteAtlas | null) { nativeAtlas.set!.call(this, atlas); },
+        });
         Object.defineProperty(this, '_spriteFrame', {
             configurable: true, enumerable: true,
             get () { return this._native?.getFrame() ?? null; },
@@ -421,19 +426,6 @@ function installBoundSprite (): typeof TSSprite {
         this._bindFillCenter();
         installBoundState(this);
     };
-    if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { sprite: {
-            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto), home: Sprite.prototype, initialized, calls, methods: nativeMethods,
-            entity: RenderEntity, nativeEntity: NativeRenderEntity, type: RenderEntityType.STATIC,
-            entityDescriptors: Object.getOwnPropertyDescriptors(RenderEntity.prototype), vec2: Vec2,
-            src: BlendFactor.SRC_ALPHA, dst: BlendFactor.ONE_MINUS_SRC_ALPHA,
-            operations: {
-                get: Reflect.get, set: Reflect.set, apply: Reflect.apply, bind: Function.prototype.bind, box: Object, create: Object.create,
-                capture: Array.prototype.map.bind(Object.freeze({ 0: 0, length: 1 })), boolean: Boolean,
-            },
-            api: { editor: EDITOR, events: SpriteEventType, warn: warnID },
-        } });
-    }
     return binding;
 }
 

@@ -5,7 +5,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
-    'r7-prefab-default-assembly',
+    'r7-prefab-default-assembly', 'r7-sprite-atlas-binding',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -349,6 +349,25 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ frameBound, fill, grayscale, cleared }));
         }
         return { case: caseName, status: 'observed', trace: [frameBound, fill, grayscale, cleared], states: {} };
+    }
+
+    if (caseName === 'r7-sprite-atlas-binding') {
+        const owner = new cc.Node('Sprite atlas');
+        const sprite = owner.addComponent(cc.Sprite);
+        const atlas = new cc.SpriteAtlas();
+        sprite.spriteAtlas = atlas;
+        const projected = sprite.spriteAtlas === atlas && sprite._atlas === atlas;
+        const clone = cc.instantiate(owner);
+        const clonedSprite = clone.getComponent(cc.Sprite);
+        const shared = clonedSprite.spriteAtlas === atlas;
+        sprite.destroy();
+        cc.CCObject._deferredDestroy();
+        const retained = atlas.isValid && clonedSprite.spriteAtlas === atlas;
+        const cleared = sprite.spriteAtlas === null;
+        if (!(projected && shared && retained && cleared)) {
+            throw new Error(JSON.stringify({ projected, shared, retained, cleared }));
+        }
+        return { case: caseName, status: 'observed', trace: [projected, shared, retained, cleared], states: {} };
     }
 
     if (caseName === 'r7-sprite-cleanup') {
