@@ -95,7 +95,7 @@ const tracksComponentTimers = nativeFrames && typeof jsb.Node._trackComponentTim
 if (tracksComponentTimers) {
     const { schedule, scheduleUpdate } = Scheduler.prototype;
     const tracked = new WeakMap<Component, string>();
-    const nativeTimers = typeof jsb._installScheduler === 'function';
+    const nativeTimers = typeof jsb.Director?._registerScheduler === 'function';
     const track = (target): void => {
         // Also cover a Scheduler populated before Director.setScheduler().
         if (target instanceof Component) {
@@ -114,12 +114,6 @@ if (tracksComponentTimers) {
         track(target);
         return scheduleUpdate.call(this, target, priority, paused);
     };
-    if (typeof jsb.Director?._registerScheduler !== 'function' && jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { schedulerTracking: {
-            prototype: Scheduler.prototype, descriptors: Object.getOwnPropertyDescriptors(Scheduler.prototype),
-            schedule, scheduleUpdate, tracked, type: Component, nativeTimers, namespace: jsb.Node,
-        } });
-    }
 }
 
 if (nativeActivation) {

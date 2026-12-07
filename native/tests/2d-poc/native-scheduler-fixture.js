@@ -1,6 +1,6 @@
 function installNativeScheduler(cc, expectedNative) {
     const { director, Scheduler, macro } = cc;
-    const native = typeof jsb._installScheduler === 'function';
+    const native = typeof jsb.Director?._registerScheduler === 'function';
     if (native !== expectedNative) throw Error('Wrong scheduler configuration');
     const check = (ok, why) => { if (!ok) throw Error(why); };
     const load = director.loadScene;
@@ -14,6 +14,23 @@ function installNativeScheduler(cc, expectedNative) {
         if (native) check(isNativeSchedulerSystem(), 'Director array does not hold the native Scheduler object');
         const clock = director.getScheduler(), originalUpdate = clock.update;
         check(director.getSystem(Scheduler.ID) === clock, 'native Scheduler thin shell identity');
+        if (native) {
+            check(!Object.hasOwn(jsb, '_installScheduler') && !Object.hasOwn(jsb._Scheduler.prototype, '_dispatch'), 'removed scheduler bindings remain public');
+            const node = new cc.Node('Built-in component timer');
+            director.getScene().addChild(node);
+            const component = node.addComponent(cc.UIOpacity);
+            component._id = 'restored-builtin-timer';
+            const timer = () => { throw Error('unused timer fired'); };
+            component.schedule(timer, 1000);
+            check(clock.isScheduled(timer, component), 'scheduled built-in timer uses the restored component key');
+            component.enabled = false;
+            check(clock.isTargetPaused(component), 'built-in component timer did not pause');
+            component.enabled = true;
+            check(!clock.isTargetPaused(component), 'built-in component timer did not resume');
+            node.destroy();
+            director.tick(0);
+            check(!clock.isScheduled(timer, component), 'built-in component destruction retained its timer');
+        }
         let overridden = 0;
         clock.update = function (elapsed) { ++overridden; check(this === clock && elapsed === 1 / 61, 'native system override receiver/dt'); originalUpdate.call(this, elapsed); };
         director.tick(1 / 61);

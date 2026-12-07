@@ -7,15 +7,12 @@
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativeSchedulerCompatibility.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "core/Director.h"
     #include "core/Scheduler.h"
 
 namespace {
 se::Value schedulerUpdate;
-se::Value callbackBridge;
-bool nativeCallbacks{false};
 bool generatedRegistration{false};
 uint64_t nextHandle{0};
 
@@ -93,35 +90,26 @@ struct ScriptCallback final : cc::core::Scheduler::Callback {
                                      : data->Get(context, 1).ToLocal(&method);
         if (resolved && update && method->IsNullOrUndefined()) return true;
         if (!resolved && !catcher.HasCaught()) return false;
-        if (nativeCallbacks) {
-            if (!resolved) {
-                const auto error = catcher.Exception();
-                catcher.Reset();
-                se::HandleObject envelope(se::Object::createPlainObject());
-                envelope->_getJSObject()->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "error"), error).Check();
-                capture_native_event_error(envelope.get());
-                if (catcher.HasCaught()) catcher.ReThrow();
-                return false;
-            }
-            const auto args = v8::Array::New(isolate, 1);
-            args->CreateDataProperty(context, 0, v8::Number::New(isolate, elapsed)).Check();
-            v8::Local<v8::Value> result;
-            const bool ok = native_event_invoke(target, method, args, result);
-            if (!ok && catcher.HasCaught()) catcher.ReThrow();
-            return ok;
+        if (!resolved) {
+            const auto error = catcher.Exception();
+            catcher.Reset();
+            se::HandleObject envelope(se::Object::createPlainObject());
+            envelope->_getJSObject()->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "error"), error).Check();
+            capture_native_event_error(envelope.get());
+            if (catcher.HasCaught()) catcher.ReThrow();
+            return false;
         }
-        se::Value receiver, function;
-        se::internal::jsToSeValue(isolate, target, &receiver);
-        se::internal::jsToSeValue(isolate, resolved ? method : catcher.Exception(), &function);
-        catcher.Reset();
-        se::Value result;
-        const se::Value args[]{receiver, function, se::Value(elapsed), se::Value(!resolved)};
-        return callbackBridge.toObject()->call(args, 4, nullptr, &result) && result.isBoolean() && result.toBoolean();
+        const auto args = v8::Array::New(isolate, 1);
+        args->CreateDataProperty(context, 0, v8::Number::New(isolate, elapsed)).Check();
+        v8::Local<v8::Value> result;
+        const bool ok = native_event_invoke(target, method, args, result);
+        if (!ok && catcher.HasCaught()) catcher.ReThrow();
+        return ok;
     }
 };
 
 // The callback adapters retain script targets in the controller's existing
-// VM-owned table. Both generated methods and the legacy protocol use it.
+// VM-owned table.
 bool scheduleTimer(cc::core::Scheduler *scheduler, se::Object *owner, const se::Value *args, se::Value &result) {
     if (!args[0].isString() || !args[1].isObject()) return false;
     auto target = cc::IntrusivePtr<ScriptTarget>(new ScriptTarget(args[0].toString(), scheduler, store(owner, args[1])));
@@ -179,59 +167,9 @@ bool pauseScriptTargets(se::State &s) {
     return scheduler && s.args().size() == 1 && pauseTargets(scheduler, s.args()[0].toDouble(), s.rval());
 }
 
-bool dispatchLegacyScheduler(se::State &s) {
-    auto *scheduler = get_native_scheduler(s.thisObject());
-    const auto &a = s.args();
-    if (!scheduler || a.empty() || !a[0].isNumber()) return false;
-    const auto op = a[0].toInt32();
-    if (op == 0) return a.size() == 9 && scheduleTimer(scheduler, s.thisObject(), a.data() + 1, s.rval());
-    if (op == 1) return a.size() == 5 && scheduleUpdate(scheduler, s.thisObject(), a.data() + 1, s.rval());
-    if (op == 5) {
-        if (a.size() < 2) return false;
-        scheduler->unscheduleAllWithMinPriority(a[1].toDouble());
-        return true;
-    }
-    if (op == 6) return a.size() >= 2 && pauseTargets(scheduler, a[1].toDouble(), s.rval());
-    if (op == 10) {
-        if (a.size() < 2) return false;
-        scheduler->setTimeScale(a[1].toDouble());
-        return true;
-    }
-    if (op == 11) {
-        s.rval().setDouble(scheduler->getTimeScale());
-        return true;
-    }
-    if (op == 12) {
-        if (a.size() < 2) return false;
-        s.rval().setBoolean(scheduler->tick(a[1].toDouble()));
-        return true;
-    }
-    if (a.size() < 2 || !a[1].isString()) return false;
-    if ((op == 2 || op == 7 || op == 9) && a.size() < 3) return false;
-    const auto key = a[1].toString();
-    switch (op) {
-        case 2: scheduler->unschedule(key, a[2].toUint64()); break;
-        case 3: scheduler->unscheduleUpdate(key); break;
-        case 4: scheduler->unscheduleAllForTarget(key); break;
-        case 7: scheduler->setPaused(key, a[2].toBoolean()); break;
-        case 8: s.rval().setBoolean(scheduler->isTargetPaused(key)); break;
-        case 9: s.rval().setBoolean(scheduler->isScheduled(key, a[2].toUint64())); break;
-        default: return false;
-    }
-    return true;
-}
 } // namespace cc::bindings
 
 namespace {
-bool install(se::State &s) {
-    if (s.args().size() != 2) return false;
-    for (const auto &value : s.args())
-        if (!value.isObject() || !value.toObject()->isFunction()) return false;
-    schedulerUpdate.setObject(s.args()[0].toObject(), true);
-    callbackBridge.setObject(s.args()[1].toObject(), true);
-    return true;
-}
-SE_BIND_FUNC(install)
 bool setDirectorScheduler(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
     auto *scheduler = get_native_scheduler(s.args()[0].toObject());
@@ -239,12 +177,8 @@ bool setDirectorScheduler(se::State &s) {
     cc::Director::getInstance()->setScheduler(scheduler);
     return true;
 }
-SE_BIND_FUNC(setDirectorScheduler)
 } // namespace
-bool register_native_scheduler(se::Object *jsb) {
-    if (!cc::bindings::registerLegacyBindingMethod(__jsb_cc_core_Scheduler_proto, "_dispatch", cc::bindings::dispatchLegacyScheduler, true, [](se::Object *owner) { return get_native_scheduler(owner) != nullptr; })) return false;
-    jsb->defineFunction("_installScheduler", _SE(install));
-    __jsb_cc_Director_proto->defineFunction("_setScheduler", _SE(setDirectorScheduler));
+bool register_native_scheduler(se::Object *) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         if (se::NativePtrToObjectMap::isValid()) {
             for (const auto &entry : se::NativePtrToObjectMap::instance()) {
@@ -252,10 +186,7 @@ bool register_native_scheduler(se::Object *jsb) {
             }
         }
         schedulerUpdate.setUndefined();
-        callbackBridge.setUndefined();
-        nativeCallbacks = false;
         generatedRegistration = false;
-        cc::bindings::scheduler_compat::reset();
     });
     return true;
 }
@@ -269,7 +200,6 @@ bool is_native_scheduler_update(se::Object *method) {
 }
 void configure_native_scheduler_callbacks(se::Object *update) {
     schedulerUpdate.setObject(update, true);
-    nativeCallbacks = true;
 }
 namespace cc::bindings {
 bool registerDirectorScheduler(se::State &s) {
@@ -295,6 +225,5 @@ bool usesGeneratedDirectorScheduler() { return false; }
 bool scheduleScriptTimer(se::State &) { return false; }
 bool scheduleScriptUpdate(se::State &) { return false; }
 bool pauseScriptTargets(se::State &) { return false; }
-bool dispatchLegacyScheduler(se::State &) { return false; }
 }
 #endif

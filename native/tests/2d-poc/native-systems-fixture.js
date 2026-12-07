@@ -1,7 +1,8 @@
 function installNativeSystems(cc, expectedNative) {
     const { director, System } = cc;
-    const native = typeof jsb.Director?._installSystems === 'function';
+    const native = typeof jsb.Director?._registerSystems === 'function';
     if (native !== expectedNative) throw Error('Wrong system configuration');
+    if (native && Object.hasOwn(jsb.Director, '_installSystems')) throw Error('removed System installer is still exported');
     const check = (ok, why) => { if (!ok) throw Error(why); };
     const load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {

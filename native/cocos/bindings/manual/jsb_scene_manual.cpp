@@ -155,10 +155,6 @@ bool registerDirectorRenderPipeline(se::State &state) {
     return true;
 }
 
-bool usesGeneratedDirectorRenderPipeline() {
-    return directorRenderGraph.isObject();
-}
-
 bool getDirectorRenderRoot(se::State &state) {
     if (directorRenderRoot.isObject()) {
         state.rval() = directorRenderRoot;

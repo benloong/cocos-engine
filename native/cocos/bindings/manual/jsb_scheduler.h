@@ -19,5 +19,4 @@ bool usesGeneratedDirectorScheduler();
 bool scheduleScriptTimer(se::State &s);
 bool scheduleScriptUpdate(se::State &s);
 bool pauseScriptTargets(se::State &s);
-bool dispatchLegacyScheduler(se::State &s);
 }

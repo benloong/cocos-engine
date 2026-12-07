@@ -1,6 +1,5 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeNodeRuntime.h"
-#include "bindings/manual/NativeSchedulerCompatibility.h"
 #include "bindings/manual/NativeFrameMaintenanceCompatibility.h"
 #include "bindings/manual/NativeLegacyBinding.h"
 #include "bindings/manual/NativeSceneAssetCompatibility.h"
@@ -279,8 +278,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               PIPELINE_COMPLETE,
               PIPELINE_SET_BUILDER,
               PIPELINE_GET_BUILDER,
-              PIPELINE_NAME_GET,
-              PIPELINE_NAME_SET,
               DIAGNOSTIC_CALL,
               DIAGNOSTIC_ASSERT,
               DIAGNOSTIC_ID,
@@ -321,19 +318,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               FIELD_GET,
               VIEW_MEMBER_GET,
               EMPTY_METHOD,
-              DIRECTOR_TICK,
-              DIRECTOR_INIT,
-              DIRECTOR_SETUP_PIPELINE,
-              DIRECTOR_FLAG,
-              DIRECTOR_NATIVE_GET,
-              DIRECTOR_NATIVE_SET,
-              DIRECTOR_CONTROL,
-              DIRECTOR_PERSIST_ADD,
-              DIRECTOR_PERSIST_REMOVE,
-              DIRECTOR_PERSIST_VIEW,
-              DIRECTOR_PERSIST_QUERY,
-              DIRECTOR_ROOT_GET,
-              DIRECTOR_ROOT_SET,
               ROOT_MODEL_CREATE,
               ROOT_LIGHT_CREATE,
               ROOT_MODEL_DESTROY,
@@ -362,7 +346,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               FRAMEWORK_RESIZE,
               FRAMEWORK_DEFAULT_RESIZE,
               FRAMEWORK_FLOAT_SUPPORT,
-              DIRECTOR_BUILD_PIPELINE,
               ROOT_PIPELINE_CHANGED,
               ROOT_BUILD_CALLBACK,
               RENDER_SCENE_MAIN_GET,
@@ -475,7 +458,6 @@ se::Value maskFieldGet, maskFieldSet;
 se::Value renderEntityClass;
 se::Value materialViews;
 se::Value assetManagement, releaseTemps;
-se::Value directorRootView;
 se::Value diagnosticState, spriteWarningURL;
 v8::Global<v8::String> diagnosticErrorMapURL;
 se::Value builtinPipelineRuntime;
@@ -507,7 +489,6 @@ se::Value registeredBuiltin2DBuilder;
 bool registeredBuiltin2DReady{false};
 bool builtin2DRegistered{false};
 se::Value renderSelectionBuilders;
-se::Value renderPipelineNameState;
 se::Value builtin2DSettings;
 se::Value renderBeginSetup;
 se::Value renderEndSetup;
@@ -2047,54 +2028,6 @@ bool installCanvasDimensions(Value canvasType) {
     return true;
 }
 
-void retainDirectorRootView(cc::Root* root) {
-    se::AutoHandleScope scope;
-    se::Value wrapper;
-    if (root) {
-        if (!nativevalue_to_se(root, wrapper)) return;
-        wrapper.setObject(wrapper.toObject(), true);
-    }
-    directorRootView = std::move(wrapper);
-}
-bool directorRootCall(Method kind, const Arguments& arguments, Value& result) {
-    auto* director = cc::Director::getInstance();
-    if (kind == DIRECTOR_ROOT_GET) {
-        auto* root = director->getRoot();
-        if (!root) {
-            result = v8::Null(isolate());
-            return true;
-        }
-        if (!directorRootView.isObject()) retainDirectorRootView(root);
-        if (!directorRootView.isObject()) return false;
-        result = js(directorRootView);
-        return true;
-    }
-    const auto value = arguments.empty() ? undefined() : arguments[0];
-    cc::Root* root = nullptr;
-    if (!value->IsNull()) {
-        auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
-        if (!wrapper || wrapper->_getClass() != __jsb_cc_Root_class || !wrapper->getPrivateData()) return fail("Director root must be a native Root or null");
-        root = static_cast<cc::Root*>(wrapper->getPrivateData());
-    }
-    director->setRoot(root);
-    return true;
-}
-bool installDirectorRootState(Object owner, Object descriptors) {
-    Value expected, current, previous, value, configurable, enumerable, writable;
-    if (!get(descriptors, "_root", expected) || !owner->GetOwnPropertyDescriptor(context(), key("_root")).ToLocal(&current)) return false;
-    if (!expected->IsObject() || !current->IsObject() || !own(expected.As<v8::Object>(), "value", previous) || !own(current.As<v8::Object>(), "value", value) || !previous->StrictEquals(value) || !value->IsNull()) return true;
-    if (!get(current, "configurable", configurable) || !get(current, "enumerable", enumerable) || !get(current, "writable", writable)) return false;
-    if (!configurable->IsTrue() || !writable->IsTrue()) return true;
-    Value getter, setter;
-    if (!make(DIRECTOR_ROOT_GET, "get", 0, {}, getter, false, true) || !make(DIRECTOR_ROOT_SET, "set", 1, {}, setter, false, true)) return false;
-    auto* director = cc::Director::getInstance();
-    director->setRootOwnership(retainDirectorRootView);
-    retainDirectorRootView(director->getRoot());
-    v8::PropertyDescriptor descriptor(getter, setter);
-    descriptor.set_enumerable(truth(enumerable));
-    descriptor.set_configurable(true);
-    return owner->DefineProperty(context(), key("_root"), descriptor).FromMaybe(false);
-}
 bool configureComponentValues(Value values) {
     Value constructor, base, snapshot, prototype;
     if (values->IsObject()) {
@@ -4691,30 +4624,6 @@ bool tryBuiltin2DGraphList(Value builder, Value pipeline, Value cameras, Value e
     return true;
 }
 
-bool installRenderPipelineName(Value initialization) {
-    if (renderPipelineNameState.isObject()) return true;
-    Value macro;
-    if (!get(initialization, "macro", macro)) return false;
-    if (!macro->IsObject() || macro->IsProxy()) return true;
-    const auto property = key("CUSTOM_PIPELINE_NAME");
-    Value actual, name, configurable, enumerable, writable;
-    if (!macro.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&actual)) return false;
-    if (!actual->IsObject() || !own(actual.As<v8::Object>(), "value", name) ||
-        !own(actual.As<v8::Object>(), "configurable", configurable) || !configurable->IsTrue() ||
-        !own(actual.As<v8::Object>(), "writable", writable) || !writable->IsTrue() ||
-        !own(actual.As<v8::Object>(), "enumerable", enumerable)) {
-        return true;
-    }
-    const auto state = v8::Object::New(isolate());
-    if (!state->CreateDataProperty(context(), key("value"), name).FromMaybe(false) ||
-        !accessor(macro, property, PIPELINE_NAME_GET, PIPELINE_NAME_SET, {state}, true, enumerable->IsTrue())) {
-        return false;
-    }
-    root(state, renderPipelineNameState);
-    cc::render::setBuiltinFrameSelected(name->StrictEquals(key("Builtin")));
-    return true;
-}
-
 bool updateBuiltin2DRegistration() {
     builtin2DRegistered = false;
     if (!renderSelectionBuilders.isObject() || !registeredBuiltin2DBuilder.isObject()) return true;
@@ -4734,39 +4643,6 @@ bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& camera
     return std::none_of(cameras.begin(), cameras.end(), [](cc::scene::Camera* camera) {
         return cc::bindings::scriptCameraHasPipelineSettings(*camera);
     });
-}
-
-bool buildDirectorRenderPipeline(Value receiver, Value setup, bool engineFrame) {
-    Value root, pipeline, cameras, legacy, rendering, builder, method, name, ignored;
-    if (!get(receiver, "_root", root)) return false;
-    if (!truth(root)) return true;
-    if (!get(receiver, "_root", root) || !get(root, "customPipeline", pipeline) ||
-        !get(receiver, "_root", root) || !get(root, "cameraList", cameras) ||
-        !renderSetup(pipeline, true) || !get(setup, "legacy", legacy)) {
-        return false;
-    }
-    if (engineFrame && renderPipelineNameState.isObject() && renderSelectionBuilders.isObject()) {
-        if (!get(js(renderPipelineNameState), "value", name)) return false;
-    }
-    if (!name.IsEmpty() && name->IsString()) {
-        se::Value selected, selectedName;
-        se::internal::jsToSeValue(isolate(), name, &selectedName);
-        auto* builders = renderSelectionBuilders.toObject();
-        if (!builders->getMapElement(selectedName, &selected)) return false;
-        se::internal::seToJsValue(isolate(), selected, &builder);
-        if (!truth(builder)) {
-            if (!builders->getMapElement(se::Value("Forward"), &selected)) return false;
-            se::internal::seToJsValue(isolate(), selected, &builder);
-        }
-    } else {
-        Value macro;
-        if (!get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) ||
-            !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", name) ||
-            !call(method, rendering, {name}, builder)) return false;
-    }
-    return get(legacy, "rendering", rendering) &&
-           dynamic(rendering, "dispatchResizeEvents", {cameras, builder, pipeline}, ignored) &&
-           dynamic(builder, "setup", {cameras, pipeline}, ignored) && renderSetup(pipeline, false);
 }
 
 bool setupBuiltinPipeline(Value runtime, Value pipeline, Value configs) {
@@ -6927,8 +6803,10 @@ bool diagnosticCall(Value state, Value field, const Arguments& arguments, bool a
             if (!state->IsObject() || !state.As<v8::Object>()->GetPrivate(context(), diagnosticFormattingKey.Get(isolate())).ToLocal(&formatting)) return false;
             if (formatting->IsObject()) {
                 if (!tagAssetMethod(method, DIAGNOSTIC_ASSERT_FAILURE, {formatting})) return false;
-            } else if (!existing->IsArray() && !cc::bindings::scheduler_compat::tagAssert(method))
-                return false;
+            } else if (!existing->IsArray() && truth(arg(0))) {
+                result = undefined();
+                return true;
+            }
         }
     }
     const uint32_t prefix = assertion ? 2 : 0;
@@ -8097,7 +7975,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if ((truth(arg(1)) && !native_event_identity(arg(1), callbackID)) || !native_event_identity(arg(2), targetID)) return false;
         return call(value, native, {stringType, v8::Number::New(isolate(), static_cast<double>(callbackID)), v8::Number::New(isolate(), static_cast<double>(targetID))}, kind == DIRECTOR_EVENT_HAS ? result : ignored);
     }
-    if (kind == DIRECTOR_ROOT_GET || kind == DIRECTOR_ROOT_SET) return directorRootCall(kind, arguments, result);
     if (kind >= ROOT_MODEL_CREATE && kind <= ROOT_LIGHT_RECYCLE) {
         Value fallback, runtime;
         return capture(1, fallback) && capture(2, runtime) && rootFactoryCall(kind, receiver, arguments, fallback, runtime, result);
@@ -8140,45 +8017,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(setup, "sync", method) && call(method, undefined(), {receiver}, ignored);
     }
     if (kind == NODE_SYNC) return syncNativeNodeValues(arg(0));
-    if (kind == DIRECTOR_FLAG) {
-        return capture(1, name) && capture(2, value) && set(receiver, name, value);
-    }
-    if (kind == DIRECTOR_PERSIST_QUERY) {
-        if (!get(arg(0), "_persistNode", value)) return false;
-        result = v8::Boolean::New(isolate(), truth(value));
-        return true;
-    }
-    if (kind == DIRECTOR_INIT) {
-        Value setup, scheduler, rootType, devices, device, root;
-        if (!capture(1, setup) || !set(receiver, "_totalFrames", v8::Integer::New(isolate(), 0)) || !set(receiver, "_paused", v8::False(isolate())) || !get(receiver, "registerSystem", method) || !get(setup, "scheduler", scheduler) || !get(scheduler, "ID", value) || !get(receiver, "_scheduler", scheduler) || !call(method, receiver, {value, scheduler, v8::Integer::New(isolate(), 200)}, ignored)) return false;
-        if (!get(setup, "root", rootType) || !get(setup, "devices", devices) || !get(devices, "gfxDevice", device) || !construct(rootType, {device}, rootType, root) || !set(receiver, "_root", root)) return false;
-        if (!get(receiver, "_root", root) || !dynamic(root, "initialize", {v8::Object::New(isolate())}, ignored) || !dynamic(receiver, "setupRenderPipelineBuilder", {}, ignored)) return false;
-        for (double i = 0;; ++i) {
-            Value systems, length, system;
-            int order;
-            bool unordered;
-            if (!get(receiver, "_systems", systems) || !get(systems, "length", length) || !compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
-            if (unordered || order >= 0) break;
-            if (!get(receiver, "_systems", systems) || !get(systems, v8::Number::New(isolate(), i), system) || !dynamic(system, "init", {}, ignored)) return false;
-        }
-        return get(receiver, "emit", method) && get(setup, "events", value) && get(value, "INIT", value) && call(method, receiver, {value}, ignored);
-    }
-    if (kind == DIRECTOR_SETUP_PIPELINE) {
-        Value setup, macro, legacy, rendering, root;
-        if (!capture(1, setup) || !get(setup, "macro", macro) || !get(macro, "CUSTOM_PIPELINE_NAME", value)) return false;
-        if (value->StrictEquals(key(""))) return true;
-        if (!get(setup, "legacy", legacy) || !get(legacy, "rendering", rendering)) return false;
-        if (!truth(rendering)) return true;
-        if (!get(receiver, "_root", root)) return false;
-        if (!truth(root)) return true;
-        if (!get(receiver, "_root", root) || !get(root, "usesCustomPipeline", value)) return false;
-        if (!truth(value)) return true;
-        return get(receiver, "on", method) && get(setup, "events", value) && get(value, "BEFORE_SCENE_LAUNCH", value) && get(legacy, "rendering", rendering) && get(rendering, "forceResizeAllWindows", other) && get(legacy, "rendering", rendering) && call(method, receiver, {value, other, rendering}, ignored);
-    }
-    if (kind == DIRECTOR_BUILD_PIPELINE) {
-        Value setup;
-        return capture(1, setup) && buildDirectorRenderPipeline(receiver, setup, false);
-    }
     if (kind == ROOT_PIPELINE_CHANGED) {
         Value runtime, setup, legacy, rendering, builder;
         if (!capture(1, runtime) || !get(runtime, "pipelineSetup", setup) || !get(setup, "stateChanged", value) || !dynamic(value, "call", {receiver}, ignored) || !get(runtime, "legacy", legacy) || !get(legacy, "rendering", rendering) || !get(rendering, "getCustomPipeline", method) || !get(setup, "macro", value) || !get(value, "CUSTOM_PIPELINE_NAME", value) || !call(method, rendering, {value}, builder)) return false;
@@ -8188,11 +8026,8 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(legacy, "rendering", rendering) && dynamic(rendering, "forceResizeAllWindows", {}, ignored);
     }
     if (kind == ROOT_BUILD_CALLBACK) {
-        Value legacy, director, build, setup;
-        if (!capture(1, legacy) || !get(legacy, "director", director) || !get(director, "buildRenderPipeline", build)) return false;
-        const auto nativeBuild = builtinPipelineMethod(build, DIRECTOR_BUILD_PIPELINE);
-        return nativeBuild.IsEmpty() ? call(build, director, {}, ignored)
-                                     : nativeBuild->Get(context(), 1).ToLocal(&setup) && buildDirectorRenderPipeline(director, setup, true);
+        Value legacy, director;
+        return capture(1, legacy) && get(legacy, "director", director) && dynamic(director, "buildRenderPipeline", {}, ignored);
     }
     if (kind == RENDER_SCENE_MAIN_GET) return dynamic(receiver, "getMainLight", {}, result);
     if (kind == FRAMEWORK_FORCE || kind == FRAMEWORK_SET_EDITOR || kind == FRAMEWORK_GET_EDITOR) {
@@ -8310,51 +8145,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         v8::Local<v8::String> name;
         if (!id->ToString(context()).ToLocal(&name) || !get(size, "x", x) || !get(size, "y", y) || !call(method, arg(0), {v8::String::Concat(isolate(), key("ShadowMap"), name), format, x, y}, ignored) || !get(arg(0), "addDepthStencil", method) || !id->ToString(context()).ToLocal(&name) || !get(formats, "DEPTH_STENCIL", format) || !get(size, "x", x) || !get(size, "y", y)) return false;
         return call(method, arg(0), {v8::String::Concat(isolate(), key("ShadowDepth"), name), format, x, y}, ignored);
-    }
-    if (kind == DIRECTOR_NATIVE_GET || kind == DIRECTOR_NATIVE_SET) {
-        Value native, operation;
-        if (!capture(1, native) || !capture(2, operation)) return false;
-        const auto op = operation.As<v8::Int32>()->Value();
-        if (kind == DIRECTOR_NATIVE_GET) {
-            const char* methods[]{"getScene", "isPaused", "isStopped", "getTotalFrames"};
-            return dynamic(native, methods[op], {}, result);
-        }
-        if (op == 0 || op == 3) return dynamic(native, op == 0 ? "setScene" : "setTotalFrames", {arg(0)}, result);
-        return dynamic(native, op == 1 ? (truth(arg(0)) ? "pause" : "resume") : (truth(arg(0)) ? "stopAnimation" : "startAnimation"), {}, ignored);
-    }
-    if (kind == DIRECTOR_CONTROL) {
-        Value native, operation;
-        if (!capture(1, native) || !capture(2, operation)) return false;
-        const auto op = operation.As<v8::Int32>()->Value();
-        const char* methods[]{"purgeDirector", "reset", "end"};
-        const auto action = [&] { return dynamic(native, methods[op], {}, ignored); };
-        return op == 2 ? action() : directorScope(action);
-    }
-    if (kind == DIRECTOR_PERSIST_ADD || kind == DIRECTOR_PERSIST_REMOVE || kind == DIRECTOR_PERSIST_VIEW) {
-        Value native, runtime;
-        if (!capture(1, native) || !capture(2, runtime)) return false;
-        if (kind == DIRECTOR_PERSIST_VIEW) {
-            Value object, method, nodes;
-            if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, nodes) || !dynamic(native, "getPersistRootNodes", {}, value)) return false;
-            if (!each(value, [&](Value node) { Value uuid; return get(node, "uuid", uuid) && set(nodes, uuid, node); })) return false;
-            result = nodes;
-            return true;
-        }
-        if (kind == DIRECTOR_PERSIST_ADD) {
-            bool node;
-            if (!get(runtime, "legacy", value) || !get(value, "Node", value) || !value->IsObject() || !arg(0)->InstanceOf(context(), value.As<v8::Object>()).To(&node)) return false;
-            if (!node) return get(runtime, "warn", method) && call(method, undefined(), {v8::Integer::New(isolate(), 3800)}, ignored);
-        }
-        return directorScope([&] {
-            if (!dynamic(native, kind == DIRECTOR_PERSIST_ADD ? "addPersistRootNode" : "removePersistRootNode", {arg(0)}, value)) return false;
-            return kind != DIRECTOR_PERSIST_ADD || !truth(value) || (get(runtime, "warn", method) && call(method, undefined(), {value}, ignored));
-        });
-    }
-    if (kind == DIRECTOR_TICK) {
-        Value owner, fallback, native;
-        if (!capture(1, owner) || !capture(2, fallback) || !capture(3, native)) return false;
-        if (!receiver->StrictEquals(owner)) return dynamic(fallback, "call", {receiver, arg(0)}, result);
-        return directorScope([&] { return dynamic(native, "tick", {arg(0)}, ignored); });
     }
     if (kind == EMPTY_METHOD) return true;
     if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
@@ -8761,14 +8551,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == PIPELINE_CREATE) {
         Value state;
         return capture(1, value) && get(value, "Factory", value) && dynamic(value, "createPipeline", {}, result) && capture(2, state) && set(state, "pipeline", result);
-    }
-    if (kind == PIPELINE_NAME_GET || kind == PIPELINE_NAME_SET) {
-        Value state;
-        if (!capture(1, state)) return false;
-        if (kind == PIPELINE_NAME_GET) return get(state, "value", result);
-        if (!set(state, "value", arg(0))) return false;
-        cc::render::setBuiltinFrameSelected(arg(0)->StrictEquals(key("Builtin")));
-        return true;
     }
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
         Value setup, builders;
@@ -9611,12 +9393,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value state, field;
         return data->Get(context(), 1).ToLocal(&state) && data->Get(context(), 2).ToLocal(&field) && diagnosticCall(state, field, arguments, kind == DIAGNOSTIC_ASSERT, result);
     }
-    namespace systems = cc::bindings::systems_compat;
-    if (kind >= systems::SYSTEM_GET && kind <= systems::DIRECTOR_SYSTEMS_VIEW)
-        return systems::dispatch(static_cast<systems::Method>(kind), data, receiver, arguments, result);
-    namespace scheduler = cc::bindings::scheduler_compat;
-    if (kind >= scheduler::SCHEDULER_ENSURE && kind <= scheduler::DIRECTOR_SET_SCHEDULER)
-        return scheduler::dispatch(static_cast<scheduler::Method>(kind), data, receiver, arguments, result);
     namespace frameMaintenance = cc::bindings::frame_maintenance_compat;
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), data, receiver, arguments, result);
@@ -9672,7 +9448,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps, &directorRootView}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &uiWarning, &applyBuiltin, &componentState, &uiSize, &uiVec2, &uiValueType, &callBuiltin, &booleanBuiltin, &reflectPrototype, &directorAllocator, &componentColor, &componentRect, &componentValueType, &controlMetadata, &controlEmitEvents, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass, &materialViews, &assetManagement, &releaseTemps}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeWindowResizeReady = false;
         cc::render::setBuiltinFrameResizeForced(false);
@@ -9706,7 +9482,6 @@ void initialize() {
         watch_native_callback_slots(nullptr, "", "");
         renderSelectionBuilders.setUndefined();
         builtin2DRegistered = false;
-        renderPipelineNameState.setUndefined();
         cc::render::setBuiltinFrameSelected(false);
         builtin2DSettings.setUndefined();
         for (auto& method : builtin2DMethods) method.setUndefined();
@@ -10129,55 +9904,6 @@ const cc::bindings::frame_maintenance_compat::Services &cc::bindings::frame_main
         ::nativeReleaseWarning,
         ::removeImageDependency,
         ::directorScope,
-    };
-    return operations;
-}
-
-const cc::bindings::systems_compat::Services &cc::bindings::systems_compat::services() {
-    static const Services operations{
-        nodeViewCalls.read,
-        nodeViewCalls.write,
-        nodeViewCalls.call,
-        [](Method kind, const char *name, int length, Arguments captures, Value &result) {
-            return ::make(static_cast<::Method>(kind), name, length, std::move(captures), result);
-        },
-        [](Object prototype, Object descriptors, const char *name, Method kind, int length, bool getter,
-           Method setter, Arguments captures, bool classMember) {
-            const auto nativeSetter = setter == NO_SETTER ? ::NO_SETTER : static_cast<::Method>(setter);
-            return ::installMember(prototype, descriptors, name, static_cast<::Method>(kind), length, getter, nativeSetter,
-                                   std::move(captures), classMember, true);
-        },
-        ::directorScope,
-    };
-    return operations;
-}
-
-const cc::bindings::scheduler_compat::Services &cc::bindings::scheduler_compat::services() {
-    static const Services operations{
-        ::initialize,
-        nodeViewCalls.read,
-        nodeViewCalls.write,
-        nodeViewCalls.call,
-        ::assetGlobal,
-        ::booleanValue,
-        ::materialIndexBefore,
-        ::objectMethod,
-        ::assetDelete,
-        [](Value target, Value &parent) { return ::call(::js(::reflectPrototype), ::undefined(), {target}, parent); },
-        ::allocate,
-        [](Value ctor, const Arguments &arguments, Value newTarget, Value &result) { return ::construct(ctor, arguments, newTarget, result); },
-        [](Method kind, const char *name, int length, Arguments captures, Value &result) {
-            return ::make(static_cast<::Method>(kind), name, length, std::move(captures), result);
-        },
-        [](Value method, Method kind, Arguments captures) {
-            return ::tagAssetMethod(method, static_cast<::Method>(kind), std::move(captures));
-        },
-        [](Object prototype, Object descriptors, const char *name, Method kind, int length, bool getter,
-           Method setter, Arguments captures, bool classMember) {
-            const auto nativeSetter = setter == NO_SETTER ? ::NO_SETTER : static_cast<::Method>(setter);
-            return ::installMember(prototype, descriptors, name, static_cast<::Method>(kind), length, getter, nativeSetter,
-                                   std::move(captures), classMember, true);
-        },
     };
     return operations;
 }
@@ -10765,68 +10491,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             {"on", DIRECTOR_EVENT_ON, 4, false}, {"off", DIRECTOR_EVENT_OFF, 3, false}, {"hasEventListener", DIRECTOR_EVENT_HAS, 3, false}, {"removeAll", DIRECTOR_EVENT_REMOVE, 1, false}, {"clear", DIRECTOR_EVENT_CLEAR, 0, true}, {"emit", DIRECTOR_EVENT_EMIT, 1, false}};
         for (const auto& entry : events)
             if (!installMember(owner.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.method, entry.length, false, NO_SETTER, {owner, native, type}, false, true, entry.arrow)) return false;
-    }
-    namespace scheduler = cc::bindings::scheduler_compat;
-    if (!scheduler::configure(metadata, response)) return false;
-    if (!get(metadata, "directorScheduler", setup)) return false;
-    const bool directScheduler = cc::bindings::usesGeneratedDirectorScheduler();
-    if (setup->IsObject() && (directScheduler || scheduler::hasRuntime())) {
-        Value owner, native;
-        if (directScheduler) {
-            if (!get(setup, "director", owner) || !owner->IsObject() || !get(setup, "native", native) ||
-                !get(setup, "prototype", prototype) || !prototype->IsObject() ||
-                !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        } else {
-            if (!scheduler::installDirectorView(setup, owner, prototype, descriptors)) return false;
-            native = scheduler::boundDirector();
-            if (!get(setup, "tick", value)) return false;
-            if (value->IsFunction() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "tick", DIRECTOR_TICK, 1, false, NO_SETTER, {owner, value, native}, false, true)) return false;
-        }
-        Value initialization;
-        if (!get(setup, "initialization", initialization)) return false;
-        // Director packets emitted by older SDKs still carry the original install metadata.
-        const bool generatedRendering = cc::bindings::usesGeneratedDirectorRenderPipeline();
-        if (!generatedRendering && initialization->IsObject()) {
-            if (!installRenderPipelineName(initialization)) return false;
-            if (!directScheduler && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DIRECTOR_INIT, 0, false, NO_SETTER, {initialization}, true, true)) return false;
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "setupRenderPipelineBuilder", DIRECTOR_SETUP_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true) ||
-                !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "buildRenderPipeline", DIRECTOR_BUILD_PIPELINE, 0, false, NO_SETTER, {initialization}, true, true)) return false;
-        }
-        Value runtime;
-        if (!get(setup, "runtime", runtime)) return false;
-        if (runtime->IsObject()) {
-            Value ownDescriptors, scheduler;
-            if (!get(runtime, "descriptors", ownDescriptors) || !ownDescriptors->IsObject() || !get(runtime, "scheduler", scheduler)) return false;
-            // Descriptor snapshots contain obsolete closures (notably the
-            // bootstrap Scheduler getter). Retain only runtime identities.
-            const auto calls = v8::Object::New(isolate());
-            for (const auto* name : {"ensure", "warn", "legacy"}) {
-                Value method;
-                if (!get(runtime, name, method) || !calls->CreateDataProperty(context(), key(name), method).FromMaybe(false)) return false;
-            }
-            runtime = calls;
-            const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-            if (!generatedRendering && !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
-            const bool directSystems = cc::bindings::systems_compat::usesDirectRegistration();
-            if (!directSystems && !cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime)) return false;
-            if (!directScheduler) {
-                if (!cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
-                for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
-                    if (!installMember(proto, snapshot, entry.first, FIELD_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
-                for (const auto& entry : {std::pair<const char*, bool>{"pause", true}, {"resume", false}, {"startAnimation", false}, {"stopAnimation", true}})
-                    if (!installMember(proto, snapshot, entry.first, DIRECTOR_FLAG, 0, false, NO_SETTER, {key(std::string(entry.first) == "pause" || std::string(entry.first) == "resume" ? "_paused" : "_invalid"), v8::Boolean::New(isolate(), entry.second)}, true, true)) return false;
-                int operation = 0;
-                for (const auto* field : {"_scene", "_paused", "_invalid", "_totalFrames"}) {
-                    const auto op = v8::Integer::New(isolate(), operation++);
-                    if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
-                }
-                if (!directSystems && !cc::bindings::systems_compat::installDirectorList(owner.As<v8::Object>(), own, native)) return false;
-                operation = 0;
-                for (const auto* control : {"purgeDirector", "reset", "end"})
-                    if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
-                if (!installMember(owner.As<v8::Object>(), own, "addPersistRootNode", DIRECTOR_PERSIST_ADD, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "removePersistRootNode", DIRECTOR_PERSIST_REMOVE, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "_persistRootNodes", DIRECTOR_PERSIST_VIEW, 0, true, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "isPersistRootNode", DIRECTOR_PERSIST_QUERY, 1, false, NO_SETTER, {}, true, true)) return false;
-            }
-        }
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;
     if (setup->IsObject()) {
@@ -11674,9 +11338,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     return true;
 }
 bool adapt_native_director_assets(unsigned operation, const se::Value& first, const se::Value& second, bool& handled) {
-    // Older bundles supply no asset service identities and keep their adapter.
-    const bool hasScheduler = cc::bindings::usesGeneratedDirectorScheduler() ||
-                              (cc::bindings::scheduler_compat::hasRuntime() && cc::bindings::scheduler_compat::hasDirector());
+    const bool hasScheduler = cc::bindings::usesGeneratedDirectorScheduler();
     handled = (assetManagement.isObject() && (operation == 1 || operation == 2 || operation == 3 || (operation == 4 && first.isBoolean() && (first.toBoolean() || hasScheduler))));
     if (!handled) return true;
     v8::TryCatch catcher(isolate());

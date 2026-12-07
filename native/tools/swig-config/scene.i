@@ -1127,20 +1127,12 @@ public:
 %exception cc::core::Scheduler::_pauseAllTargetsWithMinPriority {
     return cc::bindings::pauseScriptTargets(s);
 }
-%exception cc::core::Scheduler::_dispatch {
-    return cc::bindings::dispatchLegacyScheduler(s);
-}
 %extend cc::core::Scheduler {
     void _scheduleTimer(const se::Value &key, const se::Value &target, const se::Value &identity,
                         const se::Value &callback, double interval, double repeat, double delay, bool paused);
     void _scheduleUpdate(const se::Value &key, const se::Value &target, double priority, bool paused);
     void _pauseAllTargetsWithMinPriority(double priority);
     bool _step(double dt);
-    void _dispatch(const se::Value &operation, const se::Value &arg1 = se::Value::Undefined,
-                   const se::Value &arg2 = se::Value::Undefined, const se::Value &arg3 = se::Value::Undefined,
-                   const se::Value &arg4 = se::Value::Undefined, const se::Value &arg5 = se::Value::Undefined,
-                   const se::Value &arg6 = se::Value::Undefined, const se::Value &arg7 = se::Value::Undefined,
-                   const se::Value &arg8 = se::Value::Undefined);
 }
 #endif
 // %include "core/animation/SkeletalAnimationUtils.h"

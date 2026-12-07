@@ -14,7 +14,7 @@ import { callInNextTick } from '../core/utils/misc';
 import { createMap } from '../core/utils/js-typed';
 import * as assetUtilities from '../core/utils/js';
 import { setTimeoutRAF } from '../../pal/utils';
-import { Director as SharedDirector, director, DirectorEvent } from './director.legacy';
+import { Director as SharedDirector, director } from './director.legacy';
 import { input } from '../input';
 import '../input/input-dispatch.jsb';
 import { installNativePointerSources } from '../input/pointer-source.jsb';
@@ -37,7 +37,6 @@ import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
 import { touchManager } from '../../pal/input/touch-manager';
 import { macro } from '../core/platform/macro';
 import { Root } from '../root';
-import { deviceManager } from '../gfx';
 import { installLegacyNativeTouchManager } from './native-touch-manager.legacy';
 
 import * as js from '../core/utils/js';
@@ -71,8 +70,6 @@ export function installNativeDirector (): void {
         Director = native?.director || Director;
         cclegacy.Director = Director;
     }
-
-    let nativeTickFallback: typeof Director.prototype.tick | undefined;
 
     const NativeDirector = jsb.Director;
     if (typeof NativeDirector?._registerRenderPipeline === 'function') {
@@ -199,29 +196,17 @@ export function installNativeDirector (): void {
             jsb.Director._enableNativeUIQueue();
         }
         const registeredSystems = (director as any)._systems.slice();
-        const useGeneratedSystems = typeof jsb.Director._registerSystems === 'function';
-        if (useGeneratedSystems) {
-            jsb.Director._registerSystems(System.prototype.update, System.prototype.postUpdate);
-        } else {
-            jsb.Director._installSystems((system, method, dt: number, failed: boolean): boolean => invoke(() => {
-                if (failed) throw method;
-                Reflect.apply(method, system, [dt]);
-            }), System.prototype.update, System.prototype.postUpdate);
-        }
+        jsb.Director._registerSystems(System.prototype.update, System.prototype.postUpdate);
         director.registerSystem = function (name, system, priority): void {
             system.id = name;
             system.priority = priority;
             const controller = ensureNativeScheduler(system);
-            callNative(() => {
-                if (useGeneratedSystems) native._addSystem(identity(system), name, priority, system, controller);
-                else if (controller) native._registerSystem(identity(system), name, priority, system, controller);
-                else native._registerSystem(identity(system), name, priority, system);
-            });
+            callNative(() => native._addSystem(identity(system), name, priority, system, controller));
         };
         director.unregisterSystem = function (system): void { callNative(() => native._unregisterSystem(identity(system))); };
         Object.defineProperty(director, '_systems', { configurable: true, get: () => native._getSystems() });
         for (const system of registeredSystems) director.registerSystem(system.id, system, system.priority);
-        const bindScheduler = native._bindScheduler || native._setScheduler;
+        const bindScheduler = native._bindScheduler;
         if (typeof bindScheduler === 'function') {
             let scheduler = director.getScheduler();
             bindScheduler.call(native, ensureNativeScheduler(scheduler));
@@ -341,7 +326,6 @@ export function installNativeDirector (): void {
         };
         jsb.Director._installFrameStages((stage: number, dt: number): boolean => invoke(() => invokeStage(stage, dt)));
         const tick = Director.prototype.tick;
-        nativeTickFallback = tick;
         Director.prototype.tick = function (dt: number): void {
             if (this !== director) return tick.call(this, dt);
             callNative(() => native.tick(dt));
@@ -349,15 +333,6 @@ export function installNativeDirector (): void {
     }
 
     if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { directorScheduler: {
-            director, native: jsb.Director.getInstance(), current: director.getScheduler(),
-            descriptor: Object.getOwnPropertyDescriptor(director, '_scheduler'),
-            prototype: Director.prototype, descriptors: Object.getOwnPropertyDescriptors(Director.prototype),
-            tick: nativeTickFallback,
-            runtime: { descriptors: Object.getOwnPropertyDescriptors(director), ensure: ensureNativeScheduler,
-                scheduler: Scheduler, warn: warnID, legacy: cclegacy },
-            initialization: typeof jsb.Director._registerRenderPipeline === 'function' ? undefined : { root: Root, devices: deviceManager, scheduler: Scheduler, macro, legacy: cclegacy, events: DirectorEvent },
-        } });
         jsb.Node._installNativeShell(undefined, { assetManagement: {
             manager: assetManager, managerPrototype: Object.getPrototypeOf(assetManager), managerDescriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(assetManager)),
             release: releaseManager, prototype: Object.getPrototypeOf(releaseManager), descriptors: Object.getOwnPropertyDescriptors(Object.getPrototypeOf(releaseManager)),
