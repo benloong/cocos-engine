@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `e6e07af018`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 13 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `aa1f08992e`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 13 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -881,6 +881,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `8f796bb6bb` 删除 `fieldCleanup` 安装角色和包装字段销毁器副本。C++ 保留 Native 对象的生命周期与资源清理，Prefab 缓存准备读取已有的序列化属性。字段销毁重试、两次 VM 的 34 个默认值操作、3 项 Prefab、39 项主表、VM 重建和实窗通过。正式包 226 个非空帧与 226 个帧间区间均为零引擎 JS、零 VM API 入口。[字段清理验收](acceptance/native-r7-20261207/field-cleanup-retirement.json)
 
 `e6e07af018` 删除 Sprite 安装角色及 `_dispatchSpriteShell` 生成入口。薄壳使用原有构造与公开 API，SpriteAtlas 走 SWIG 生成属性。验证序列化字段与公开属性引用一致、克隆共享图集、销毁解除引用，以及填充中心、材质和 RichText 分段。Prefab 默认值、3 项组装、39 项主表和实窗通过。正式包 222 个非空帧与 221 个帧间区间均为零引擎 JS、零 VM API 入口。[Sprite 安装入口退场验收](acceptance/native-r7-20261207/sprite-installer-retirement.json)
+
+`aa1f08992e` 删除 Button、Toggle、ToggleContainer 的安装接线和描述符分派。颜色视图使用原有共享缓冲区，公开 setter 走 SWIG 生成属性，Native 输入与状态切换仍由 C++ 执行。视图、克隆和显式事件在前后版本一致，3 项 Prefab、39 项主表与实窗通过。正式包 228 个非空帧与 227 个帧间区间均为零引擎 JS、零 VM API 入口。[控件薄壳验收](acceptance/native-r7-20261207/control-shell-retirement.json)
 
 #### R7 历史检查点
 

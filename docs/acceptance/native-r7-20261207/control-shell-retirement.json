@@ -1,0 +1,82 @@
+{
+  "implementation": "aa1f08992e6f1585b6c44f9f1c556b36c2a42b69",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "Button, Toggle and ToggleContainer setup and old control descriptor dispatch from uiComponent",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-control-shell-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "focused": "native/tests/2d-poc/build/r7-control-shell-retirement-projection-0/results.json",
+    "events": "native/tests/2d-poc/build/r7-control-shell-retirement-projection-1/results.json",
+    "previous": "native/tests/2d-poc/build/r7-control-shell-retirement-baseline/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-control-shell-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-control-shell-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-control-shell-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-control-shell-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-control-shell-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": {
+    "equal": 1,
+    "unavailableOnBoth": 0
+  },
+  "views": [
+    {
+      "name": "r7-native-control-views",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        [
+          71
+        ]
+      ],
+      "states": {}
+    }
+  ],
+  "events": [
+    {
+      "name": "r7-native-control-events",
+      "status": "observed",
+      "trace": [
+        true,
+        true
+      ],
+      "states": {}
+    }
+  ],
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 377,
+    "end": 228,
+    "gap": 227,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "91d6cc7411d5c7c156a32e0241ae958d98c43e16d3ee33737f7804712e41b2a3"
+}
