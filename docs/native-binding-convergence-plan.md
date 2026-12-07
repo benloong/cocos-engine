@@ -720,6 +720,16 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 每个节点使用现行导出链产生的无用户自定义脚本包验证，沿用现有 se 和 SWIG，不改 Web。源码变更、专项结果、39 项主表和实窗零入口分别记录，验证后按功能提交。
 
+**本轮已退场。** `f379fa7404` 删除旧 UI 队列安装和数字分派，删除 Director 的备用 Scene 绑定文件，加载状态由 JSB 持有。`327518ab61` 删除 `_installScheduler`、`_installSystems`、Scheduler `_dispatch` 以及对应的兼容文件和描述符接线。Scheduler、System 与内置 UIOpacity 定时器的启停、销毁专项通过。`c236e63e04` 删除 `directorEvents` 安装包和相关分派，现行公开事件调用、渲染回调及 VM 重建专项通过。
+
+**正式导出验证。** `c236e63e04` 的 Windows Release 玩家直接启动 CLI 导出的纯内置 Scene 与 Sprite Prefab。27 个资源文件原样交给播放器，资源整树 SHA-256 为 `9b4b658d3790fd92fcb74d08216d21fb361934a827c57745dead327db619ea49`，玩家 SHA-256 为 `0663260fbf05eee584a6ce8b37effeb03d22b30f574358547ab9bd10b11e9e6e`。第 150 至 284 帧包含 135 个帧内区间及 134 个帧间区间，全部为零引擎 JS、零 VM API 入口。日志位于 `native/tests/2d-poc/build/r7-remove-director-events-direct`。
+
+三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
+
+**剩余生产接线。** `NativeNodeRuntime.cpp` 还有 11,424 行。删除最后一个 `schedulerIdentity` 调用后，TS／JS 中仍有 23 个 `_install*` 名称，其中 `_installNativeShell` 在 50 个文件中命中 118 次。输入批次先查 `input/pointer-source.jsb.ts`、`input/input-dispatch.jsb.ts` 和 `2d/event/index.jsb.ts`。`_installPointerSources` 同时接入 Screen、View 和事件容器，须逐一迁移这些消费者后再删入口。`_installSceneAdapter` 仍负责常驻节点资产引用和清场回调，随场景资产服务清理。
+
+`_installNativeShell` 的剩余包按归属核对。Node／对象组包括共享视图、类登记、组件属性恢复、销毁及有效性，以及 `scene`、`prefab`、`instantiateRuntime`。Asset 组包括资源初始化、GFX 缓存、材质属性和 AssetManager 资源引用。组件组包括 Sprite 清理、UITransform、UIRenderer、Widget、Canvas、相机和组件颜色材质。运行支撑组包括 Director 构造、Root 资产视图、几何和数学值、池构造、日志、渲染图及窗口状态。先验证生成入口及包组装，再逐项删除原包和分派。
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。
