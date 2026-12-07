@@ -1,0 +1,110 @@
+{
+  "implementation": "e487af0edd0e93789d4000a7abd607ea59b2ae15",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "componentClasses installer packet and returned registry and validation proxies",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-component-classes-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "focused": [
+      "native/tests/2d-poc/build/r7-component-classes-retirement-special-0/results.json",
+      "native/tests/2d-poc/build/r7-component-classes-retirement-special-1/results.json",
+      "native/tests/2d-poc/build/r7-component-classes-retirement-special-2/results.json",
+      "native/tests/2d-poc/build/r7-component-classes-retirement-special-3/results.json"
+    ],
+    "prefab": "native/tests/2d-poc/build/r7-component-classes-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-component-classes-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-component-classes-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-component-classes-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-component-classes-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": [
+    [
+      {
+        "name": "r7-native-component-class",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          [
+            true,
+            true
+          ],
+          true
+        ],
+        "states": {}
+      }
+    ],
+    [
+      {
+        "name": "r7-jsb-class-registry",
+        "status": "observed",
+        "trace": [
+          [
+            "cc.Sprite",
+            "cc.Sprite"
+          ],
+          "cc.Sprite"
+        ],
+        "states": {}
+      }
+    ],
+    [
+      {
+        "name": "r7-native-activation-timers",
+        "status": "observed",
+        "trace": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "states": {}
+      }
+    ],
+    [
+      {
+        "name": "r7-retired-installers",
+        "status": "observed",
+        "trace": [],
+        "states": {
+          "checked": 31
+        }
+      }
+    ]
+  ],
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 369,
+    "end": 220,
+    "gap": 219,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "c2901a1cab4aa591b5096c91f20218b3b44db0742dcce310f6d33ccc80532bdb"
+}

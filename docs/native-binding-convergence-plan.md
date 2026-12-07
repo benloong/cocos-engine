@@ -743,11 +743,11 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `4d4a2fbbab`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 20 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `e487af0edd`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 18 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
-| `_installNativeShell` | Node 包装、组件类解析、对象销毁、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
+| `_installNativeShell` | Node 包装、对象销毁、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
 | `_installNativeShell` | Prefab 构造、通用实例化与缓存计划。JSB 保留资源图组装与序列化，Native 经生成绑定创建对象。复验共享引用、循环引用、重复实例化和失败回滚。 |
 | `_installNativeShell` | Sprite 和其余内置 UI 组件的构造适配、属性描述符和恢复。保留原始共享缓冲区，复验实际序列化、销毁和默认帧执行。 |
 
@@ -867,6 +867,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `fcf80f5a9f` 将 UITransform、UIOpacity、Widget、RenderRoot2D 和 Canvas 从构造安装协议中移除。SWIG 生成对象，薄壳建立序列化所需的值视图。布局信号、销毁后保留的视图、Widget 对齐、Canvas 窗口视图、3 项 Prefab、39 项主表与实窗通过。正式包 222 个非空帧和 222 个帧间区间均为零引擎 JS、零 VM API 入口。[内置组件构造验收](acceptance/native-r7-20261207/ui-constructors-retirement.json)
 
 `4d4a2fbbab` 移除 `_installNativeEventContext`。显式调用在各自的错误作用域传递原始值，Native 用现有 se 写入和恢复作用域。嵌套事件、一次监听、Scheduler 的 Symbol，以及 BigInt 和 `undefined` 原值均通过。Node 事件、Root 自定义工厂、11 项场景切换、39 项主表和实窗通过。正式包 224 个非空帧与 223 个帧间区间均为零引擎 JS、零 VM API 入口。旧 Scheduler 源码签名检查在前后版本均失败。[事件上下文验收](acceptance/native-r7-20261207/event-context-retirement.json)
+
+`e487af0edd` 删除 `componentClasses` 安装角色和返回的注册表查询代理。脚本薄壳使用内置类注册表，Native 从生成绑定解析内置组件并沿用恢复操作。内置类型判定、名称与基类查询、用户派生类拒绝、激活和停用、3 项 Prefab、39 项主表和实窗通过。正式包 220 个非空帧及 219 个帧间区间均为零引擎 JS、零 VM API 入口。[内置组件类验收](acceptance/native-r7-20261207/component-classes-retirement.json)
 
 #### R7 历史检查点
 
