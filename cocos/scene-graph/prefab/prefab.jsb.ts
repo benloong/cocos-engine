@@ -19,7 +19,6 @@ const binding = jsb.Node._installNativeShell(undefined, { prefab: {
     type: jsb.Prefab, asset: Asset, declaration: LegacyPrefab, descriptors: Object.getOwnPropertyDescriptors(LegacyPrefab.prototype),
     backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
     legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils,
-    records: { PrefabInfo: utils.PrefabInfo, CompPrefabInfo: utils.CompPrefabInfo },
 } });
 if (binding !== jsb.Prefab || typeof binding !== 'function') {
     throw new Error('Native Prefab binding was not installed');

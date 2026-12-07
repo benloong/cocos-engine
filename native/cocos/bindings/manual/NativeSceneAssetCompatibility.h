@@ -57,8 +57,6 @@ bool dispatchPrefab(Method kind, Object data, Value receiver, const Arguments &a
 const NativePrefabPlanServices &prefabPlanServices();
 void initializeCompatibility();
 bool cloneRuntimeConfigured();
-bool rememberPrefabCloneDefaults(Value setup);
-bool cloneConstruct(Value ctor, const Arguments &arguments, Value &result);
 bool cloneValue(CCObject *object, Value &result);
 Value cloneSource(const CCObject *object);
 Node *runCloneOperation(Prefab *prefab, NodeCloneContext &graph, Prefab::InstantiateOperation operation);

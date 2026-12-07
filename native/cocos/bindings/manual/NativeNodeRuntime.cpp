@@ -203,7 +203,6 @@ se::Value componentState, uiSize, uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
-se::Value cloneDefaultRecords, cloneCompInfoClass;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
 se::Value maskFieldGet, maskFieldSet;
@@ -390,8 +389,7 @@ bool construct(Value constructor, Arguments arguments, Value newTarget, Value& r
     Value args[]{constructor, values, newTarget};
     return js(reflectConstruct).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&result);
 }
-// Inspect descriptors without running getters or Proxy traps. An unfamiliar
-// codec environment keeps its original constructor and decoding path.
+// Read a data field without invoking getters or Proxy traps.
 bool passiveProperty(Value object, Value name, const char* field, Value& result, bool allowMissing = false) {
     while (object->IsObject()) {
         if (object->IsProxy()) return false;
@@ -408,21 +406,6 @@ bool passiveProperty(Value object, Value name, const char* field, Value& result,
     }
     result = undefined();
     return allowMissing;
-}
-bool functionSource(Value value, const char* expected, bool engine = false, const char* resource = "src/cocos-js/cc.js", bool passive = false) {
-    if (!value->IsFunction() || value->IsProxy()) return false;
-    const auto function = value.As<v8::Function>();
-    if (engine) {
-        const auto origin = function->GetScriptOrigin().ResourceName();
-        if (origin.IsEmpty() || !origin->StrictEquals(key(resource))) return false;
-    }
-    v8::Local<v8::String> source;
-    if (!(passive ? function->FunctionProtoToString(context()) : function->ToString(context())).ToLocal(&source)) return false;
-    v8::String::Utf8Value bytes(isolate(), source);
-    std::string normalized;
-    for (int i = 0; i < bytes.length(); ++i)
-        if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
-    return normalized == expected;
 }
 bool allocate(Value constructor, Value& result) {
     Value prototype;
@@ -1195,18 +1178,6 @@ bool componentPublicView(Object data, Value receiver, Value& result) {
     return get(context()->Global(), "Object", object) && get(object, "freeze", freeze) && dynamic(snapshot, "slice", {}, copy) && call(freeze, object, {copy}, result) && dynamic(cache, "set", {snapshot, result}, ignored);
 }
 bool cloneConstruct(Value constructor, const Arguments& arguments, Value& result) {
-    if (cloneCompInfoClass.isObject() && constructor->StrictEquals(js(cloneCompInfoClass)) && arguments.empty()) return allocate(constructor, result) && set(result, "fileId", key(""));
-    if (cloneDefaultRecords.isObject()) {
-        Value type;
-        if (!get(js(cloneDefaultRecords), "PrefabInfo", type)) return false;
-        if (type->IsFunction() && constructor->StrictEquals(type) && arguments.empty()) {
-            if (!allocate(constructor, result)) return false;
-            for (const char* field : {"root", "asset", "fileId", "instance", "targetOverrides", "nestedPrefabInstanceRoots"}) {
-                if (!set(result, field, std::strcmp(field, "fileId") == 0 ? Value(key("")) : undefined())) return false;
-            }
-            return true;
-        }
-    }
     return construct(constructor, arguments, constructor, result);
 }
 bool captureComponentCloneDefaults(Value setup) {
@@ -3636,8 +3607,6 @@ void initialize() {
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
-        cloneDefaultRecords.setUndefined();
-        cloneCompInfoClass.setUndefined();
         cloneComponentFactories.setUndefined();
         geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
@@ -4461,19 +4430,6 @@ const NativePrefabPlanServices &prefabPlanServices() {
     };
     return services;
 }
-bool rememberPrefabCloneDefaults(Value setup) {
-    Value records;
-    if (!nodeViewCalls.read(setup, key("records"), records)) return false;
-    cloneCompInfoClass.setUndefined();
-    if (!records->IsObject()) return true;
-    root(records, cloneDefaultRecords);
-    Value component;
-    constexpr const char *source = "classCompPrefabInfo{constructor(){this.fileId=_initializer7$a&&_initializer7$a();}}";
-    if (!nodeViewCalls.read(records, key("CompPrefabInfo"), component)) return false;
-    if (functionSource(component, source, true, "src/cocos-js/cc.js", true)) root(component, cloneCompInfoClass);
-    return true;
-}
-bool cloneConstruct(Value ctor, const Arguments &arguments, Value &result) { return ::cloneConstruct(ctor, arguments, result); }
 bool cloneValue(CCObject *object, Value &result) { return nativeCloneValue(object, result); }
 Value cloneSource(const CCObject *object) { return nativeCloneSource(object); }
 Node *runCloneOperation(Prefab *prefab, NodeCloneContext &graph, Prefab::InstantiateOperation operation) {

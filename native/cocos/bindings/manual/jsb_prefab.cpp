@@ -184,7 +184,7 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
         } else if (!call(method, receiver, {arg(0)}, ignored))
             return false;
         if (!get(setup, "node", method) || !constructValue(method, {}, method, node) || !set(receiver, "data", node) || !get(receiver, "data", node) || !set(node, "name", key("(Missing Node)"))) return false;
-        if (!get(setup, "legacy", value) || !get(value, "_PrefabInfo", method) || !cloneConstruct(method, {}, value) || !set(value, "asset", receiver) || !get(receiver, "data", node) || !set(value, "root", node) || !get(receiver, "data", node)) return false;
+        if (!get(setup, "legacy", value) || !get(value, "_PrefabInfo", method) || !constructValue(method, {}, method, value) || !set(value, "asset", receiver) || !get(receiver, "data", node) || !set(value, "root", node) || !get(receiver, "data", node)) return false;
         return set(node, "_prefab", value);
     }
     return false;
@@ -231,7 +231,6 @@ bool cc::bindings::installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Lo
         });
     }
     prefabInstalled = true;
-    if (!rememberPrefabCloneDefaults(setup)) return false;
     cc::Prefab::setDataChangedCallback(invalidatePrefabData);
     cc::Prefab::setScriptRuntime(&nativePrefabRuntime);
     const auto handler = v8::Object::New(isolate());
