@@ -5,6 +5,7 @@ class Object;
 }
 // Binding-private setup for existing public prototypes, not script exports.
 bool configure_native_pointer_math(se::Object* touch, se::Object* vec2);
+se::Object* native_pointer_vec2_prototype();
 bool configure_native_pointer_view();
 bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Object* touch);
 #include "bindings/jswrapper/config.h"

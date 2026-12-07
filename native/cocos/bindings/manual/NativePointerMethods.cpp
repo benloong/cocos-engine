@@ -487,6 +487,7 @@ bool configure_native_pointer_view() {
     }
     return true;
 }
+se::Object* native_pointer_vec2_prototype() { return vecPrototype.isObject() ? vecPrototype.toObject() : nullptr; }
 bool compare_native_pointer_values(Value first, Value second, int& order, bool& unordered) {
     Value a, b;
     order = 0;
@@ -749,6 +750,7 @@ bool install_native_pointer_events(se::Object* event, se::Object* mouse, se::Obj
 }
 #else
 bool configure_native_pointer_math(se::Object*, se::Object*) { return true; }
+se::Object* native_pointer_vec2_prototype() { return nullptr; }
 bool configure_native_pointer_view() { return true; }
 bool install_native_pointer_events(se::Object*, se::Object*, se::Object*) { return true; }
 #endif

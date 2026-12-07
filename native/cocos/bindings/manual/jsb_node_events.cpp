@@ -1111,7 +1111,10 @@ bool install(Object metadata) {
             if (!prototype.As<v8::Object>()->DefineProperty(context(), key(names[i]), descriptor).FromMaybe(false)) return false;
         }
     }
-    return true;
+    se::Value processorPrototype;
+    se::internal::jsToSeValue(isolate(), prototype, &processorPrototype);
+    return touchPrototype.isObject() && processorPrototype.isObject() &&
+           bind_pointer_touch_views(touchPrototype.toObject(), processorPrototype.toObject());
 }
 void cleanup() {
     nodeClass.setUndefined();

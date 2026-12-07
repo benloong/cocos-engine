@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/jsb_pointer_dispatcher.h"
+#include "bindings/manual/NativePointerMethods.h"
 #include "bindings/jswrapper/config.h"
 #include "bindings/manual/NativeLegacyBinding.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -29,14 +30,15 @@ using Object = v8::Local<v8::Object>;
 using Value = v8::Local<v8::Value>;
 se::Value facade, commandBuiltin, callBuiltin, getBuiltin;
 se::Value facadeInstaller;
-se::Value nodeInstaller, transformInstaller, touchMethodsInstaller;
+se::Value nodeInstaller, transformInstaller;
 v8::Global<v8::Private> facadeMethodKey;
 bool metadataFacadeInstalled{false};
 void retirePointerMetadata(se::Object *director);
 bool runFacadeOperation(unsigned operation, Value receiver, Value event, Value& result);
 bool installFacade(Object metadata);
 bool executePointerCommand(const se::ValueArray& arguments, se::Value& returned);
-se::Value nodeMethods, transformMethods, touchMethods;
+se::Value nodeMethods, transformMethods;
+se::Value touchEventPrototype, touchLocation, processorDispatch;
 std::map<Registry::Event*, std::vector<se::Value>> touchEndValues;
 se::Value mouseGetters[2], mouseSetters[2];
 struct FailureScope;
@@ -77,10 +79,8 @@ bool write(Object object, const char* field, Value value) {
     }
     return true;
 }
-bool standard(Object object, const char* field, const se::Value& methods, const char* name, bool getter = false) {
-    if (!methods.isObject()) return false;
-    Value expected;
-    if (!get(methods.toObject()->_getJSObject(), name, expected) || !expected->IsFunction()) return false;
+bool standard(Object object, const char* field, Value expected, bool getter = false) {
+    if (expected.IsEmpty() || !expected->IsFunction()) return false;
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
     while (!object.IsEmpty()) {
         if (object->IsProxy()) return false;
@@ -94,6 +94,14 @@ bool standard(Object object, const char* field, const se::Value& methods, const 
         object = parent->IsObject() ? parent.As<v8::Object>() : Object();
     }
     return false;
+}
+bool standard(Object object, const char* field, const se::Value& methods, const char* name, bool getter = false) {
+    Value expected;
+    return methods.isObject() && get(methods.toObject()->_getJSObject(), name, expected) &&
+           standard(object, field, expected, getter);
+}
+bool standardTouchLocation(Object object) {
+    return touchLocation.isObject() && standard(object, "getLocation", touchLocation.toObject()->_getJSObject());
 }
 bool call(unsigned operation, Object receiver, const se::Value& event, se::Value& result) {
     if (!facade.isObject()) return false;
@@ -204,13 +212,6 @@ bool installTransformMethods(se::State& state) {
     return true;
 }
 SE_BIND_FUNC(installTransformMethods)
-bool installTouchMethods(se::State& state) {
-    if (state.args().size() != 1 || !state.args()[0].isObject()) return false;
-    touchMethods.setObject(state.args()[0].toObject(), true);
-    retirePointerMetadata(state.thisObject());
-    return true;
-}
-SE_BIND_FUNC(installTouchMethods)
 bool nativeMouseFields(Object receiver) {
     if (!mouseGetters[0].isObject()) return false;
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
@@ -273,11 +274,11 @@ bool setTouchWorld(Registry::Event& event, se::Object* object) {
     auto* isolate = v8::Isolate::GetCurrent();
     Value value = v8::Null(isolate);
     if (event.hasHitWorldPoint) {
-        Value prototype;
-        if (!touchMethods.isObject() || !get(touchMethods.toObject()->_getJSObject(), "vec2Prototype", prototype) || !prototype->IsObject()) return false;
+        auto* prototype = native_pointer_vec2_prototype();
+        if (!prototype) return false;
         const auto point = v8::Object::New(isolate);
         const auto context = isolate->GetCurrentContext();
-        if (!point->SetPrototype(context, prototype).FromMaybe(false) || !point->CreateDataProperty(context, key("x"), v8::Number::New(isolate, event.hitWorldX)).FromMaybe(false) || !point->CreateDataProperty(context, key("y"), v8::Number::New(isolate, event.hitWorldY)).FromMaybe(false)) return false;
+        if (!point->SetPrototype(context, prototype->_getJSObject()).FromMaybe(false) || !point->CreateDataProperty(context, key("x"), v8::Number::New(isolate, event.hitWorldX)).FromMaybe(false) || !point->CreateDataProperty(context, key("y"), v8::Number::New(isolate, event.hitWorldY)).FromMaybe(false)) return false;
         value = point;
     }
     return write(object->_getJSObject(), "_hitTestWorldPoint", value);
@@ -332,7 +333,8 @@ bool deliverPointer(Registry::Event& event, cc::Node* node) {
     Object custom;
     if (!event.processorOnly && !peer.IsEmpty() && !standard(peer, "dispatchEvent", nodeMethods, "dispatch"))
         custom = peer;
-    else if (!processor.IsEmpty() && !standard(processor, "dispatchEvent", touchMethods, "processorDispatch"))
+    else if (!processor.IsEmpty() && (!processorDispatch.isObject() ||
+                                    !standard(processor, "dispatchEvent", processorDispatch.toObject()->_getJSObject())))
         custom = processor;
     if (!custom.IsEmpty()) {
         se::Value ignored;
@@ -357,7 +359,7 @@ bool defaultTouchEvent(Registry::Event& event, const se::Value& value, bool loca
     se::Value wrapped;
     se::internal::jsToSeValue(v8::Isolate::GetCurrent(), touch, &wrapped);
     if (!touch->IsNull() && !touch->IsUndefined() && (!wrapped.isObject() || !get_native_touch(wrapped.toObject()))) return false;
-    return !location || (dataField(object, "windowId", ignored) && ignored->IsNumber() && standard(object, "getLocation", touchMethods, "location") && (!wrapped.isObject() || has_native_touch_location(wrapped.toObject())));
+    return !location || (dataField(object, "windowId", ignored) && ignored->IsNumber() && standardTouchLocation(object) && (!wrapped.isObject() || has_native_touch_location(wrapped.toObject())));
 }
 bool deliverMouse(Registry::Event& event, cc::Node* node) {
     auto& script = *static_cast<ScriptEvent*>(event.data);
@@ -462,8 +464,8 @@ public:
             const char* hook = event.type == "touch-start" ? "tstart" : event.type == "touch-move" ? "tmove"
                                                                     : event.type == "touch-end"    ? "tend"
                                                                                                    : "tcancel";
-            Value prototype;
-            const bool defaultLocation = !location || script.isObject() || (touchMethods.isObject() && get(touchMethods.toObject()->_getJSObject(), "prototype", prototype) && prototype->IsObject() && standard(prototype.As<v8::Object>(), "getLocation", touchMethods, "location"));
+            const bool defaultLocation = !location || script.isObject() ||
+                                         (touchEventPrototype.isObject() && standardTouchLocation(touchEventPrototype.toObject()->_getJSObject()));
             if (has_native_pointer_touch_fields(receiver.toObject()) && !has_legacy_dispatching_touch(node()) && standard(target, "_handleEventTouch", nodeMethods, "touch") && standard(target, method, nodeMethods, hook) && nativeTransform(node(), false) && defaultLocation && defaultTouchEvent(event, script, location)) {
                 event.deliver = deliverPointer;
                 event.readCurrentTouch = readCurrentTouch;
@@ -514,7 +516,7 @@ public:
     bool cancel(Registry::Event& event) override {
         se::AutoHandleScope scope;
         se::Value view;
-        if (touchMethods.isObject() && (!eventView(event, view) || defaultTouchEvent(event, view, false)) && has_native_pointer_touch_fields(receiver.toObject()) && !has_legacy_dispatching_touch(node())) {
+        if (touchEventPrototype.isObject() && (!eventView(event, view) || defaultTouchEvent(event, view, false)) && has_native_pointer_touch_fields(receiver.toObject()) && !has_legacy_dispatching_touch(node())) {
             event.deliver = deliverPointer;
             event.readCurrentTouch = readCurrentTouch;
             return NodePointerProcessor::cancel(event);
@@ -809,10 +811,9 @@ void retirePointerInstaller(se::Object *director, const char *name, se::Value &b
 
 void retirePointerMetadata(se::Object *director) {
     // The EventTouch reader must be available before retiring the metadata entry points.
-    if (!director || !metadataFacadeInstalled || !touchMethods.isObject()) return;
+    if (!director || !metadataFacadeInstalled || !touchEventPrototype.isObject()) return;
     if (nodeMethods.isObject()) retirePointerInstaller(director, "_installNodePointerMethods", nodeInstaller);
     if (transformMethods.isObject()) retirePointerInstaller(director, "_installPointerTransformMethods", transformInstaller);
-    retirePointerInstaller(director, "_installPointerTouchMethods", touchMethodsInstaller);
 }
 
 bool installFacade(Object metadata) {
@@ -917,13 +918,33 @@ bool invoke_native_pointer_dispatcher_method(Value receiver, Value method, const
 }
 bool refresh_native_pointer_location(Object prototype, Value previous, Value replacement) {
     const auto context = v8::Isolate::GetCurrent()->GetCurrentContext();
-    for (auto* methods : {&nodeMethods, &touchMethods}) {
-        if (!methods->isObject()) continue;
+    if (nodeMethods.isObject()) {
         Value registered, expected;
-        const auto table = methods->toObject()->_getJSObject();
-        if (!get(table, methods == &nodeMethods ? "mousePrototype" : "prototype", registered) || !get(table, "location", expected)) return false;
+        const auto table = nodeMethods.toObject()->_getJSObject();
+        if (!get(table, "mousePrototype", registered) || !get(table, "location", expected)) return false;
         if (registered->StrictEquals(prototype) && expected->StrictEquals(previous) && !table->CreateDataProperty(context, key("location"), replacement).FromMaybe(false)) return false;
     }
+    if (touchEventPrototype.isObject() && touchLocation.isObject() &&
+        touchEventPrototype.toObject()->_getJSObject()->StrictEquals(prototype) &&
+        touchLocation.toObject()->_getJSObject()->StrictEquals(previous)) {
+        se::Value method;
+        se::internal::jsToSeValue(v8::Isolate::GetCurrent(), replacement, &method);
+        if (!method.isObject()) return false;
+        touchLocation.setObject(method.toObject(), true);
+    }
+    return true;
+}
+bool bind_pointer_touch_views(se::Object* eventTouchPrototype, se::Object* processorPrototype) {
+    se::Value location, dispatch, jsb, director;
+    auto* global = se::ScriptEngine::getInstance()->getGlobalObject();
+    if (!eventTouchPrototype->getProperty("getLocation", &location) || !location.isObject() ||
+        !processorPrototype->getProperty("dispatchEvent", &dispatch) || !dispatch.isObject() ||
+        !global->getProperty("jsb", &jsb) || !jsb.isObject() ||
+        !jsb.toObject()->getProperty("Director", &director) || !director.isObject()) return false;
+    touchEventPrototype.setObject(eventTouchPrototype, true);
+    touchLocation.setObject(location.toObject(), true);
+    processorDispatch.setObject(dispatch.toObject(), true);
+    retirePointerMetadata(director.toObject());
     return true;
 }
 bool dispatch_script_pointer_event(const se::Value& value, bool& next) {
@@ -961,7 +982,7 @@ bool clean_native_pointer_processor(cc::Node* node, se::Object* processor, bool&
     const bool touchState = has_native_pointer_touch_fields(processor);
     auto* state = node->getRuntimeEventProcessor();
     if (touchState && has_legacy_dispatching_touch(node)) return false;
-    if (state->getDispatchingTouch() && !touchMethods.isObject()) return false;
+    if (state->getDispatchingTouch() && !touchEventPrototype.isObject()) return false;
     for (const auto* name : {"shouldHandleEventTouch", "shouldHandleEventMouse", "_dispatchingTouch"}) {
         if (touchState && std::string(name) != "shouldHandleEventMouse") continue;
         Value descriptor, value, writable;
@@ -1013,14 +1034,15 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
         facadeInstaller.setUndefined();
         nodeInstaller.setUndefined();
         transformInstaller.setUndefined();
-        touchMethodsInstaller.setUndefined();
         callBuiltin.setUndefined();
         getBuiltin.setUndefined();
         facadeMethodKey.Reset();
         metadataFacadeInstalled = false;
         nodeMethods.setUndefined();
         transformMethods.setUndefined();
-        touchMethods.setUndefined();
+        touchEventPrototype.setUndefined();
+        touchLocation.setUndefined();
+        processorDispatch.setUndefined();
         touchEndValues.clear();
         for (int i = 0; i < 2; ++i) {
             if (mouseGetters[i].isObject()) mouseGetters[i].toObject()->unroot();
@@ -1029,18 +1051,18 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
             mouseSetters[i].setUndefined();
         }
     });
-    if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_installPointerTransformMethods", _SE(installTransformMethods)) || !directorClass->defineFunction("_installPointerTouchMethods", _SE(installTouchMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
+    if (!directorClass->defineFunction("_installPointerDispatcher", _SE(install)) || !directorClass->defineFunction("_installNodePointerMethods", _SE(installNodeMethods)) || !directorClass->defineFunction("_installPointerTransformMethods", _SE(installTransformMethods)) || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState)) || !directorClass->defineFunction("_pointerDispatcher", _SE(command))) return false;
     if (!cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState)) return false;
     return directorClass->getProperty("_pointerDispatcher", &commandBuiltin) &&
            directorClass->getProperty("_installNodePointerMethods", &nodeInstaller) &&
            directorClass->getProperty("_installPointerTransformMethods", &transformInstaller) &&
-           directorClass->getProperty("_installPointerTouchMethods", &touchMethodsInstaller) &&
            directorClass->getProperty("_installPointerDispatcher", &facadeInstaller) && facadeInstaller.isObject() &&
            facadeInstaller.toObject()->_getJSObject()->DefineOwnProperty(context, key("length"), v8::Integer::New(isolate, 2), static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum)).FromMaybe(false);
 }
 #else
 bool native_pointer_needs_script_route(cc::Node*) { return false; }
 bool register_pointer_dispatcher(se::Object*) { return false; }
+bool bind_pointer_touch_views(se::Object*, se::Object*) { return false; }
 bool clean_native_pointer_processor(cc::Node*, se::Object*, bool& handled) {
     handled = false;
     return true;
