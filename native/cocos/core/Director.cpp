@@ -347,7 +347,6 @@ void Director::shutdown() {
     setRoot(nullptr);
     _rootOwnership = nullptr;
     _sceneOwnership = {};
-    _loadingScene.clear();
     _totalFrames = 0;
     _paused = false;
     _stopped = false;

@@ -2,6 +2,7 @@ function installBuiltinRenderObserver(variant) {
     const original = jsb.Node._installNativeShell, state = globalThis.__builtinRender = { lookupCalls: 0 };
     if (variant === 'generated-director-ui-queue') {
         for (const name of ['_installNativeUIQueue', '_uiRendererQueue']) {
+            if (Object.hasOwn(jsb.Director, name)) throw Error('removed UI queue binding is still exported: ' + name);
             Object.defineProperty(jsb.Director, name, { configurable: true, get() {
                 throw Error('current SDK accessed the legacy UI queue binding ' + name);
             } });

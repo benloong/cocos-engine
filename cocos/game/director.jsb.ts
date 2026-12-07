@@ -197,15 +197,6 @@ export function installNativeDirector (): void {
             uiRendererManager.markDirtyRenderer = (renderer): void => mutateQueue(jsb.Director._markUIRendererDirty, renderer);
             uiRendererManager.updateAllDirtyRenderers = (): void => { jsb.Director._flushUIRenderers(); };
             jsb.Director._enableNativeUIQueue();
-        } else if (typeof jsb.Director._installNativeUIQueue === 'function') {
-            const dispatch = (operation: number, renderer: unknown): void => {
-                if (!jsb.Director._uiRendererQueue(operation, renderer)) throw new TypeError('Native UI queues require a native UIRenderer');
-            };
-            uiRendererManager.addRenderer = (renderer): void => dispatch(0, renderer);
-            uiRendererManager.removeRenderer = (renderer): void => dispatch(1, renderer);
-            uiRendererManager.markDirtyRenderer = (renderer): void => dispatch(2, renderer);
-            uiRendererManager.updateAllDirtyRenderers = (): void => { jsb.Director._uiRendererQueue(3); };
-            jsb.Director._installNativeUIQueue();
         }
         const registeredSystems = (director as any)._systems.slice();
         const useGeneratedSystems = typeof jsb.Director._registerSystems === 'function';

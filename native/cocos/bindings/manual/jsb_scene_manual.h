@@ -48,7 +48,6 @@ bool addNativeUIRenderer(se::State &state);
 bool removeNativeUIRenderer(se::State &state);
 bool markNativeUIRendererDirty(se::State &state);
 bool flushNativeUIRenderers(se::State &state);
-bool dispatchLegacyUIRendererQueue(se::State &state);
 bool registerRootListeners(se::State &state);
 bool registerRootPoolBridge(se::State &state);
 bool registerRootDefaultModel(se::State &state);

@@ -25,17 +25,6 @@ using Arguments = std::vector<Value>;
 // Existing backend descriptor and value dispatch. Operations are binding-private.
 enum Method : int32_t {
     NO_SETTER = 0,
-    DIRECTOR_SCENE_IMMEDIATE = 0x10000,
-    DIRECTOR_SCENE_DEFERRED,
-    DIRECTOR_SCENE_BEFORE,
-    DIRECTOR_SCENE_AFTER,
-    DIRECTOR_SCENE_LATER,
-    DIRECTOR_SCENE_LOAD,
-    DIRECTOR_SCENE_PRELOAD,
-    DIRECTOR_SCENE_BUNDLE,
-    DIRECTOR_SCENE_LOADED,
-    DIRECTOR_LOADING_GET,
-    DIRECTOR_LOADING_SET,
     PREFAB_DATA_GET = 0x20000,
     PREFAB_DATA_SET,
     PREFAB_COUNT_GET,
@@ -63,9 +52,6 @@ bool booleanValue(Value input, Value &result);
 bool directorScope(const std::function<bool()> &action);
 bool sceneCallback(const std::function<bool()> &action);
 
-bool dispatchScene(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result);
-bool installDirectorLoadingState(Object owner, Object descriptors);
-bool installLegacyDirectorSceneMethods(Object owner, Object own, Object prototype, Object descriptors, Value scenes, Value native);
 bool dispatchPrefab(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result);
 
 const NativePrefabPlanServices &prefabPlanServices();

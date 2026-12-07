@@ -221,24 +221,6 @@ bool flushNativeUIRenderers(se::State &) {
     return true;
 }
 
-bool dispatchLegacyUIRendererQueue(se::State &state) {
-    const auto &args = state.args();
-    if (args.empty() || !args[0].isNumber()) return false;
-    const auto operation = args[0].toInt32();
-    if (operation == 3 && args.size() == 1) return flushNativeUIRenderers(state);
-    if (args.size() != 2) return false;
-    switch (operation) {
-        case 0: return updateNativeUIRenderer(state, args[1], &UIRendererManager::addRenderer);
-        case 1: return updateNativeUIRenderer(state, args[1], &UIRendererManager::removeRenderer);
-        case 2: return updateNativeUIRenderer(state, args[1], &UIRendererManager::markDirtyRenderer);
-        default: {
-            const bool valid = Component::cast<UIRenderer>(boundComponent(args[1])) != nullptr;
-            state.rval().setBoolean(valid);
-            return !valid;
-        }
-    }
-}
-
 bool scriptCameraPipelineSettings(se::State &state) {
     auto *owner = state.thisObject();
     if (!owner || owner->_getClass() != __jsb_cc_scene_Camera_class || !owner->getPrivateData() ||

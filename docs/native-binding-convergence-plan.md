@@ -705,6 +705,21 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 3. **绑定与执行通过。** 生成产物可复现，公开类型符合清单，内部类型隐藏，通用绑定只依赖现有 se。复跑专项、39 项纯内置主表、非空场景及实窗的帧内与帧间零入口。
 4. **构建与诊断引用清零。** 删除文件、CMake 源码和编译项，改用当前活动夹具并通过实际编译链接。历史夹具和证据保留当时的源码与配置。
 
+#### 当前退场目标与顺序
+
+以 `e0323f7834` 复核现行产品源码。`NativeNodeRuntime.cpp` 共 11,865 行。`cocos`、`exports`、`pal` 的 TS／JS 源码中，`_installNativeShell` 有 127 处文本命中，同一文件的探测和调用各计一次。按实际注册和调用链验收。统一入口拆成多个安装器、改名或把分派复制到另一个文件均不计为退场。
+
+| 顺序 | 待移除入口或分派 | 现行归属与验证 |
+|---|---|---|
+| 1 | `_installNativeUIQueue`、`_uiRendererQueue`、Director 备用 Scene 方法分派 | UI 队列使用现有 SWIG 命名方法。Scene 加载和 Prefab 组装使用现行 JSB 路径。验证实际绘制及 Scene 重入和失败恢复。 |
+| 2 | `_installScheduler`、`_installSystems`、`schedulerRuntime`、`directorScheduler` | 使用现有 SWIG Scheduler／System 方法。JSB 负责公开回调适配和场景加载状态。验证计时、优先级、原始异常和 VM 重建。 |
+| 3 | `_installNativeTouch*`、`_installPointer*`、`_installNodePointerMethods`、`_installInput*`、`_installEventPrototype`、`_installUITransformSignals`、`_installNativeEventContext` | 默认输入、窗口和渲染信号交由 C++ 直接处理。普通脚本显式调用公开 API 的语义按现行设计复验。 |
+| 4 | `_installFrameStages`、`_installFrameMaintenance`、`_installNativeWidgets`、`_installUISiblingOrder` | 调度、容器、Widget 和 UI 排序使用 Native 宿主和 SWIG。验证真实实窗和容器收缩。 |
+| 5 | `_installComponentActivation`、`_installComponentFrames`、`_installDestruction`、`_installSceneAdapter`、`_installNativeShell` | 先拆解仍活跃的 Node／Component 恢复、对象销毁、Prefab 构造和缓存、Asset、内置组件及渲染登记。将对象行为交给 C++，JSB 保留序列化、包加载、图组装和公开 API 适配。保留错误原值、重试及事务回滚。 |
+| 6 | `NativeNodeRuntime.h/.cpp` 剩余直接引用及 V8 方法标记、脚本编译观察、原始值分派 | 复核 `jsb_node_shell`、`jsb_node_views`、`jsb_scene_manual`、`jsb_geometry_manual`、`jsb_module_register`、`NativeRichTextInput`、`NativePointerSourceMethods` 及后端 `HelperMacros`、`ScriptEngine`。全部生产引用归零后删除文件及构建接线。 |
+
+每个节点使用现行导出链产生的无用户自定义脚本包验证，沿用现有 se 和 SWIG，不改 Web。源码变更、专项结果、39 项主表和实窗零入口分别记录，验证后按功能提交。
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。

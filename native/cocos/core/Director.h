@@ -64,8 +64,6 @@ public:
     bool resizeWindow(uint32_t width, uint32_t height, uint32_t windowId, double ratio, ViewResize &layout);
     void setRoot(Root *root);
     void setRootOwnership(void (*ownership)(Root *)) { _rootOwnership = ownership; }
-    const std::u16string &getLoadingScene() const { return _loadingScene; }
-    void setLoadingScene(const std::u16string &scene) { _loadingScene = scene; }
     void setSceneOwnership(SceneOwnership ownership) { _sceneOwnership = ownership; }
     bool commitScene(Scene *scene, SceneCallbacks &callbacks);
     int addPersistRootNode(Node *node);
@@ -127,7 +125,6 @@ private:
     Root *_root{nullptr};
     void (*_rootOwnership)(Root *){nullptr};
     // Keep the public scene identifier lossless across the script boundary.
-    std::u16string _loadingScene;
     RuntimeEventTarget _events;
     RuntimeEventTarget _inputEvents;
     SystemScheduler _systems;

@@ -9621,8 +9621,6 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), data, receiver, arguments, result);
     namespace sceneAsset = cc::bindings::scene_asset_compat;
-    if (kind >= sceneAsset::DIRECTOR_SCENE_IMMEDIATE && kind <= sceneAsset::DIRECTOR_LOADING_SET)
-        return sceneAsset::dispatchScene(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
     if (kind >= sceneAsset::PREFAB_DATA_GET && kind <= sceneAsset::PREFAB_CONSTRUCT)
         return sceneAsset::dispatchPrefab(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
     if (kind >= CANVAS_RESIZE && kind <= CANVAS_LISTEN_SET) return canvasViewCall(kind, data, receiver, arguments, result);
@@ -10808,8 +10806,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             }
             runtime = calls;
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
-            if (!cc::bindings::scene_asset_compat::installDirectorLoadingState(owner.As<v8::Object>(), own) ||
-                (!generatedRendering && !installDirectorRootState(owner.As<v8::Object>(), own))) return false;
+            if (!generatedRendering && !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
             const bool directSystems = cc::bindings::systems_compat::usesDirectRegistration();
             if (!directSystems && !cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime)) return false;
             if (!directScheduler) {
@@ -10829,10 +10826,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                     if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
                 if (!installMember(owner.As<v8::Object>(), own, "addPersistRootNode", DIRECTOR_PERSIST_ADD, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "removePersistRootNode", DIRECTOR_PERSIST_REMOVE, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "_persistRootNodes", DIRECTOR_PERSIST_VIEW, 0, true, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "isPersistRootNode", DIRECTOR_PERSIST_QUERY, 1, false, NO_SETTER, {}, true, true)) return false;
             }
-            Value scenes;
-            if (!get(setup, "scenes", scenes)) return false;
-            if (scenes->IsObject() && !cc::bindings::scene_asset_compat::installLegacyDirectorSceneMethods(
-                    owner.As<v8::Object>(), own, proto, snapshot, scenes, native)) return false;
         }
     }
     if (!get(metadata, "spriteCleanup", setup)) return false;

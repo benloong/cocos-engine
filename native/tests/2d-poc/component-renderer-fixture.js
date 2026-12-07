@@ -157,7 +157,7 @@ async function verifyRendererComponents(cc, canvas, target, native, nextFrame, c
     chars[1].node.destroy();
     await ink();
     if (typeof verifyCompositeComponents === 'function') await verifyCompositeComponents(cc, holder, makeUI, ink, native, check);
-    const nativeBase = typeof jsb.Director?._installNativeUIQueue === 'function';
+    const nativeBase = typeof jsb.Director?._enableNativeUIQueue === 'function';
     check((cc.UIRenderer === n2d.UIRenderer) === nativeBase, 'UIRenderer public binding capability');
     check(cc.js.getClassByName('cc.UIRenderer') === cc.UIRenderer && cc.js._getClassById('cc.UIRenderer') === cc.UIRenderer,
         'UIRenderer class name/serialization ID registry');
