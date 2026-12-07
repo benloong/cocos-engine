@@ -1,0 +1,111 @@
+{
+  "implementation": "8f796bb6bb2851aa80b284c826d3126e42aad3ba",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "fieldCleanup installer role and duplicate script wrapper field destructor",
+  "defaults": {
+    "equalVMs": 2,
+    "operations": 34
+  },
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-field-cleanup-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "vm": "native/tests/2d-poc/build/r7-field-cleanup-retirement-vm/results.json",
+    "special": "native/tests/2d-poc/build/r7-field-cleanup-retirement-special/results.json",
+    "defaults": "native/tests/2d-poc/build/r7-field-cleanup-retirement-defaults.json",
+    "defaultsBaseline": "native/tests/2d-poc/build/r7-prefab-installer-final-defaults.json",
+    "prefab": "native/tests/2d-poc/build/r7-field-cleanup-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-field-cleanup-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-field-cleanup-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-field-cleanup-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-field-cleanup-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "vm": [
+    {
+      "name": "r5-closeout-vm-rebuild",
+      "status": "observed",
+      "trace": [
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        },
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        }
+      ],
+      "states": {
+        "restarted": true
+      }
+    }
+  ],
+  "special": [
+    {
+      "name": "r7-native-destruction-retry",
+      "status": "observed",
+      "trace": [
+        true,
+        true
+      ],
+      "states": {
+        "calls": 2
+      }
+    }
+  ],
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 375,
+    "end": 226,
+    "gap": 226,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "cacf33801999f2214572431e985ab23a9638c8f2717e36501b26899e71a2c183"
+}

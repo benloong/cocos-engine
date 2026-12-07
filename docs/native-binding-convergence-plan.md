@@ -743,7 +743,7 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `c42a78eec4`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 15 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `8f796bb6bb`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 15 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
@@ -877,6 +877,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `7f86600987` 删除 Prefab 安装角色及其 C++ 描述符、构造和原值分派。薄壳调用现有生成属性和 SWIG 生成的 `compileCreateFunction`，原有 Native 缓存写入仍生效。Prefab 默认值前后两次 VM 共 34 次操作一致，运行时重建、3 项 Prefab、39 项主表和实窗通过。正式包 222 个非空帧与 222 个帧间区间均为零引擎 JS、零 VM API 入口。历史夹具通过内置 API 段，在用户组件注册处按当前限制终止。[Prefab 安装入口退场验收](acceptance/native-r7-20261207/prefab-installer-retirement.json)
 
 `c42a78eec4` 删除 CCObject 销毁安装角色及重复的请求、立即提交和字段清理分派。Native 对象仍由 C++ 提交销毁，脚本 CCObject 沿用已有的包装字段清理。销毁失败重试、VM 重建、3 项 Prefab、39 项主表与实窗通过。正式包 208 个非空帧与 207 个帧间区间均为零引擎 JS、零 VM API 入口。[对象销毁验收](acceptance/native-r7-20261207/object-destruction-retirement.json)
+
+`8f796bb6bb` 删除 `fieldCleanup` 安装角色和包装字段销毁器副本。C++ 保留 Native 对象的生命周期与资源清理，Prefab 缓存准备读取已有的序列化属性。字段销毁重试、两次 VM 的 34 个默认值操作、3 项 Prefab、39 项主表、VM 重建和实窗通过。正式包 226 个非空帧与 226 个帧间区间均为零引擎 JS、零 VM API 入口。[字段清理验收](acceptance/native-r7-20261207/field-cleanup-retirement.json)
 
 #### R7 历史检查点
 
