@@ -4,8 +4,6 @@
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include "bindings/jswrapper/SeApi.h"
     #include "bindings/jswrapper/v8/Utils.h"
-    #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativePointerMethods.h"
     #include "core/Director.h"
 
 namespace {
@@ -34,7 +32,6 @@ bool dynamic(Value receiver, const char *name, const Arguments &arguments, Value
     return get(receiver, name, method) && call(method, receiver, arguments, result);
 }
 
-bool legacySceneLoading{false};
 bool own(Object object, const char *name, Value &result) {
     Value descriptor;
     return object->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&descriptor) &&
@@ -181,69 +178,8 @@ bool dispatchScene(Method kind, Object data, Value receiver, const Arguments &ar
         }
         return get(setup, "error", method) && call(method, undefined(), {v8::String::Concat(isolate(), key("preloadScene: "), message)}, ignored);
     }
-    if (kind == SCENE_LOAD) {
-        Value setup, editor, test;
-        if (!capture(1, setup) || !set(receiver, "_scene", receiver) || !get(receiver, "_inited", value)) return false;
-        if (!truth(value)) {
-            if (!get(setup, "test", test) || !get(setup, "editor", editor)) return false;
-            if (truth(test) && (!get(setup, "assert", method) || !get(receiver, "_activeInHierarchy", value) || !call(method, undefined(), {v8::Boolean::New(isolate(), !truth(value)), key("Should deactivate ActionManager and EventManager by default")}, ignored))) return false;
-            if (!get(setup, "expand", method) || !call(method, undefined(), {receiver}, ignored) || !get(setup, "overrides", method) || !call(method, undefined(), {receiver}, ignored) || !get(receiver, "_onBatchCreated", method)) return false;
-            value = v8::False(isolate());
-            if (truth(editor) && !get(receiver, "_prefabSyncedInLiveReload", value)) return false;
-            if (!call(method, receiver, {value}, ignored) || !set(receiver, "_inited", v8::True(isolate()))) return false;
-        }
-        return get(setup, "children", method) && call(method, undefined(), {receiver}, ignored) && get(setup, "load", value) && dynamic(value, "call", {receiver}, ignored);
-    }
-    if (kind == SCENE_BATCH) {
-        Value setup;
-        if (!capture(1, setup)) return false;
-        if (!get(receiver, "_parent", value)) return false;
-        if (truth(value) && (!get(receiver, "_parent", value) || !get(value, "children", value) || !dynamic(value, "indexOf", {receiver}, value) || !set(receiver, "_siblingIndex", value))) return false;
-        Value children, length;
-        if (!get(receiver, "_children", children) || !get(children, "length", length)) return false;
-        for (double i = 0;; ++i) {
-            int order;
-            bool unordered;
-            if (!compare_native_pointer_values(v8::Number::New(isolate(), i), length, order, unordered)) return false;
-            if (unordered || order >= 0) break;
-            Value child;
-            if (!get(children, v8::Number::New(isolate(), i), child) || !set(child, "_siblingIndex", v8::Number::New(isolate(), i)) || !dynamic(child, "_onBatchCreated", {arg(0)}, ignored)) return false;
-        }
-        return true;
-    }
     return false;
 }
 } // namespace cc::bindings::scene_asset_compat
 
-namespace cc::bindings {
-bool installLegacySceneLoading(const se::Value &prototype, const se::Value &descriptors, const se::Value &loading) {
-    using namespace scene_asset_compat;
-    if (!legacySceneLoading) {
-        se::ScriptEngine::getInstance()->addBeforeCleanupHook([] { legacySceneLoading = false; });
-        legacySceneLoading = true;
-    }
-    const auto owner = prototype.toObject()->_getJSObject();
-    const auto snapshot = descriptors.toObject()->_getJSObject();
-    return installMember(owner, snapshot, "_load", SCENE_LOAD, 0, false, NO_SETTER, {loading.toObject()->_getJSObject()}, false, true) &&
-           installMember(owner, snapshot, "_onBatchCreated", SCENE_BATCH, 1, false, NO_SETTER, {loading.toObject()->_getJSObject()}, false, true);
-}
-
-bool adaptLegacySceneLoading(const se::Value &scene, bool &handled) {
-    handled = legacySceneLoading;
-    if (!handled) return true;
-    v8::TryCatch catcher(isolate());
-    scene_asset_compat::Value owner, ignored;
-    se::internal::seToJsValue(isolate(), scene, &owner);
-    const bool ok = dynamic(owner, "_load", {}, ignored);
-    if (!ok && catcher.HasCaught()) {
-        const auto error = catcher.Exception();
-        catcher.Reset();
-        se::HandleObject envelope(se::Object::createPlainObject());
-        envelope->_getJSObject()->CreateDataProperty(context(), key("error"), error).Check();
-        capture_native_event_error(envelope.get());
-        if (catcher.HasCaught()) catcher.ReThrow();
-    }
-    return ok;
-}
-} // namespace cc::bindings
 #endif

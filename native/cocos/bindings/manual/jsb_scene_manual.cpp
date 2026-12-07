@@ -1543,16 +1543,11 @@ bool cc::bindings::installNativeSceneShell(const se::Value &metadata, const se::
     if (!setup.isObject()) return true;
 
     se::Value prototype, descriptors, nodeClass;
-    if (!read(setup, "prototype", prototype) || !prototype.isObject() ||
-        !read(setup, "descriptors", descriptors) || !descriptors.isObject() ||
-        !read(setup, "node", nodeClass) || !nodeClass.isObject() ||
-        !installScriptSceneShellConstructor(prototype, descriptors, nodeClass, raiseComponentTypeError) ||
-        !installScriptSceneViewAccessors(prototype, descriptors, raiseComponentTypeError)) return false;
-
-    // Current SDKs assemble before the generated _commitPreparedScene call.
-    se::Value loading;
-    return read(setup, "loading", loading) &&
-           (!loading.isObject() || installLegacySceneLoading(prototype, descriptors, loading));
+    return read(setup, "prototype", prototype) && prototype.isObject() &&
+           read(setup, "descriptors", descriptors) && descriptors.isObject() &&
+           read(setup, "node", nodeClass) && nodeClass.isObject() &&
+           installScriptSceneShellConstructor(prototype, descriptors, nodeClass, raiseComponentTypeError) &&
+           installScriptSceneViewAccessors(prototype, descriptors, raiseComponentTypeError);
 }
     #endif
 
@@ -1714,8 +1709,7 @@ bool adaptDirectorScene(uint32_t operation, const se::Value &first, const se::Va
     se::AutoHandleScope scope;
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     bool handled;
-    const bool ok = operation == 0 ? cc::bindings::adaptLegacySceneLoading(first, handled)
-                                   : adapt_native_director_assets(operation, first, second, handled);
+    const bool ok = adapt_native_director_assets(operation, first, second, handled);
     if (handled || !ok) return ok;
         #endif
     return invokeDirectorSceneAdapter(operation, first, second);
@@ -1744,23 +1738,17 @@ bool installDirectorSceneAdapter(se::State &s) {
     return true;
 }
 SE_BIND_FUNC(installDirectorSceneAdapter)
-bool commitDirectorScene(se::State &s, bool prepared) {
+bool commitDirectorScene(se::State &s) {
     if (s.args().size() != 3) return false;
     cc::Scene *scene = nullptr;
     if (!sevalue_to_native(s.args()[0], &scene, s.thisObject()) || !scene) return false;
     const cc::IntrusivePtr<cc::Scene> next(scene);
-    if (!prepared && !adaptDirectorScene(0, s.args()[0])) {
-        s.rval().setBoolean(false);
-        return true;
-    }
     struct Transition final : cc::Director::SceneCallbacks {
         const se::Value &before;
         const se::Value &after;
-        const bool prepared;
-        Transition(const se::Value &before, const se::Value &after, bool prepared)
-        : before(before), after(after), prepared(prepared) {}
+        Transition(const se::Value &before, const se::Value &after)
+        : before(before), after(after) {}
         bool adapt(uint32_t operation, const se::Value &first, const se::Value &second) const {
-            if (!prepared) return adaptDirectorScene(operation, first, second);
             se::AutoHandleScope scope;
             return invokeDirectorSceneAdapter(operation, first, second);
         }
@@ -1785,12 +1773,10 @@ bool commitDirectorScene(se::State &s, bool prepared) {
             se::Value result;
             return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
-    } transition{s.args()[1], s.args()[2], prepared};
+    } transition{s.args()[1], s.args()[2]};
     s.rval().setBoolean(cc::Director::getInstance()->commitScene(scene, transition));
     return true;
 }
-bool runDirectorSceneImmediate(se::State &s) { return commitDirectorScene(s, false); }
-SE_BIND_FUNC(runDirectorSceneImmediate)
 class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
 public:
     bool isScriptListener() const override { return true; }
@@ -2032,7 +2018,7 @@ bool invokeComponentLifecycleEntry(se::State &state, const se::Value &entry, uin
 
 #if defined(CC_NATIVE_DIRECTOR)
 bool cc::bindings::commitPreparedDirectorScene(se::State &state) {
-    return commitDirectorScene(state, true);
+    return commitDirectorScene(state);
 }
 #endif
 
@@ -2442,7 +2428,6 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     if (!register_native_canvas_dimensions_binding(jsbVal.toObject())) return false;
     if (!register_native_model_constructor_binding(jsbVal.toObject())) return false;
     if (!register_native_scheduler(jsbVal.toObject())) return false;
-    __jsb_cc_Director_proto->defineFunction("_runSceneImmediate", _SE(runDirectorSceneImmediate));
     __jsb_cc_Director_proto->defineFunction("setScene", _SE(setDirectorScene));
     __jsb_cc_Director_proto->defineFunction("_on", _SE(onDirectorEvent));
     __jsb_cc_Director_proto->defineFunction("_off", _SE(offDirectorEvent));

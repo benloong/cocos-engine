@@ -597,9 +597,7 @@ bool prefabCall(Method kind, Object data, Value receiver, const Arguments& argum
         if (!get(setup, "legacy", value) || !get(value, "_PrefabInfo", method) || !cloneConstruct(method, {}, value) || !set(value, "asset", receiver) || !get(receiver, "data", node) || !set(value, "root", node) || !get(receiver, "data", node)) return false;
         return set(node, "_prefab", value);
     }
-    if (kind == PREFAB_SYNC_NODE) return get(arg(0), "components", ignored);
-    if (!get(receiver, "data", node) || !get(setup, "utils", value) || !dynamic(value, "expandNestedPrefabInstanceNode", {node}, ignored) || !dynamic(value, "applyTargetOverrides", {node}, ignored) || !cloneUpdateChildren(node)) return false;
-    return get(receiver, "data", node) && makeMethod(PREFAB_SYNC_NODE, "", 1, {setup}, method) && dynamic(node, "walk", {method}, ignored);
+    return false;
 }
 } // namespace
 
@@ -631,9 +629,8 @@ bool cc::bindings::installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Lo
         Method kind;
         int length;
     } methods[]{
-        {"validate", PREFAB_VALIDATE, 0}, {"createNode", PREFAB_CREATE_NODE, 1}, {"compileCreateFunction", PREFAB_COMPILE, 0}, {"_doInstantiate", PREFAB_DO_INSTANTIATE, 1}, {"_instantiate", PREFAB_INSTANTIATE, 0}, {"initDefault", PREFAB_INIT_DEFAULT, 1}, {"onLoaded", PREFAB_ON_LOADED, 0}};
+        {"validate", PREFAB_VALIDATE, 0}, {"createNode", PREFAB_CREATE_NODE, 1}, {"compileCreateFunction", PREFAB_COMPILE, 0}, {"_doInstantiate", PREFAB_DO_INSTANTIATE, 1}, {"_instantiate", PREFAB_INSTANTIATE, 0}, {"initDefault", PREFAB_INIT_DEFAULT, 1}};
     for (const auto& entry : methods) {
-        if (transactionalAssembly->IsTrue() && entry.kind == PREFAB_ON_LOADED) continue;
         Value descriptor;
         if (!get(snapshot, entry.name, descriptor) || !descriptor->IsObject() || !defineProperty(prototype, key(entry.name), descriptor.As<v8::Object>()) ||
             !installMember(proto, snapshot.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, {setup}, true, true)) return false;

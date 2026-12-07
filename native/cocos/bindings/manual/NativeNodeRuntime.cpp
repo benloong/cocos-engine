@@ -9674,7 +9674,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= frameMaintenance::CONTAINER_ADD && kind <= frameMaintenance::FRAME_MAINTENANCE_SHRINK)
         return frameMaintenance::dispatch(static_cast<frameMaintenance::Method>(kind), data, receiver, arguments, result);
     namespace sceneAsset = cc::bindings::scene_asset_compat;
-    if (kind >= sceneAsset::DIRECTOR_SCENE_IMMEDIATE && kind <= sceneAsset::SCENE_BATCH)
+    if (kind >= sceneAsset::DIRECTOR_SCENE_IMMEDIATE && kind <= sceneAsset::DIRECTOR_LOADING_SET)
         return sceneAsset::dispatchScene(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
     if (kind >= sceneAsset::PREFAB_CTOR && kind <= sceneAsset::PREFAB_CONSTANT_GET)
         return sceneAsset::dispatchPrefab(static_cast<sceneAsset::Method>(kind), data, receiver, arguments, result);
@@ -11941,7 +11941,6 @@ bool rememberPrefabCloneDefaults(Value setup) {
     if (functionSource(component, source, true, "src/cocos-js/cc.js", true)) root(component, cloneCompInfoClass);
     return true;
 }
-bool cloneUpdateChildren(Value node) { return ::cloneUpdateChildren(node); }
 bool cloneConstruct(Value ctor, const Arguments &arguments, Value &result) { return ::cloneConstruct(ctor, arguments, result); }
 bool cloneValue(CCObject *object, Value &result) { return nativeCloneValue(object, result); }
 Value cloneSource(const CCObject *object) { return nativeCloneSource(object); }

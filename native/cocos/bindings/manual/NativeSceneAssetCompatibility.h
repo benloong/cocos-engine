@@ -14,8 +14,6 @@ class Value;
 }
 
 namespace cc::bindings {
-bool installLegacySceneLoading(const se::Value &prototype, const se::Value &descriptors, const se::Value &loading);
-bool adaptLegacySceneLoading(const se::Value &scene, bool &handled);
 bool isNativePrefabBindingInstalled();
 bool installNativePrefabBinding(v8::Local<v8::Value> setup, v8::Local<v8::Value> &response);
 
@@ -38,8 +36,6 @@ enum Method : int32_t {
     DIRECTOR_SCENE_LOADED,
     DIRECTOR_LOADING_GET,
     DIRECTOR_LOADING_SET,
-    SCENE_LOAD,
-    SCENE_BATCH,
     PREFAB_CTOR = 0x20000,
     PREFAB_DATA_GET,
     PREFAB_DATA_SET,
@@ -51,8 +47,6 @@ enum Method : int32_t {
     PREFAB_DO_INSTANTIATE,
     PREFAB_INSTANTIATE,
     PREFAB_INIT_DEFAULT,
-    PREFAB_ON_LOADED,
-    PREFAB_SYNC_NODE,
     PREFAB_TARGET_OVERRIDES,
     PREFAB_MAP_COMPONENT,
     PREFAB_MAP_CHILD,
@@ -100,7 +94,6 @@ void initializeCompatibility();
 bool cloneRuntimeConfigured();
 const se::Value &prefabValueType();
 bool rememberPrefabCloneDefaults(Value setup);
-bool cloneUpdateChildren(Value node);
 bool cloneConstruct(Value ctor, const Arguments &arguments, Value &result);
 bool cloneValue(CCObject *object, Value &result);
 Value cloneSource(const CCObject *object);

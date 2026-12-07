@@ -281,7 +281,6 @@ export function installNativeDirector (): void {
         clear.call({ _callbackTable: oldCallbacks } as any);
         jsb.Director._installSceneAdapter((operation: number, first: any, second: any): boolean => invoke(() => {
             switch (operation) {
-            case 0: first._load(); break; // Prefab expansion and deserialization stay in JSB.
             case 1: first.emit(NodeEventType.SCENE_CHANGED_FOR_PERSISTS, second.renderScene); break;
             case 2: {
                 const nodes = Object.create(null);

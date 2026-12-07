@@ -15,34 +15,32 @@ import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
-let PublicPrefab: typeof LegacyPrefab = LegacyPrefab;
-export { PublicPrefab as Prefab };
 
-if (jsb.Prefab && jsb.Node._installNativeShell?.length === 5) {
-    const binding = jsb.Node._installNativeShell(undefined, { prefab: {
-        type: jsb.Prefab, asset: Asset, declaration: LegacyPrefab, descriptors: Object.getOwnPropertyDescriptors(LegacyPrefab.prototype),
-        backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
-        legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils, error: errorID, editorExtrasTag,
-        records: { PrefabInfo: utils.PrefabInfo, CompPrefabInfo: utils.CompPrefabInfo },
-        utilityBindings: nativePrefabUtilityBindings, transactionalAssembly: true,
-    } });
-    if (binding === jsb.Prefab) {
-        PublicPrefab = binding;
-        binding.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
-            withPrefabAssembly(() => {
-                const root = this.data;
-                utils.expandNestedPrefabInstanceNode(root);
-                utils.applyTargetOverrides(root);
-                updateChildrenForDeserialize(root);
-                root.walk((node) => { void node.components; });
-            });
-        };
-        js.unregisterClass(LegacyPrefab);
-        for (const [name, value] of [['data', null], ['optimizationPolicy', 0], ['persistent', false]] as const) {
-            serializable(binding.prototype, name, () => value);
-            editable(binding.prototype, name, Object.getOwnPropertyDescriptor(binding.prototype, name));
-        }
-        ccclass('cc.Prefab')(binding);
-        legacyCC.Prefab = binding;
-    }
+const binding = jsb.Node._installNativeShell(undefined, { prefab: {
+    type: jsb.Prefab, asset: Asset, declaration: LegacyPrefab, descriptors: Object.getOwnPropertyDescriptors(LegacyPrefab.prototype),
+    backend: Object.getOwnPropertyDescriptors(jsb.Prefab.prototype), assetBackend: Object.getOwnPropertyDescriptors(Asset.prototype),
+    legacy: legacyCC, node: Node, jit: SUPPORT_JIT, compile, warn: warnID, utils, error: errorID, editorExtrasTag,
+    records: { PrefabInfo: utils.PrefabInfo, CompPrefabInfo: utils.CompPrefabInfo },
+    utilityBindings: nativePrefabUtilityBindings, transactionalAssembly: true,
+} });
+if (binding !== jsb.Prefab || typeof binding !== 'function') {
+    throw new Error('Native Prefab binding was not installed');
 }
+
+export const Prefab: typeof LegacyPrefab = binding;
+binding.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
+    withPrefabAssembly(() => {
+        const root = this.data;
+        utils.expandNestedPrefabInstanceNode(root);
+        utils.applyTargetOverrides(root);
+        updateChildrenForDeserialize(root);
+        root.walk((node) => { void node.components; });
+    });
+};
+js.unregisterClass(LegacyPrefab);
+for (const [name, value] of [['data', null], ['optimizationPolicy', 0], ['persistent', false]] as const) {
+    serializable(binding.prototype, name, () => value);
+    editable(binding.prototype, name, Object.getOwnPropertyDescriptor(binding.prototype, name));
+}
+ccclass('cc.Prefab')(binding);
+legacyCC.Prefab = binding;
