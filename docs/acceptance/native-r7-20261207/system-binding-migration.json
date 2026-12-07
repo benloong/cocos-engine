@@ -1,0 +1,381 @@
+{
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "f2c7ee0fe4e9b7945711c695a7c064293a336bfb",
+  "comparisonProductCommit": "d9d100f89e4c3193d2c8da64e9d041b5d36408bc",
+  "platform": "Windows x64 Release",
+  "playerSHA256": "67842a5e3289de4c2748c08ffb62fc6d6f89a655f6da0ddd11f91dce25c8c4c1",
+  "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+  "webImplementationChanged": false,
+  "swigInterfacesChanged": false,
+  "swigGeneratedFilesMatching": 44,
+  "testHarnessCommit": "5332de0f15",
+  "targetedCompile": {
+    "unit": "jsb_systems.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-",
+      "/D_HAS_EXCEPTIONS=0",
+      "/we4541",
+      "/we4530"
+    ],
+    "log": {
+      "path": "native/tests/2d-poc/build/r7-system-binding-no-rtti-exception.log",
+      "sha256": "7c5cf8c1e41ab7f9d4732a8d989fef9b4116ed1d18f91712892199fad39ca284"
+    }
+  },
+  "specialties": [
+    {
+      "profile": "current",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-system-before-current.json",
+        "sha256": "fedeb496133d54e31ea87856fce2658b718d2b8ba13ffce28f2f8cf983bbc2f9"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-system-migration-current.json",
+        "sha256": "2fa7aa7da739ebc0ef2dda408bf8ab62f9b6352e7d40515a7fe6ce5fd3a4fb76"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/system-runtime-FtdXT4/player.log",
+        "sha256": "56fc987e858df4d4f52523190c2c3dda5029cd8a36c96cf652cc9465e57b4b7b"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 54,
+      "cases": {
+        "native": true,
+        "rawGetter": true,
+        "behavior": true
+      },
+      "observations": [
+        "systemIDWrite",
+        "systemIDRead",
+        "systemPriorityWrite",
+        "systemPriorityRead",
+        "systemEmptyMethods",
+        "systemSortReads",
+        "systemSortStrings",
+        "systemSortBigInt",
+        "systemSortNaN",
+        "systemSortError",
+        "systemBorrowedAccessor",
+        "schedulerTargetUUID",
+        "schedulerTargetID",
+        "schedulerTargetAllocate",
+        "generatorNumber",
+        "generatorBigInt",
+        "generatorString",
+        "generatorCoercion",
+        "generatorPrefixError",
+        "generatorSetterError",
+        "generatorActualToString",
+        "schedulerGeneratorOverride",
+        "directorBorrowedTick",
+        "systemUpdateCallback",
+        "systemPostCallback",
+        "systemCallbackError",
+        "systemLookupPrimitive"
+      ]
+    },
+    {
+      "profile": "getter",
+      "option": "--prototype-getter",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-system-before-getter.json",
+        "sha256": "435e0d1c18c8aff6f6b1ac848445d5fe01208bd56065a84e48fdb5ebd0e1539b"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-system-migration-getter.json",
+        "sha256": "e5bba6473c62cdcdb69621ed61ab3f9f2b1a85f95283a090fccc7f0113cc76c4"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/system-runtime-JIofm9/player.log",
+        "sha256": "f9f2e6701d7e5d8c67165d38ca5b96500b5cf451808082043c7fa4229126de90"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 54,
+      "cases": {
+        "native": true,
+        "rawGetter": true,
+        "behavior": true
+      },
+      "observations": [
+        "systemIDWrite",
+        "systemIDRead",
+        "systemPriorityWrite",
+        "systemPriorityRead",
+        "systemEmptyMethods",
+        "systemSortReads",
+        "systemSortStrings",
+        "systemSortBigInt",
+        "systemSortNaN",
+        "systemSortError",
+        "systemBorrowedAccessor",
+        "schedulerTargetUUID",
+        "schedulerTargetID",
+        "schedulerTargetAllocate",
+        "generatorNumber",
+        "generatorBigInt",
+        "generatorString",
+        "generatorCoercion",
+        "generatorPrefixError",
+        "generatorSetterError",
+        "generatorActualToString",
+        "schedulerGeneratorOverride",
+        "directorBorrowedTick",
+        "systemUpdateCallback",
+        "systemPostCallback",
+        "systemCallbackError",
+        "systemLookupPrimitive"
+      ]
+    },
+    {
+      "profile": "legacy",
+      "engineJSSHA256": "9ac82f8ebd2c962b85c045511a4cf90d2bc851d5e730b7950e73223fad6ca70e",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-system-before-legacy.json",
+        "sha256": "85514b6355b6be11cdc0562eb98ef6ab7a79d2a023a76f1e5e920dc36e6acaf7"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-system-migration-legacy.json",
+        "sha256": "163d27abba496b0605a8347e47bc6575cf6c53b6671a2e6b3a1adeaf758cfbb6"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/system-runtime-YiAOVl/player.log",
+        "sha256": "91d5f68df1642ddac76d78a1d87e7357123b5b62509d726d8d5188d1a4b082f3"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 54,
+      "cases": {
+        "native": true,
+        "rawGetter": true,
+        "behavior": true
+      },
+      "observations": [
+        "systemIDWrite",
+        "systemIDRead",
+        "systemPriorityWrite",
+        "systemPriorityRead",
+        "systemEmptyMethods",
+        "systemSortReads",
+        "systemSortStrings",
+        "systemSortBigInt",
+        "systemSortNaN",
+        "systemSortError",
+        "systemBorrowedAccessor",
+        "schedulerTargetUUID",
+        "schedulerTargetID",
+        "schedulerTargetAllocate",
+        "generatorNumber",
+        "generatorBigInt",
+        "generatorString",
+        "generatorCoercion",
+        "generatorPrefixError",
+        "generatorSetterError",
+        "generatorActualToString",
+        "schedulerGeneratorOverride",
+        "directorBorrowedTick",
+        "systemUpdateCallback",
+        "systemPostCallback",
+        "systemCallbackError",
+        "systemLookupPrimitive"
+      ]
+    }
+  ],
+  "systemFrame": {
+    "baseline": {
+      "path": "native/tests/2d-poc/build/r7-system-before-frame.json",
+      "sha256": "7c66c457932b5b1840816e3a55949bfb1f241fd9b071007fe984cc810305bb20"
+    },
+    "beforeLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-cgmGNU/player.log",
+      "sha256": "e37f46bff00ec6f2c04d5b99a10cff32e9345f4c467dd2929f7315c50a3d5b2c"
+    },
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-system-migration-frame.json",
+      "sha256": "81f601714c1f62c5958462ed88343d6f49352e9ed94e9089fe0bfe246c4138fb"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-RjgiCH/player.log",
+      "sha256": "db3f28ca5a6d7c9d9ca251d1da615ae4b98f829f68373f0d850d1bde6c4a3cb3"
+    },
+    "controlledTickFailureLogs": 2,
+    "results": {
+      "native": true,
+      "entries": {
+        "noops": 0,
+        "subscribed": 6,
+        "removed": 0
+      },
+      "order": [
+        "a",
+        "b",
+        "c",
+        "a-post",
+        "b-post",
+        "c-post"
+      ],
+      "assignment": true,
+      "prototype": true,
+      "getter": true,
+      "duplicate": true,
+      "liveRemoval": true,
+      "liveAddition": true,
+      "exception": true,
+      "getterException": true,
+      "paused": true,
+      "gc": true,
+      "fixture": "a6611e737683513cea7e0211bb6da3f5d5936896f340b79a838893382ef49dc6",
+      "engineJS": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1"
+    }
+  },
+  "main": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-system-migration-main/results.json",
+      "sha256": "78a3fbd5b80f4fe9bbfb40c5f76ebc968aa788b7a2ecb3e07f37f7ffecbf14ff"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "desktop": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-system-migration-desktop.json",
+      "sha256": "2da075edbf11d909240aff0bb1d79c09a61927f6f986df99313cd79fb01ce721"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-d8970g/player.log",
+      "sha256": "c89f6f693f49a65abcd79f2dcecfc17c2d4bafc325e7ea5bf06bb856d33aadd0"
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 19,
+        "gaps": 20
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 18,
+        "gaps": 19
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 19,
+        "gaps": 20
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 15,
+        "gaps": 16
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 16,
+        "gaps": 17
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-system-migration-shrink.json",
+      "sha256": "4262a5e5d007d4e3898b1b3a41eb620972d0218f8b8c9a6597b744b7d01ecd20"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-0KN5Cu/player.log",
+      "sha256": "4255f0f7c7e7e7ddae38f8ad0b9dff1471acd1e2cd54c2498555666057ab4dda"
+    },
+    "measuredFrames": 199,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyData": "native/tests/2d-poc/build/r7-geometry-registration-legacy-data",
+    "previousAcceptance": "docs/acceptance/native-r7-20261207/scheduler-binding-migration.json",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/run-system-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON",
+      "node native/tests/2d-poc/run-system-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON --prototype-getter",
+      "node native/tests/2d-poc/run-system-runtime.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-geometry-registration-legacy-data <report> ON",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-systems",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-builtin-shrink-sample"
+    ],
+    "specialtyCoverageEnvironment": {
+      "CC_NATIVE_FRAME_COVERAGE": "1"
+    }
+  }
+}
