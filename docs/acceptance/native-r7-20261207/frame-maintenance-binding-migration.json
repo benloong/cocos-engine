@@ -1,0 +1,372 @@
+{
+  "stage": "R7",
+  "originalBaseline": "d0a2554f5",
+  "productCommit": "d917f710d50de1aa2ab9c117f01a7e5fc8d75a23",
+  "comparisonProductCommit": "313494d67c0103a87b105c94eaf8b499274a65cd",
+  "platform": "Windows x64 Release",
+  "playerSHA256": "ed559b23dfdd9c27577d85ceb6bc1a6ac068ac46773ef030eefcea91286467d2",
+  "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+  "webImplementationChanged": false,
+  "swigInterfacesChanged": false,
+  "swigGeneratedFilesMatching": 44,
+  "targetedCompile": {
+    "unit": "NativeFrameMaintenanceCompatibility.cpp",
+    "flags": [
+      "/GR-",
+      "/EHs-c-"
+    ],
+    "log": {
+      "path": "native/tests/2d-poc/build/r7-frame-compatibility-no-rtti-exception.log",
+      "sha256": "d28e18e111e6b2f95d78701e89ab7f337107f473e7fbed09f5246e98a953cb60"
+    }
+  },
+  "specialties": [
+    {
+      "profile": "registered",
+      "option": "--registered",
+      "engineJSSHA256": "21888b8016ef3122baa387164dfaa9b0a9c4eb11a64fd5737915f0419015c4e1",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-frame-before-registered.json",
+        "sha256": "35ee7807561612e611a2b1425bb1e8911ec271902d366093970a3b73018b06ae"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-frame-migration-registered.json",
+        "sha256": "206c0577d3c32f42cdf0cb7fb8debba03257111cfda8a9151c3e2591d58b15a3"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/frame-maintenance-f3AXAo/player.log",
+        "sha256": "dc51f2db6f1cb06ed57d9ad1b1573d3b513ed2fc0581f9b28343d8be8aaa8114"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 32,
+      "cases": {
+        "registration": {
+          "protocol": "_registerFrameMaintenance",
+          "methods": [
+            "alloc",
+            "free",
+            "freeArray",
+            "tryShrink",
+            "destroy"
+          ],
+          "managerMethods": [
+            "addContainer",
+            "removeContainer",
+            "update",
+            "tryShrink"
+          ]
+        },
+        "builtins": {
+          "free": 6,
+          "recycled": 8,
+          "cached": 8
+        },
+        "minimumCapacity": {
+          "capacity": 128,
+          "proxyAssignments": [
+            128
+          ]
+        },
+        "destructors": [
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p4",
+          "r17",
+          "r18",
+          "r19",
+          "r20",
+          "r21",
+          "r22",
+          "r23",
+          "r24"
+        ],
+        "destructorMutation": [
+          "pool",
+          "pool",
+          "recycle"
+        ],
+        "mutation": [
+          "first",
+          "appended"
+        ],
+        "exception": true,
+        "overrides": true,
+        "getter": true,
+        "reentry": true,
+        "frameOrder": [
+          "draw",
+          "cleanup",
+          "end"
+        ],
+        "gc": true
+      },
+      "vmEntries": {
+        "emptyDue": 0,
+        "boundary": 0,
+        "builtinsDue": 4,
+        "notDue": 0,
+        "largeDelta": 4,
+        "minimumCapacity": 0,
+        "minimumCapacityProxy": 1,
+        "poolDestructor": 6,
+        "recycleDestructor": 14,
+        "destructorMutation": 6,
+        "customMutation": 8,
+        "updateOverride": 2,
+        "shrinkOverride": 2,
+        "updateGetter": 0,
+        "reentry": 3,
+        "gcShrink": 1
+      }
+    },
+    {
+      "profile": "legacy",
+      "option": "--legacy-sdk",
+      "engineJSSHA256": "9ac82f8ebd2c962b85c045511a4cf90d2bc851d5e730b7950e73223fad6ca70e",
+      "baseline": {
+        "path": "native/tests/2d-poc/build/r7-frame-before-legacy.json",
+        "sha256": "d1a5b439fd7e9b3124ebac8e39425bfe32b9f432577cbc687233cdd29061508a"
+      },
+      "report": {
+        "path": "native/tests/2d-poc/build/r7-frame-migration-legacy.json",
+        "sha256": "65c8c291a7568fe65fd26ae9521eab4c11bbe1e7230636d9b63666b21afd345f"
+      },
+      "rawLog": {
+        "path": "native/tests/2d-poc/build/frame-maintenance-lXfDLi/player.log",
+        "sha256": "fb0696db1f6055090403c8b9fe196b82cbe322a66f8ed346bceb17959902b911"
+      },
+      "vmRuns": 2,
+      "observedIntervals": 32,
+      "cases": {
+        "registration": {
+          "protocol": "_installFrameMaintenance",
+          "methods": [
+            "alloc",
+            "free",
+            "freeArray",
+            "tryShrink",
+            "destroy"
+          ],
+          "managerMethods": [
+            "addContainer",
+            "removeContainer",
+            "update",
+            "tryShrink"
+          ]
+        },
+        "builtins": {
+          "free": 6,
+          "recycled": 8,
+          "cached": 8
+        },
+        "minimumCapacity": {
+          "capacity": 128,
+          "proxyAssignments": [
+            128
+          ]
+        },
+        "destructors": [
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p4",
+          "r17",
+          "r18",
+          "r19",
+          "r20",
+          "r21",
+          "r22",
+          "r23",
+          "r24"
+        ],
+        "destructorMutation": [
+          "pool",
+          "pool",
+          "recycle"
+        ],
+        "mutation": [
+          "first",
+          "appended"
+        ],
+        "exception": true,
+        "overrides": true,
+        "getter": true,
+        "reentry": true,
+        "frameOrder": [
+          "draw",
+          "cleanup",
+          "end"
+        ],
+        "gc": true
+      },
+      "vmEntries": {
+        "emptyDue": 0,
+        "boundary": 0,
+        "builtinsDue": 4,
+        "notDue": 0,
+        "largeDelta": 4,
+        "minimumCapacity": 0,
+        "minimumCapacityProxy": 1,
+        "poolDestructor": 6,
+        "recycleDestructor": 14,
+        "destructorMutation": 6,
+        "customMutation": 8,
+        "updateOverride": 2,
+        "shrinkOverride": 2,
+        "updateGetter": 0,
+        "reentry": 3,
+        "gcShrink": 1
+      }
+    }
+  ],
+  "coverageComparison": "Frame ordinals are excluded from comparison of diagnostic operations.",
+  "main": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-frame-migration-main/results.json",
+      "sha256": "a90b22650e8fb90cb5977ca5a08545ad87999a58cd7ea20d4f78a7ee65567c4b"
+    },
+    "frozenWeb": {
+      "path": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+      "sha256": "c4dd17e6ded21256fff6016bd9ab58c59fa16e74b7095300e707bfeb233571a3"
+    },
+    "cases": 39,
+    "matching": 36,
+    "unavailable": [
+      "asset-TextureBase",
+      "asset-SimpleTexture",
+      "asset-MaterialInstance"
+    ]
+  },
+  "desktop": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-frame-migration-desktop.json",
+      "sha256": "2eb767cd5f712060427b3251a9100f0bd029a5d5e909629fadf33288a2e9393f"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-MoLtUI/player.log",
+      "sha256": "bdf568cf4ab5521b5d87bf0ff905231702b6adc3010010b58dfef719e02cc821"
+    },
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    },
+    "actions": {
+      "press": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "release": {
+        "client": [
+          800,
+          600
+        ],
+        "frames": 28,
+        "gaps": 29
+      },
+      "resize": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 26,
+        "gaps": 27
+      },
+      "touch-start": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 21,
+        "gaps": 22
+      },
+      "touch-move": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 24,
+        "gaps": 25
+      },
+      "touch-end": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 25,
+        "gaps": 26
+      },
+      "touch-restart": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 24,
+        "gaps": 25
+      },
+      "touch-cancel": {
+        "client": [
+          960,
+          680
+        ],
+        "frames": 26,
+        "gaps": 27
+      }
+    },
+    "touchIngress": "C++ platform event bus injected by a Windows timer",
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "nonemptyScene": {
+    "report": {
+      "path": "native/tests/2d-poc/build/r7-frame-migration-shrink.json",
+      "sha256": "dd388bd136ddb1d3b3050bcdd8d26f91695df6d24c6b4e5259c03097e2dab082"
+    },
+    "rawLog": {
+      "path": "native/tests/2d-poc/build/frame-baseline-fotvfH/player.log",
+      "sha256": "cea0859a7a22bdcf974213554edf65a032bd4db8512f879d4183aa8b69f5ef66"
+    },
+    "measuredFrames": 254,
+    "afterCalibration": 10,
+    "pool": {
+      "before": 40,
+      "after": 16
+    },
+    "vmEntriesPerFrameAndGap": 0,
+    "engineJSInvocationsPerFrameAndGap": 0
+  },
+  "reproduction": {
+    "player": "native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe",
+    "currentData": "native/tests/2d-poc/build/r7-retire-user-data",
+    "legacyData": "native/tests/2d-poc/build/r7-geometry-registration-legacy-data",
+    "previousAcceptance": "docs/acceptance/native-r7-20261207/node-event-pointer-binding-migration.json",
+    "commands": [
+      "cmake --build native/tests/2d-poc/build/component-lifecycle-player-release/ --target native-2d-m6-gpu",
+      "node native/tests/2d-poc/run-frame-maintenance.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> ON --registered",
+      "node native/tests/2d-poc/run-frame-maintenance.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-geometry-registration-legacy-data <report> ON --legacy-sdk",
+      "node native/tests/2d-poc/run-ccobject-lifecycle-baseline.cjs native <output-directory> native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data --no-script-components",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-desktop-input",
+      "node native/tests/2d-poc/run-frame-baseline.cjs native/tests/2d-poc/build/component-lifecycle-player-release/native-2d-m6-gpu.exe native/tests/2d-poc/build/r7-retire-user-data <report> --native-builtin-shrink-sample"
+    ],
+    "specialtyCoverageEnvironment": {
+      "CC_NATIVE_FRAME_COVERAGE": "1"
+    }
+  }
+}
