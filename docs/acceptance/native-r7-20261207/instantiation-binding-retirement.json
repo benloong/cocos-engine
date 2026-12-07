@@ -1,0 +1,141 @@
+{
+  "implementation": "584a0d94078e592bc9106ea186b1817c6137159e",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "instantiateRuntime installer and clone registration packet and proxy",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-instantiation-binding-final-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "vm": "native/tests/2d-poc/build/r7-instantiation-binding-final-vm/results.json",
+    "focused": [
+      "native/tests/2d-poc/build/r7-instantiation-binding-final-projection-0/results.json",
+      "native/tests/2d-poc/build/r7-instantiation-binding-final-projection-1/results.json",
+      "native/tests/2d-poc/build/r7-instantiation-binding-final-projection-2/results.json"
+    ],
+    "defaults": "native/tests/2d-poc/build/r7-instantiation-binding-final-defaults.json",
+    "defaultsBaseline": "native/tests/2d-poc/build/r7-ui-shell-retirement-prefab-defaults.json",
+    "missingRegistration": "native/tests/2d-poc/build/r7-instantiation-binding-retirement-projection-0/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-instantiation-binding-final-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-instantiation-binding-final-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-instantiation-binding-final-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-instantiation-binding-final-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-instantiation-binding-final-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "focused": [
+    {
+      "name": "r7-instantiate-reentry",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-sprite-atlas-binding",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "states": {}
+    },
+    {
+      "name": "r7-native-control-views",
+      "status": "observed",
+      "trace": [
+        true,
+        true,
+        true,
+        [
+          71
+        ]
+      ],
+      "states": {}
+    }
+  ],
+  "vm": [
+    {
+      "name": "r5-closeout-vm-rebuild",
+      "status": "observed",
+      "trace": [
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        },
+        {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            101,
+            35,
+            true
+          ],
+          "activated": true,
+          "destroyed": true
+        }
+      ],
+      "states": {
+        "restarted": true
+      }
+    }
+  ],
+  "defaults": {
+    "equalVMs": 2,
+    "operations": 34
+  },
+  "registration": "The generated Cocos SWIG module did not register the free function. The final generated Node static binding is registered and exercised by the reentry, failure cleanup and shared references case.",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 378,
+    "end": 229,
+    "gap": 228,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "f5523a0c57580a325d0844705685bb2db9352a21ee4655f4b087f02d40118930"
+}
