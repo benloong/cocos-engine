@@ -743,11 +743,11 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** 截至已验收的 `7f86600987`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 17 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
+**剩余生产接线。** 截至已验收的 `c42a78eec4`，`cocos`、`native/cocos` 和 SWIG 配置仍有一个 `_install*` 方法名。`_installNativeShell` 命中 15 处，包含声明、注册及调用方探测。完成门禁要求调用、导出和旧分派协议一起清零，并通过正式包复验。
 
 | 剩余入口 | 生产职责及退场条件 |
 |---|---|
-| `_installNativeShell` | Node 包装、对象销毁、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
+| `_installNativeShell` | Node 包装、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
 | `_installNativeShell` | 通用实例化。JSB 保留资源图组装与序列化，Native 经生成绑定创建对象。复验共享引用、循环引用、重复实例化和失败回滚。 |
 | `_installNativeShell` | Sprite 和其余内置 UI 组件的构造适配、属性描述符和恢复。保留原始共享缓冲区，复验实际序列化、销毁和默认帧执行。 |
 
@@ -875,6 +875,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `b19df5947f` 将 Prefab 的默认模板组装、实例化选择和静态属性迁回薄壳，删除对应的 Native 标签分派。默认模板、原始 Symbol 异常、失败后模板保留和缓存重复实例化专项在前后版本一致。模板默认值、3 项 Prefab、39 项主表及实窗通过。正式包 225 个非空帧与 224 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 组装验收](acceptance/native-r7-20261207/prefab-assembly-shell.json)
 
 `7f86600987` 删除 Prefab 安装角色及其 C++ 描述符、构造和原值分派。薄壳调用现有生成属性和 SWIG 生成的 `compileCreateFunction`，原有 Native 缓存写入仍生效。Prefab 默认值前后两次 VM 共 34 次操作一致，运行时重建、3 项 Prefab、39 项主表和实窗通过。正式包 222 个非空帧与 222 个帧间区间均为零引擎 JS、零 VM API 入口。历史夹具通过内置 API 段，在用户组件注册处按当前限制终止。[Prefab 安装入口退场验收](acceptance/native-r7-20261207/prefab-installer-retirement.json)
+
+`c42a78eec4` 删除 CCObject 销毁安装角色及重复的请求、立即提交和字段清理分派。Native 对象仍由 C++ 提交销毁，脚本 CCObject 沿用已有的包装字段清理。销毁失败重试、VM 重建、3 项 Prefab、39 项主表与实窗通过。正式包 208 个非空帧与 207 个帧间区间均为零引擎 JS、零 VM API 入口。[对象销毁验收](acceptance/native-r7-20261207/object-destruction-retirement.json)
 
 #### R7 历史检查点
 
