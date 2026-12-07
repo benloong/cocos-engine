@@ -11,8 +11,16 @@ function installViewPolicyObserver(override) {
     };
     Object.defineProperty(wrapped,'length',{value:setup.length});jsb.Director._installPointerSources=wrapped;
 }
-function installViewPolicyFixture(cc,mode,override){
+function installViewPolicyFixture(cc,mode,override,withoutInstaller){
     const {director,view,screen,ResolutionPolicy:Policy}=cc,native=mode==='ON',restart=['ON','OLD'].includes(mode),load=director.loadScene;
+    if (withoutInstaller && override) {
+        const prototype = Policy.ContentStrategy.prototype;
+        const original = Object.getOwnPropertyDescriptor(prototype, 'strategy').get;
+        Object.defineProperty(prototype, 'strategy', {
+            configurable: true,
+            get() { ++globalThis.__viewPolicyState.reads; return Reflect.apply(original, this, []); },
+        });
+    }
     const check=(ok,why)=>{if(!ok)throw Error(why);};
     director.loadScene=function(_name,launched,unloaded){director.loadScene=load;director.runSceneImmediate(new cc.Scene('Resolution Policies'),unloaded,launched);setTimeout(()=>run().catch(error=>{console.error('VIEW_POLICY_FAILED '+error.stack);cc.game.end();}),250);return true;};
     async function run(){
@@ -25,8 +33,8 @@ function installViewPolicyFixture(cc,mode,override){
             ...[['canvasSize','get',0],['preApply','value',1],['apply','value',2],['postApply','value',1],['setContainerStrategy','value',1],['setContentStrategy','value',1],['getContentStrategy','value',0]].map(entry=>[Policy.prototype,...entry]),[visible,'init','value',1],
         ];
         const methods=entries.map(([owner,name,part])=>Object.getOwnPropertyDescriptor(owner,name)[part]);
-        const signatures=methods.map((fn,i)=>{const flag=Function.prototype.toString.call(fn).includes('[native code]');check(flag===(native&&!(override&&i===4)),'implementation '+i);if(!(override&&i===4))check(fn.length===entries[i][3]&&fn.name===(entries[i][2]==='value'?entries[i][1]:'get '+entries[i][1]),'metadata '+i);return flag;});
-        check(state.early===(['ON','BEFORE'].includes(mode)?1:0)&&!state.probed,'metadata/getter');
+        const signatures=methods.map((fn,i)=>{const flag=Function.prototype.toString.call(fn).includes('[native code]');check(flag===(native&&!withoutInstaller&&!(override&&i===4)),'implementation '+i);if(!(override&&i===4))check(fn.length===entries[i][3]&&fn.name===(entries[i][2]==='value'?entries[i][1]:'get '+entries[i][1]),'metadata '+i);return flag;});
+        check(state.early===(!withoutInstaller&&['ON','BEFORE'].includes(mode)?1:0)&&!state.probed,'metadata/getter');
         const cases={},observations=[],trace=[],symbol=Symbol('value'),sentinel=Symbol('error'),large=(1n<<239n)+17n;
         const encode=value=>typeof value==='bigint'?String(value)+'n':typeof value==='symbol'?String(value):typeof value==='number'?(Object.is(value,-0)?'-0':Number.isNaN(value)?'NaN':value):value;
         const driver={invoke(){try{this.result={value:Reflect.apply(this.method,this.owner,this.args)};}catch(error){this.result={threw:true,error};}}};
