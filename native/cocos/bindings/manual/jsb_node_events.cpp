@@ -63,18 +63,6 @@ v8::Local<v8::Object> callbackMap(se::Object *owner, bool create) {
     return map;
 }
 
-v8::Local<v8::Object> valueViews(se::Object *owner, bool create) {
-    auto *isolate = v8::Isolate::GetCurrent();
-    const auto context = isolate->GetCurrentContext();
-    const auto key = v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "cc.native-value-views"));
-    v8::Local<v8::Value> value;
-    if (owner->_getJSObject()->GetPrivate(context, key).ToLocal(&value) && value->IsObject()) return value.As<v8::Object>();
-    if (!create) return {};
-    auto table = v8::Object::New(isolate);
-    if (!table->SetPrototype(context, v8::Null(isolate)).FromMaybe(false) || !owner->_getJSObject()->SetPrivate(context, key, table).FromMaybe(false)) return {};
-    return table;
-}
-
 bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &result) {
     if (!view) {
         result.setNull();
@@ -84,12 +72,8 @@ bool resolveValueView(const cc::RuntimeEventTarget::Vec2View *view, se::Value &r
         se::Value value;
         if (se::NativePtrToObjectMap::isValid()) {
             if (auto *wrapper = se::NativePtrToObjectMap::findFirst(view->owner)) {
-                const auto table = valueViews(wrapper, false);
-                v8::Local<v8::Value> cached;
-                auto *isolate = v8::Isolate::GetCurrent();
-                if (!table.IsEmpty() && table->Get(isolate->GetCurrentContext(), view->slot).ToLocal(&cached) && cached->IsObject()) {
-                    se::internal::jsToSeValue(isolate, cached, &value);
-                }
+                if (view->slot == 0 && wrapper->_getClass() == __jsb_cc_UITransform_class &&
+                    !wrapper->getProperty("_anchorPoint", &value)) return false;
             }
         }
         if (!value.isObject() && !nativevalue_to_se(cc::Vec2(static_cast<float>(view->x), static_cast<float>(view->y)), value)) return false;
@@ -1296,12 +1280,6 @@ bool read_pointer_event_view(cc::PointerEvent &event, const se::Value &value) {
     return true;
 }
 
-bool cache_ui_transform_anchor_view(se::Object *owner, se::Object *anchor) {
-    if (owner->_getClass() != __jsb_cc_UITransform_class) return false;
-    const auto table = valueViews(owner, true);
-    return !table.IsEmpty() &&
-           table->Set(v8::Isolate::GetCurrent()->GetCurrentContext(), 0, anchor->_getJSObject()).FromMaybe(false);
-}
 void bind_node_event_prototypes(se::Object *event, se::Object *mouse, se::Object *touch) {
     eventPrototype.setObject(event, true);
     mousePrototype.setObject(mouse, true);
@@ -1329,7 +1307,6 @@ bool read_bound_node_event_view(cc::NodeEvent &, const se::Value &) { return fal
 bool register_node_events(se::Object *, const NativeNodeEventListener *) { return false; }
 void bind_node_event_prototypes(se::Object *, se::Object *, se::Object *) {}
 bool bind_node_event_processor(se::Object *) { return false; }
-bool cache_ui_transform_anchor_view(se::Object *, se::Object *) { return false; }
 bool dispatch_bound_node_event(cc::Node *, cc::NodeEvent &, const se::Value &, bool &) { return false; }
 bool ensure_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }
 bool existing_pointer_event_view(cc::PointerEvent &, se::Value &) { return false; }

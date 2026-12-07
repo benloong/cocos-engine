@@ -66,8 +66,6 @@ using Value = v8::Local<v8::Value>;
 using Object = v8::Local<v8::Object>;
 using Arguments = std::vector<Value>;
 enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
-              COORDINATE_GET,
-              COORDINATE_SET,
               NO_SETTER,
               VIEW_GET,
               VIEW_SET,
@@ -138,8 +136,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               CLONE_DO_INSTANTIATE,
               CLONE_NESTED,
               UI_BACKEND_CALL,
-              UI_OPACITY_VALUE_GET,
-              UI_OPACITY_VALUE_SET,
               COLOR_GET,
               COLOR_SET,
               COLOR_SET_VALUE,
@@ -180,10 +176,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               GEOMETRY_PLANE,
               GEOMETRY_FRUSTUM,
               BASE_CONSTRUCTOR_CALL,
-              UI_VIEW_GET,
-              UI_VIEW_SET,
-              UI_SCALAR_GET,
-              UI_SCALAR_SET,
               BOUND_RENDER_ENTITY_CONSTRUCTOR,
               COMPONENT_ACTIVATE,
               RENDERER_SHELL_PRE_DESTROY,
@@ -199,7 +191,7 @@ std::vector<StrictMethod> strictMethods;
 se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, classRegistry, serializationState, applyBuiltin;
-se::Value componentState, uiSize, uiVec2, callBuiltin, booleanBuiltin;
+se::Value componentState, uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
@@ -414,12 +406,6 @@ bool allocate(Value constructor, Value& result) {
     result = object;
     return true;
 }
-bool math(bool rotation, bool scale, Value& result) {
-    se::Value view;
-    if (!cc::bindings::createNodeMathView(rotation ? quat : vec3, valueType, rotation, scale, view, fail)) return false;
-    result = js(view);
-    return true;
-}
 void callback(const v8::FunctionCallbackInfo<v8::Value>& args) {
     Arguments arguments;
     for (int i = 0; i < args.Length(); ++i) arguments.push_back(args[i]);
@@ -470,22 +456,6 @@ bool tagAssetMethod(Value method, Method kind, Arguments captures) {
     for (uint32_t i = 0; i < captures.size(); ++i) data->CreateDataProperty(context(), i + 1, captures[i]).Check();
     return method.As<v8::Object>()->SetPrivate(context(), methodKey.Get(isolate()), data).FromMaybe(false);
 }
-bool accessor(Value owner, Value name, Method getter, Method setter, Arguments captures, bool configurable = true, bool enumerable = true) {
-    Value getMethod, setMethod;
-    const auto descriptor = v8::Object::New(isolate());
-    if (!make(getter, "get", 0, captures, getMethod)) return false;
-    descriptor->CreateDataProperty(context(), key("get"), getMethod).Check();
-    if (setter != NO_SETTER) {
-        if (!make(setter, "set", 1, captures, setMethod)) return false;
-        descriptor->CreateDataProperty(context(), key("set"), setMethod).Check();
-    }
-    if (configurable || enumerable) {
-        descriptor->CreateDataProperty(context(), key("configurable"), v8::Boolean::New(isolate(), configurable)).Check();
-        descriptor->CreateDataProperty(context(), key("enumerable"), v8::Boolean::New(isolate(), enumerable)).Check();
-    }
-    return define(owner, name, descriptor);
-}
-
 bool each(Value iterable, const std::function<bool(Value)>& body, bool* stop = nullptr) {
     Object boxed;
     Value method, iterator, next;
@@ -664,30 +634,14 @@ bool clearRestoredComponent(Value receiver) {
     root(arguments, slot);
     return cc::bindings::clearComponentStateSlot(componentState, componentClassOperations, slot, fail);
 }
-bool readUIMathTypes() {
-    if (uiSize.isObject() && uiVec2.isObject()) return true;
+bool readUIVectorType() {
+    if (uiVec2.isObject()) return true;
     if (!legacy.isObject()) return false;
     auto *runtime = legacy.toObject();
-    se::Value size, vector;
-    if (!runtime->getProperty("Size", &size) || !size.isObject() || !size.toObject()->isFunction() ||
-        !runtime->getProperty("Vec2", &vector) || !vector.isObject() || !vector.toObject()->isFunction()) return false;
-    uiSize.setObject(size.toObject(), true);
+    se::Value vector;
+    if (!runtime->getProperty("Vec2", &vector) || !vector.isObject() || !vector.toObject()->isFunction()) return false;
     uiVec2.setObject(vector.toObject(), true);
     return true;
-}
-bool uiMath(bool size, Value& result) {
-    if (!readUIMathTypes()) return false;
-    const auto constructor = js(size ? uiSize : uiVec2);
-    Value parent;
-    if (constructor->IsProxy()) {
-        if (!call(js(reflectPrototype), undefined(), {constructor}, parent)) return false;
-    } else
-        parent = constructor.As<v8::Object>()->GetPrototype();
-    if (parent->StrictEquals(js(valueType))) {
-        if (!allocate(constructor, result)) return false;
-    } else if (!construct(parent, {}, constructor, result))
-        return false;
-    return set(result, size ? "width" : "x", v8::Integer::New(isolate(), 0)) && set(result, size ? "height" : "y", v8::Integer::New(isolate(), 0));
 }
 bool componentValue(Value constructor, Value& result) {
     Value parent;
@@ -880,50 +834,6 @@ bool installSpriteShell(Value prototype, Value descriptors, Value setup) {
            cc::bindings::installSpriteCenterMethods(owner, snapshot);
 }
 
-bool initializeUITransform(Value receiver) {
-    Value size, anchor;
-    if (!uiMath(true, size) || !uiMath(false, anchor)) return false;
-    auto properties = v8::Object::New(isolate());
-    if (!describeAccessor(properties, "width", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getWidth"), key("setWidth")}, true) || !describeAccessor(properties, "height", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getHeight"), key("setHeight")}, true) || !defineAll(size, properties)) return false;
-    properties = v8::Object::New(isolate());
-    if (!describeAccessor(properties, "x", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getAnchorX"), key("setAnchorX")}, true) || !describeAccessor(properties, "y", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getAnchorY"), key("setAnchorY")}, true) || !defineAll(anchor, properties)) return false;
-    properties = v8::Object::New(isolate());
-    const auto native = descriptor();
-    native->CreateDataProperty(context(), key("writable"), v8::True(isolate())).Check();
-    native->CreateDataProperty(context(), key("value"), receiver).Check();
-    properties->CreateDataProperty(context(), key("_native"), native).Check();
-    if (!describeAccessor(properties, "_contentSize", UI_VIEW_GET, UI_VIEW_SET, {size, receiver, key("setContentSizeXY"), key("width"), key("height")}, false) || !describeAccessor(properties, "_anchorPoint", UI_VIEW_GET, UI_VIEW_SET, {anchor, receiver, key("setAnchorPointXY"), key("x"), key("y")}, false) || !describeAccessor(properties, "_priority", UI_SCALAR_GET, UI_SCALAR_SET, {receiver, key("getPriority"), key("setPriority")}, false) || !defineAll(receiver, properties)) return false;
-    se::Value owner, anchorView;
-    se::internal::jsToSeValue(isolate(), receiver, &owner);
-    se::internal::jsToSeValue(isolate(), anchor, &anchorView);
-    return cache_ui_transform_anchor_view(owner.toObject(), anchorView.toObject());
-}
-bool typedArray(const char* name, Arguments arguments, Value& result);
-bool initializeWidget(Value receiver, Value info) {
-    Value buffer, values;
-    if (!get(info, "alignment", buffer) || !typedArray("Float64Array", {buffer}, values)) return false;
-    for (unsigned part = 0; part < 2; ++part) {
-        Value view;
-        if (!(part == 0 ? math(false, false, view) : uiMath(true, view))) return false;
-        const char* const position[]{"x", "y", "z"};
-        const char* const size[]{"width", "height"};
-        const auto keys = v8::Array::New(isolate(), part == 0 ? 3 : 2);
-        for (unsigned i = 0; i < (part == 0 ? 3U : 2U); ++i) {
-            const auto name = key(part == 0 ? position[i] : size[i]);
-            if (!keys->CreateDataProperty(context(), i, name).FromMaybe(false) || !accessor(view, name, COORDINATE_GET, COORDINATE_SET,
-                                                                                            {values, v8::Integer::New(isolate(), part == 0 ? 0 : 3), v8::Integer::NewFromUnsigned(isolate(), i)})) return false;
-        }
-        if (!cc::bindings::installNativeNodeVectorAccessor(receiver, key(part == 0 ? "_lastPos" : "_lastSize"), view, keys)) return false;
-    }
-    return set(receiver, "_lockFlags", v8::Integer::New(isolate(), 0));
-}
-bool typedArray(const char* name, Arguments arguments, Value& result) {
-    Value constructor;
-    if (!get(context()->Global(), name, constructor)) return false;
-    // Native typed-array constructors run native code; user replacements are
-    // selected at the same position and receive the original argument list.
-    return construct(constructor, std::move(arguments), constructor, result);
-}
 bool loopLength(Value list, uint32_t index, bool& inside);
 const cc::bindings::ComponentRestoreAdapters& componentRestoreAdapters() {
     static const cc::bindings::ComponentRestoreAdapters adapters{
@@ -1719,7 +1629,7 @@ bool copyNativeCloneViews(cc::Component* target, Value receiver) {
     if (auto* label = cc::Component::cast<cc::Label>(target)) {
         if (!nativeCloneAsset(label->getFontAsset(), value) || !set(receiver, "_font", value) || !set(receiver, "_isSystemFontUsed", v8::Boolean::New(isolate(), !label->getFontAsset()))) return false;
         if (!nativeCloneColor(label->getOutlineColor(), value) || !set(receiver, "_outlineColor", value) || !nativeCloneColor(label->getShadowColor(), value) || !set(receiver, "_shadowColor", value)) return false;
-        if (!readUIMathTypes() || !componentValue(js(uiVec2), value) || !set(value, "x", v8::Number::New(isolate(), label->getShadowOffsetX())) || !set(value, "y", v8::Number::New(isolate(), label->getShadowOffsetY())) || !set(receiver, "_shadowOffset", value)) return false;
+        if (!readUIVectorType() || !componentValue(js(uiVec2), value) || !set(value, "x", v8::Number::New(isolate(), label->getShadowOffsetX())) || !set(value, "y", v8::Number::New(isolate(), label->getShadowOffsetY())) || !set(receiver, "_shadowOffset", value)) return false;
     } else if (auto* graphics = cc::Component::cast<cc::Graphics>(target)) {
         const auto& geometry = graphics->getGeometry();
         if (!nativeCloneColor(geometry.strokeColor, value) || !set(receiver, "_strokeColor", value) || !nativeCloneColor(geometry.fillColor, value) || !set(receiver, "_fillColor", value)) return false;
@@ -2996,20 +2906,12 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
         const uint32_t offset = coordinate < 3 ? 0 : coordinate < 7 ? 3
                                                                     : 7;
         const char* axes[]{"x", "y", "z", "w"};
-        Value setter, data, kind, values, captured;
+        Value setter;
         if (!passiveProperty(receiver, key(axes[coordinate - offset]), "set", setter)) return false;
         se::Value wrapper;
         root(setter, wrapper);
-        if (cc::bindings::isNodePrefabCoordinateSetter(wrapper, offset, coordinate - offset,
-                                                      node->peekScriptTransformState()->values)) return true;
-        if (!tagged(setter, data) || !data->IsArray() ||
-            !get(data, "0", kind) || !kind->StrictEquals(v8::Integer::New(isolate(), COORDINATE_SET)) ||
-            !get(data, "1", values) || !values->IsFloat64Array() || values->IsProxy() ||
-            !get(data, "2", captured) || !captured->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), offset)) ||
-            !get(data, "3", captured) || !captured->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), coordinate - offset))) return false;
-        const auto view = values.As<v8::Float64Array>();
-        return view->ByteOffset() == 0 && view->Length() > coordinate && !view->Buffer()->WasDetached() &&
-               view->Buffer()->GetBackingStore()->Data() == node->peekScriptTransformState()->values;
+        return cc::bindings::isNodePrefabCoordinateSetter(wrapper, offset, coordinate - offset,
+                                                        node->peekScriptTransformState()->values);
     }
     if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
         auto* component = cc::CCObject::cast<cc::Component>(instance);
@@ -3442,7 +3344,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
     if (kind == UI_CTOR) {
         Value setup, type;
         if (!capture(3, setup) || !get(setup, "name", type)) return false;
-        if (!componentState.isObject() || (type->StrictEquals(key("UITransform")) && !readUIMathTypes())) return capture(2, method) && call(method, receiver, arguments, result);
+        if (!componentState.isObject()) return capture(2, method) && call(method, receiver, arguments, result);
         if (!input("_componentBindingInfo", {receiver}, value)) return false;
         if (!truth(value)) return capture(1, value) && defineAll(receiver, value.As<v8::Object>());
         if (!get(value, "id", other) || !set(receiver, "_id", other) || !set(receiver, "_name", key("")) || !set(receiver, "_sceneGetter", v8::Null(isolate())) || !set(receiver, "__prefab", v8::Null(isolate())) || !installComponentState(receiver)) return false;
@@ -3451,8 +3353,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             Value object, calls, facade;
             if (!objectMethod("create", object, method) || !get(setup, "calls", calls) || !call(method, object, {calls}, facade) || !set(receiver, "_native", facade) || !get(receiver, "_native", facade) || !set(facade, "receiver", receiver)) return false;
         }
-        if (type->StrictEquals(key("UITransform"))) return initializeUITransform(receiver);
-        if (type->StrictEquals(key("Widget"))) return initializeWidget(receiver, value);
         if (type->StrictEquals(key("Button")) || type->StrictEquals(key("Toggle")) || type->StrictEquals(key("ToggleContainer"))) return initializeControl(receiver, value);
         Value renderer;
         if (!get(setup, "baseRenderer", renderer)) return false;
@@ -3461,12 +3361,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (renderer->IsObject()) return initializeRenderer(receiver, value, type, renderer);
         if (type->StrictEquals(key("Camera")) && componentColor.isObject() && componentRect.isObject()) return initializeCamera(receiver);
         if (type->StrictEquals(key("RichText")) && componentColor.isObject()) return initializeRichText(receiver);
-        if (type->StrictEquals(key("Canvas")) || type->StrictEquals(key("RenderRoot2D"))) return true;
-        if (type->StrictEquals(key("UIOpacity"))) {
-            const auto properties = v8::Object::New(isolate());
-            Value object, property;
-            return objectMethod("defineProperty", object, method) && describeAccessor(properties, "_opacity", UI_OPACITY_VALUE_GET, UI_OPACITY_VALUE_SET, {}, true) && get(properties, "_opacity", property) && call(method, object, {receiver, key("_opacity"), property}, ignored);
-        }
         return get(setup, "initialize", method) && call(method, undefined(), {receiver, value}, ignored);
     }
     if (kind == CONTROL_COLOR_GET || kind == CONTROL_COLOR_SET) {
@@ -3522,14 +3416,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         for (uint32_t i = 0; i < arguments.size(); ++i) args->CreateDataProperty(context(), i, arguments[i]).Check();
         return call(invoker, method, {target, args}, result);
     }
-    if (kind == UI_OPACITY_VALUE_GET || kind == UI_OPACITY_VALUE_SET) return get(receiver, kind == UI_OPACITY_VALUE_GET ? "getOpacity" : "setOpacity", method) && call(method, receiver, kind == UI_OPACITY_VALUE_GET ? Arguments{} : Arguments{arg(0)}, result);
-    if (kind == UI_VIEW_GET) return capture(1, result);
-    if (kind == UI_VIEW_SET) {
-        if (!truth(arg(0))) return true;
-        Value owner, first, second;
-        return capture(2, owner) && capture(3, name) && get(owner, name, method) && capture(4, name) && get(arg(0), name, first) && capture(5, name) && get(arg(0), name, second) && call(method, owner, {first, second}, ignored);
-    }
-    if (kind == UI_SCALAR_GET || kind == UI_SCALAR_SET) return capture(1, value) && capture(kind == UI_SCALAR_GET ? 2 : 3, name) && get(value, name, method) && call(method, value, kind == UI_SCALAR_GET ? Arguments{} : Arguments{arg(0)}, result);
     if (kind == VIEW_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == VIEW_SET) return capture(1, name) && set(receiver, name, arg(0));
     if (kind == BUFFER_GET || kind == BUFFER_SET || kind == BIT_GET || kind == BIT_SET) {
@@ -3545,11 +3431,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         // A compound assignment retains its selected typed-array reference.
         return set(value, index, v8::Integer::New(isolate(), truth(arg(0)) ? number | mask : number & ~mask));
-    }
-    if (kind == COORDINATE_GET || kind == COORDINATE_SET) {
-        Value values, offset, index, property;
-        if (!capture(1, values) || !capture(2, offset) || !capture(3, index) || !add_native_pointer_values(offset, index, property)) return false;
-        return kind == COORDINATE_GET ? get(values, property, result) : set(values, property, arg(0));
     }
     return false;
 }
@@ -3602,7 +3483,7 @@ void initialize() {
     root(method, defineProperty);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         strictMethods.clear();
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiSize, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &classRegistry, &serializationState, &applyBuiltin, &componentState, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &componentColor, &componentRect, &componentValueType, &cloneRuntime, &cloneCleanup, &cloneValueDescriptor, &cloneNestedCallback, &maskFieldGet, &maskFieldSet, &renderEntityClass}) value->setUndefined();
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
@@ -4141,20 +4022,13 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         if (!get(setup, "name", value)) return false;
         Value calls, initialize, facade;
         if (!get(setup, "calls", calls) || !get(setup, "initialize", initialize) || !get(setup, "facade", facade)) return false;
-        // Previous bundles describe only UITransform; their constructor remains supported.
-        if (value->StrictEquals(key("UITransform")) || (calls->IsObject() && initialize->IsFunction() && facade->IsBoolean())) {
+        if (calls->IsObject() && initialize->IsFunction() && facade->IsBoolean()) {
             Value backend, expected, original;
             if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptor", expected) || !expected->IsObject() || !own(expected.As<v8::Object>(), "value", original) || !get(setup, "backend", backend) || !backend->IsObject()) return false;
             const auto snapshot = v8::Object::New(isolate());
             snapshot->CreateDataProperty(context(), key("_ctor"), expected).Check();
             if (!installMember(prototype.As<v8::Object>(), snapshot, "_ctor", UI_CTOR, 0, false, NO_SETTER, {backend, original, setup})) return false;
             if (!configureControl(setup, prototype.As<v8::Object>(), backend)) return false;
-            if (value->StrictEquals(key("UIOpacity"))) {
-                Value restoration, members;
-                if (!get(setup, "restoration", restoration)) return false;
-                if (restoration->IsObject() && (!get(restoration, "descriptors", members) || !members->IsObject() ||
-                                                !installMember(prototype.As<v8::Object>(), members.As<v8::Object>(), "opacity", FIELD_GET, 0, true, NO_SETTER, {key("_opacity")}, true, true))) return false;
-            }
             if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
     }
