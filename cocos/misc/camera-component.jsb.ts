@@ -88,9 +88,7 @@ export function bindCamera (declaration: any): any {
             set (value) { this._targetTexture = value; },
         },
     };
-    const nativeProperties = jsb.Node._installNativeShell?.length === 5
-        ? jsb.Node._installNativeShell(undefined, { cameraViews: { properties, mask, color: Color } }) : undefined;
-    Object.defineProperties(proto, nativeProperties || properties);
+    Object.defineProperties(proto, properties);
     proto._createCamera = function () { this._native.createCamera(); };
     proto._onTargetTextureChanged = function () { this.node?.emit(declaration.TARGET_TEXTURE_CHANGE, this); };
     proto._restoreNativeProperties = function () {

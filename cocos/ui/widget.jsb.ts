@@ -3,8 +3,6 @@ import { registerUIComponent } from '../2d/framework/native-ui-component.jsb';
 import { Vec3 } from '../core/math/vec3';
 import { Size } from '../core/math/size';
 
-declare const jsb: any;
-
 export function bindWidget (declaration: any): any {
     const fields = ['top', 'bottom', 'left', 'right', 'horizontalCenter', 'verticalCenter', 'alignFlags', 'alignMode'];
     const type = registerUIComponent('Widget', declaration, (self, info) => {
@@ -55,10 +53,5 @@ export function bindWidget (declaration: any): any {
     property('_originalHeight', 'getOriginalHeight', 'setOriginalHeight');
     proto.setDirty = function () { this._native.setDirty(); };
     proto.updateAlignment = function () { this._native.updateAlignment(); };
-    if (jsb.Node._installNativeShell?.length === 5) {
-        jsb.Node._installNativeShell(undefined, { widget: {
-            prototype: proto, descriptors: Object.getOwnPropertyDescriptors(proto),
-        } });
-    }
     return type;
 }

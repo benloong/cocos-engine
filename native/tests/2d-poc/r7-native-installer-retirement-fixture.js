@@ -1,7 +1,7 @@
 ccObjectLifecycleCaseNames = () => [
     'r7-native-sibling-order', 'r7-native-layout-signals', 'r7-retired-installers', 'r7-jsb-class-registry',
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
-    'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view',
+    'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -87,6 +87,31 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     const { DirectorEvent, Node, Scene, UITransform, director } = cc;
+    if (caseName === 'r7-native-widget-api') {
+        const scene = new Scene('Native Widget API');
+        const parent = new Node('Parent');
+        const child = new Node('Child');
+        scene.addChild(parent);
+        parent.addChild(child);
+        parent.addComponent(UITransform).setContentSize(200, 100);
+        child.addComponent(UITransform).setContentSize(20, 10);
+        const widget = child.addComponent(cc.Widget);
+        widget.target = parent;
+        widget.isAlignLeft = true;
+        widget.left = 12;
+        director.runSceneImmediate(scene);
+        widget.updateAlignment();
+        const initial = child.position.x;
+        widget.left = 24;
+        widget.setDirty();
+        widget.updateAlignment();
+        const updated = child.position.x;
+        if (widget.target !== parent || !widget.isAlignLeft || widget.left !== 24 || initial !== -78 || updated !== -66) {
+            throw new Error(JSON.stringify({ initial, updated, left: widget.left, isAlignLeft: widget.isAlignLeft }));
+        }
+        return { case: caseName, status: 'observed', trace: [initial, updated], states: {} };
+    }
+
     if (caseName === 'r7-native-canvas-view') {
         const { Camera, Canvas, ResolutionPolicy, screen, view } = cc;
         const scene = new Scene('Canvas view metrics');

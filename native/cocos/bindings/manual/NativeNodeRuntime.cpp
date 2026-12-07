@@ -88,8 +88,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               COMPONENT_PUBLIC_VIEW,
               NODE_INSTANTIATE,
               VALUE_TYPE_SET,
-              CAMERA_VIEW_GET,
-              CAMERA_VIEW_SET,
               COLOR_TO_BITS,
               COLOR_EQUALS,
               RECT_SET_VALUE,
@@ -200,9 +198,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ASSET_CACHE_LOOKUP,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
-              WIDGET_PUBLIC_GET,
-              WIDGET_PUBLIC_SET,
-              WIDGET_PUBLIC_CALL,
               CONSTANT_GET,
               PIPELINE_INIT,
               PIPELINE_DESTROY,
@@ -920,21 +915,6 @@ bool activateComponent(Value receiver, Value enabled, bool changeLocal) {
     return activateComponent(supplied);
 }
 
-bool copyEnumerable(Value source, Object target) {
-    if (source->IsNullOrUndefined()) return true;
-    Object boxed;
-    v8::Local<v8::Array> keys;
-    if (!source->ToObject(context()).ToLocal(&boxed) || !boxed->GetOwnPropertyNames(context(), v8::ALL_PROPERTIES, v8::KeyConversionMode::kConvertToString).ToLocal(&keys)) return false;
-    for (uint32_t i = 0; i < keys->Length(); ++i) {
-        Value name, property, enumerable, value;
-        if (!keys->Get(context(), i).ToLocal(&name)) return false;
-        if (!boxed->GetOwnPropertyDescriptor(context(), name.As<v8::Name>()).ToLocal(&property)) return false;
-        if (property->IsUndefined()) continue;
-        if (!get(property, "enumerable", enumerable)) return false;
-        if (truth(enumerable) && (!get(source, name, value) || !target->CreateDataProperty(context(), name.As<v8::Name>(), value).FromMaybe(false))) return false;
-    }
-    return true;
-}
 const cc::bindings::ComponentStateOperations& componentStateOperations() {
     static const cc::bindings::ComponentStateOperations operations{
         fail,
@@ -3706,68 +3686,6 @@ bool installSpritePublic(Object prototype, Object descriptors, Value setup) {
            cc::bindings::installSpriteMaterialSync(owner, snapshot, cc::bindings::raiseComponentTypeError) &&
            cc::bindings::installSpriteMaterialRefresh(owner, snapshot, cc::bindings::raiseComponentTypeError);
 }
-bool installWidgetPublic(Object prototype, Object descriptors) {
-    const auto adapt = [&](Value original, Method kind, const Arguments& captures, int length, Value& result) {
-        Value name, descriptor;
-        if (!get(original, "name", name) || !name->IsString() || !original.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("prototype")).ToLocal(&descriptor)) return false;
-        const v8::String::Utf8Value text(isolate(), name);
-        if (!*text || !make(kind, *text, length, captures, result, descriptor->IsObject(), true)) return false;
-        if (descriptor->IsObject()) {
-            Value prototype;
-            if (!get(result, "prototype", prototype)) return false;
-            v8::PropertyDescriptor constructor(result, true);
-            constructor.set_configurable(true);
-            constructor.set_enumerable(false);
-            if (!prototype.As<v8::Object>()->DefineProperty(context(), key("constructor"), constructor).FromMaybe(false)) return false;
-        }
-        return true;
-    };
-    const auto property = [&](const char* name, const char* getter, const char* setter, int index = -1) {
-        Value expected, current, read, write, selected, configurable, enumerable;
-        if (!get(descriptors, name, expected) || !prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
-        if (!expected->IsObject() || !current->IsObject() || !get(current, "configurable", configurable) || !configurable->IsTrue()) return true;
-        if (!get(expected, "get", read) || !get(current, "get", selected)) return false;
-        if (!read->StrictEquals(selected)) return true;
-        if (!adapt(read, WIDGET_PUBLIC_GET, {key(getter)}, 0, read) || !get(current, "set", write)) return false;
-        if (setter) {
-            if (!get(expected, "set", selected)) return false;
-            if (write->StrictEquals(selected) && !adapt(write, WIDGET_PUBLIC_SET, {key(setter), v8::Integer::New(isolate(), index)}, 1, write)) return false;
-        }
-        if (!get(current, "enumerable", enumerable)) return false;
-        v8::PropertyDescriptor descriptor(read, write);
-        descriptor.set_configurable(true);
-        descriptor.set_enumerable(truth(enumerable));
-        return prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false);
-    };
-    if (!property("target", "getTarget", "setTarget") || !property("_target", "getTarget", "setStoredTarget")) return false;
-    int index = 0;
-    for (const char* suffix : {"Top", "Bottom", "Left", "Right", "HorizontalCenter", "VerticalCenter"}) {
-        const std::string part(suffix);
-        if (!property(("isAbsolute" + part).c_str(), ("getIsAbsolute" + part).c_str(), ("setIsAbsolute" + part).c_str()) ||
-            !property(("_isAbs" + part).c_str(), ("getIsAbsolute" + part).c_str(), "setStoredAbsolute", index++) ||
-            !property(("isAlign" + part).c_str(), ("getIsAlign" + part).c_str(), ("setIsAlign" + part).c_str())) return false;
-    }
-    for (const auto& entry : {std::pair<const char*, const char*>{"isStretchWidth", "getIsStretchWidth"}, {"isStretchHeight", "getIsStretchHeight"}})
-        if (!property(entry.first, entry.second, nullptr)) return false;
-    const char* const names[]{"_dirty", "_hadAlignOnce", "_originalWidth", "_originalHeight"};
-    const char* const getters[]{"getDirty", "getHadAlignOnce", "getOriginalWidth", "getOriginalHeight"};
-    const char* const setters[]{"setDirtyValue", "setHadAlignOnce", "setOriginalWidth", "setOriginalHeight"};
-    for (unsigned i = 0; i < 4; ++i)
-        if (!property(names[i], getters[i], setters[i])) return false;
-    for (const char* name : {"setDirty", "updateAlignment"}) {
-        Value expected, current, original, selected, configurable, enumerable, writable, replacement;
-        if (!get(descriptors, name, expected) || !prototype->GetOwnPropertyDescriptor(context(), key(name)).ToLocal(&current)) return false;
-        if (!expected->IsObject() || !current->IsObject() || !get(current, "configurable", configurable) || !configurable->IsTrue()) continue;
-        if (!get(expected, "value", original) || !get(current, "value", selected)) return false;
-        if (!original->StrictEquals(selected)) continue;
-        if (!adapt(original, WIDGET_PUBLIC_CALL, {key(name)}, 0, replacement) || !get(current, "writable", writable) || !get(current, "enumerable", enumerable)) return false;
-        v8::PropertyDescriptor descriptor(replacement, truth(writable));
-        descriptor.set_configurable(true);
-        descriptor.set_enumerable(truth(enumerable));
-        if (!prototype->DefineProperty(context(), key(name), descriptor).FromMaybe(false)) return false;
-    }
-    return true;
-}
 bool labelPublicCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
     Value setup, field, backend, value, native, method, ignored;
     if (!data->Get(context(), 1).ToLocal(&setup) || !data->Get(context(), 2).ToLocal(&field) || !data->Get(context(), 3).ToLocal(&backend)) return false;
@@ -4237,10 +4155,9 @@ bool vec2ConstructorCall(Method kind, Object data, Value receiver, const Argumen
     if ((inputs->Length() > 0 && !get(inputs, v8::Integer::New(isolate(), 0), x)) || (inputs->Length() > 1 && !get(inputs, v8::Integer::New(isolate(), 1), y))) return false;
     return initializeVec2(result, x, y);
 }
-bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& arguments, Value& result) {
+bool componentColorAndRectCall(Method kind, Value receiver, const Arguments& arguments, Value& result) {
     const auto arg = [&](size_t i) -> Value { return i < arguments.size() ? arguments[i] : undefined(); };
-    const auto capture = [&](uint32_t index, Value& value) { return data->Get(context(), index).ToLocal(&value); };
-    Value setup, name, value, other, native, method, ignored;
+    Value value, other;
     result = undefined();
     if (kind == COLOR_EQUALS) {
         // Capture the receiver's storage before the falsy argument check, then
@@ -4296,70 +4213,7 @@ bool cameraShellCall(Method kind, Object data, Value receiver, const Arguments& 
         result = kind == RECT_EQUALS ? Value(v8::True(isolate())) : receiver;
         return true;
     }
-    if (!capture(1, setup) || !capture(2, name)) return false;
-    const v8::String::Utf8Value text(isolate(), name);
-    const std::string_view field(*text, text.length());
-    const char* alias = field == "clearColor" ? "_color" : field == "rect"        ? "_rect"
-                                                       : field == "targetTexture" ? "_targetTexture"
-                                                       : field == "_camera"       ? "camera"
-                                                                                  : nullptr;
-    if (alias) return kind == CAMERA_VIEW_GET ? get(receiver, alias, result) : set(receiver, alias, arg(0));
-    if (field == "visibility") {
-        Value mask, invoker;
-        if (kind == CAMERA_VIEW_SET) {
-            int order;
-            bool unordered;
-            if (!compare_native_pointer_values(arg(0), v8::Integer::New(isolate(), 0), order, unordered) || !set(receiver, "_signedVisibility", v8::Boolean::New(isolate(), !unordered && order < 0))) return false;
-        }
-        if (!get(setup, "mask", mask) || !get(mask, kind == CAMERA_VIEW_GET ? "get" : "set", method) || !get(method, "call", invoker)) return false;
-        if (kind == CAMERA_VIEW_SET) {
-            uint32_t bits;
-            return bitwise_native_pointer_values(arg(0), v8::Integer::New(isolate(), 0), true, value) && value->Uint32Value(context()).To(&bits) && invokeCall(method, invoker, receiver, {v8::Integer::NewFromUnsigned(isolate(), bits)}, ignored);
-        }
-        if (!invokeCall(method, invoker, receiver, {}, result) || !get(receiver, "_signedVisibility", value)) return false;
-        if (truth(value)) {
-            if (!bitwise_native_pointer_values(result, v8::Integer::New(isolate(), 0), true, result)) return false;
-        }
-        return true;
-    }
-    if (field == "camera") return get(receiver, "_native", native) && dynamic(native, "getCamera", {}, result);
-    if (field == "_color") {
-        if (kind == CAMERA_VIEW_GET) {
-            if (!get(receiver, "_native", native)) return false;
-            value = undefined();
-            if (!native->IsNullOrUndefined() && !dynamic(native, "getColor", {}, value)) return false;
-            if (!value->IsUndefined()) {
-                if (!get(receiver, "_lastColor", other)) return false;
-                if (!value->StrictEquals(other)) {
-                    Value color;
-                    if (!set(receiver, "_lastColor", value) || !get(setup, "color", color) || !get(color, "fromUint32", method) || !get(receiver, "_colorValue", other) || !call(method, color, {other, value}, ignored)) return false;
-                }
-            }
-            return get(receiver, "_colorValue", result);
-        }
-        if (!get(receiver, "_colorValue", value) || !dynamic(value, "set", {arg(0)}, ignored) || !get(setup, "color", value) || !dynamic(value, "toUint32", {arg(0)}, other) || !set(receiver, "_lastColor", other)) return false;
-        return get(receiver, "_native", native) && get(native, "setColor", method) && get(receiver, "_lastColor", value) && call(method, native, {value}, ignored);
-    }
-    if (field == "_rect") {
-        if (kind == CAMERA_VIEW_SET) return set(receiver, "_rectValue", arg(0)) && get(receiver, "_lastViewport", value) && dynamic(value, "set", {arg(0)}, ignored) && get(receiver, "_native", native) && dynamic(native, "setViewport", {arg(0)}, ignored);
-        if (!get(receiver, "_native", native)) return false;
-        value = undefined();
-        if (!native->IsNullOrUndefined() && !dynamic(native, "getViewport", {}, value)) return false;
-        if (truth(value)) {
-            if (!get(receiver, "_lastViewport", other) || !dynamic(other, "equals", {value}, other)) return false;
-            if (!truth(other) && (!get(receiver, "_lastViewport", other) || !dynamic(other, "set", {value}, ignored) || !get(receiver, "_rectValue", other) || !dynamic(other, "set", {value}, ignored))) return false;
-        }
-        return get(receiver, "_rectValue", result);
-    }
-    if (field == "_targetTexture") {
-        if (!get(receiver, "_native", native)) return false;
-        if (kind == CAMERA_VIEW_SET) return dynamic(native, "setTargetTexture", {arg(0)}, ignored);
-        result = undefined();
-        if (!native->IsNullOrUndefined() && !dynamic(native, "getTargetTexture", {}, result)) return false;
-        if (!truth(result)) result = v8::Null(isolate());
-        return true;
-    }
-    return fail("Invalid Camera shell operation");
+    return false;
 }
 const cc::bindings::WritableComponentAdapters& writableComponentAdapters() {
     static const cc::bindings::WritableComponentAdapters adapters{
@@ -5102,18 +4956,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return get(receiver, "_objFlags", value) && value->Int32Value(context()).To(&flags) && set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 1));
     }
-    if (kind == WIDGET_PUBLIC_GET || kind == WIDGET_PUBLIC_SET || kind == WIDGET_PUBLIC_CALL) {
-        Value native, method;
-        if (!capture(1, name) || !get(receiver, "_native", native) || !get(native, name, method)) return false;
-        Arguments values;
-        if (kind == WIDGET_PUBLIC_SET) {
-            Value index;
-            if (!capture(2, index)) return false;
-            if (index.As<v8::Int32>()->Value() >= 0) values.push_back(index);
-            values.push_back(arg(0));
-        }
-        return call(method, native, values, kind == WIDGET_PUBLIC_GET ? result : ignored);
-    }
     if (kind == CONSTANT_GET) return capture(1, result);
     if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
         Value setup, builders;
@@ -5695,7 +5537,7 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
     if (kind >= RENDERER_SHELL_PRE_DESTROY && kind <= GRAPHICS_MASK_SET) return rendererShellCleanup(kind, data, receiver, arguments, result);
     if (kind == COMPONENT_ACTIVATE) return activateComponent(arguments.empty() ? undefined() : arguments[0], undefined(), false);
     if (kind >= NODE_INSTANTIATE && kind <= VALUE_TYPE_SET) return componentRestoreCall(kind, data, receiver, arguments, result);
-    if (kind >= CAMERA_VIEW_GET && kind <= RECT_EQUALS) return cameraShellCall(kind, data, receiver, arguments, result);
+    if (kind >= COLOR_TO_BITS && kind <= RECT_EQUALS) return componentColorAndRectCall(kind, receiver, arguments, result);
     if (kind >= NODE_WORLD_POSITION && kind <= UI_BOUNDS) return coordinateCall(kind, data, receiver, arguments, result);
     if (kind >= RENDERER_RESTORE && kind <= RENDERER_STRING_SET) return rendererRestoreCall(kind, data, receiver, arguments, result);
     if (kind >= VEC2_CONSTRUCT && kind <= VEC2_STATIC_STRICT_EQUALS) return vec2ConstructorCall(kind, data, receiver, arguments, result);
@@ -6096,34 +5938,6 @@ void cc::bindings::publishSharedNodeRuntimeTypes(const se::Value &nodeNamespace,
 bool configure_native_node_views(Object metadata, Value& response, bool generatedFirst) {
     response = undefined();
     Value setup, prototype, descriptors, type, statics, value;
-    if (!get(metadata, "cameraViews", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value properties, visibility = undefined();
-        if (!get(setup, "properties", properties) || !properties->IsObject()) return false;
-        const auto packet = v8::Object::New(isolate());
-        v8::Local<v8::Array> names;
-        if (!properties.As<v8::Object>()->GetOwnPropertyNames(context()).ToLocal(&names)) return false;
-        for (uint32_t i = 0; i < names->Length(); ++i) {
-            Value name, original, property, method;
-            if (!names->Get(context(), i).ToLocal(&name) || !get(properties, name, original)) return false;
-            if (name->StrictEquals(key("_depth")) || name->StrictEquals(key("_stencil")))
-                property = original;
-            else if (name->StrictEquals(key("_visibility")))
-                property = visibility;
-            else {
-                const auto descriptor = v8::Object::New(isolate());
-                if (!copyEnumerable(original, descriptor) || !make(CAMERA_VIEW_GET, "get", 0, {setup, name}, method, false, true) || !set(descriptor, "get", method)) return false;
-                Value setter;
-                if (!get(original, "set", setter)) return false;
-                if (!setter->IsUndefined() && (!make(CAMERA_VIEW_SET, "set", 1, {setup, name}, method, false, true) || !set(descriptor, "set", method))) return false;
-                property = descriptor;
-            }
-            if (name->StrictEquals(key("visibility"))) visibility = property;
-            if (!packet->CreateDataProperty(context(), name.As<v8::Name>(), property).FromMaybe(false)) return false;
-        }
-        response = packet;
-    }
     if (!get(metadata, "componentClasses", setup)) return false;
     if (setup->IsObject()) {
         initialize();
@@ -6340,10 +6154,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         }
         for (const auto& entry : {std::pair<const char*, Method>{"valid", ASSET_VALID}, {"nextTick", RELEASE_NEXT_TICK}, {"timer", RELEASE_TIMER}, {"url", URL_WITH_UUID}})
             if (!get(setup, entry.first, value) || !tagAssetMethod(value, entry.second, {})) return false;
-    }
-    if (!get(metadata, "widget", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !installWidgetPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>())) return false;
     }
     if (!get(metadata, "renderPipelineServices", setup)) return false;
     if (setup->IsObject()) {
