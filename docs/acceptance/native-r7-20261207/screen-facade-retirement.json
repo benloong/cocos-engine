@@ -1,0 +1,60 @@
+{
+  "implementation": "3880eb6e2a19b143653adb4f1952e84191a7157e",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedPointerSourceRole": "screen-facade",
+  "remainingPointerSourceRoles": [
+    "screen",
+    "view"
+  ],
+  "screen": {
+    "api": [
+      "native/tests/2d-poc/build/r7-screen-facade-retirement-api.json",
+      "native/tests/2d-poc/build/r7-screen-facade-retirement-api-getter.json"
+    ],
+    "reference": "native/tests/2d-poc/build/r7-screen-facade-retirement-api-before.json",
+    "vmInstancesPerProfile": 2
+  },
+  "view": "native/tests/2d-poc/build/r7-screen-facade-retirement-view-policy.json",
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-screen-facade-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-screen-facade-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 360,
+    "end": 211,
+    "gap": 211,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-screen-facade-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-screen-facade-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installPointerSources"
+  ]
+}
