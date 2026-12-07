@@ -850,6 +850,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `83d00b1851` 删除 UITransform 和 Node UI 属性的两个安装角色。销毁后保留的 UITransform 向量视图、布局信号、命中测试、3 项 Prefab、39 项主表和实窗通过。正式包 149 个非空帧与 148 个帧间区间均为零引擎 JS、零 VM API 入口。[UITransform 验收](acceptance/native-r7-20261207/ui-transform-retirement.json)
 
+`667b10bc88` 删除 `renderPipelineServices` 安装协议及八个标签分派。默认构图身份由 Native 管线持有，压缩布局经 SWIG 进入 C++ 解码。514 条语料中 473 条与原解码器逐字节相同，41 条沿用脚本解码。自定义构图选择、窗口刷新、39 项主表和实窗通过。正式包 149 个非空帧和 148 个帧间区间均为零引擎 JS、零 VM API 入口。[渲染管线验收](acceptance/native-r7-20261207/render-services-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

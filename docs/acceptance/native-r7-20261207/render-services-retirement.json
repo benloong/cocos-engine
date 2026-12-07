@@ -1,0 +1,64 @@
+{
+  "implementation": "667b10bc8817fe28ae5095120da9e4f261f89a49",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "renderPipelineServices, eight tagged methods, and native VM source recognition for the layout decoder",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-render-services-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "rendering": "native/tests/2d-poc/build/r7-render-services-retirement-special-0/results.json",
+    "resize": "native/tests/2d-poc/build/r7-render-services-retirement-special-1/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-render-services-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-render-services-retirement-direct/summary.json",
+    "corpus": "native/tests/2d-poc/build/r7-render-services-retirement-corpus.json",
+    "configure": "native/tests/2d-poc/build/r7-render-services-retirement-cpp-final.log",
+    "cli": "native/tests/2d-poc/build/r7-render-services-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "rendering": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "resize": [
+    true,
+    true,
+    1
+  ],
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 298,
+    "end": 149,
+    "gap": 148,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "corpus": {
+    "cases": 514,
+    "exactNative": 473,
+    "scriptPath": 41,
+    "noVM": true
+  },
+  "playerSHA256": "71f3d031dfba72d1e024251ee77cb3270d5f8e69bc2fb878665b6bf7c7a2b82b"
+}
