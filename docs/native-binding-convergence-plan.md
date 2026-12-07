@@ -822,6 +822,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `a7546cb23d` 删除 `rootAssetView` 和 Root 工厂、构图、设置视图的旧方法分派。窗口尺寸 getter 由现有显式登记直接接入，移除按源码识别的路径。Root 生成绑定、自定义模型工厂、构图、39 项主表、正式包和实窗均已复验。Canvas 销毁专项与前版的 52 条操作覆盖一致，历史 `graphics-release` 的脚本入口仍存在。[Root 资源视图验收](acceptance/native-r7-20261207/root-asset-view-retirement.json)
 
+`1fac1ba683`、`58e905811e` 删除 ImageAsset、TextureBase、SimpleTexture、Texture2D、Material 和 MaterialInstance 的运行时安装角色。JSB 保留数据传递与序列化，资源销毁沿用 Native 实现。复验时修复了共用缓存查询被误删和 MaterialInstance 销毁分派失效，R4 七项专项轨迹恢复与既有基线一致。`aa427dd839` 删除 Camera 坐标和公开方法的安装角色，公开坐标转换继续沿既有 JSB 与 Native 接口，复验两次 VM 的 124 条操作。39 项主表、实窗与正式包均已用修正后的播放器复验。[资源与 Camera 验收](acceptance/native-r7-20261207/asset-shell-retirement.json)
+
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

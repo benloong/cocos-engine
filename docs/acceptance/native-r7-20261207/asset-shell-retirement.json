@@ -1,0 +1,79 @@
+{
+  "implementation": "58e905811e0e34a0711408c410b90d5e39b8e988",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "commits": [
+    "1fac1ba683",
+    "aa427dd839",
+    "58e905811e"
+  ],
+  "removed": [
+    "assetRuntime, materialRuntime and materialInstance installers",
+    "legacy TextureBase script destruction fallback",
+    "cameraCoordinates and cameraMethods installers"
+  ],
+  "correction": "Kept the asset cache and dependency dispatch required by AssetManager. MaterialInstance.destroy uses the existing JSB method and native implementation.",
+  "camera": {
+    "predecessor": "native/tests/2d-poc/build/r7-asset-shell-retirement-camera-coordinate.json",
+    "result": "native/tests/2d-poc/build/r7-material-instance-retirement-camera-coordinate.json",
+    "equalVMInstances": 2,
+    "observedOperations": 124
+  },
+  "specialties": [
+    {
+      "result": "native/tests/2d-poc/build/r7-material-instance-retirement-image-ownership/results.json",
+      "baseline": "native/tests/2d-poc/build/r4-close-image-ownership/results.json",
+      "equal": 2
+    },
+    {
+      "result": "native/tests/2d-poc/build/r7-material-instance-retirement-texture-cleanup/results.json",
+      "baseline": "native/tests/2d-poc/build/r4-close-texture-cleanup/results.json",
+      "equal": 1
+    },
+    {
+      "result": "native/tests/2d-poc/build/r7-material-instance-retirement-render-assets/results.json",
+      "baseline": "native/tests/2d-poc/build/r4-final-render-assets/results.json",
+      "equal": 4
+    }
+  ],
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-material-instance-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-material-instance-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    }
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 368,
+    "end": 219,
+    "gap": 218,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-material-instance-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-material-instance-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}
