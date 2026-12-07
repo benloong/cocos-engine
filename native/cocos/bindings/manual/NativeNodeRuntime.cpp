@@ -195,10 +195,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATERIAL_SHARED_SET,
               MATERIAL_INSTANCES_GET,
               MATERIAL_INSTANCES_SET,
-              MATERIAL_INSTANCE_CTOR,
-              MATERIAL_REBUILD,
-              MATERIAL_INSTANCE_DESTROY,
-              ASSET_NOOP,
               ASSET_DEPENDENCIES_GET,
               ASSET_CACHE_HAS,
               ASSET_CACHE_LOOKUP,
@@ -1434,17 +1430,6 @@ bool passive(Value receiver, const char* name, Value& value) {
         return descriptor->IsObject() && own(descriptor.As<v8::Object>(), "value", value);
     }
     return false;
-}
-bool assetParentApply(Value constructor, Value& invoker) {
-    if (constructor->IsProxy()) {
-        for (const auto& entry : strictMethods) {
-            if (constructor->StrictEquals(js(entry.function))) {
-                constructor = constructor.As<v8::Proxy>()->GetTarget();
-                break;
-            }
-        }
-    }
-    return passive(constructor, "apply", invoker) && invoker->StrictEquals(js(applyBuiltin));
 }
 bool removeImageDependency(Value array, Value index) {
     Value length, last, value;
@@ -5268,24 +5253,21 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::True(isolate());
         return true;
     }
-    if (kind == MATERIAL_INSTANCE_CTOR) {
-        Value original, binding, type, prototype, constructor, invoker;
-        if (!capture(1, original)) return false;
-        if (!passive(context()->Global(), "jsb", binding) || !passive(binding, "Material", type) || !passive(type, "prototype", prototype) || !passive(prototype, "_ctor", constructor) || !assetParentApply(constructor, invoker)) return call(original, receiver, arguments, result);
-        if (!call(constructor, receiver, arguments, ignored)) return false;
-        if (!dynamic(receiver, "_registerListeners", {}, ignored)) return false;
-        value = undefined();
-        if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "parent", value)) return false;
-        if (value->IsNullOrUndefined()) {
-            if (!capture(2, method) || !get(method, "call", invoker) || !invokeCall(method, invoker, receiver, {}, value)) return false;
-        }
-        if (!set(receiver, "_parent", value)) return false;
-        value = undefined();
-        if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "owner", value)) return false;
-        if (!set(receiver, "_owner", truth(value) ? value : Value(v8::Null(isolate())))) return false;
-        value = undefined();
-        if (!arg(0)->IsNullOrUndefined() && !get(arg(0), "subModelIdx", value)) return false;
-        return set(receiver, "_subModelIdx", truth(value) ? value : Value(v8::Integer::New(isolate(), 0))) && dynamic(receiver, "getPasses", {}, value) && set(receiver, "_passes", value);
+    if (kind == ASSET_CACHE_HAS || kind == ASSET_CACHE_LOOKUP) {
+        if (!get(receiver, "_map", value)) return false;
+        if (kind == ASSET_CACHE_LOOKUP) return get(value, arg(0), result);
+        if (!value->IsObject()) return fail("Invalid asset cache map");
+        v8::Local<v8::Name> property;
+        bool present;
+        if (!native_pointer_property_key(arg(0), property) || !value.As<v8::Object>()->Has(context(), property).To(&present)) return false;
+        result = v8::Boolean::New(isolate(), present);
+        return true;
+    }
+    if (kind == ASSET_DEPENDENCIES_GET) {
+        if (!get(receiver, "_depends", value) || !dynamic(value, "has", {arg(0)}, value)) return false;
+        if (truth(value)) return get(receiver, "_depends", value) && dynamic(value, "get", {arg(0)}, value) && get(value, "deps", result);
+        result = v8::Array::New(isolate());
+        return true;
     }
     if (kind == MATERIAL_VIEW) return materialView(arg(0), arg(1), result);
     if (kind == MATERIAL_VIEW_DEFINE) {
@@ -6597,22 +6579,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         for (const auto& entry : methods)
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, false, NO_SETTER, captures, true, true)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "sharedMaterials", MATERIAL_SHARED_GET, 0, true, MATERIAL_SHARED_SET, captures, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "materials", MATERIAL_INSTANCES_GET, 0, true, MATERIAL_INSTANCES_SET, captures, false, true)) return false;
-    }
-    if (!get(metadata, "materialInstance", setup)) return false;
-    if (setup->IsObject()) {
-        Value parent;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "parent", parent)) return false;
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "parent", MATERIAL_PARENT_GET, 0, true, NO_SETTER, {parent}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "owner", MATERIAL_OWNER_GET, 0, true, NO_SETTER, {}, false, true)) return false;
-        if (!get(setup, "initialize", value)) return false;
-        if (value->IsTrue()) {
-            Value descriptor, original;
-            if (!get(descriptors, "_ctor", descriptor) || !get(descriptor, "value", original) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", MATERIAL_INSTANCE_CTOR, 1, false, NO_SETTER, {original, parent}, false, true)) return false;
-        }
-        if (!get(setup, "runtime", value)) return false;
-        if (value->IsTrue()) {
-            Value renderer, rendererPrototype, rendererDescriptors;
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onRebuildPSO", MATERIAL_REBUILD, 0, false, NO_SETTER, {}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "destroy", MATERIAL_INSTANCE_DESTROY, 0, false, NO_SETTER, {}, false, true) || !get(setup, "renderer", renderer) || !get(renderer, "prototype", rendererPrototype) || !rendererPrototype->IsObject() || !get(renderer, "descriptors", rendererDescriptors) || !rendererDescriptors->IsObject() || !installMember(rendererPrototype.As<v8::Object>(), rendererDescriptors.As<v8::Object>(), "_onRebuildPSO", ASSET_NOOP, 2, false, NO_SETTER, {}, true, true)) return false;
-        }
     }
     if (!get(metadata, "materialSlots", setup)) return false;
     if (setup->IsObject()) {

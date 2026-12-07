@@ -22,7 +22,7 @@
  THE SOFTWARE.
 */
 import { Material } from '../../asset/assets/material';
-import { Renderer } from '../../misc/renderer';
+import type { Renderer } from '../../misc/renderer';
 import type { MaterialInstance as JsbMaterialInstance } from './material-instance';
 
 declare const jsb: any;
@@ -77,10 +77,3 @@ materialInstanceProto._onRebuildPSO = function () {
         this._owner._onRebuildPSO(this._subModelIdx, this);
     }
 };
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { materialInstance: {
-        prototype: materialInstanceProto, descriptors: Object.getOwnPropertyDescriptors(materialInstanceProto), parent: nativeParent, initialize: true, runtime: true,
-        renderer: { prototype: Renderer.prototype, descriptors: Object.getOwnPropertyDescriptors(Renderer.prototype) },
-    } });
-}
