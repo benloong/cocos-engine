@@ -1,6 +1,12 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #pragma once
 #include "bindings/jswrapper/config.h"
+namespace se {
+class Value;
+}
+namespace cc::bindings {
+bool instantiate(const se::Value &source, const se::Value &parent, se::Value &result);
+}
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
     #include <functional>
@@ -8,7 +14,6 @@
 namespace se {
 class Object;
 class State;
-class Value;
 } // namespace se
 namespace cc {
 class Component;

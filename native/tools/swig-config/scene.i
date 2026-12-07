@@ -87,8 +87,17 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %}
 %{
 #include "bindings/manual/NativeComponentMount.h"
+#include "bindings/manual/NativeNodeRuntime.h"
 #include "bindings/manual/jsb_touch.h"
 %}
+
+%exception cc::instantiate {
+    const auto &args = s.args();
+    return cc::bindings::instantiate(args[0], args.size() > 1 ? args[1] : se::Value::Undefined, s.rval());
+}
+namespace cc {
+    void instantiate(const se::Value &source, const se::Value &parent = se::Value::Undefined);
+}
 
 %typemap(out) cc::input::Touch * {
     if ($1 && !native_touch_to_se($1, s.rval())) return false;

@@ -205,7 +205,7 @@ struct Capture {
         if (!get(resolved, "constructor", first) || !get(value, "constructor", second)) return false;
         if (!first->StrictEquals(second)) return true;
         bool instance;
-        if (!operations.instance(resolved, "valueType", instance)) return false;
+        if (!operations.instance(resolved, "ValueType", instance)) return false;
         if (instance) {
             Value method, result;
             if (!get(resolved, "equals", method) || !operations.equals(method, resolved, value, result)) return false;
@@ -261,11 +261,11 @@ struct Capture {
         Value constructor, constructorExpression = undefined(), arguments = v8::Array::New(isolate());
         if (kind == CONSTRUCTOR && !root) {
             bool instance;
-            if (!operations.instance(source, "valueType", instance)) return false;
+            if (!operations.instance(source, "ValueType", instance)) return false;
             if (instance)
                 kind = VALUE_TYPE;
             else {
-                if (!operations.instance(source, "asset", instance)) return false;
+                if (!operations.instance(source, "Asset", instance)) return false;
                 if (instance) {
                     result = list({number(CONSTANT), source});
                     return !result.IsEmpty();
@@ -286,7 +286,7 @@ struct Capture {
             if (!operations.classType(constructor, supported)) return false;
             if (supported) {
                 bool node, component;
-                if (!operations.instance(source, "node", node) || !operations.instance(source, "component", component)) return false;
+                if (!operations.instance(source, "Node", node) || !operations.instance(source, "Component", component)) return false;
                 if ((node || component) && truth(parent)) {
                     Value owner = source, method, inside;
                     if (component && !get(source, "node", owner)) return false;
@@ -351,7 +351,7 @@ struct Capture {
             Value captured;
             if (name->StrictEquals(key("_objFlags"))) {
                 bool native;
-                if (!operations.instance(source, "object", native)) return false;
+                if (!operations.instance(source, "Object", native)) return false;
                 if (native) {
                     int32_t flags;
                     if (!value->Int32Value(context()).To(&flags)) return false;
@@ -388,7 +388,7 @@ struct Capture {
                 bool same, valueType = false;
                 if (!equal(definition, value, same)) return false;
                 if (same) continue;
-                if (value->IsObject() && !operations.instance(value, "valueType", valueType)) return false;
+                if (value->IsObject() && !operations.instance(value, "ValueType", valueType)) return false;
                 if (valueType) {
                     Value resolved = definition, first, second;
                     if (definition->IsFunction() && !operations.defaultValue(definition, resolved)) return false;
@@ -697,7 +697,7 @@ bool invokeNativePrefabPlan(Prefab::Cache *cache, Value redirect, Value &result,
 bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Value &result) {
     operations = services;
     bool node;
-    if (!operations.instance(source, "node", node)) return false;
+    if (!operations.instance(source, "Node", node)) return false;
     if (!source->IsObject()) {
         isolate()->ThrowException(v8::Exception::TypeError(key("Cannot compile non-object Prefab data")));
         return false;

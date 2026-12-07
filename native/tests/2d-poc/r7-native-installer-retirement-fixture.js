@@ -6,9 +6,48 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
     'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
+    'r7-instantiate-reentry',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-instantiate-reentry') {
+        const failure = Symbol('clone field');
+        const game = cc.cclegacy.game;
+        const previous = game._isCloning;
+        const child = {};
+        const source = { child };
+        child.owner = source;
+        const nested = { name: 'nested' };
+        nested.self = nested;
+        let reject = true;
+        Object.defineProperty(source, 'alias', {
+            enumerable: true,
+            get () {
+                if (reject) throw failure;
+                return child;
+            },
+        });
+        Object.defineProperty(source, 'nested', {
+            enumerable: true,
+            get () { return cc.instantiate(nested); },
+        });
+        let original = false;
+        try {
+            cc.instantiate(source);
+        } catch (error) {
+            original = error === failure;
+        }
+        const restored = game._isCloning === previous && source._iN$t === null && child._iN$t === null;
+        reject = false;
+        const clone = cc.instantiate(source);
+        const shared = clone !== source && clone.child.owner === clone && clone.alias === clone.child;
+        const reentrant = clone.nested !== nested && clone.nested.self === clone.nested && game._isCloning === previous;
+        if (!(original && restored && shared && reentrant)) {
+            throw new Error(JSON.stringify({ original, restored, shared, reentrant }));
+        }
+        return { case: caseName, status: 'observed', trace: [original, restored, shared, reentrant], states: {} };
+    }
+
     if (caseName === 'r7-prefab-default-assembly') {
         const prefab = new cc.Prefab();
         const asset = cc.Asset.prototype;

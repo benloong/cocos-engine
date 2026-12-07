@@ -21,7 +21,7 @@ bool captureNativePrefab(Value source, Value &function) {
 bool prefabRuntimeAvailable() {
     auto *engine = se::ScriptEngine::getInstance();
     return engine->isValid() && !engine->isInCleanup() && !engine->isGarbageCollecting() && isolate() &&
-           cloneRuntimeConfigured() && se::NativePtrToObjectMap::isValid();
+           hasCloneTypes() && se::NativePtrToObjectMap::isValid();
 }
 bool prefabRuntimeReady(cc::Node *node) {
     return node && prefabRuntimeAvailable() && se::NativePtrToObjectMap::findFirst(node);

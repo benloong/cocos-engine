@@ -1,19 +1,48 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
-import { DEV, DEBUG } from 'internal:constants';
+import { DEV } from 'internal:constants';
 import { instantiate as sharedInstantiate } from './instantiate.legacy';
-import { CCObject, CCObjectFlags, ValueType, js, cclegacy, editorExtrasTag, VERSION, warn } from '../core';
+import { cclegacy, getError, isCCObject, misc, warn } from '../core';
 import { Node } from '../scene-graph/node';
 import { Component } from '../scene-graph/component';
-import { value } from '../core/utils/js-typed';
-import debugInfos from '../../DebugInfos';
+import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 
 declare const jsb: any;
-const native = typeof jsb !== 'undefined' && jsb.Node._installNativeShell?.length === 5
-    ? jsb.Node._installNativeShell(undefined, { instantiateRuntime: {
-        original: sharedInstantiate, legacy: cclegacy, object: CCObject, valueType: ValueType, node: Node, component: Component,
-        helpers: js, value, editorExtrasTag, persistentMask: CCObjectFlags.PersistentMask, dev: DEV, warn,
-        debug: DEBUG, debugInfos: DEBUG ? debugInfos : undefined, version: VERSION,
-    } }) : undefined;
 
-const publicInstantiate: typeof sharedInstantiate = native || sharedInstantiate;
+function cloneFields (source: object, parent?: Node | Component): any {
+    if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
+    if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
+    return jsb.instantiate(source, parent);
+}
+
+function instantiateNative (original: any, internalForce?: boolean): any {
+    if (DEV && !internalForce) {
+        if (typeof original !== 'object' || Array.isArray(original)) throw new TypeError(getError(6900));
+        if (!original || !cclegacy.isValid(original)) throw new TypeError(getError(6901));
+        if (original instanceof Component) {
+            warn('Should not instantiate a single cc.Component directly, you must instantiate the entire node.');
+        }
+    }
+
+    const object = isCCObject(original);
+    const custom = object && typeof original._instantiate === 'function';
+    if (!custom && object && original instanceof cclegacy.Asset) {
+        throw new TypeError(getError(6903));
+    }
+    const previous = cclegacy.game._isCloning;
+    let clone;
+    cclegacy.game._isCloning = true;
+    try {
+        clone = custom ? original._instantiate(null, true) : cloneFields(original);
+    } finally {
+        cclegacy.game._isCloning = previous;
+    }
+    updateChildrenForDeserialize(clone as Node);
+    return clone;
+}
+
+instantiateNative._clone = cloneFields;
+const publicInstantiate: typeof sharedInstantiate = typeof jsb !== 'undefined' && typeof jsb.instantiate === 'function'
+    ? instantiateNative
+    : sharedInstantiate;
+cclegacy.instantiate = publicInstantiate;
 export { publicInstantiate as instantiate };

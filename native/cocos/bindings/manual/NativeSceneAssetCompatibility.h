@@ -28,7 +28,7 @@ bool directorScope(const std::function<bool()> &action);
 bool sceneCallback(const std::function<bool()> &action);
 
 const NativePrefabPlanServices &prefabPlanServices();
-bool cloneRuntimeConfigured();
+bool hasCloneTypes();
 bool cloneValue(CCObject *object, Value &result);
 Value cloneSource(const CCObject *object);
 Node *runCloneOperation(Prefab *prefab, NodeCloneContext &graph, Prefab::InstantiateOperation operation);
