@@ -1,0 +1,89 @@
+{
+  "implementation": "d4a481ab0d5cfcfc547da4c4a3cbb0746d195d07",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removedInstaller": "_installNativeTouchManager",
+  "removedNativeCommand": "_touchManager",
+  "implementationCommit": "2960fbb8a7",
+  "startupDependencyCorrection": "d4a481ab0d",
+  "generatedBindings": {
+    "file": "native\\tests\\2d-poc\\build\\component-lifecycle-player-release\\generated\\cocos\\bindings\\auto\\jsb_scene_auto.cpp",
+    "sha256": "f9f19f2811e0cdfe69be23d7a850f617fe2e433a0dd901ef87d9d5d99c1de16b",
+    "publicMethods": [
+      "Input.getTouch",
+      "Input.getAllTouches",
+      "Input.getTouchCount"
+    ]
+  },
+  "nativeCore": {
+    "target": "cc2d_pointer_input",
+    "result": "NATIVE_POINTER_INPUT_OK noVM=true"
+  },
+  "topics": [
+    "native\\tests\\2d-poc\\build\\r7-touch-table-final-pointer-input.json",
+    "native\\tests\\2d-poc\\build\\r7-touch-table-final-pointer-registry.json",
+    "native\\tests\\2d-poc\\build\\r7-touch-table-final-touch-state.json"
+  ],
+  "platformTouchQueries": [
+    "touch-start",
+    "touch-move",
+    "touch-end",
+    "touch-restart",
+    "touch-cancel"
+  ],
+  "lifecycle": {
+    "native": "native\\tests\\2d-poc\\build\\r7-touch-table-final-main39\\results.json",
+    "frozenWeb": "native\\tests\\2d-poc\\build\\r5-prefab-assembly-final-web-main\\results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "retiredSurface": "native\\tests\\2d-poc\\build\\r7-touch-table-final-special\\results.json",
+  "desktop": "native\\tests\\2d-poc\\build\\r7-touch-table-final-desktop.json",
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 373,
+    "end": 224,
+    "gap": 223,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native\\tests\\2d-poc\\build\\r7-touch-table-final-direct\\stdout.log",
+    "cli": "native\\tests\\2d-poc\\build\\r7-touch-table-final-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "historicalDiagnostics": [
+    {
+      "name": "pointer-source",
+      "previous": "357df10999",
+      "expectedFailureOnBoth": "POINTER_SOURCE_FAILED Error: unexpected API entry coldMouse:undefined",
+      "logs": [
+        "native\\tests\\2d-poc\\build\\pointer-source-k9HxGB\\player.log",
+        "native\\tests\\2d-poc\\build\\pointer-source-VfLQ3R\\player.log"
+      ]
+    },
+    {
+      "name": "source-role",
+      "previous": "357df10999",
+      "expectedFailureOnBoth": "SOURCE_ROLE_FAILED Error: legacy input result inputError",
+      "logs": [
+        "native\\tests\\2d-poc\\build\\source-role-LILGWb\\player.log",
+        "native\\tests\\2d-poc\\build\\source-role-ScjfK6\\player.log"
+      ]
+    },
+    {
+      "name": "input-callback",
+      "previous": "357df10999",
+      "expectedFailureOnBoth": "INPUT_CALLBACK_FAILED TypeError: Cannot register a user-defined component",
+      "logs": [
+        "native\\tests\\2d-poc\\build\\input-callback-UtnWUy\\player.log",
+        "native\\tests\\2d-poc\\build\\input-callback-grBPmk\\player.log"
+      ]
+    }
+  ],
+  "remaining": [
+    "_installInputDispatch",
+    "_installNativeEventContext",
+    "_installNativeShell",
+    "_installPointerDispatcher",
+    "_installPointerSources"
+  ]
+}
