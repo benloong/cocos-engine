@@ -743,9 +743,15 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 三批代码节点均复验了 39 项纯内置主表和实窗输入。主表 36 项与冻结 Web 基线一致，TextureBase、SimpleTexture、MaterialInstance 在两端均无测试构造入口。最新节点的 11 项场景切换专项通过。Windows 鼠标、触摸、窗口调整和 UI 响应通过，调整窗口期间帧内和帧间均为零 VM API 入口。复跑记录位于 `native/tests/2d-poc/build/r7-remove-director-events-*`。
 
-**剩余生产接线。** `NativeNodeRuntime.cpp` 还有 11,424 行。删除最后一个 `schedulerIdentity` 调用后，TS／JS 中仍有 23 个 `_install*` 名称，其中 `_installNativeShell` 在 50 个文件中命中 118 次。输入批次先查 `input/pointer-source.jsb.ts`、`input/input-dispatch.jsb.ts` 和 `2d/event/index.jsb.ts`。`_installPointerSources` 同时接入 Screen、View 和事件容器，须逐一迁移这些消费者后再删入口。`_installSceneAdapter` 仍负责常驻节点资产引用和清场回调，随场景资产服务清理。
+**剩余生产接线。** 以 `6b8c459af3` 的 `cocos` 和 `native/cocos` 为准，当前仍有两个 `_install*` 名称。`_installNativeShell` 命中 34 处，`_installNativeEventContext` 命中 3 处，包含声明、注册及调用方探测。以实际调用链和正式包复验为准。
 
-`_installNativeShell` 的剩余包按归属核对。Node／对象组包括共享视图、类登记、组件属性恢复、销毁及有效性，以及 `scene`、`prefab`、`instantiateRuntime`。Asset 组包括资源初始化、GFX 缓存、材质属性和 AssetManager 资源引用。组件组包括 Sprite 清理、UITransform、UIRenderer、Widget、Canvas、相机和组件颜色材质。运行支撑组包括 Director 构造、Root 资产视图、几何和数学值、池构造、日志、渲染图及窗口状态。先验证生成入口及包组装，再逐项删除原包和分派。
+| 剩余入口 | 生产职责及退场条件 |
+|---|---|
+| `_installNativeShell` | Node 包装、组件类解析、对象销毁、组件恢复和属性投影。改由现有 se 包装及 Native 生命周期路径执行后，复验挂载、重建、销毁和回滚。 |
+| `_installNativeShell` | Prefab 构造、实例化与缓存计划。JSB 保留资源图组装与序列化，Native 经生成绑定创建对象。复验共享引用、循环引用、重复实例化和失败回滚。 |
+| `_installNativeShell` | Sprite、UIRenderer 与 UITransform 的初始化、材质槽、颜色视图和清理。保留原始共享缓冲区的结构与所有权，复验销毁和默认帧执行。 |
+| `_installNativeShell` | 渲染管线服务与布局解码。默认服务迁入 Native，保留正式自定义构建器、解码和渲染回调。 |
+| `_installNativeEventContext` | 显式脚本调用的错误作用域和监听标识。将原始异常传回实际调用边界并保持嵌套、重试顺序及错误身份，通过专项后删除全局安装角色。 |
 
 #### `_installNativeShell` 逐包退场进度
 
@@ -837,6 +843,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 `3a6e81bbd8` 删除 `assetManagement` 安装角色及其资源缓存、依赖和释放方法替换。Native Director 在原有切换、常驻节点交接和清理时点使用资产管理器，沿用现有原始异常传播边界。11 项场景切换、2 项 SceneAsset 交接、4 项共享渲染资源与既有基线一致，39 项主表与实窗通过。正式包 211 个非空帧和 210 个帧间区间均为零引擎 JS、零 VM API 入口。[场景资源安装清理验收](acceptance/native-r7-20261207/asset-manager-retirement.json)
 
 `a936fc9ea0` 删除公开材质 API 的描述符替换及其 C++ 数组代理。脚本显式访问材质数组时沿用 JSB 视图，存储、槽位同步及资源销毁仍由 Native 持有和执行。材质专项覆盖数组身份、槽位写入、MaterialInstance 归属和清理，4 项渲染资源、39 项主表与实窗通过。正式包 212 个非空帧和 211 个帧间区间均为零引擎 JS、零 VM API 入口。[材质 API 验收](acceptance/native-r7-20261207/material-api-retirement.json)
+
+`e8cb9ae824` 和 `6b8c459af3` 删除窗口尺寸状态、刷新函数和渲染框架的安装角色。刷新请求经 `render.Factory.forceResizeAllWindows()` 的 SWIG 生成绑定进入 C++，Native 窗口消费各自的刷新标志。自定义 `windowResize` 顺序和参数通过专项，39 项主表与实窗通过。正式包 232 个非空帧和 231 个帧间区间均为零引擎 JS、零 VM API 入口。历史渲染夹具的实现签名检查在前后版本均失败。[渲染窗口验收](acceptance/native-r7-20261207/render-resize-retirement.json)
 
 当前生产源码仍有 3 个不同的 `_install*` 名称。按实际调用方归并如下。
 

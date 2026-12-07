@@ -1,0 +1,58 @@
+{
+  "implementation": "6b8c459af32fda1f948a5176c92bd8ec3f794a8e",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "windowResizeState",
+    "windowResizeFunction",
+    "renderFramework",
+    "script resize descriptor and source probes"
+  ],
+  "generatedAPI": "render.Factory.forceResizeAllWindows",
+  "correction": "A request is stored on each Native RenderWindow. The old global flag forced the fallback builder and has been removed.",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-render-resize-retirement-final-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "resize": "native/tests/2d-poc/build/r7-render-resize-retirement-special-isolated/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-render-resize-retirement-desktop-final.json",
+    "package": "native/tests/2d-poc/build/r7-render-resize-retirement-final-direct/summary.json"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "resize": {
+    "nativeRequest": true,
+    "customCallbackOrder": true,
+    "callbacks": 1
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 381,
+    "end": 232,
+    "gap": 231,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "historicalRendererFixture": [
+    "native/tests/2d-poc/build/builtin-render-5KpgrF/player.log",
+    "native/tests/2d-poc/build/builtin-render-16VzJW/player.log"
+  ],
+  "playerSHA256": "16cdf36f9c24a068997dd5989dcf2580b94a8edcbac670d9314166e4fcbe309f"
+}
