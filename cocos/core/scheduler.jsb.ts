@@ -94,8 +94,10 @@ if (enabled) {
             constructor: { parent: System, map: createMap },
             api: { assert: assertID, error: errorID, warn: warnID, log: logID, legacy: legacyCC },
             nativeCallbacks: true,
-            system: { type: System, prototype: System.prototype, descriptors: Object.getOwnPropertyDescriptors(System.prototype),
-                statics: Object.getOwnPropertyDescriptors(System) },
+            system: typeof jsb.Director?._registerSystems === 'function' ? undefined : {
+                type: System, prototype: System.prototype, descriptors: Object.getOwnPropertyDescriptors(System.prototype),
+                statics: Object.getOwnPropertyDescriptors(System),
+            },
         } });
         PublicScheduler = native?.scheduler || PublicScheduler;
         legacyCC.Scheduler = PublicScheduler;

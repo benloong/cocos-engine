@@ -963,12 +963,30 @@ public:
 #ifdef CC_SWIG_NATIVE_DIRECTOR
 %{
 #include "bindings/manual/jsb_scene_manual.h"
+#include "bindings/manual/jsb_systems.h"
 %}
 %exception cc::Director::_commitPreparedScene {
     return cc::bindings::commitPreparedDirectorScene(s);
 }
+%exception cc::Director::_registerSystems {
+    return cc::bindings::registerDirectorSystems(s);
+}
+%exception cc::Director::_addSystem {
+    return cc::bindings::addDirectorSystem(s);
+}
+%exception cc::Director::_unregisterSystem {
+    return cc::bindings::removeDirectorSystem(s);
+}
+%exception cc::Director::_getSystems {
+    return cc::bindings::readDirectorSystems(s);
+}
 %extend cc::Director {
     void _commitPreparedScene(const se::Value &scene, const se::Value &before, const se::Value &launched);
+    static void _registerSystems(const se::Value &update, const se::Value &postUpdate);
+    void _addSystem(const se::Value &identity, const se::Value &name, const se::Value &priority,
+                    const se::Value &system, const se::Value &scheduler);
+    void _unregisterSystem(const se::Value &identity);
+    void _getSystems();
 }
 #endif
 // %include "core/animation/SkeletalAnimationUtils.h"

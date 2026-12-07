@@ -6,8 +6,16 @@
 
 namespace se {
 class Object;
+class State;
 }
 bool register_director_systems(se::Object *directorClass);
+
+namespace cc::bindings {
+bool registerDirectorSystems(se::State &s);
+bool addDirectorSystem(se::State &s);
+bool removeDirectorSystem(se::State &s);
+bool readDirectorSystems(se::State &s);
+}
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <functional>
@@ -41,6 +49,7 @@ struct Services {
 
 // Private adapters for the existing Node shell installation protocol.
 const Services &services();
+bool usesDirectRegistration();
 bool installSystem(Value system);
 bool installDirectorRegistration(Object owner, Object descriptors, Object prototype, Object prototypeDescriptors,
                                  Value director, Value runtime);

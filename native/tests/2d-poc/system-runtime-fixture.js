@@ -1,7 +1,14 @@
-function installSystemRuntimeObserver(override) {
+function installSystemRuntimeObserver(override, generatedSystems) {
     const original = jsb.Node._installNativeShell, state = globalThis.__systemRuntimeState = { reads: 0, probed: false };
     if (original?.length !== 5) return;
+    if (generatedSystems) {
+        const unexpected = () => { throw Error('legacy System binding invoked by the current SDK'); };
+        jsb.Director._installSystems = unexpected;
+        jsb.Director.prototype._registerSystem = unexpected;
+    }
     const wrapped = function (...args) {
+        if (args[1]?.schedulerRuntime?.system && generatedSystems) throw Error('legacy System metadata installed');
+        if (args[1]?.baseConstructor?.idGenerator === false && generatedSystems) throw Error('legacy System constructor installed');
         if (args[1]?.schedulerIdentity) {
             state.identity = args[1].schedulerIdentity;
             if (override) {
@@ -17,7 +24,7 @@ function installSystemRuntimeObserver(override) {
     };
     Object.defineProperty(wrapped, 'length', { value: original.length }); jsb.Node._installNativeShell = wrapped;
 }
-function installSystemRuntimeFixture(cc, mode, override) {
+function installSystemRuntimeFixture(cc, mode, override, generatedSystems) {
     const { director, DirectorEvent: E, System, Scheduler } = cc, load = director.loadScene;
     director.loadScene = function (_name, launched, unloaded) {
         director.loadScene = load; director.runSceneImmediate(new cc.Scene('System runtime'), unloaded, launched);
@@ -29,7 +36,13 @@ function installSystemRuntimeFixture(cc, mode, override) {
         const observations = [], cases = {}, weak = [], state = globalThis.__systemRuntimeState, sentinel = Symbol('system runtime error');
         const source = value => Function.prototype.toString.call(value).includes('[native code]'), proto = System.prototype;
         cases.native = source(Scheduler.enableForTarget); check(cases.native === (mode === 'ON'), 'native target registration');
-        check(source(Object.getOwnPropertyDescriptor(proto, 'priority').get) === cases.native, 'native System accessors');
+        check(source(Object.getOwnPropertyDescriptor(proto, 'priority').get) === (cases.native && !generatedSystems), 'System priority accessor route');
+        if (generatedSystems) {
+            const native = jsb.Director.getInstance();
+            check(!source(System), 'System uses its script constructor');
+            check(source(native._addSystem) && source(native._unregisterSystem) && source(native._getSystems), 'generated System bindings');
+            check(!source(director.getSystem), 'public lookup uses the generated systems list');
+        }
         const driver = { invoke() { try { this.result = { value: this.action() }; } catch (error) { this.result = { threw: true, error }; } } };
         const attempt = (name, action) => { driver.action = action; observations.push(name); check(runNativePointerCallback(driver, 'invoke', [], driver), name); return driver.result; };
         const call = (name, action) => { const result = attempt(name, action); if (result.threw) throw result.error; return result.value; };

@@ -23,6 +23,7 @@ se::Value systemCallback;
 se::Value emptyUpdate;
 se::Value emptyPostUpdate;
 bool nativeCallbacks{false};
+bool directRegistration{false};
 
 bool invokeReceiver(const se::Value &receiver, cc::core::System::Phase phase, double dt, bool nativeScheduler, bool &handled) {
     handled = true;
@@ -157,7 +158,24 @@ bool installSystems(se::State &s) {
 }
 SE_BIND_FUNC(installSystems)
 
-bool registerSystem(se::State &s) {
+} // namespace
+
+namespace cc::bindings {
+bool registerDirectorSystems(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 2) return false;
+    for (const auto &method : args) {
+        if (!method.isObject() || !method.toObject()->isFunction()) return false;
+    }
+    emptyUpdate.setObject(args[0].toObject(), true);
+    emptyPostUpdate.setObject(args[1].toObject(), true);
+    nativeCallbacks = true;
+    directRegistration = true;
+    cc::Director::getInstance()->enableNativeSystems();
+    return true;
+}
+
+bool addDirectorSystem(se::State &s) {
     const auto &a = s.args();
     if ((a.size() != 4 && a.size() != 5) || !a[0].isNumber() || !a[1].isString() || !a[2].isNumber() || !a[3].isObject()) return false;
     const auto token = a[0].toUint64();
@@ -175,9 +193,7 @@ bool registerSystem(se::State &s) {
     scheduler().add(system);
     return true;
 }
-SE_BIND_FUNC(registerSystem)
-
-bool unregisterSystem(se::State &s) {
+bool removeDirectorSystem(se::State &s) {
     if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
     if (!refreshPriorities()) return false;
     const auto found = registrations.find(s.args()[0].toUint64());
@@ -193,9 +209,7 @@ bool unregisterSystem(se::State &s) {
         scheduler().sort();
     return true;
 }
-SE_BIND_FUNC(unregisterSystem)
-
-bool getSystems(se::State &s) {
+bool readDirectorSystems(se::State &s) {
     auto *array = se::Object::createArrayObject(scheduler().getSystems().size());
     uint32_t i = 0;
     for (auto *system : scheduler().getSystems()) {
@@ -211,14 +225,16 @@ bool getSystems(se::State &s) {
     array->decRef();
     return true;
 }
-SE_BIND_FUNC(getSystems)
+} // namespace cc::bindings
+
+namespace {
+bool registerLegacySystem(se::State &s) { return cc::bindings::addDirectorSystem(s); }
+SE_BIND_FUNC(registerLegacySystem)
 } // namespace
 
 bool register_director_systems(se::Object *directorClass) {
     directorClass->defineFunction("_installSystems", _SE(installSystems));
-    __jsb_cc_Director_proto->defineFunction("_registerSystem", _SE(registerSystem));
-    __jsb_cc_Director_proto->defineFunction("_unregisterSystem", _SE(unregisterSystem));
-    __jsb_cc_Director_proto->defineFunction("_getSystems", _SE(getSystems));
+    __jsb_cc_Director_proto->defineFunction("_registerSystem", _SE(registerLegacySystem));
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         scheduler().clear();
         const auto systems = std::move(registrations);
@@ -228,10 +244,13 @@ bool register_director_systems(se::Object *directorClass) {
         emptyUpdate.setUndefined();
         emptyPostUpdate.setUndefined();
         nativeCallbacks = false;
+        directRegistration = false;
     });
     return true;
 }
 namespace cc::bindings::systems_compat {
+bool usesDirectRegistration() { return directRegistration; }
+
 namespace {
 auto *isolate() { return v8::Isolate::GetCurrent(); }
 auto context() { return isolate()->GetCurrentContext(); }
@@ -343,4 +362,10 @@ bool dispatch(Method kind, Object data, Value receiver, const Arguments &argumen
 } // namespace cc::bindings::systems_compat
 #else
 bool register_director_systems(se::Object *) { return true; }
+namespace cc::bindings {
+bool registerDirectorSystems(se::State &) { return false; }
+bool addDirectorSystem(se::State &) { return false; }
+bool removeDirectorSystem(se::State &) { return false; }
+bool readDirectorSystems(se::State &) { return false; }
+}
 #endif

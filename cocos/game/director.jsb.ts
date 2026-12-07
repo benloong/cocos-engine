@@ -113,16 +113,22 @@ if (typeof jsb.Director?._installFrameStages === 'function') {
         jsb.Director._installNativeUIQueue();
     }
     const registeredSystems = (director as any)._systems.slice();
-    jsb.Director._installSystems((system, method, dt: number, failed: boolean): boolean => invoke(() => {
-        if (failed) throw method;
-        Reflect.apply(method, system, [dt]);
-    }), System.prototype.update, System.prototype.postUpdate);
+    const useGeneratedSystems = typeof jsb.Director._registerSystems === 'function';
+    if (useGeneratedSystems) {
+        jsb.Director._registerSystems(System.prototype.update, System.prototype.postUpdate);
+    } else {
+        jsb.Director._installSystems((system, method, dt: number, failed: boolean): boolean => invoke(() => {
+            if (failed) throw method;
+            Reflect.apply(method, system, [dt]);
+        }), System.prototype.update, System.prototype.postUpdate);
+    }
     director.registerSystem = function (name, system, priority): void {
         system.id = name;
         system.priority = priority;
         const controller = ensureNativeScheduler(system);
         callNative(() => {
-            if (controller) native._registerSystem(identity(system), name, priority, system, controller);
+            if (useGeneratedSystems) native._addSystem(identity(system), name, priority, system, controller);
+            else if (controller) native._registerSystem(identity(system), name, priority, system, controller);
             else native._registerSystem(identity(system), name, priority, system);
         });
     };

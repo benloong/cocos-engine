@@ -10841,8 +10841,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
             const auto native = scheduler::boundDirector();
             if (!cc::bindings::scene_asset_compat::installDirectorLoadingState(owner.As<v8::Object>(), own) || !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
-            if (!cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime) ||
-                !cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
+            const bool directSystems = cc::bindings::systems_compat::usesDirectRegistration();
+            if (!directSystems && !cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime)) return false;
+            if (!cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
                 if (!installMember(proto, snapshot, entry.first, FIELD_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
             for (const auto& entry : {std::pair<const char*, bool>{"pause", true}, {"resume", false}, {"startAnimation", false}, {"stopAnimation", true}})
@@ -10852,7 +10853,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 const auto op = v8::Integer::New(isolate(), operation++);
                 if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
             }
-            if (!cc::bindings::systems_compat::installDirectorList(owner.As<v8::Object>(), own, native)) return false;
+            if (!directSystems && !cc::bindings::systems_compat::installDirectorList(owner.As<v8::Object>(), own, native)) return false;
             operation = 0;
             for (const auto* control : {"purgeDirector", "reset", "end"})
                 if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
