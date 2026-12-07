@@ -35,12 +35,23 @@ Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.
 | 类型 | 当前实现 | 剩余接线 |
 |---|---|---|
 | Scene | `scene.jsb.ts` 在事务中展开嵌套 Prefab、应用覆盖并同步子节点。`scene.i` 生成 `_finishAssembly`。 | Scene 构造和包装视图仍调用 `_installNativeShell`。 |
+| SceneGlobals | 八个配置子对象属性都由 `scene.i` 生成。C++ 持有配置，`scene-globals.jsb.ts` 保留序列化元数据和 `_skybox` 序列化字段。 | 独立配置类仍按组核对序列化字段和公开面。 |
 | Director | `director.jsb.ts` 调用 Scene 组装，再调用 SWIG 生成的 `_commitPreparedScene`。C++ 提交和激活场景。 | 系统和资产服务仍有手写接线。 |
 | Asset | `assets.i` 直接导出 `addRef` 和 `refCount`。`asset.jsb.ts` 解析资源 URL、保存下载文件及调用 AssetManager 的自动回收。 | 资产管理器及纹理、图集等派生资源的手写接线分别清理。 |
 | SceneAsset | `assets.i` 绑定 `scene`。`scene-asset.jsb.ts` 注册类和序列化元数据。 | 依赖 Asset 薄壳的公共初始化。 |
-| Prefab | `prefab.jsb.ts` 注册 `cc.Prefab`、展开嵌套实例并做事务恢复。 | 构造、`data`、实例化和编译缓存仍经 `jsb_prefab.cpp`。这几项需要迁到生成绑定或 JSB 组装代码。 |
+| Prefab | `prefab.jsb.ts` 注册 `cc.Prefab`、实现 `createNode`、展开嵌套实例并做事务恢复。`validate` 使用生成的 Asset 虚方法绑定。已删除备用展开实现及其源码识别。 | 构造代理、`data`、实例化和编译缓存仍经 `jsb_prefab.cpp`。这几项需要迁到生成绑定或 JSB 组装代码。 |
 | Font、TTFFont、BitmapFont、LabelAtlas | 分别适配原生类型。`assets.i` 直接绑定 BitmapFont 的帧、字号及 `fntDataStr`。TTFFont 的文件路径、BitmapFont 的字形配置 JSON 转换留在薄壳。 | 依赖 Asset 薄壳的公共初始化和资源回收。 |
 | BufferAsset、TextAsset | 已直接适配原生类型和序列化元数据。SWIG 提供 BufferAsset 的 `_nativeAsset` 和 TextAsset 的 `text`。 | 随 Asset 公共初始化复验。 |
+
+Node／Component 的组件列表恢复、纹理／材质／图集的原生属性接线、内置组件的类登记和其余运行支撑仍须逐类核对并清理手写入口。Scene／Prefab 已通过正式包冷启动的用例与这些类型的公开面退场门禁分别记录。
+
+### Windows Release 直接加载验收
+
+验证源码为 `c818ff62a4`。使用 CLI `build --platform windows` 从测试工程直接导出。启动 Scene 仅包含内置 Canvas、Camera、Widget 与 Sprite Prefab 实例，Camera 仅渲染 `UI_2D` 层。Prefab 引用 SpriteFrame 及其 PNG，工程没有用户脚本模块。CLI 输出中的空入口和引擎自带渲染模块照常保留。播放器读取 CLI 生成的整个 `data` 目录，27 个文件的路径和内容哈希与导出目录一致。
+
+冷启动日志记录 Prefab 实例化缓存写入。第 150 至 297 帧抽样包含 148 个帧内区间和 148 个帧间区间，均为零引擎 JS、零 VM API 入口。原始日志位于本地 `native/tests/2d-poc/build/r7-builtin-package-prefab-public-direct`。导出目录的整树 SHA-256 为 `d00f219249e85cb0412da6fffe3f6426bb00e484c64508247e1611add03ee7c2`，玩家 SHA-256 为 `3daea7d9c053496be852ce4aedd7c4d0280d59a19ca334f886048f145443645e`。
+
+同一源码另跑 39 项纯内置主表，36 项与冻结 Web 结果逐条一致。TextureBase、SimpleTexture、MaterialInstance 在两端均无可用的直接构造入口。序列化、Prefab 组装及场景切换专项共 17 项全部完成。实窗鼠标、触摸和调整窗口尺寸通过，调整时帧内和帧间均为零 VM API 入口。原始结果位于 `native/tests/2d-poc/build/r7-package-prefab-public-*`。
 
 下文保留原始迁移范围。当前薄壳及迁移状态以上表为准。
 
