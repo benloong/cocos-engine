@@ -23,7 +23,6 @@
 */
 
 import { cclegacy, js, _decorator, path, CallbacksInvoker, applyMixins } from '../../core';
-import { createMap } from '../../core/utils/js-typed';
 import { getUrlWithUuid } from '../asset-manager/helper';
 import { patch_cc_Asset } from '../../native-binding/decorators';
 import type { Asset as JsbAsset } from './asset';
@@ -41,12 +40,9 @@ export type CreateNodeCallback = (error: Error | null, node: Node) => void;
 applyMixins(jsb.Asset, [CallbacksInvoker, ExtraEventMethods]);
 
 const assetProto: any = jsb.Asset.prototype;
-const nativeAddRef = assetProto.addRef;
-const hasNativeAssetReferences = typeof nativeAddRef === 'function';
 
 assetProto._ctor = function () {
     this.loaded = true; // deprecated in v3.3
-    this._ref = 0;
     this.__nativeRefs = {};
     this.__jsb_ref_id = undefined;
     this._iN$t = null;
@@ -54,17 +50,7 @@ assetProto._ctor = function () {
 
     this._callbackTable = js.createMap(true);
     this._file = null;
-    // for deserialization
-    // _initializerDefineProperty(_this, "_native", _descriptor$1, _assertThisInitialized(_this));
 };
-
-let nativeAssetView: any;
-if (jsb.Node._installNativeShell?.length === 5) {
-    nativeAssetView = jsb.Node._installNativeShell(undefined, { assetInitialization: {
-        prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto),
-        utilities: js, createMap, nativeFile: true,
-    } });
-}
 
 Object.defineProperty (assetProto, '_nativeAsset', {
     get (): any {
@@ -73,7 +59,6 @@ Object.defineProperty (assetProto, '_nativeAsset', {
     set (obj: any) {
         this._file = obj;
     },
-    ...nativeAssetView,
 });
 
 Object.defineProperty (assetProto, 'nativeUrl', {
@@ -98,27 +83,8 @@ Object.defineProperty (assetProto, 'nativeUrl', {
     }
 });
 
-Object.defineProperty(assetProto, 'refCount', {
-    configurable: true,
-    enumerable: true,
-    get () {
-        return hasNativeAssetReferences ? this.getAssetRefCount() : this._ref;
-    }
-});
-
-assetProto.addRef = hasNativeAssetReferences
-    ? function (): Asset { return nativeAddRef.call(this); }
-    : function (): Asset {
-        this._ref++;
-        this.addAssetRef();
-        return this;
-    };
-
 assetProto.decRef = function (autoRelease = true): Asset {
     this.decAssetRef();
-    if (!hasNativeAssetReferences && this._ref > 0) {
-        this._ref--;
-    }
     if (autoRelease) {
         (cclegacy.assetManager as AssetManager).getReleaseManager().tryRelease(this);
     }
@@ -138,9 +104,3 @@ cclegacy.Asset = jsb.Asset;
 
 // handle meta data, it is generated automatically
 patch_cc_Asset({Asset});
-
-if (jsb.Node._installNativeShell?.length === 5) {
-    jsb.Node._installNativeShell(undefined, { assetServices: {
-        prototype: assetProto, descriptors: Object.getOwnPropertyDescriptors(assetProto), url: getUrlWithUuid, path, legacy: cclegacy,
-    } });
-}

@@ -30,6 +30,20 @@
 
 Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.jsb.ts`、`instantiate.jsb.ts`、`prefab/utils.native.ts`、`assembly-transaction.native.ts` 和 Director 的提交入口。正式启动、字段和资源恢复、未激活的图组装、C++ 提交及稳态运行分别验证。
 
+### 本批迁移状态
+
+| 类型 | 当前实现 | 剩余接线 |
+|---|---|---|
+| Scene | `scene.jsb.ts` 在事务中展开嵌套 Prefab、应用覆盖并同步子节点。`scene.i` 生成 `_finishAssembly`。 | Scene 构造和包装视图仍调用 `_installNativeShell`。 |
+| Director | `director.jsb.ts` 调用 Scene 组装，再调用 SWIG 生成的 `_commitPreparedScene`。C++ 提交和激活场景。 | 系统和资产服务仍有手写接线。 |
+| Asset | `assets.i` 直接导出 `addRef` 和 `refCount`。`asset.jsb.ts` 解析资源 URL、保存下载文件及调用 AssetManager 的自动回收。 | 资产管理器及纹理、图集等派生资源的手写接线分别清理。 |
+| SceneAsset | `assets.i` 绑定 `scene`。`scene-asset.jsb.ts` 注册类和序列化元数据。 | 依赖 Asset 薄壳的公共初始化。 |
+| Prefab | `prefab.jsb.ts` 注册 `cc.Prefab`、展开嵌套实例并做事务恢复。 | 构造、`data`、实例化和编译缓存仍经 `jsb_prefab.cpp`。这几项需要迁到生成绑定或 JSB 组装代码。 |
+| Font、TTFFont、BitmapFont、LabelAtlas | 分别适配原生类型。`assets.i` 直接绑定 BitmapFont 的帧、字号及 `fntDataStr`。TTFFont 的文件路径、BitmapFont 的字形配置 JSON 转换留在薄壳。 | 依赖 Asset 薄壳的公共初始化和资源回收。 |
+| BufferAsset、TextAsset | 已直接适配原生类型和序列化元数据。SWIG 提供 BufferAsset 的 `_nativeAsset` 和 TextAsset 的 `text`。 | 随 Asset 公共初始化复验。 |
+
+下文保留原始迁移范围。当前薄壳及迁移状态以上表为准。
+
 ## 2. 基础对象与渲染公共基类
 
 | 类 | 当前继承 | 与 2D 的关系 | 薄壳范围 |
@@ -97,7 +111,7 @@ CCObject 是共同基础，需要适配对象状态和销毁。逐类薄壳的�
 
 参考：[SpriteFrame 的依赖](../cocos/2d/assets/sprite-frame.ts)、[UIRenderer](../cocos/2d/framework/ui-renderer.ts)、[Batcher2D](../cocos/2d/renderer/batcher-2d.ts)、[MaterialInstance](../cocos/render-scene/core/material-instance.ts)。Mesh 不表示每个普通 Sprite 都使用完整 Mesh 资源。
 
-场景/Prefab 加载链还有 `SceneAsset : Asset`、`Prefab : Asset`；它们是节点树恢复依赖，不是绘制算法本身。SceneAsset 已有同源薄壳，Prefab 当前没有。BufferAsset、TextAsset、JsonAsset 等按实际资源导入/自定义内容需求纳入，不因继承 Asset 就将所有资源类型视为基础 2D 绘制的直接依赖。
+场景和 Prefab 加载链依赖 `SceneAsset : Asset` 和 `Prefab : Asset`。两者已有同源薄壳。BufferAsset、TextAsset、JsonAsset 等按实际资源导入需求纳入。基础 2D 绘制的依赖见第 4 节。
 
 内部存在 `DynamicAtlasTexture : Texture2D` 和 `LetterRenderTexture : Texture2D`。它们属于资源继承体系，但不是新增用户 API 的理由：若保留为 TS 内部实现可继续继承纹理薄壳；若改为 C++ 且需要以具体类型暴露给 JS，则补对应内部绑定/薄壳并验证身份。仅以 Texture2D 接口使用时不要求额外导出新的公共类。
 

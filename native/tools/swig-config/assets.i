@@ -149,6 +149,8 @@
 %attribute(cc::Asset, ccstd::string, nativeUrl, getNativeUrl);
 %attribute(cc::Asset, cc::NativeDep, _nativeDep, getNativeDep);
 %attribute(cc::Asset, bool, isDefault, isDefault);
+%attribute(cc::Asset, uint32_t, refCount, getAssetRefCount);
+%rename(getAssetRefCount) cc::Asset::getAssetRefCount() const;
 %attribute(cc::Prefab, cc::Node*, data, getData, setData);
 %attribute(cc::Prefab, cc::Prefab::OptimizationPolicy, optimizationPolicy, getOptimizationPolicy, setOptimizationPolicy);
 %attribute(cc::Prefab, bool, persistent, isPersistent, setPersistent);

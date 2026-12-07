@@ -220,7 +220,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATERIAL_INSTANCES_GET,
               MATERIAL_INSTANCES_SET,
               MATERIAL_PASSES_UPDATE,
-              ASSET_CTOR,
               MATERIAL_CTOR,
               MATERIAL_INSTANCE_CTOR,
               ASSET_DERIVED_CTOR,
@@ -231,10 +230,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               MATERIAL_REBUILD,
               MATERIAL_INSTANCE_DESTROY,
               ASSET_NOOP,
-              ASSET_URL_GET,
-              ASSET_TO_STRING,
-              ASSET_FILE_GET,
-              ASSET_FILE_SET,
               IMAGE_BITMAP_FEATURE,
               IMAGE_PLATFORM_FEATURE,
               IMAGE_NATIVE_GET,
@@ -8860,36 +8855,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::True(isolate());
         return true;
     }
-    if (kind == ASSET_FILE_GET) return get(receiver, "_file", result);
-    if (kind == ASSET_FILE_SET) return set(receiver, "_file", arg(0));
-    if (kind == ASSET_TO_STRING) return get(receiver, "nativeUrl", result);
-    if (kind == ASSET_URL_GET) {
-        Value setup, path, url;
-        if (!capture(1, setup) || !get(receiver, "_nativeUrl", value)) return false;
-        if (!truth(value)) {
-            if (!get(receiver, "_native", value)) return false;
-            if (!truth(value)) {
-                result = key("");
-                return true;
-            }
-            if (!get(receiver, "_native", name) || !dynamic(name, "charCodeAt", {v8::Integer::New(isolate(), 0)}, value)) return false;
-            if (value->StrictEquals(v8::Integer::New(isolate(), 47))) return dynamic(name, "slice", {v8::Integer::New(isolate(), 1)}, result);
-            if (!dynamic(name, "charCodeAt", {v8::Integer::New(isolate(), 0)}, value)) return false;
-            const auto options = v8::Object::New(isolate());
-            const bool extension = value->StrictEquals(v8::Integer::New(isolate(), 46));
-            if (!get(setup, "url", method) || !get(receiver, "_uuid", url)) return false;
-            if (extension)
-                value = name;
-            else {
-                options->CreateDataProperty(context(), key("__nativeName__"), name).Check();
-                if (!get(setup, "path", path) || !dynamic(path, "extname", {name}, value)) return false;
-            }
-            options->CreateDataProperty(context(), key("nativeExt"), value).Check();
-            options->CreateDataProperty(context(), key("isNative"), v8::True(isolate())).Check();
-            if (!call(method, undefined(), {url, options}, value) || !set(receiver, "_nativeUrl", value)) return false;
-        }
-        return get(receiver, "_nativeUrl", result);
-    }
     if (kind == IMAGE_BITMAP_FEATURE) return capture(1, value) && dynamic(value, "hasFeature", {arg(0)}, result);
     if (kind == IMAGE_PLATFORM_FEATURE) return get(receiver, "_ccprivate$_featureMap", value) && get(value, arg(0), result);
     if (kind == IMAGE_NATIVE_GET) return get(receiver, "_nativeData", result);
@@ -9110,24 +9075,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
             return set(receiver, "_nativeData", source) && (arg(0)->IsUndefined() || dynamic(receiver, "reset", {arg(0)}, ignored));
         }
         return true;
-    }
-    if (kind == ASSET_CTOR) {
-        Value utilities, expected, object, fields;
-        if (!set(receiver, "loaded", v8::True(isolate())) || !set(receiver, "_ref", v8::Integer::New(isolate(), 0)) || !set(receiver, "__nativeRefs", v8::Object::New(isolate())) || !set(receiver, "__jsb_ref_id", undefined()) || !set(receiver, "_iN$t", v8::Null(isolate()))) return false;
-        const auto extras = v8::Object::New(isolate());
-        extras->CreateDataProperty(context(), key("editorOnly"), v8::True(isolate())).Check();
-        if (!set(receiver, "__editorExtras__", extras) || !capture(1, utilities) || !capture(2, expected) || !get(utilities, "createMap", method)) return false;
-        if (expected->IsFunction() && method->StrictEquals(expected)) {
-            if (!objectMethod("create", object, method) || !call(method, object, {v8::Null(isolate())}, fields) || !set(fields, ".", v8::Integer::New(isolate(), 1)) || !set(fields, "/", v8::Integer::New(isolate(), 1))) return false;
-            Object target;
-            if (!fields->ToObject(context()).ToLocal(&target)) return false;
-            for (const char* property : {".", "/"}) {
-                const auto removed = target->Delete(context(), key(property));
-                if (removed.IsNothing() || (!removed.FromJust() && !fail("Cannot delete asset callback-table property"))) return false;
-            }
-        } else if (!call(method, utilities, {v8::True(isolate())}, fields))
-            return false;
-        return set(receiver, "_callbackTable", fields) && set(receiver, "_file", v8::Null(isolate()));
     }
     if (kind == MATERIAL_CTOR || kind == MATERIAL_INSTANCE_CTOR) {
         Value original, binding, type, prototype, constructor, invoker;
@@ -11214,20 +11161,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             cc::bindings::enableImmediateObjectCleanup();
         }
     }
-    if (!get(metadata, "assetServices", setup)) return false;
-    if (setup->IsObject()) {
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject()) return false;
-        const struct {
-            const char* name;
-            Method kind;
-            int length;
-            bool getter;
-            Method setter;
-        } entries[]{
-            {"nativeUrl", ASSET_URL_GET, 0, true, NO_SETTER}, {"toString", ASSET_TO_STRING, 0, false, NO_SETTER}, {"_nativeAsset", ASSET_FILE_GET, 0, true, ASSET_FILE_SET}};
-        for (const auto& entry : entries)
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.name, entry.kind, entry.length, entry.getter, entry.setter, {setup}, false, true)) return false;
-    }
     if (!get(metadata, "materialRuntime", setup)) return false;
     if (setup->IsObject()) {
         Value loaded;
@@ -11296,17 +11229,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 Value dependencyPrototype, dependencyDescriptors, cachePrototype, cacheDescriptors;
                 if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "uploadData", TEXTURE_UPLOAD, 1, false, NO_SETTER, {services}, false, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onAfterAssignImage", TEXTURE_AFTER_IMAGE, 1, false, NO_SETTER, {services}, false, true) || !get(services, "dependencyPrototype", dependencyPrototype) || !dependencyPrototype->IsObject() || !get(services, "dependencyDescriptors", dependencyDescriptors) || !dependencyDescriptors->IsObject() || !get(services, "cachePrototype", cachePrototype) || !cachePrototype->IsObject() || !get(services, "cacheDescriptors", cacheDescriptors) || !cacheDescriptors->IsObject() || !installMember(dependencyPrototype.As<v8::Object>(), dependencyDescriptors.As<v8::Object>(), "getDeps", ASSET_DEPENDENCIES_GET, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "has", ASSET_CACHE_HAS, 1, false, NO_SETTER, {}, true, true) || !installMember(cachePrototype.As<v8::Object>(), cacheDescriptors.As<v8::Object>(), "get", ASSET_CACHE_LOOKUP, 1, false, NO_SETTER, {}, true, true)) return false;
             }
-        }
-    }
-    if (!get(metadata, "assetInitialization", setup)) return false;
-    if (setup->IsObject()) {
-        Value utilities, map;
-        if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "utilities", utilities) || !get(setup, "createMap", map) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_ctor", ASSET_CTOR, 0, false, NO_SETTER, {utilities, map}, false, true)) return false;
-        if (!get(setup, "nativeFile", value)) return false;
-        if (value->IsTrue()) {
-            const auto packet = v8::Object::New(isolate());
-            if (!make(ASSET_FILE_GET, "get", 0, {}, value, false, true) || !packet->CreateDataProperty(context(), key("get"), value).FromMaybe(false) || !make(ASSET_FILE_SET, "set", 1, {}, value, false, true) || !packet->CreateDataProperty(context(), key("set"), value).FromMaybe(false)) return false;
-            response = packet;
         }
     }
     if (!get(metadata, "materialInitialization", setup)) return false;
