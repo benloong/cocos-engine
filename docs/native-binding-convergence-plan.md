@@ -666,6 +666,64 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 39 项纯内置主表中 36 项与冻结 Web 基线一致，其余三个资产类型在两端均不可用。八项实窗操作与非空场景的 192 帧及校准后 10 帧均保持帧内、帧间零引擎 JS 和零 VM API 入口，触摸由 C++ 平台事件入口注入。八份 SWIG 生成文件逐字节一致。当前夹具基于已有 Native 导出的副本，并单独转译了渲染薄壳。[验收记录](acceptance/native-r7-20261207/layout-codec-registration.json)
 
+### R7 C++ 与 JSB 过渡文件退场清单
+
+调用方按 `e6aa874e9e` 的源码核对。表中列出决定退场的生产调用方和入口。保留 `d0a2554f5` 作为原始版本。退场按入口验收，单个文件同时承载公开接口、兼容协议和默认业务时，只删已完成替代且失去调用方的部分。由当前包显式登记取代源码识别后，仍受支持的旧包应继续通过原接口进入对应兼容实现。
+
+**迁移顺序**
+
+1. **归还默认业务。** 先按独立单元清理渲染、窗口与输入、容器维护、Node 包装及 Prefab 和 Scene 的默认分派。计算、持有和调度归各 C++ 宿主。Prefab 与 Scene 的加载、组装及序列化继续由 JSB 负责。
+2. **收窄当前包入口。** 各单元在对应 Native 路径验收后改接现有 SWIG、正式 API 或职责明确的私有 `se` 适配。精简专用薄壳的过渡代码。与当前包兼容的公开扩展行为独立验收。
+3. **迁出旧包兼容。** 按现有支持范围核对旧资源包的协议、调用入口和回退配置。支持中的旧入口移交给对应模块。现有 se 无法等价表达的直接 V8 操作暂由明确的 V8 专用兼容边界处理，兼容入口及其行为继续保留。记录缺口及使用条件，沿用现有 se，不扩大整包指纹名单。
+4. **接入用户回桥。** 按后续 ScriptComponent 节点先验收生命周期，再验收事件监听和 Native 交付，最后验收混合场景。只有依赖用户回桥的入口清理需要等待该节点，R7 的纯内置替代和专项验收可以先完成。
+5. **移除空壳及失效入口。** 每个节点先验证替代路径，再单独提交。按剩余调用方决定删除范围。源码移动、宏屏蔽和同名转发均须继续按 R7 门禁核对实际依赖与执行路径。
+
+#### C++ 文件
+
+`.*` 在本表指同名 `.h/.cpp`。除特别注明的文件外，路径相对于 `native/cocos/bindings/manual/`。
+
+| 文件 | 当前调用方或入口 | 最终归属 | 顺序与删除条件 |
+| --- | --- | --- | --- |
+| `NativeNodeRuntime.*` | `jsb_node_shell.cpp` 的 Node 运行时与视图安装，V8 `ScriptEngine.cpp` 的编译观察，`HelperMacros.cpp` 的 Model 构造适配，`jsb_module_register.cpp` 的渲染帧方法登记，以及 scene、事件、指针和帧维护的直接调用。 | 默认行为回到各 Native 宿主，公开入口由 SWIG 生成，脚本适配按职责归各模块，旧包特殊语义归专用兼容边界。 | 阶段 1–3 按模块迁出，依赖用户回桥的调用按阶段 4 处理。整对文件按下文门禁在阶段 5 退场。 |
+| `jsb_node_shell.*` | Node 薄壳和各模块通过 SWIG 的 `Node._installNativeShell` 交付元数据。手写安装器调用 `configure_native_node_runtime` 和 `configure_native_node_views`。转换、指针、Node 事件也使用该模块。 | Node 包装身份沿用现有 se，公开成员归 SWIG。必要的 JSB 序列化元数据与旧安装协议归各自适配。 | 阶段 2 在新入口持有包装身份和原型合同后退出通用方法替换，阶段 3 接走旧包。最后一个安装或包装调用方迁出后才移除整对文件。 |
+| `NativeScreenAdapter.*`、`NativeScreenProjection.*` | Screen 和 View 兼容门面经事件、指针及回调适配调用 Adapter。Adapter 与 `bindings/event/EventDispatcher.cpp` 使用 Projection。 | 默认尺寸、View 策略和布局归 Native 窗口及核心，公开尺寸投影归窄 se 适配，旧描述符和覆盖调用归兼容边界。 | 阶段 1 先保留已通过的 Native resize 与投影，阶段 2–3 收口窗口覆盖和旧安装。Adapter 的最后一个兼容调用迁出后可移除文件。仍用到的 Projection 保留。 |
+| `jsb_input_frame.*`、`jsb_input_dispatch.*` | `director.jsb.ts` 的 `_installInputFrame`、`input-dispatch.jsb.ts` 的 `_installInputDispatch`，以及指针门面之间的帧队列和显式分派调用。 | Director 输入阶段与 C++ 事件队列负责默认消费，受支持的脚本数据包归兼容适配。 | 阶段 1–3 清点原始帧参数、显式数据包、注册和重建。逐入口验证顺序及清理后停用旧安装。仍承载受支持旧包或用户回桥的文件部分分别等阶段 3 或 4 接走。 |
+| `jsb_pointer_source.*`、`jsb_pointer_cache.*`、`jsb_pointer_touch_state.*` | 指针源与输入帧使用缓存，`EventDispatcher.cpp` 仍包含缓存路径，Node 事件和指针分派调用触摸状态，旧包仍可能调用安装入口。 | C++ 平台数据包、指针触摸状态与领取规则由 Native 输入维护，显式旧数据包和实时缓存视图由对应兼容适配提供。 | 阶段 1 保留 C++ 直派，阶段 2–3 分别迁移旧参数协议、脚本缓存及触摸状态。VM 重建及旧包专项通过，且无调用方后删除对应安装或缓存实现。 |
+| `jsb_pointer_dispatcher.*`、`jsb_node_events.*` | 输入分派、指针方法和 Node 壳依赖指针适配。Node 事件还供 RichText、回调目标以及显式脚本事件使用。 | 命中、捕获／目标／冒泡、取消和领取归 C++ 输入和事件。用户监听与事件交付归 ScriptComponent 后续适配。 | 阶段 1–3 先移除默认 JS 分派和无调用方的安装。阶段 4 接通正式用户交付后，才可删除其所替代的脚本分派。核对仍使用这些文件的兼容调用及原生接线后决定整文件处置。 |
+| `NativePointerConstructors.*`、`NativePointerMethods.*`、`NativePointerSourceMethods.*` | `jsb_touch.cpp`、`jsb_pointer_source.cpp`、指针缓存、Node 事件及回调容器使用构造、方法和原值适配。 | 公开 Touch 和事件值沿用正式绑定，默认指针处理归 Native，特殊脚本值和旧数据包归窄适配。 | 阶段 2–3 逐项替换原型方法、构造与缓存投影，覆盖覆盖方法、借用接收者和旧包。无原始值或旧协议调用方后才删除相应实现。 |
+| `NativeCallbackStorage.*`、`NativeCallbackTarget.*`、`NativeEventScope.*` | Node 事件、输入、指针、窗口适配调用监听容器和目标。帧维护、Scheduler、Systems、Node 壳和 RichText 也使用事件作用域。 | Native 事件容器掌握顺序、`once` 和重入。脚本接收者、回调和异常原值由相应窄适配维护。 | 阶段 1–3 去掉旧表模拟、默认方法识别和无调用方的拦截。阶段 4 验收用户监听后删除旧回桥。仍承担原值和失败合同的适配保留，待等价替代通过再删。 |
+| `../event/EventDispatcher.*` | Engine、应用与平台入口仍驱动其初始化、销毁和事件转送。Windows 默认指针和 resize 已进入 Native 路径，键盘、控制器、应用状态及其他平台入口须分别核对。 | 平台数据和默认事件归 Native 入口与 Director。用户通知由正式脚本交付适配或仍受支持的兼容入口接收。 | 阶段 1–3 按事件源清掉默认转送，阶段 4 接通相应用户通知后再删旧桥。整对文件退场须覆盖仍存在的平台注册、生命周期和显式调用方。 |
+| `NativePrefabPlan.*` | `NativeNodeRuntime.cpp` 接入旧 Prefab 计划与克隆缓存。 | C++ 保留对象创建、适用的图复制、缓存及引用交接。JSB 负责字段和引用解析、覆盖、组装与加载事务。 | 阶段 1–3 使用现有 R5 组装入口替换默认业务遍历，并接走仍支持的旧计划。对应旧编译计划与源码识别通过替代验收且无调用方后删除，保留仍在使用的核心复制和缓存。 |
+| `NativeFrameTasks.*`、`jsb_frame_maintenance.*` | Director、BaseGame 和 EventDispatcher 使用帧任务。Director 薄壳仍登记容器维护，旧帧桥识别由 NativeNodeRuntime 提供。 | Native Director、帧任务队列和容器拥有调度状态，显式用户任务经脚本适配交付，保留现有 se 与 Native 融合接线。 | 阶段 1–3 先验收定时器、容器实际收缩和回退配置，再删旧维护登记与默认转送。仍被 Director 使用的帧任务保留，用户任务兼容在阶段 4 核对。 |
+| `NativePipelineInflater.*` | `NativeNodeRuntime.cpp` 的 `decodeLayout` 在 `PIPELINE_INIT` 处理标准压缩布局。 | Native 渲染模块负责默认解码算法。薄壳与兼容适配负责选择自定义或旧包解压路径。Inflater 保持内部可见。 | 阶段 1–3 迁移调用和识别逻辑。有效、损坏、自定义及旧包解码专项通过后退出旧接线。文件名和位置可随归属调整，仍在使用的算法保留。 |
+| `jsb_scene_manual.*`、`jsb_pipeline_manual.*` | `jsb_module_register.cpp` 注册两组绑定。组件构造、挂载和清理使用 scene manual。渲染薄壳通过 `nr.PipelineStateManager.getOrCreatePipelineState` 使用 pipeline manual 的转换入口。 | Native 场景和渲染服务拥有业务，新增及迁移范围内的常规公开方法归 SWIG，脚本语义和自定义管线扩展保留相应适配。 | 阶段 1–3 逐项替换迁移引入的默认场景、Root 和管线分派，核对注册与公开面。旧场景协议和仍被调用的管线转换入口保留到等价替代通过。 |
+| `jsb_scheduler.*`、`jsb_systems.*` | Scheduler／Director 薄壳登记 `_installScheduler`、`_installSystems`。两组 manual 与 NativeNodeRuntime 仍相互接线。 | C++ Scheduler、SystemScheduler 持有任务和顺序。窄适配持有用户接收者并返回结果。 | 阶段 1–3 清理默认方法身份分派，保留公开系统及计时 API。阶段 4 验收用户取消、销毁、异常和重入后删除其所替代的旧登记。 |
+
+#### JSB 文件
+
+路径相对于 `cocos/`。同一行的文件按共用职责列出，删除条件对每个文件分别检查。
+
+| 文件 | 当前调用方或入口 | 最终归属 | 顺序与删除条件 |
+| --- | --- | --- | --- |
+| `input/pointer-source.jsb.ts` | `game/director.jsb.ts` 调用 `installNativePointerSources`，文件仍提供旧 `_installPointerSources` 路径。 | 平台默认输入归 C++，旧脚本源归对应兼容入口。 | 阶段 2–3 接走当前包接线并验证旧包。Director 的导入及所有源安装调用迁出后可整文件删除。 |
+| `input/input-dispatch.jsb.ts` | Director 和 `input/system-event.jsb.ts` 通过副作用导入登记旧输入分派。 | 默认分派归 Native，仍受支持的显式数据包与用户交付归各自适配。 | 阶段 2–3 先去默认登记。阶段 4 接通需要替换的用户分派后再移除相应兼容逻辑。副作用导入和协议调用都消失后才删文件。 |
+| `scene-graph/node-event-processor.jsb.ts` | `scene-graph/index.jsb.ts` 在启动时导入，文件接通 `_installEventPrototype` 与指针触摸元数据。 | Native Node 输入传播、公开监听接口和用户事件适配。 | 阶段 2–3 去掉默认处理器安装。移除监听或旧壳的接线前，分别完成阶段 3 的旧包和阶段 4 的用户事件对照。无副作用导入后可删文件。 |
+| `core/event/native-event-bridge.jsb.ts` | Director、Scheduler、Node、`system-event.jsb.ts` 和旧触摸源使用身份、调用与异常帮助函数。 | 对应用户回调的窄 `se` 适配及受支持的旧脚本事件入口。 | 阶段 2–3 移除默认回桥调用，阶段 4 替换所需用户调用后再删除旧 bridge。仍被计时器或兼容事件使用的函数保留。 |
+| `game/director-export.jsb.ts`、`game/director.jsb.ts` | `cc.config.json` 用前者替换 Director 模块。Native game 入口导出后者，后者负责加载、提交及多组运行时安装。 | 公开 `Director`／`director` 保留 Native 薄壳。加载和场景组装归 JSB，帧驱动及提交激活归 C++。 | 阶段 2–3 去掉 TS 构造接管、旧默认帧和输入安装。公开导出及回退配置通过后可合并冗余导出文件，保留仍需要的加载和组装入口。 |
+| `2d/framework/native-ui-component.jsb.ts`、`native-ui-renderer.jsb.ts` | UITransform、UIOpacity、RenderRoot2D、Canvas、Camera、Widget、Button 等使用注册帮助函数。Mask、Label、Graphics 共享 renderer 注册。 | 内置类型、继承与运行行为归 C++ 和 SWIG。真实类型的薄壳提供必要的序列化注册。 | 阶段 2 按组件退出 TS 后端、默认构造接管和状态副本，阶段 3 保留仍受支持的旧开关回退。全部默认及回退导入已迁出才删对应帮助文件。 |
+| `2d/framework/native-component-backend.jsb.ts`、`native-ui-color.jsb.ts` | Sprite 和 UIRenderer 使用描述符保护或颜色视图，UI 组件与 renderer 帮助文件也导入它们。 | 公开属性归 SWIG，仍需要的颜色视图留在对应窄适配或类薄壳，沿用共享缓冲区。 | 阶段 2 验证颜色读写、解绑和序列化往返后删方法接管及重复状态。阶段 3 核对旧包仍用的描述符布局。无调用方后再删帮助文件。 |
+| `root.jsb.ts`、`render-scene/core/render-scene.jsb.ts`、`render-scene/scene/model.jsb.ts` | Root 薄壳交付模型池与管线转发元数据。Native 模块替换将 RenderScene 和 Model 指向相应薄壳，交付 mainLight getter 和 Model `_ctor`。 | Root、RenderScene 和 Model 保留公开薄壳。工厂、设备引用、主光源及默认渲染状态归各自的 C++ 模块。 | 阶段 2 把通用安装包收口到对应模块或生成入口，阶段 3 迁出旧身份识别。保留自定义构造、getter 与转发合同，薄壳继续服务公开 API。 |
+| `rendering/custom/index.jsb.ts`、`rendering/custom/framework.jsb.ts`、`rendering/index.jsb.ts` | Root、Director 和公开渲染 API 使用管线服务、resize 门面、管线命名空间与几何登记。项目默认构建器自身通过 `editor/assets/default_renderpipeline/builtin-pipeline.ts` 登记。 | 默认构图、布局解码和 resize 状态归 Native 渲染。公开构建器、渲染回调、自定义解压与加载交接保留脚本入口。 | 阶段 2–3 收口通用安装和旧包回退。当前包及旧包在解码、实际绘制、resize 和回调顺序上通过对照后才删对应旧默认分支。 |
+| `scene-graph/node.jsb.ts`、`component.jsb.ts`、`scene.jsb.ts`、`scene-globals.jsb.ts`、`prefab/prefab.jsb.ts` | Native 模块替换、场景图入口和资源加载依赖这些包装、公开接口及序列化元数据。 | 保留类薄壳。C++ 持有并运行对象，JSB 提供公开映射、反序列化及需要的组装与回滚。 | 阶段 2–3 先移除原型接管、组件状态副本及旧组装分派。用户构造和 hook 的旧回退按阶段 4 处理。保留公开映射与加载职责。 |
+| `asset/assets/*.jsb.ts`、`2d/assets/*.jsb.ts`、`2d/components/*.jsb.ts`，以及已纳入计划的 UITransform、UIRenderer、RenderRoot2D、Canvas、Camera 薄壳 | Native 资源和 2D 模块加载、序列化入口和公开构造使用这些模块。部分薄壳仍交付旧安装元数据。 | 保留计划范围内的 Asset 和组件薄壳。共享资源引用、销毁和内置组件生命周期归 C++。 | 阶段 2–3 按资源或组件移除旧安装、回退业务和重复状态，验收共享资源、加载和序列化。范围仍以 [2D 清单](native-2d-class-scope.md)为准。 |
+
+#### NativeNodeRuntime.h 与 NativeNodeRuntime.cpp 退场门禁
+
+1. **生产调用归零。** 核对头文件引用、符号调用、私有入口注册、JSB 安装包和 VM 重建注册。Node 壳安装、V8 编译观察与 HelperMacros、模块注册、Scene 与资源适配、事件与指针、帧维护及其余生产调用均已接到明确归属。任何保留的包装、构造或用户回调入口均可独立调用其适配。
+2. **兼容接续已验证。** 对仍有调用方的旧资源包保留入口、参数和返回值，覆盖缺少登记、原 getter／Proxy、异常原值、仍支持的开关回退组合、首次 VM 和重建。兼容入口迁到专用边界并验证后，可以先删除这对文件，旧入口继续有效。入口本身的删除须有调用方归零或相应旧包结束支持的证据。
+3. **绑定和执行通过。** 核对所涉 SWIG 生成产物可复现，公开类型与私有入口范围正确，通用绑定仅依赖现有 se。逐单元复跑专项、39 项纯内置主表、非空场景与实窗从事件入口到稳态的帧内和帧间零引擎 JS、零 VM API 入口。若退场涉及用户 hook 或事件合同，再引用对应阶段的用户专项及混合验收结果。
+4. **构建与诊断引用已迁移。** 同一退场提交移除 `native/CMakeLists.txt` 中的源码和编译项，并核对直接引用旧翻译单元的测试工具。活动验证改用现行入口，历史夹具和既有证据仍按原版本保留。通过实际构建和链接后关闭门禁。
+
 ### ScriptComponent 最终实现与混合验收
 
 本节点依次完成下列工作。每步验证后独立提交代码和证据。历史检查点保留实际运行范围。
