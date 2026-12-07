@@ -1,0 +1,77 @@
+{
+  "implementation": "4a39d4455e0d912958dfaea219095cd001bdba3f",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": [
+    "_installInputDispatch",
+    "_inputForward",
+    "script input frame mirror",
+    "legacy JSB SystemEvent override"
+  ],
+  "nativeRuntimeEvents": "native/tests/2d-poc/build/r7-input-dispatch-retirement-core-result.log",
+  "bindingSurface": "native/tests/2d-poc/build/r7-input-dispatch-retirement-special/results.json",
+  "lifecycle": {
+    "native": "native/tests/2d-poc/build/r7-input-dispatch-retirement-main39/results.json",
+    "frozenWeb": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "desktop": {
+    "result": "native/tests/2d-poc/build/r7-input-dispatch-retirement-desktop.json",
+    "checks": {
+      "native": true,
+      "press": true,
+      "release": true,
+      "window": true,
+      "domWindowProjection": true,
+      "widget": true,
+      "noInputErrors": true,
+      "bindingSurface": true,
+      "nativeInputExecution": true,
+      "zeroResizeFrameVM": true,
+      "zeroResizeGapVM": true,
+      "zeroSettledVM": true,
+      "nativeTouch": true,
+      "nativeKeyboard": true
+    },
+    "keyboard": [
+      [
+        "keydown",
+        65,
+        0
+      ],
+      [
+        "key-pressing",
+        65,
+        2
+      ],
+      [
+        "keyup",
+        65,
+        1
+      ]
+    ],
+    "touchQueries": [
+      "touch-start",
+      "touch-move",
+      "touch-end",
+      "touch-restart",
+      "touch-cancel"
+    ]
+  },
+  "formalPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 380,
+    "end": 231,
+    "gap": 230,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "log": "native/tests/2d-poc/build/r7-input-dispatch-retirement-direct/stdout.log",
+    "cli": "native/tests/2d-poc/build/r7-input-dispatch-retirement-cli.log",
+    "prefabCacheWrite": 3
+  },
+  "remaining": [
+    "_installNativeEventContext",
+    "_installNativeShell"
+  ]
+}
