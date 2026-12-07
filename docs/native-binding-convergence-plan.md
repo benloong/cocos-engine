@@ -860,6 +860,8 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 `4bb2559de2` 删除 Node 的 `cloneDefaults` 安装接线。Prefab 准备阶段直接读取原有序列化默认值，并调用实际数学值构造器和比较方法。默认值与覆盖的两次 VM 共 34 次操作与前一版一致，3 项 Prefab 组装、39 项主表和实窗通过。正式包 220 个非空帧与 219 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 默认值验收](acceptance/native-r7-20261207/prefab-defaults-retirement.json)
 
+`890049ffe3` 删除 Sprite 的 `backendFacade` 安装角色及重复的调用转发。现有薄壳直接调用 SWIG 生成方法。Sprite 帧与填充中心、材质槽、3 项 Prefab、39 项主表和实窗通过。正式包 222 个非空帧与 221 个帧间区间均为零引擎 JS、零 VM API 入口。旧 Sprite 诊断夹具仍依赖一组私有描述符，前后两个版本在同一断言位置失败。[Sprite 转发验收](acceptance/native-r7-20261207/sprite-backend-retirement.json)
+
 当前生产源码仍有两个不同的 `_install*` 名称。按实际调用方归并如下。
 
 | 调用方 | 仍在使用的安装入口 |

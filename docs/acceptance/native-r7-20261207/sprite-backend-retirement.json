@@ -1,0 +1,68 @@
+{
+  "implementation": "890049ffe34481325471f3a89531c5f3fe3e7b3b",
+  "profile": "Windows Release, Native Component API and Director ON",
+  "removed": "backendFacade installer and duplicate Sprite call forwarding",
+  "paths": {
+    "native": "native/tests/2d-poc/build/r7-sprite-backend-retirement-main39/results.json",
+    "web": "native/tests/2d-poc/build/r5-prefab-assembly-final-web-main/results.json",
+    "projection": "native/tests/2d-poc/build/r7-sprite-backend-retirement-special/results.json",
+    "material": "native/tests/2d-poc/build/r7-sprite-backend-retirement-material/results.json",
+    "prefab": "native/tests/2d-poc/build/r7-sprite-backend-retirement-prefab/results.json",
+    "prefabBaseline": "native/tests/2d-poc/build/r5-closeout-accepted-prefab/results.json",
+    "desktop": "native/tests/2d-poc/build/r7-sprite-backend-retirement-desktop.json",
+    "package": "native/tests/2d-poc/build/r7-sprite-backend-retirement-direct/summary.json",
+    "nativeBuild": "native/tests/2d-poc/build/r7-sprite-backend-retirement-cpp.log",
+    "cli": "native/tests/2d-poc/build/r7-sprite-backend-retirement-cli.log"
+  },
+  "lifecycle": {
+    "equal": 36,
+    "unavailableOnBoth": 3
+  },
+  "prefab": {
+    "equal": 3,
+    "unavailableOnBoth": 0
+  },
+  "projection": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "material": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "legacyFixture": {
+    "status": "same pre-existing own descriptor failure in predecessor and candidate",
+    "predecessor": "native/tests/2d-poc/build/sprite-public-api-WfzIT8/player.log",
+    "candidate": "native/tests/2d-poc/build/sprite-public-api-NAzBVI/player.log"
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "package": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 371,
+    "end": 222,
+    "gap": 221,
+    "engineJS": 0,
+    "vmAPI": 0
+  },
+  "playerSHA256": "ad4af7afb7a887fdd33c247225913734a481a0e5fa341f8cce95748726c89fc1"
+}
