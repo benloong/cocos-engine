@@ -25,6 +25,7 @@
 #include "renderer/pipeline/GeometryRenderer.h"
 #include "renderer/pipeline/GlobalDescriptorSetManager.h"
 #include "renderer/pipeline/custom/RenderCommonJsb.h"
+#include "renderer/pipeline/custom/NativePipelineFrame.h"
 
 using namespace cc;
 using namespace cc::render;
@@ -124,6 +125,23 @@ using namespace cc::render;
 // Note: 
 //   %import "your_header_file.h" will not generate code for that header file
 //
+
+%exception cc::render::Factory::selectBuiltin2DBuilder {
+    cc::render::selectBuiltin2DBuilder(s.args()[0]);
+    return true;
+}
+%exception cc::render::Factory::forceResizeAllWindows {
+    cc::render::forceResizeAllWindows();
+    return true;
+}
+%exception cc::render::Factory::initCompressedLayout {
+    result = cc::render::initCompressedLayout(arg1, *arg2);
+}
+%extend cc::render::Factory {
+    static void selectBuiltin2DBuilder(const se::Value &builder);
+    static void forceResizeAllWindows();
+    static cc::render::RenderingModule *initCompressedLayout(cc::gfx::Device *device, const ccstd::vector<unsigned char> &bytes);
+}
 
 // ----- Include Section ------
 // Brief: Include header files in which classes and methods will be bound

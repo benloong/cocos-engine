@@ -1553,6 +1553,8 @@ cocos_source_files(
                  cocos/renderer/pipeline/custom/NativeExecutorDescriptor2.cpp
                  cocos/renderer/pipeline/custom/NativeExecutorRenderGraph.h
                  cocos/renderer/pipeline/custom/NativeFactory.cpp
+                 cocos/renderer/pipeline/custom/NativePipelineInflater.cpp
+                 cocos/renderer/pipeline/custom/NativePipelineInflater.h
                  cocos/renderer/pipeline/custom/NativeFwd.h
                  cocos/renderer/pipeline/custom/NativePipeline.cpp
                  cocos/renderer/pipeline/custom/NativePipelineFwd.h
@@ -2318,8 +2320,6 @@ cocos_source_files(
     cocos/bindings/manual/ScriptValueSlots.h
     cocos/bindings/manual/NativeSpriteConstructor.cpp
     cocos/bindings/manual/NativeSpriteConstructor.h
-    cocos/bindings/manual/NativePipelineInflater.h
-    cocos/bindings/manual/NativePipelineInflater.cpp
     cocos/bindings/manual/jsb_systems.h
     cocos/bindings/manual/jsb_systems.cpp
     cocos/bindings/manual/jsb_scheduler.h

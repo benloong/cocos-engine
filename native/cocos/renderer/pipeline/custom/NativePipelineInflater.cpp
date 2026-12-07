@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
-#include "bindings/manual/NativePipelineInflater.h"
+#include "renderer/pipeline/custom/NativePipelineInflater.h"
 #include <zlib.h>
 #include <algorithm>
 #include <array>

@@ -26,6 +26,8 @@
 #include <sstream>
 #include "BinaryArchive.h"
 #include "LayoutGraphSerialization.h"
+#include "NativePipelineFrame.h"
+#include "NativePipelineInflater.h"
 #include "NativePipelineTypes.h"
 #include "RenderInterfaceTypes.h"
 #include "RenderingModule.h"
@@ -82,7 +84,16 @@ Pipeline* Factory::createPipeline() {
     return sPipeline;
 }
 
-void Factory::forceResizeAllWindows() {
+RenderingModule *initCompressedLayout(gfx::Device *device, const ccstd::vector<unsigned char> &buffer) {
+    std::vector<uint8_t> decoded;
+    size_t length = 0;
+    if (!inflate_native_pipeline_layout(buffer.data(), buffer.size(), decoded, length)) {
+        return nullptr;
+    }
+    return Factory::init(device, ccstd::vector<unsigned char>(decoded.begin(), decoded.end()));
+}
+
+void forceResizeAllWindows() {
     const auto *root = Director::getInstance()->getRoot();
     if (!root) {
         return;

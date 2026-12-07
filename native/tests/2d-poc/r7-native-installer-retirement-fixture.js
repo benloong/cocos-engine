@@ -3,7 +3,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-activation-timers', 'r7-native-destruction-retry', 'r7-native-transform-hit', 'r7-director-bootstrap',
     'r7-public-pool', 'r7-rect-color-values', 'r7-vec3-values', 'r7-native-canvas-view', 'r7-native-widget-api',
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
-    'r7-native-math-views', 'r7-native-layout-view-destruction',
+    'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -155,6 +155,27 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ requested, cleared, trace }));
         }
         return { case: caseName, status: 'observed', trace: [requested, cleared, trace.length], states: {} };
+    }
+
+    if (caseName === 'r7-render-pipeline-services') {
+        const rendering = cc.rendering;
+        const builtin = rendering.getCustomPipeline('Builtin');
+        const custom = {};
+        let switched = false;
+        try {
+            rendering.setCustomPipeline('Builtin', custom);
+            switched = rendering.getCustomPipeline('Builtin') === custom;
+        } finally {
+            rendering.setCustomPipeline('Builtin', builtin);
+        }
+        const restored = rendering.getCustomPipeline('Builtin') === builtin;
+        const fallback = rendering.getCustomPipeline('MissingPipeline') === rendering.getCustomPipeline('Forward');
+        const defaultPass = rendering.getPassID(undefined) === rendering.getPassID('default');
+        const defaultPhase = rendering.completePhaseName(undefined) === 'default' && rendering.completePhaseName(2) === '2';
+        if (!builtin || !switched || !restored || !fallback || !defaultPass || !defaultPhase) {
+            throw new Error(JSON.stringify({ switched, restored, fallback, defaultPass, defaultPhase }));
+        }
+        return { case: caseName, status: 'observed', trace: [switched, restored, fallback, defaultPass, defaultPhase], states: {} };
     }
 
     if (caseName === 'r7-public-material-slots') {

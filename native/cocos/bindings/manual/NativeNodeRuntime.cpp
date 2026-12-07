@@ -35,7 +35,6 @@
     #include "bindings/manual/NativeSpriteConstructor.h"
     #include "bindings/manual/NativeCallbackTarget.h"
     #include "bindings/manual/NativeEventScope.h"
-    #include "bindings/manual/NativePipelineInflater.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/NativePrefabPlan.h"
     #include "bindings/manual/jsb_conversions.h"
@@ -154,14 +153,6 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               ASSET_OBJECT_DESTROY,
               ASSET_LEGACY_DESTROY,
               CONSTANT_GET,
-              PIPELINE_INIT,
-              PIPELINE_DESTROY,
-              PIPELINE_PASS,
-              PIPELINE_SUBPASS,
-              PIPELINE_PHASE,
-              PIPELINE_COMPLETE,
-              PIPELINE_SET_BUILDER,
-              PIPELINE_GET_BUILDER,
               OBJECT_DESTROY_IMMEDIATE,
               FIELD_GET,
               NODE_BATCH,
@@ -220,10 +211,6 @@ se::Value renderEntityClass;
 se::Value materialViews;
 constexpr std::array GEOMETRY_MATH_NAMES{"abs", "sqrt"};
 std::array<se::Value, GEOMETRY_MATH_NAMES.size()> geometryMathMethods;
-se::Value registeredBuiltin2DBuilder;
-bool registeredBuiltin2DReady{false};
-bool builtin2DRegistered{false};
-se::Value renderSelectionBuilders;
 se::Value renderBeginSetup;
 se::Value renderEndSetup;
 bool geometryRegistered{false};
@@ -436,53 +423,6 @@ bool functionSource(Value value, const char* expected, bool engine = false, cons
     for (int i = 0; i < bytes.length(); ++i)
         if ((*bytes)[i] != ' ' && (*bytes)[i] != '\t' && (*bytes)[i] != '\r' && (*bytes)[i] != '\n') normalized += (*bytes)[i];
     return normalized == expected;
-}
-bool standardLayoutArray(const char* name, Value& type) {
-    Value prototype, value, symbol, species;
-    const auto expected = std::string("function") + name + "(){[nativecode]}";
-    if (!passiveProperty(context()->Global(), key(name), "value", type) || !functionSource(type, expected.c_str()) || !passiveProperty(type, key("prototype"), "value", prototype) || !prototype->IsObject() || !passiveProperty(prototype, key("constructor"), "value", value) || !value->StrictEquals(type)) return false;
-    for (const auto* method : {"set", "subarray"}) {
-        const auto source = std::string("function") + method + "(){[nativecode]}";
-        if (!passiveProperty(prototype, key(method), "value", value) || !functionSource(value, source.c_str())) return false;
-    }
-    return passiveProperty(prototype, key("length"), "get", value) && functionSource(value, "functiongetlength(){[nativecode]}") && passiveProperty(context()->Global(), key("Symbol"), "value", symbol) && functionSource(symbol, "functionSymbol(){[nativecode]}") && passiveProperty(symbol, key("species"), "value", species) && species->IsSymbol() && passiveProperty(type, species, "get", value) && functionSource(value, "functionget[Symbol.species](){[nativecode]}");
-}
-bool layoutFieldsAbsent(Value prototype) {
-    while (prototype->IsObject()) {
-        if (prototype->IsProxy()) return false;
-        for (const auto* name : {"input", "a", "method", "n", "s", "index", "verify", "bufferSize", "bufferType", "resize", "g", "h", "j", "f", "d", "k", "e", "o", "b", "c", "l", "buffer"})
-            if (prototype.As<v8::Object>()->HasOwnProperty(context(), key(name)).FromMaybe(true)) return false;
-        prototype = prototype.As<v8::Object>()->GetPrototype();
-    }
-    return true;
-}
-bool decodeLayout(Value constructor, Value input, Value registeredInflate, Value registeredDecompress, Value& result, bool& handled) {
-    handled = false;
-    Value prototype, method, type, number;
-    if (!input->IsUint8Array() || input->IsProxy()) return true;
-    if (!constructor->StrictEquals(registeredInflate)) return true;
-    if (!constructor->IsFunction() || constructor->IsProxy() ||
-        !passiveProperty(constructor, key("prototype"), "value", prototype) ||
-        !passiveProperty(prototype, key("decompress"), "value", method)) return true;
-    if (!method->StrictEquals(registeredDecompress)) return true;
-    if (!method->IsFunction() || method->IsProxy() || !layoutFieldsAbsent(prototype) || !layoutFieldsAbsent(js(objectPrototype))) return true;
-    for (const auto* name : {"Uint8Array", "Uint16Array", "Uint32Array"})
-        if (!standardLayoutArray(name, type)) return true;
-    if (!passiveProperty(context()->Global(), key("Number"), "value", number) || !functionSource(number, "functionNumber(){[nativecode]}")) return true;
-    const auto view = input.As<v8::Uint8Array>();
-    const auto buffer = view->Buffer();
-    if (buffer->IsSharedArrayBuffer() || buffer->WasDetached()) return true;
-    std::vector<uint8_t> source(view->ByteLength()), bytes;
-    if (view->CopyContents(source.data(), source.size()) != source.size()) return true;
-    size_t length;
-    if (!inflate_native_pipeline_layout(source.data(), source.size(), bytes, length)) return true;
-    const auto output = v8::ArrayBuffer::New(isolate(), bytes.size());
-    std::memcpy(output->Data(), bytes.data(), bytes.size());
-    const auto decoded = v8::Uint8Array::New(output, 0, length);
-    if (!decoded->GetPrototype()->StrictEquals(view->GetPrototype())) return true;
-    result = decoded;
-    handled = true;
-    return true;
 }
 bool allocate(Value constructor, Value& result) {
     Value prototype;
@@ -2404,17 +2344,8 @@ bool renderSetup(Value pipeline, bool begin) {
     return call(method, pipeline, {}, ignored);
 }
 
-bool updateBuiltin2DRegistration() {
-    builtin2DRegistered = false;
-    if (!renderSelectionBuilders.isObject() || !registeredBuiltin2DBuilder.isObject()) return true;
-    se::Value builder;
-    if (!renderSelectionBuilders.toObject()->getMapElement(se::Value("Builtin"), &builder)) return false;
-    builtin2DRegistered = builder.isObject() && builder.toObject()->strictEquals(registeredBuiltin2DBuilder.toObject());
-    return true;
-}
-
 bool checkBuiltin2DFrameBindings(const ccstd::vector<cc::scene::Camera*>& cameras) {
-    if (!builtin2DRegistered || !registeredBuiltin2DReady || !watched_native_callback_slots_empty()) {
+    if (!watched_native_callback_slots_empty()) {
         return false;
     }
     const auto* root = cc::Director::getInstance()->getRoot();
@@ -3550,73 +3481,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         return get(receiver, "_objFlags", value) && value->Int32Value(context()).To(&flags) && set(receiver, "_objFlags", v8::Integer::New(isolate(), flags | 1));
     }
     if (kind == CONSTANT_GET) return capture(1, result);
-    if (kind == PIPELINE_SET_BUILDER || kind == PIPELINE_GET_BUILDER) {
-        Value setup, builders;
-        if (!capture(1, setup) || !get(setup, "builders", builders)) return false;
-        if (kind == PIPELINE_SET_BUILDER) {
-            return dynamic(builders, "set", {arg(0), arg(1)}, ignored) &&
-                   updateBuiltin2DRegistration() && get(setup, "resize", method) && call(method, undefined(), {}, ignored);
-        }
-        if (!dynamic(builders, "get", {arg(0)}, result)) return false;
-        return truth(result) || dynamic(builders, "get", {key("Forward")}, result);
-    }
-    if (kind == PIPELINE_COMPLETE) {
-        if (arg(0)->IsNumber()) return dynamic(arg(0), "toString", {}, result);
-        result = arg(0)->IsString() ? arg(0) : Value(key("default"));
-        return true;
-    }
-    if (kind == PIPELINE_INIT) {
-        Value setup, state, ns, factory, data = arg(1), header, type, decompressed;
-        if (!capture(1, setup) || !capture(2, state)) return false;
-        bool hasLayout = false;
-        bool compressed = false;
-        if (truth(data)) {
-            int order;
-            bool unordered;
-            if (!get(data, "byteLength", value) || !compare_native_pointer_values(value, v8::Integer::New(isolate(), 8), order, unordered)) return false;
-            hasLayout = !unordered && order >= 0;
-        }
-        if (hasLayout) {
-            if (!get(context()->Global(), "DataView", type) || !construct(type, {data, v8::Integer::New(isolate(), 0), v8::Integer::New(isolate(), 8)}, type, header) || !dynamic(header, "getUint32", {v8::Integer::New(isolate(), 0)}, value)) return false;
-            if (value->StrictEquals(v8::Integer::NewFromUnsigned(isolate(), 0xFFFFFFFF))) {
-                compressed = true;
-                Value inflater, registeredInflate, registeredDecompress;
-                bool decoded;
-                if (!get(setup, "zlib", value) || !get(value, "Inflate", inflater) ||
-                    !get(context()->Global(), "Uint8Array", type) ||
-                    !construct(type, {data, v8::Integer::New(isolate(), 8)}, type, value) ||
-                    !capture(3, registeredInflate) || !capture(4, registeredDecompress) ||
-                    !decodeLayout(inflater, value, registeredInflate, registeredDecompress, decompressed, decoded)) return false;
-                if (!decoded && (!construct(inflater, {value}, inflater, value) || !dynamic(value, "decompress", {}, decompressed))) return false;
-            }
-        }
-        // Resolve the callee before evaluating the empty ArrayBuffer argument.
-        // A failed factory call leaves the previous rendering module authoritative.
-        if (!get(setup, "namespace", ns) || !get(ns, "Factory", factory) || !get(factory, "init", method)) return false;
-        if (compressed && !get(decompressed, "buffer", data)) return false;
-        if (!hasLayout && (!get(context()->Global(), "ArrayBuffer", type) || !construct(type, {v8::Integer::New(isolate(), 0)}, type, data))) return false;
-        return call(method, factory, {arg(0), data}, value) && set(state, "module", value);
-    }
-    if (kind == PIPELINE_DESTROY) {
-        Value setup, state, factory;
-        if (!capture(1, setup) || !capture(2, state) || !get(setup, "namespace", value) || !get(value, "Factory", factory) || !get(factory, "destroy", method) || !get(state, "module", value)) return false;
-        return call(method, factory, {value}, ignored);
-    }
-    if (kind == PIPELINE_PASS || kind == PIPELINE_SUBPASS || kind == PIPELINE_PHASE) {
-        Value state, module;
-        const char* name = kind == PIPELINE_PASS ? "getPassID" : kind == PIPELINE_SUBPASS ? "getSubpassID"
-                                                                                          : "getPhaseID";
-        if (!capture(2, state) || !get(state, "module", module) || !get(module, name, method)) return false;
-        if (kind == PIPELINE_PASS) return call(method, module, {arg(0)->IsUndefined() ? Value(key("default")) : arg(0)}, result);
-        value = arg(1);
-        if (kind == PIPELINE_PHASE) {
-            if (value->IsUndefined())
-                value = key("default");
-            else if (value->IsNumber() && !dynamic(value, "toString", {}, value))
-                return false;
-        }
-        return call(method, module, {arg(0), value}, result);
-    }
     if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
         int32_t flags;
         result = v8::False(isolate());
@@ -3909,12 +3773,8 @@ void initialize() {
         cloneDefaultRecords.setUndefined();
         cloneCompInfoClass.setUndefined();
         cloneComponentFactories.setUndefined();
-        registeredBuiltin2DBuilder.setUndefined();
-        registeredBuiltin2DReady = false;
         geometryRegistered = false;
         watch_native_callback_slots(nullptr, "", "");
-        renderSelectionBuilders.setUndefined();
-        builtin2DRegistered = false;
         cc::render::setBuiltinFrameSelected(false);
         rootPoolViewKey.Reset();
         registeredModelCtor.setUndefined();
@@ -3934,18 +3794,12 @@ namespace {
 bool registerBuiltin2D(se::State &state) {
     const auto &args = state.args();
     if (args.size() == 1 && args[0].isObject()) {
-        if (registeredBuiltin2DBuilder.isObject() &&
-            args[0].toObject()->strictEquals(registeredBuiltin2DBuilder.toObject())) {
-            registeredBuiltin2DReady = true;
-        }
+        cc::render::markBuiltin2DBuilderReady(args[0]);
         return true;
     }
     if (args.size() != 4 || !args[0].isObject() || !args[1].isObject() ||
         !args[2].isString() || !args[3].isString()) return false;
-    if (!renderSelectionBuilders.isObject() || registeredBuiltin2DBuilder.isObject()) return true;
-
-    registeredBuiltin2DBuilder.setObject(args[0].toObject(), true);
-    registeredBuiltin2DReady = false;
+    if (!cc::render::rememberBuiltin2DBuilder(args[0])) return true;
     auto *emitter = args[1].toObject();
     se::Value emit;
     if (emitter->getProperty("emit", &emit) && emit.isObject() && is_native_callback_emit_method(emit.toObject())) {
@@ -3953,7 +3807,7 @@ bool registerBuiltin2D(se::State &state) {
     } else {
         watch_native_callback_slots(nullptr, "", "");
     }
-    return updateBuiltin2DRegistration();
+    return true;
 }
 SE_BIND_FUNC(registerBuiltin2D)
 
@@ -4268,50 +4122,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         root(descriptors, snapshot);
         root(setup, cleanup);
         if (!cc::bindings::installSpriteCleanup(owner, snapshot, cleanup, reflectPrototype, cc::bindings::runComponentCleanup, cc::bindings::raiseComponentTypeError)) return false;
-    }
-    if (!get(metadata, "renderPipelineServices", setup)) return false;
-    if (setup->IsObject()) {
-        initialize();
-        Value registration = undefined(), inflate = v8::Null(isolate()), decompress = undefined();
-        if (!setup->IsProxy() &&
-            !setup.As<v8::Object>()->GetOwnPropertyDescriptor(context(), key("layoutCodec")).ToLocal(&registration)) return false;
-        Value codec, constructor, method;
-        if (registration->IsObject() && own(registration.As<v8::Object>(), "value", codec) &&
-            codec->IsObject() && !codec->IsProxy() &&
-            own(codec.As<v8::Object>(), "inflate", constructor) && constructor->IsFunction() && !constructor->IsProxy() &&
-            own(codec.As<v8::Object>(), "decompress", method) && method->IsFunction() && !method->IsProxy()) {
-            inflate = constructor;
-            decompress = method;
-        }
-        Value builders;
-        if (!get(setup, "builders", builders)) return false;
-        if (builders->IsMap()) {
-            root(builders, renderSelectionBuilders);
-            if (!updateBuiltin2DRegistration()) return false;
-        }
-        const auto packet = v8::Object::New(isolate()), state = v8::Object::New(isolate());
-        if (!state->CreateDataProperty(context(), key("module"), undefined()).FromMaybe(false)) return false;
-        const struct {
-            const char* field;
-            const char* name;
-            Method method;
-            int length;
-        } services[] = {
-            {"setBuilder", "setCustomPipeline", PIPELINE_SET_BUILDER, 2},
-            {"getBuilder", "getCustomPipeline", PIPELINE_GET_BUILDER, 1},
-            {"init", "init", PIPELINE_INIT, 2},
-            {"destroy", "destroy", PIPELINE_DESTROY, 0},
-            {"pass", "getPassID", PIPELINE_PASS, 1},
-            {"subpass", "getSubpassID", PIPELINE_SUBPASS, 2},
-            {"phase", "getPhaseID", PIPELINE_PHASE, 2},
-            {"complete", "completePhaseName", PIPELINE_COMPLETE, 1},
-        };
-        for (const auto& service : services) {
-            const Arguments captures = service.method == PIPELINE_INIT ? Arguments{setup, state, inflate, decompress} : Arguments{setup, state};
-            if (!make(service.method, service.name, service.length, captures, value, true) ||
-                !packet->CreateDataProperty(context(), key(service.field), value).FromMaybe(false)) return false;
-        }
-        response = packet;
     }
     if (!get(metadata, "objectDestruction", setup)) return false;
     if (setup->IsObject()) {

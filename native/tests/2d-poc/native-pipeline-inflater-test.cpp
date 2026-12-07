@@ -2,7 +2,7 @@
 #include <fcntl.h>
 #include <io.h>
 #include <cstdio>
-#include "bindings/manual/NativePipelineInflater.h"
+#include "renderer/pipeline/custom/NativePipelineInflater.h"
 int main() {
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);

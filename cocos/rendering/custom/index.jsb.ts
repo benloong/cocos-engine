@@ -23,7 +23,6 @@
 */
 
 declare const render: any;
-declare const jsb: any;
 
 import zlib from '../../../external/compression/zlib.min';
 import { Pipeline, PipelineBuilder, RenderingModule } from './pipeline';
@@ -41,6 +40,10 @@ export const INVALID_ID = 0xFFFFFFFF;
 export const enableEffectImport = true;
 
 const LAYOUT_HEADER_SIZE = 8;
+const defaultInflate = Object.getOwnPropertyDescriptor(zlib, 'Inflate')?.value;
+const defaultDecompress = defaultInflate && Object.getOwnPropertyDescriptor(defaultInflate.prototype, 'decompress')?.value;
+const defaultFactoryInit = render.Factory.init;
+const getBuiltinBuilder = Map.prototype.get;
 
 let _renderModule: RenderingModule;
 
@@ -51,12 +54,13 @@ export function createCustomPipeline (): Pipeline {
 
 export const customPipelineBuilderMap = new Map<string, PipelineBuilder>();
 
-function setCustomPipeline (name: string, builder: PipelineBuilder) {
+export function setCustomPipeline (name: string, builder: PipelineBuilder): void {
     customPipelineBuilderMap.set(name, builder);
+    render.Factory.selectBuiltin2DBuilder(getBuiltinBuilder.call(customPipelineBuilderMap, 'Builtin'));
     forceResizeAllWindows();
 }
 
-function getCustomPipeline (name: string): PipelineBuilder {
+export function getCustomPipeline (name: string): PipelineBuilder {
     let builder = customPipelineBuilderMap.get(name);
     if (!builder) {
         builder = customPipelineBuilderMap.get('Forward')!;
@@ -64,12 +68,22 @@ function getCustomPipeline (name: string): PipelineBuilder {
     return builder;
 }
 
-function init (device: Device, arrayBuffer: ArrayBuffer | null) {
+export function init (device: Device, arrayBuffer: ArrayBuffer | null): void {
     if (arrayBuffer && arrayBuffer.byteLength >= LAYOUT_HEADER_SIZE) {
         const header = new DataView(arrayBuffer, 0, LAYOUT_HEADER_SIZE);
         if (header.getUint32(0) === INVALID_ID) {
-            // Data is compressed
-            const inflator = new zlib.Inflate(new Uint8Array(arrayBuffer, LAYOUT_HEADER_SIZE));
+            const Inflate = zlib.Inflate;
+            const bytes = new Uint8Array(arrayBuffer, LAYOUT_HEADER_SIZE);
+            if (Inflate === defaultInflate && defaultDecompress
+                && Object.getOwnPropertyDescriptor(Inflate.prototype, 'decompress')?.value === defaultDecompress
+                && render.Factory.init === defaultFactoryInit) {
+                const module = render.Factory.initCompressedLayout(device, bytes);
+                if (module) {
+                    _renderModule = module;
+                    return;
+                }
+            }
+            const inflator = new Inflate(bytes);
             const decompressed = inflator.decompress() as Uint8Array;
             _renderModule = render.Factory.init(device, decompressed.buffer);
         } else {
@@ -81,22 +95,22 @@ function init (device: Device, arrayBuffer: ArrayBuffer | null) {
     }
 }
 
-function destroy () {
+export function destroy (): void {
     render.Factory.destroy(_renderModule);
 }
 
-function getPassID (name: string | undefined): number {
+export function getPassID (name: string | undefined): number {
     if (name === undefined) {
         return _renderModule.getPassID('default');
     }
     return _renderModule.getPassID(name);
 }
 
-function getSubpassID (passID: number, name: string): number {
+export function getSubpassID (passID: number, name: string): number {
     return _renderModule.getSubpassID(passID, name);
 }
 
-function getPhaseID (passID: number, name: string | number | undefined): number {
+export function getPhaseID (passID: number, name: string | number | undefined): number {
     if (name === undefined) {
         return _renderModule.getPhaseID(passID, 'default');
     }
@@ -106,7 +120,7 @@ function getPhaseID (passID: number, name: string | number | undefined): number 
     return _renderModule.getPhaseID(passID, name);
 }
 
-function completePhaseName (name: string | number | undefined): string {
+export function completePhaseName (name: string | number | undefined): string {
     if (typeof name === 'number') {
         return name.toString();
     } else if (typeof name === 'string') {
@@ -115,33 +129,3 @@ function completePhaseName (name: string | number | undefined): string {
         return 'default';
     }
 }
-
-const nativePipelineServices = installNativePipelineServices();
-
-function installNativePipelineServices () {
-    if (jsb.Node._installNativeShell?.length !== 5) return undefined;
-
-    const inflate = Object.getOwnPropertyDescriptor(zlib, 'Inflate')?.value;
-    const prototype = typeof inflate === 'function' ? Object.getOwnPropertyDescriptor(inflate, 'prototype')?.value : undefined;
-    const decompress = prototype && Object.getOwnPropertyDescriptor(prototype, 'decompress')?.value;
-    return jsb.Node._installNativeShell(undefined, {
-        renderPipelineServices: {
-            namespace: render,
-            zlib,
-            builders: customPipelineBuilderMap,
-            resize: forceResizeAllWindows,
-            layoutCodec: { inflate, decompress },
-        },
-    });
-}
-
-const publicSetCustomPipeline: typeof setCustomPipeline = nativePipelineServices?.setBuilder || setCustomPipeline;
-const publicGetCustomPipeline: typeof getCustomPipeline = nativePipelineServices?.getBuilder || getCustomPipeline;
-const publicInit: typeof init = nativePipelineServices?.init || init;
-const publicDestroy: typeof destroy = nativePipelineServices?.destroy || destroy;
-const publicGetPassID: typeof getPassID = nativePipelineServices?.pass || getPassID;
-const publicGetSubpassID: typeof getSubpassID = nativePipelineServices?.subpass || getSubpassID;
-const publicGetPhaseID: typeof getPhaseID = nativePipelineServices?.phase || getPhaseID;
-const publicCompletePhaseName: typeof completePhaseName = nativePipelineServices?.complete || completePhaseName;
-export { publicSetCustomPipeline as setCustomPipeline, publicGetCustomPipeline as getCustomPipeline, publicInit as init, publicDestroy as destroy,
-    publicGetPassID as getPassID, publicGetSubpassID as getSubpassID, publicGetPhaseID as getPhaseID, publicCompletePhaseName as completePhaseName };
