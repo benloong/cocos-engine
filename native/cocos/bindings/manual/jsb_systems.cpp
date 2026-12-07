@@ -9,6 +9,7 @@
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
+    #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_conversions.h"
     #include "bindings/manual/jsb_scheduler.h"
     #include "core/Director.h"
@@ -230,8 +231,116 @@ bool register_director_systems(se::Object *directorClass) {
     });
     return true;
 }
-void configure_native_system_callbacks() { nativeCallbacks = true; }
+namespace cc::bindings::systems_compat {
+namespace {
+auto *isolate() { return v8::Isolate::GetCurrent(); }
+auto context() { return isolate()->GetCurrentContext(); }
+auto key(const char *name) { return v8::String::NewFromUtf8(isolate(), name).ToLocalChecked(); }
+Value undefined() { return v8::Undefined(isolate()); }
+bool truth(Value value) { return value->BooleanValue(isolate()); }
+
+bool get(Value receiver, Value name, Value &result) {
+    return services().read(receiver, name, result);
+}
+
+bool get(Value receiver, const char *name, Value &result) {
+    return get(receiver, key(name), result);
+}
+
+bool set(Value receiver, Value name, Value value) {
+    return services().write(receiver, name, value);
+}
+
+bool set(Value receiver, const char *name, Value value) {
+    return set(receiver, key(name), value);
+}
+
+bool call(Value method, Value receiver, const Arguments &arguments, Value &result) {
+    return services().invoke(method, receiver, arguments, result);
+}
+
+bool dynamic(Value receiver, const char *name, const Arguments &arguments, Value &result) {
+    Value method;
+    return get(receiver, name, method) && call(method, receiver, arguments, result);
+}
+} // namespace
+
+bool installSystem(Value system) {
+    if (system->IsObject()) {
+        Value systemType, systemPrototype, systemDescriptors, systemStatics;
+        if (!get(system, "type", systemType) || !systemType->IsObject() || !get(system, "prototype", systemPrototype) || !systemPrototype->IsObject() || !get(system, "descriptors", systemDescriptors) || !systemDescriptors->IsObject() || !get(system, "statics", systemStatics) || !systemStatics->IsObject()) return false;
+        for (const auto *field : {"priority", "id"}) {
+            const auto member = std::string("_") + field;
+            if (!services().install(systemPrototype.As<v8::Object>(), systemDescriptors.As<v8::Object>(), field, SYSTEM_GET, 0, true, SYSTEM_SET, {key(member.c_str())}, true)) return false;
+        }
+        for (const auto *member : {"init", "update", "postUpdate", "destroy"})
+            if (!services().install(systemPrototype.As<v8::Object>(), systemDescriptors.As<v8::Object>(), member, SYSTEM_EMPTY, std::string(member) == "update" || std::string(member) == "postUpdate" ? 1 : 0, false, NO_SETTER, {}, true)) return false;
+        if (!services().install(systemType.As<v8::Object>(), systemStatics.As<v8::Object>(), "sortByPriority", SYSTEM_SORT, 2, false, NO_SETTER, {}, true)) return false;
+        nativeCallbacks = true;
+    }
+    return true;
+}
+bool installDirectorRegistration(Object owner, Object descriptors, Object prototype, Object prototypeDescriptors,
+                                 Value director, Value runtime) {
+    return services().install(owner, descriptors, "registerSystem", DIRECTOR_REGISTER, 3, false, NO_SETTER, {director, runtime}, false) &&
+           services().install(owner, descriptors, "unregisterSystem", DIRECTOR_UNREGISTER, 1, false, NO_SETTER, {director, runtime}, false) &&
+           services().install(prototype, prototypeDescriptors, "getSystem", DIRECTOR_SYSTEM_FIND, 1, false, NO_SETTER, {}, true);
+}
+
+bool installDirectorList(Object owner, Object descriptors, Value director) {
+    return services().install(owner, descriptors, "_systems", DIRECTOR_SYSTEMS_VIEW, 0, true, NO_SETTER, {director}, false);
+}
+
+bool dispatch(Method kind, Object data, Value receiver, const Arguments &arguments, Value &result) {
+    result = undefined();
+    const auto arg = [&](size_t index) { return index < arguments.size() ? arguments[index] : undefined(); };
+    const auto capture = [&](uint32_t index, Value &value) { return data->Get(context(), index).ToLocal(&value); };
+    Value value, other, name, method, ignored;
+    if (kind == DIRECTOR_SYSTEM_MATCH) {
+        if (!capture(1, value) || !get(arg(0), "id", other)) return false;
+        result = v8::Boolean::New(isolate(), value->StrictEquals(other));
+        return true;
+    }
+    if (kind == DIRECTOR_SYSTEM_FIND) {
+        return get(receiver, "_systems", value) && services().make(DIRECTOR_SYSTEM_MATCH, "", 1, {arg(0)}, other) && dynamic(value, "find", {other}, result);
+    }
+    if (kind == DIRECTOR_REGISTER || kind == DIRECTOR_UNREGISTER) {
+        Value native, runtime, controller, target = kind == DIRECTOR_REGISTER ? arg(1) : arg(0);
+        if (!capture(1, native) || !capture(2, runtime)) return false;
+        if (kind == DIRECTOR_REGISTER && (!set(target, "id", arg(0)) || !set(target, "priority", arg(2)) || !get(runtime, "ensure", method) || !call(method, undefined(), {target}, controller))) return false;
+        return services().directorScope([&] {
+            uint64_t identity;
+            if (!get(native, kind == DIRECTOR_REGISTER ? "_registerSystem" : "_unregisterSystem", method) || !native_event_identity(target, identity)) return false;
+            Arguments args{v8::Number::New(isolate(), static_cast<double>(identity))};
+            if (kind == DIRECTOR_REGISTER) {
+                args.insert(args.end(), {arg(0), arg(2), target});
+                if (truth(controller)) args.push_back(controller);
+            }
+            return call(method, native, args, ignored);
+        });
+    }
+    if (kind == SYSTEM_EMPTY) return true;
+    if (kind == SYSTEM_GET || kind == SYSTEM_SET) {
+        if (!capture(1, name)) return false;
+        return kind == SYSTEM_GET ? get(receiver, name, result) : set(receiver, name, arg(0));
+    }
+    if (kind == SYSTEM_SORT) {
+        Value a, b;
+        int order;
+        bool unordered;
+        if (!get(arg(0), "_priority", a) || !get(arg(1), "_priority", b) || !compare_native_pointer_values(a, b, order, unordered)) return false;
+        if (!unordered && order < 0) {
+            result = v8::Integer::New(isolate(), 1);
+            return true;
+        }
+        if (!get(arg(0), "_priority", a) || !get(arg(1), "priority", b) || !compare_native_pointer_values(a, b, order, unordered)) return false;
+        result = v8::Integer::New(isolate(), !unordered && order > 0 ? -1 : 0);
+        return true;
+    }
+    if (kind == DIRECTOR_SYSTEMS_VIEW) return capture(1, value) && dynamic(value, "_getSystems", {}, result);
+    return false;
+}
+} // namespace cc::bindings::systems_compat
 #else
 bool register_director_systems(se::Object *) { return true; }
-void configure_native_system_callbacks() {}
 #endif

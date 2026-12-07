@@ -45,7 +45,6 @@ struct Services {
     bool (*make)(Method, const char *, int, Arguments, Value &);
     bool (*tag)(Value, Method, Arguments);
     bool (*install)(Object, Object, const char *, Method, int, bool, Method, Arguments, bool);
-    bool (*configureSystem)(Value);
 };
 
 const Services &services();

@@ -325,16 +325,10 @@ enum Method : int32_t { NODE_VIEW_COMPATIBILITY,
               RELEASE_SCENE_COMPAT,
               RELEASE_ALL,
               RELEASE_ALL_ITEM,
-              SYSTEM_GET,
+              FIELD_GET,
               VIEW_MEMBER_GET,
-              SYSTEM_SET,
-              SYSTEM_SORT,
-              SYSTEM_EMPTY,
+              EMPTY_METHOD,
               DIRECTOR_TICK,
-              DIRECTOR_REGISTER,
-              DIRECTOR_UNREGISTER,
-              DIRECTOR_SYSTEM_FIND,
-              DIRECTOR_SYSTEM_MATCH,
               DIRECTOR_INIT,
               DIRECTOR_SETUP_PIPELINE,
               DIRECTOR_FLAG,
@@ -2006,7 +2000,7 @@ bool installCanvasDimension(Object prototype, const char *field, Value descripto
     const auto snapshot = v8::Object::New(isolate());
     const auto storage = std::string("_") + field;
     return snapshot->CreateDataProperty(context(), key(field), descriptor).FromMaybe(false) &&
-           installMember(prototype, snapshot, field, SYSTEM_GET, 0, true, NO_SETTER, {key(storage.c_str())}, true, true);
+           installMember(prototype, snapshot, field, FIELD_GET, 0, true, NO_SETTER, {key(storage.c_str())}, true, true);
 }
 
 bool installLegacyCanvasDimensions(Value canvasType) {
@@ -3767,7 +3761,7 @@ bool rootFactoryCall(Method kind, Value receiver, const Arguments& arguments, Va
                         break;
                     }
             }
-            if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&operation) || !operation->StrictEquals(v8::Integer::New(isolate(), SYSTEM_GET)) || !data.As<v8::Array>()->Get(context(), 1).ToLocal(&deviceField) || !deviceField->StrictEquals(key("_gfxDevice")) || !passiveProperty(devices, deviceField, "value", device)) return scripted();
+            if (!data->IsArray() || !data.As<v8::Array>()->Get(context(), 0).ToLocal(&operation) || !operation->StrictEquals(v8::Integer::New(isolate(), FIELD_GET)) || !data.As<v8::Array>()->Get(context(), 1).ToLocal(&deviceField) || !deviceField->StrictEquals(key("_gfxDevice")) || !passiveProperty(devices, deviceField, "value", device)) return scripted();
             if (!entry.type->_getCtor().has_value()) {
                 se::Value cached;
                 se::internal::jsToSeValue(isolate(), ctor, &cached);
@@ -8164,14 +8158,6 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         result = v8::Boolean::New(isolate(), truth(value));
         return true;
     }
-    if (kind == DIRECTOR_SYSTEM_MATCH) {
-        if (!capture(1, value) || !get(arg(0), "id", other)) return false;
-        result = v8::Boolean::New(isolate(), value->StrictEquals(other));
-        return true;
-    }
-    if (kind == DIRECTOR_SYSTEM_FIND) {
-        return get(receiver, "_systems", value) && make(DIRECTOR_SYSTEM_MATCH, "", 1, {arg(0)}, other) && dynamic(value, "find", {other}, result);
-    }
     if (kind == DIRECTOR_INIT) {
         Value setup, scheduler, rootType, devices, device, root;
         if (!capture(1, setup) || !set(receiver, "_totalFrames", v8::Integer::New(isolate(), 0)) || !set(receiver, "_paused", v8::False(isolate())) || !get(receiver, "registerSystem", method) || !get(setup, "scheduler", scheduler) || !get(scheduler, "ID", value) || !get(receiver, "_scheduler", scheduler) || !call(method, receiver, {value, scheduler, v8::Integer::New(isolate(), 200)}, ignored)) return false;
@@ -8340,26 +8326,11 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!capture(1, native) || !capture(2, operation)) return false;
         const auto op = operation.As<v8::Int32>()->Value();
         if (kind == DIRECTOR_NATIVE_GET) {
-            const char* methods[]{"getScene", "isPaused", "isStopped", "getTotalFrames", "_getSystems"};
+            const char* methods[]{"getScene", "isPaused", "isStopped", "getTotalFrames"};
             return dynamic(native, methods[op], {}, result);
         }
         if (op == 0 || op == 3) return dynamic(native, op == 0 ? "setScene" : "setTotalFrames", {arg(0)}, result);
         return dynamic(native, op == 1 ? (truth(arg(0)) ? "pause" : "resume") : (truth(arg(0)) ? "stopAnimation" : "startAnimation"), {}, ignored);
-    }
-    if (kind == DIRECTOR_REGISTER || kind == DIRECTOR_UNREGISTER) {
-        Value native, runtime, controller, target = kind == DIRECTOR_REGISTER ? arg(1) : arg(0);
-        if (!capture(1, native) || !capture(2, runtime)) return false;
-        if (kind == DIRECTOR_REGISTER && (!set(target, "id", arg(0)) || !set(target, "priority", arg(2)) || !get(runtime, "ensure", method) || !call(method, undefined(), {target}, controller))) return false;
-        return directorScope([&] {
-            uint64_t identity;
-            if (!get(native, kind == DIRECTOR_REGISTER ? "_registerSystem" : "_unregisterSystem", method) || !native_event_identity(target, identity)) return false;
-            Arguments args{v8::Number::New(isolate(), static_cast<double>(identity))};
-            if (kind == DIRECTOR_REGISTER) {
-                args.insert(args.end(), {arg(0), arg(2), target});
-                if (truth(controller)) args.push_back(controller);
-            }
-            return call(method, native, args, ignored);
-        });
     }
     if (kind == DIRECTOR_CONTROL) {
         Value native, operation;
@@ -8395,25 +8366,9 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         if (!receiver->StrictEquals(owner)) return dynamic(fallback, "call", {receiver, arg(0)}, result);
         return directorScope([&] { return dynamic(native, "tick", {arg(0)}, ignored); });
     }
-    if (kind == SYSTEM_EMPTY) return true;
-    if (kind == SYSTEM_GET || kind == SYSTEM_SET) {
-        if (!capture(1, name)) return false;
-        return kind == SYSTEM_GET ? get(receiver, name, result) : set(receiver, name, arg(0));
-    }
+    if (kind == EMPTY_METHOD) return true;
+    if (kind == FIELD_GET) return capture(1, name) && get(receiver, name, result);
     if (kind == VIEW_MEMBER_GET) return capture(1, name) && get(receiver, name, value) && capture(2, name) && get(value, name, result);
-    if (kind == SYSTEM_SORT) {
-        Value a, b;
-        int order;
-        bool unordered;
-        if (!get(arg(0), "_priority", a) || !get(arg(1), "_priority", b) || !compare_native_pointer_values(a, b, order, unordered)) return false;
-        if (!unordered && order < 0) {
-            result = v8::Integer::New(isolate(), 1);
-            return true;
-        }
-        if (!get(arg(0), "_priority", a) || !get(arg(1), "priority", b) || !compare_native_pointer_values(a, b, order, unordered)) return false;
-        result = v8::Integer::New(isolate(), !unordered && order > 0 ? -1 : 0);
-        return true;
-    }
     if (kind == DIRECTOR_CONSTRUCTOR_CALL) return fail("Class constructor Director cannot be invoked without 'new'");
     if (kind == DIRECTOR_CONSTRUCT) {
         Value setup, parent, value, scheduler;
@@ -8895,7 +8850,7 @@ bool runBody(Object data, Value receiver, const Arguments& arguments, Value& res
         }
         return call(method, module, {arg(0), value}, result);
     }
-    if (kind == DIAGNOSTIC_EMPTY) return make(SYSTEM_EMPTY, "", 0, {}, result);
+    if (kind == DIAGNOSTIC_EMPTY) return make(EMPTY_METHOD, "", 0, {}, result);
     if (kind == ASSET_OBJECT_DESTROY || kind == ASSET_LEGACY_DESTROY) {
         int32_t flags;
         result = v8::False(isolate());
@@ -9719,6 +9674,9 @@ bool run(Object data, Value receiver, const Arguments& arguments, Value& result)
         Value state, field;
         return data->Get(context(), 1).ToLocal(&state) && data->Get(context(), 2).ToLocal(&field) && diagnosticCall(state, field, arguments, kind == DIAGNOSTIC_ASSERT, result);
     }
+    namespace systems = cc::bindings::systems_compat;
+    if (kind >= systems::SYSTEM_GET && kind <= systems::DIRECTOR_SYSTEMS_VIEW)
+        return systems::dispatch(static_cast<systems::Method>(kind), data, receiver, arguments, result);
     namespace scheduler = cc::bindings::scheduler_compat;
     if (kind >= scheduler::SCHEDULER_ENSURE && kind <= scheduler::DIRECTOR_SET_SCHEDULER)
         return scheduler::dispatch(static_cast<scheduler::Method>(kind), data, receiver, arguments, result);
@@ -10220,23 +10178,24 @@ const cc::bindings::frame_maintenance_compat::Services &cc::bindings::frame_main
     return operations;
 }
 
-namespace {
-bool configureSchedulerSystem(Value system) {
-    if (system->IsObject()) {
-        Value systemType, systemPrototype, systemDescriptors, systemStatics;
-        if (!get(system, "type", systemType) || !systemType->IsObject() || !get(system, "prototype", systemPrototype) || !systemPrototype->IsObject() || !get(system, "descriptors", systemDescriptors) || !systemDescriptors->IsObject() || !get(system, "statics", systemStatics) || !systemStatics->IsObject()) return false;
-        for (const auto* field : {"priority", "id"}) {
-            const auto member = std::string("_") + field;
-            if (!installMember(systemPrototype.As<v8::Object>(), systemDescriptors.As<v8::Object>(), field, SYSTEM_GET, 0, true, SYSTEM_SET, {key(member.c_str())}, true, true)) return false;
-        }
-        for (const auto* member : {"init", "update", "postUpdate", "destroy"})
-            if (!installMember(systemPrototype.As<v8::Object>(), systemDescriptors.As<v8::Object>(), member, SYSTEM_EMPTY, std::string(member) == "update" || std::string(member) == "postUpdate" ? 1 : 0, false, NO_SETTER, {}, true, true)) return false;
-        if (!installMember(systemType.As<v8::Object>(), systemStatics.As<v8::Object>(), "sortByPriority", SYSTEM_SORT, 2, false, NO_SETTER, {}, true, true)) return false;
-        configure_native_system_callbacks();
-    }
-    return true;
+const cc::bindings::systems_compat::Services &cc::bindings::systems_compat::services() {
+    static const Services operations{
+        nodeViewCalls.read,
+        nodeViewCalls.write,
+        nodeViewCalls.call,
+        [](Method kind, const char *name, int length, Arguments captures, Value &result) {
+            return ::make(static_cast<::Method>(kind), name, length, std::move(captures), result);
+        },
+        [](Object prototype, Object descriptors, const char *name, Method kind, int length, bool getter,
+           Method setter, Arguments captures, bool classMember) {
+            const auto nativeSetter = setter == NO_SETTER ? ::NO_SETTER : static_cast<::Method>(setter);
+            return ::installMember(prototype, descriptors, name, static_cast<::Method>(kind), length, getter, nativeSetter,
+                                   std::move(captures), classMember, true);
+        },
+        ::directorScope,
+    };
+    return operations;
 }
-} // namespace
 
 const cc::bindings::scheduler_compat::Services &cc::bindings::scheduler_compat::services() {
     static const Services operations{
@@ -10264,7 +10223,6 @@ const cc::bindings::scheduler_compat::Services &cc::bindings::scheduler_compat::
             return ::installMember(prototype, descriptors, name, static_cast<::Method>(kind), length, getter, nativeSetter,
                                    std::move(captures), classMember, true);
         },
-        configureSchedulerSystem,
     };
     return operations;
 }
@@ -10883,16 +10841,18 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             const auto own = ownDescriptors.As<v8::Object>(), proto = prototype.As<v8::Object>(), snapshot = descriptors.As<v8::Object>();
             const auto native = scheduler::boundDirector();
             if (!cc::bindings::scene_asset_compat::installDirectorLoadingState(owner.As<v8::Object>(), own) || !installDirectorRootState(owner.As<v8::Object>(), own)) return false;
-            if (!installMember(owner.As<v8::Object>(), own, "registerSystem", DIRECTOR_REGISTER, 3, false, NO_SETTER, {native, runtime}, false, true) || !installMember(owner.As<v8::Object>(), own, "unregisterSystem", DIRECTOR_UNREGISTER, 1, false, NO_SETTER, {native, runtime}, false, true) || !installMember(proto, snapshot, "getSystem", DIRECTOR_SYSTEM_FIND, 1, false, NO_SETTER, {}, true, true) || !cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
+            if (!cc::bindings::systems_compat::installDirectorRegistration(owner.As<v8::Object>(), own, proto, snapshot, native, runtime) ||
+                !cc::bindings::scheduler_compat::installDirectorSetScheduler(proto, snapshot, scheduler)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"getScene", "_scene"}, {"getTotalFrames", "_totalFrames"}, {"isPaused", "_paused"}, {"root", "_root"}})
-                if (!installMember(proto, snapshot, entry.first, SYSTEM_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
+                if (!installMember(proto, snapshot, entry.first, FIELD_GET, 0, std::string(entry.first) == "root", NO_SETTER, {key(entry.second)}, true, true)) return false;
             for (const auto& entry : {std::pair<const char*, bool>{"pause", true}, {"resume", false}, {"startAnimation", false}, {"stopAnimation", true}})
                 if (!installMember(proto, snapshot, entry.first, DIRECTOR_FLAG, 0, false, NO_SETTER, {key(std::string(entry.first) == "pause" || std::string(entry.first) == "resume" ? "_paused" : "_invalid"), v8::Boolean::New(isolate(), entry.second)}, true, true)) return false;
             int operation = 0;
-            for (const auto* field : {"_scene", "_paused", "_invalid", "_totalFrames", "_systems"}) {
+            for (const auto* field : {"_scene", "_paused", "_invalid", "_totalFrames"}) {
                 const auto op = v8::Integer::New(isolate(), operation++);
-                if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, std::string(field) == "_systems" ? NO_SETTER : DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
+                if (!installMember(owner.As<v8::Object>(), own, field, DIRECTOR_NATIVE_GET, 0, true, DIRECTOR_NATIVE_SET, {native, op}, false, true)) return false;
             }
+            if (!cc::bindings::systems_compat::installDirectorList(owner.As<v8::Object>(), own, native)) return false;
             operation = 0;
             for (const auto* control : {"purgeDirector", "reset", "end"})
                 if (!installMember(owner.As<v8::Object>(), own, control, DIRECTOR_CONTROL, 0, false, NO_SETTER, {native, v8::Integer::New(isolate(), operation++)}, false, true, true)) return false;
@@ -11019,9 +10979,9 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             Value stateChanged;
             if (pipelineSetup->IsObject() && (!get(pipelineSetup, "stateChanged", stateChanged) || (stateChanged->IsObject() && !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "onGlobalPipelineStateChanged", ROOT_PIPELINE_CHANGED, 0, false, NO_SETTER, {runtime}, false, true)))) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"dataPoolManager", "_dataPoolMgr"}, {"pipelineEvent", "_pipelineEvent"}})
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, false, true)) return false;
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, FIELD_GET, 0, true, NO_SETTER, {key(entry.second)}, false, true)) return false;
             for (const auto& entry : {std::pair<const char*, const char*>{"gfxDevice", "_gfxDevice"}, {"swapchain", "_swapchain"}})
-                if (!installMember(device.As<v8::Object>(), deviceDescriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
+                if (!installMember(device.As<v8::Object>(), deviceDescriptors.As<v8::Object>(), entry.first, FIELD_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
             if (!installMember(settings.As<v8::Object>(), settingsDescriptors.As<v8::Object>(), "querySettings", SETTINGS_QUERY, 2, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "on", ROOT_PIPELINE_ON, 4, false, NO_SETTER, {}, true, true) || !installMember(pipeline.As<v8::Object>(), pipelineDescriptors.As<v8::Object>(), "once", ROOT_PIPELINE_ONCE, 3, false, NO_SETTER, {}, true, true)) return false;
         }
         Value canvasType;
@@ -11043,7 +11003,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
     if (setup->IsObject()) {
         initialize();
         if (!get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !get(setup, "macro", value)) return false;
-        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DYNAMIC_ATLAS_INIT, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabled", SYSTEM_GET, 0, true, SYSTEM_EMPTY, {key("_enabled")}, true, true)) return false;
+        if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "init", DYNAMIC_ATLAS_INIT, 0, false, NO_SETTER, {value}, true, true) || !installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "enabled", FIELD_GET, 0, true, EMPTY_METHOD, {key("_enabled")}, true, true)) return false;
     }
     if (!get(metadata, "renderingExports", setup)) return false;
     if (setup->IsObject()) {
@@ -11563,7 +11523,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 if (!get(restoration, "dependencies", dependencies) || !get(dependencies, "api", api)) return false;
                 if (api->IsObject() && !installLabelPublic(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), dependencies)) return false;
             } else if (name->StrictEquals(key("Mask"))) {
-                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "type", SYSTEM_GET, 0, true, NO_SETTER, {key("_type")}, true, true)) return false;
+                if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "type", FIELD_GET, 0, true, NO_SETTER, {key("_type")}, true, true)) return false;
             } else if (name->StrictEquals(key("Graphics"))) {
                 if (!get(restoration, "dependencies", dependencies)) return false;
                 if (dependencies->IsObject()) {
@@ -11605,7 +11565,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 Value restoration, members;
                 if (!get(setup, "restoration", restoration)) return false;
                 if (restoration->IsObject() && (!get(restoration, "descriptors", members) || !members->IsObject() ||
-                                                !installMember(prototype.As<v8::Object>(), members.As<v8::Object>(), "opacity", SYSTEM_GET, 0, true, NO_SETTER, {key("_opacity")}, true, true))) return false;
+                                                !installMember(prototype.As<v8::Object>(), members.As<v8::Object>(), "opacity", FIELD_GET, 0, true, NO_SETTER, {key("_opacity")}, true, true))) return false;
             }
             if (calls->IsObject() && !configureBackendFacade(calls, backend)) return false;
         }
@@ -11625,7 +11585,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
         for (const char* field : {"width", "height"})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), field, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_contentSize"), key(field)}, true, true)) return false;
         for (const auto& entry : {std::pair<const char*, const char*>{"contentSize", "_contentSize"}, {"anchorPoint", "_anchorPoint"}})
-            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, SYSTEM_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
+            if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, FIELD_GET, 0, true, NO_SETTER, {key(entry.second)}, true, true)) return false;
         for (const auto& entry : {std::pair<const char*, const char*>{"anchorX", "x"}, {"anchorY", "y"}})
             if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), entry.first, VIEW_MEMBER_GET, 0, true, NO_SETTER, {key("_anchorPoint"), key(entry.second)}, true, true)) return false;
         if (!installMember(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "_onPreDestroy", UI_PRE_DESTROY, 0, false, NO_SETTER, {})) return false;
@@ -11672,7 +11632,7 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
                 root(descriptors, members);
                 if (!cc::bindings::installNodeActiveSetter(owner, members, componentClassOperations, fail)) return false;
             }
-            if (!installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", SYSTEM_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
+            if (!installMember(proto, snapshot, "_parent", NODE_PARENT_GET, 0, true, NODE_PARENT_SET, {}, false, true) || !installMember(proto, snapshot, "prefab", FIELD_GET, 0, true, NO_SETTER, {key("_prefab")}, false, true) || !installMember(proto, snapshot, "_siblingIndex", BUFFER_GET, 0, true, BUFFER_SET, {key("_sharedInt32Arr"), v8::Integer::New(isolate(), 0)}, false, true)) return false;
             Value identity, current, expected, selected, getter, setter, configurable, enumerable;
             if (!get(snapshot, "id", identity)) return false;
             if (identity->IsObject() && proto->GetOwnPropertyDescriptor(context(), key("id")).ToLocal(&current) && current->IsObject() && own(identity.As<v8::Object>(), "set", expected) && own(current.As<v8::Object>(), "set", selected) && expected->StrictEquals(selected)) {

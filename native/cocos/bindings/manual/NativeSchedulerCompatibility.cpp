@@ -7,6 +7,7 @@
     #include "bindings/manual/NativeEventScope.h"
     #include "bindings/manual/NativePointerMethods.h"
     #include "bindings/manual/jsb_scheduler.h"
+    #include "bindings/manual/jsb_systems.h"
 
 namespace cc::bindings::scheduler_compat {
 namespace {
@@ -127,7 +128,7 @@ bool configure(Object metadata, Value& response) {
         if (!get(setup, "type", type)) return false;
         root(type, schedulerClass);
         Value system;
-        if (!get(setup, "system", system) || !services().configureSystem(system)) return false;
+        if (!get(setup, "system", system) || !systems_compat::installSystem(system)) return false;
         if (!get(setup, "ensure", value) || !services().tag(value, SCHEDULER_ENSURE, {}) || !get(setup, "prototype", prototype) || !prototype->IsObject() || !get(setup, "descriptors", descriptors) || !descriptors->IsObject() || !services().install(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAll", SCHEDULER_UNSCHEDULE_ALL, 0, false, NO_SETTER, {}, true) || !services().install(prototype.As<v8::Object>(), descriptors.As<v8::Object>(), "unscheduleAllWithMinPriority", SCHEDULER_UNSCHEDULE_PRIORITY, 1, false, NO_SETTER, {}, false)) return false;
         Value api;
         if (!get(setup, "api", api)) return false;
