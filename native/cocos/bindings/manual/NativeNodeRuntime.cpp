@@ -203,7 +203,7 @@ se::Value componentState, uiSize, uiVec2, callBuiltin, booleanBuiltin;
 se::Value reflectPrototype;
 se::Value componentColor, componentRect, componentValueType;
 se::Value cloneRuntime, cloneCleanup, cloneValueDescriptor, cloneNestedCallback;
-se::Value cloneDefaultFactories, cloneDefaultMath, cloneDefaultRecords, cloneCompInfoClass;
+se::Value cloneDefaultRecords, cloneCompInfoClass;
 se::Value cloneComponentFactories;
 se::Value componentClasses, componentClassOperations, componentRestore, componentRestoreScope;
 se::Value maskFieldGet, maskFieldSet;
@@ -1183,30 +1183,6 @@ bool publicUtilityProxy(Value original, Value body, Value& result) {
 bool cloneObjectValue(Value value) {
     return value->IsObject() && !value.As<v8::Object>()->IsCallable();
 }
-bool captureCloneDefaults(Value setup) {
-    Value node, attrs, types;
-    if (!get(setup, "node", node) || !get(node, "__attrs__", attrs) || !get(setup, "math", types) || !attrs->IsObject() || !types->IsArray()) return false;
-    const auto factories = v8::Array::New(isolate());
-    const char* fields[]{"_children", "_components", "_lpos", "_lrot", "_lscale", "_euler"};
-    for (const char* field : fields) {
-        Value definition;
-        if (!get(attrs, (std::string(field) + "$_$default").c_str(), definition) || !factories->CreateDataProperty(context(), factories->Length(), definition).FromMaybe(false)) return false;
-    }
-    const auto math = v8::Array::New(isolate());
-    for (uint32_t i = 0; i < types.As<v8::Array>()->Length(); ++i) {
-        Value type, prototype, equals, staticEquals;
-        if (!get(types, v8::Integer::NewFromUnsigned(isolate(), i), type) || !get(type, "prototype", prototype) || !get(prototype, "equals", equals)) return false;
-        // Script methods retain their lexical class receiver.
-        auto owner = type;
-        while (owner->IsProxy()) owner = owner.As<v8::Proxy>()->GetTarget();
-        if (!get(owner, "equals", staticEquals)) return false;
-        const auto row = v8::Array::New(isolate(), 5);
-        if (!row->CreateDataProperty(context(), 0, type).FromMaybe(false) || !row->CreateDataProperty(context(), 1, prototype).FromMaybe(false) || !row->CreateDataProperty(context(), 2, equals).FromMaybe(false) || !row->CreateDataProperty(context(), 3, staticEquals).FromMaybe(false) || !row->CreateDataProperty(context(), 4, owner).FromMaybe(false) || !math->CreateDataProperty(context(), i, row).FromMaybe(false)) return false;
-    }
-    root(factories, cloneDefaultFactories);
-    root(math, cloneDefaultMath);
-    return true;
-}
 bool componentPublicView(Object data, Value receiver, Value& result) {
     Value cache, native, snapshot, object, freeze, copy, ignored;
     if (!data->Get(context(), 1).ToLocal(&cache) || !data->Get(context(), 2).ToLocal(&native) || !get(receiver, "_components", snapshot)) return false;
@@ -1229,41 +1205,6 @@ bool cloneConstruct(Value constructor, const Arguments& arguments, Value& result
                 if (!set(result, field, std::strcmp(field, "fileId") == 0 ? Value(key("")) : undefined())) return false;
             }
             return true;
-        }
-    }
-    if (cloneDefaultMath.isObject() && constructor->IsFunction() && !constructor->IsProxy()) {
-        const auto origin = constructor.As<v8::Function>()->GetScriptOrigin().ResourceName();
-        if (!origin.IsEmpty() && origin->StrictEquals(key("src/cocos-js/cc.js"))) {
-            const auto rows = js(cloneDefaultMath).As<v8::Array>();
-            for (uint32_t i = 0; i < rows->Length(); ++i) {
-                Value row, type;
-                if (!rows->Get(context(), i).ToLocal(&row) || !get(row, "0", type)) return false;
-                if (!constructor->StrictEquals(type)) continue;
-                const auto base = constructor.As<v8::Object>()->GetPrototype();
-                if (base->StrictEquals(js(valueType))) {
-                    if (!allocate(constructor, result)) return false;
-                } else if (!construct(base, {}, constructor, result))
-                    return false;
-                const char* fields[]{"x", "y", "z", "w"};
-                const auto count = i == 1 ? 3U : i == 2 ? 4U
-                                                        : 2U;
-                const auto first = arguments.empty() ? undefined() : arguments[0];
-                for (uint32_t j = 0; j < count; ++j) {
-                    const char* field = i == 3 ? (j == 0 ? "width" : "height") : fields[j];
-                    Value value;
-                    if (cloneObjectValue(first) || first->IsNull()) {
-                        if (!get(first, field, value)) return false;
-                    } else {
-                        value = j < arguments.size() ? arguments[j] : undefined();
-                        if (i == 2 && j == 3) {
-                            if (value->IsNullOrUndefined()) value = v8::Integer::New(isolate(), 1);
-                        } else if (!truth(value))
-                            value = v8::Integer::New(isolate(), 0);
-                    }
-                    if (!set(result, field, value)) return false;
-                }
-                return true;
-            }
         }
     }
     return construct(constructor, arguments, constructor, result);
@@ -1327,76 +1268,11 @@ bool cloneComponentDefault(Value definition, Value& result, bool& handled) {
     return true;
 }
 bool cloneDefaultValue(Value definition, Value& result) {
-    if (cloneDefaultFactories.isObject()) {
-        const auto factories = js(cloneDefaultFactories).As<v8::Array>();
-        for (uint32_t i = 0; i < factories->Length(); ++i) {
-            Value original;
-            if (!factories->Get(context(), i).ToLocal(&original)) return false;
-            if (!definition->StrictEquals(original)) continue;
-            if (i < 2) {
-                result = v8::Array::New(isolate());
-                return true;
-            }
-            Value row, type;
-            if (!get(js(cloneDefaultMath), i == 3 ? "2" : "1", row) || !get(row, "0", type)) return false;
-            Arguments arguments;
-            if (i == 4) arguments = {v8::Integer::New(isolate(), 1), v8::Integer::New(isolate(), 1), v8::Integer::New(isolate(), 1)};
-            return cloneConstruct(type, arguments, result);
-        }
-    }
     bool handled;
     if (!cloneComponentDefault(definition, result, handled)) return false;
     return handled || call(definition, undefined(), {}, result);
 }
 bool cloneMathEquals(Value method, Value receiver, Value other, Value& result) {
-    if (!cloneDefaultMath.isObject() || !receiver->IsObject() || receiver->IsProxy()) return call(method, receiver, {other}, result);
-    const auto rows = js(cloneDefaultMath).As<v8::Array>();
-    for (uint32_t i = 0; i < rows->Length(); ++i) {
-        Value row, type, prototype, original, staticOriginal;
-        if (!rows->Get(context(), i).ToLocal(&row) || !get(row, "0", type) || !get(row, "1", prototype) || !get(row, "2", original) || !get(row, "3", staticOriginal)) return false;
-        if (!method->StrictEquals(original) || !receiver.As<v8::Object>()->GetPrototype()->StrictEquals(prototype)) continue;
-        const char* fields[]{"x", "y", "z", "w"};
-        const auto count = i == 1 ? 3U : i == 2 ? 4U
-                                                : 2U;
-        if (i != 3) {
-            Value current, owner;
-            if (!get(row, "4", owner) || !get(owner, "equals", current)) return false;
-            if (!current->StrictEquals(staticOriginal)) return call(current, owner, {receiver, other, v8::Number::New(isolate(), 0.000001)}, result);
-        }
-        std::array<Value, 4> first, second;
-        if (i == 1) {
-            for (uint32_t j = 0; j < count; ++j)
-                if (!get(receiver, fields[j], first[j])) return false;
-            for (uint32_t j = 0; j < count; ++j)
-                if (!get(other, fields[j], second[j])) return false;
-        }
-        for (uint32_t j = 0; j < count; ++j) {
-            const char* field = i == 3 ? (j == 0 ? "width" : "height") : fields[j];
-            if (i != 1 && (!get(receiver, field, first[j]) || !get(other, field, second[j]))) return false;
-            bool equal;
-            if (i == 3)
-                equal = first[j]->StrictEquals(second[j]);
-            else {
-                Value difference;
-                double delta, a, b;
-                if (!subtract_native_pointer_values(first[j], second[j], difference) || !difference->NumberValue(context()).To(&delta)) return false;
-                // Vec3 captures all coordinates first. Vec2 and Quat read
-                // each coordinate again for both absolute values.
-                if (i != 1 && !get(receiver, field, first[j])) return false;
-                if (!first[j]->NumberValue(context()).To(&a)) return false;
-                if (i != 1 && !get(other, field, second[j])) return false;
-                if (!second[j]->NumberValue(context()).To(&b)) return false;
-                const auto scale = std::isnan(a) || std::isnan(b) ? std::numeric_limits<double>::quiet_NaN() : std::max({1.0, std::fabs(a), std::fabs(b)});
-                equal = std::fabs(delta) <= 0.000001 * scale;
-            }
-            if (!equal) {
-                result = v8::False(isolate());
-                return true;
-            }
-        }
-        result = v8::True(isolate());
-        return true;
-    }
     return call(method, receiver, {other}, result);
 }
 bool cloneInstance(Value value, const char* field, bool& instance, bool dynamicType = false) {
@@ -3760,8 +3636,6 @@ void initialize() {
         for (auto* value : {&componentClasses, &componentClassOperations, &componentRestore, &componentRestoreScope}) value->setUndefined();
         nativeComponentCleanup = false;
         nativeObjectCleanup = false;
-        cloneDefaultFactories.setUndefined();
-        cloneDefaultMath.setUndefined();
         cloneDefaultRecords.setUndefined();
         cloneCompInfoClass.setUndefined();
         cloneComponentFactories.setUndefined();
@@ -4127,8 +4001,6 @@ bool configure_native_node_views(Object metadata, Value& response, bool generate
             cc::bindings::enableImmediateObjectCleanup();
         }
     }
-    if (!get(metadata, "cloneDefaults", setup)) return false;
-    if (setup->IsObject() && !captureCloneDefaults(setup)) return false;
     if (!get(metadata, "prefab", setup)) return false;
     if (setup->IsObject()) {
         if (!cc::bindings::installNativePrefabBinding(setup, response)) return false;
