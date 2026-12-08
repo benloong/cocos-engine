@@ -23,7 +23,7 @@
 */
 
 import { EDITOR, NODEJS, TEST } from 'internal:constants'
-import { ImageAsset, syncImageAssetToNative } from './image-asset.jsb';
+import { ImageAsset } from './image-asset';
 import { SimpleTexture } from './simple-texture';
 import { TextureBase } from './texture-base.jsb';
 import { js, cclegacy } from '../../core';
@@ -138,7 +138,7 @@ Object.defineProperty(texture2DProto, 'mipmaps', {
     },
     set (arr) {
         for (let i = 0, len = arr.length; i < len; ++i) {
-            syncImageAssetToNative(arr[i]);
+            arr[i]._syncDataToNative();
         }
         this._mipmaps = arr;
         this.setMipmaps(arr);

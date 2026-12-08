@@ -621,7 +621,8 @@ cc::IntrusivePtr<cc::ImageAsset> makeTestImage(const std::vector<uint8_t> &pixel
     auto *data = static_cast<uint8_t *>(std::malloc(pixels.size()));
     if (!data) std::abort();
     std::copy(pixels.begin(), pixels.end(), data);
-    image->setPixels(new cc::ImagePixelData(data, pixels.size()));
+    image->setData(data);
+    image->setNeedFreeData(true);
     return image;
 }
 

@@ -28,8 +28,6 @@
 #include "core/assets/AssetEnum.h"
 
 #include "core/ArrayBuffer.h"
-#include "bindings/jswrapper/Value.h"
-#include "core/data/ImagePixelData.h"
 
 namespace cc {
 
@@ -58,11 +56,6 @@ public:
 
     ImageAsset() = default;
     ~ImageAsset() override;
-    static se::Value parseCompressedTextures(const se::Value &file, uint32_t type);
-    void destruct() override;
-    void initDefault() override { initDefault(ccstd::nullopt); }
-    void initDefault(const ccstd::optional<ccstd::string> &uuid) override;
-    bool validate() const override;
 
     //minggo: do not need it in c++.
     //    ccstd::any getNativeAsset() const override { return ccstd::any(_nativeData); }
@@ -115,12 +108,8 @@ public:
     inline void setWidth(uint32_t width) { _width = width; }
     inline void setHeight(uint32_t height) { _height = height; }
     inline void setFormat(PixelFormat format) { _format = format; }
-    void reset(const IMemoryImageSource &source);
-    bool reset(const se::Value &source, uint32_t width, uint32_t height, PixelFormat format,
-               const ccstd::string &url, const ccstd::vector<uint32_t> &mipmapLevelDataSize, bool fixedFormat);
-    bool setPixelBuffer(se::Object *buffer, size_t offset, size_t length);
-    void setPixels(const IntrusivePtr<ImagePixelData> &pixels);
-    se::Value getPixelData() const;
+    inline void setData(uint8_t *data) { _data = data; }
+    inline void setNeedFreeData(bool v) { _needFreeData = v; }
     inline void setUrl(const ccstd::string &url) { _url = url; }
     inline void setMipmapLevelDataSize(const ccstd::vector<uint32_t> &mipmapLevelDataSize) { _mipmapLevelDataSize = mipmapLevelDataSize; }
     inline void setFixedFormat(PixelFormat format) {
@@ -134,15 +123,7 @@ public:
     std::vector<IntrusivePtr<ImageAsset>> extractMipmaps();
 
 private:
-    bool setData(const se::Value &source);
-    IntrusivePtr<ImageAsset> createMipmap(size_t offset, size_t size, uint32_t width, uint32_t height) const;
-    void clearPixels();
-
-    IntrusivePtr<ImagePixelData> _pixels;
-    ArrayBuffer::Ptr _arrayBuffer;
-    se::Value _scriptBuffer;
-    size_t _byteOffset{0};
-    size_t _byteLength{0};
+    uint8_t *_data{nullptr};
 
     PixelFormat _format{PixelFormat::RGBA8888};
     uint32_t _width{0};
@@ -153,6 +134,9 @@ private:
      * and in such cases, it must be explicitly set as a fixed format. Otherwise, it will be replaced by the true format of the data.
      */
     bool _isFormatFixed{false};
+    bool _needFreeData{false}; // Should free data if the data is assigned in C++.
+
+    ArrayBuffer::Ptr _arrayBuffer; //minggo: hold the data from ImageSource.
 
     ccstd::string _url;
 

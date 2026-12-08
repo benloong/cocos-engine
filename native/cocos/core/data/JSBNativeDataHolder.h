@@ -25,21 +25,29 @@
 #pragma once
 
 #include <cstdint>
-#include "base/Ptr.h"
 #include "base/Utils.h"
-#include "core/data/ImagePixelData.h"
 
 namespace cc {
 class JSBNativeDataHolder final {
 public:
     JSBNativeDataHolder() = default;
-    JSBNativeDataHolder(uint8_t *data, size_t size) : _pixels(ccnew ImagePixelData(data, size)) {}
+    explicit JSBNativeDataHolder(uint8_t* data) : _data(data){};
 
-    const IntrusivePtr<ImagePixelData> &getPixels() const { return _pixels; }
-    uint8_t *getData() const { return _pixels ? _pixels->data() : nullptr; }
-    void destroy() { _pixels = nullptr; }
+    ~JSBNativeDataHolder() {
+        if (_data != nullptr) {
+            free(_data); // Remove data in destructor
+        }
+    }
+
+    inline void setData(uint8_t* data) { _data = data; }
+    inline uint8_t* getData() const { return _data; }
+
+    inline void destroy() { // Also support to invoke destroy method to free memory before garbage collection
+        free(_data);
+        _data = nullptr;
+    }
 
 private:
-    IntrusivePtr<ImagePixelData> _pixels;
+    uint8_t* _data{nullptr};
 };
 } // namespace cc

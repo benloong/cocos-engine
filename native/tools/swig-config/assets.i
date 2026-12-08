@@ -80,20 +80,7 @@
 // %ignore cc::Mesh::copyIndices;
 %ignore cc::Material::setProperty;
 %ignore cc::Material::fillInfo;
-%ignore cc::ImageAsset::getData;
-%ignore cc::ImageAsset::setWidth;
-%ignore cc::ImageAsset::setHeight;
-%ignore cc::ImageAsset::setFormat;
-%ignore cc::ImageAsset::setUrl;
-%ignore cc::ImageAsset::setMipmapLevelDataSize;
-%ignore cc::ImageAsset::getMipmapLevelDataSize;
-%ignore cc::ImageAsset::setFixedFormat;
-%ignore cc::ImageAsset::isFormatFixed;
-%ignore cc::ImageAsset::extractMipmap0;
-%ignore cc::ImageAsset::extractMipmaps;
-%ignore cc::ImageAsset::reset(const cc::IMemoryImageSource &);
-%ignore cc::ImageAsset::setPixelBuffer;
-%ignore cc::ImageAsset::setPixels;
+%ignore cc::ImageAsset::setData;
 %ignore cc::BitmapFontGlyph;
 %ignore cc::BitmapFontAsset::getGlyphs;
 %ignore cc::BitmapFontAsset::getGlyphMap;
@@ -177,12 +164,8 @@
 %attribute(cc::Prefab, cc::Prefab::OptimizationPolicy, optimizationPolicy, getOptimizationPolicy, setOptimizationPolicy);
 %attribute(cc::Prefab, bool, persistent, isPersistent, setPersistent);
 
-%attribute(cc::ImageAsset, cc::PixelFormat, format, getFormat);
-%attribute(cc::ImageAsset, ccstd::string&, url, getUrl);
-%attribute(cc::ImageAsset, uint32_t, width, getWidth);
-%attribute(cc::ImageAsset, uint32_t, height, getHeight);
-%attribute(cc::ImageAsset, se::Value, data, getPixelData);
-%attribute(cc::ImageAsset, bool, isCompressed, isCompressed);
+%attribute(cc::ImageAsset, cc::PixelFormat, format, getFormat, setFormat);
+%attribute(cc::ImageAsset, ccstd::string&, url, getUrl, setUrl);
 
 %attribute(cc::BufferAsset, cc::ArrayBuffer*, _nativeAsset, getNativeAssetForJS, setNativeAssetForJS);
 %attribute(cc::BitmapFontAsset, cc::SpriteFrame*, spriteFrame, getSpriteFrame, setSpriteFrame);

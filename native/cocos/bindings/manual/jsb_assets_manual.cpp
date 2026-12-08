@@ -23,10 +23,10 @@
 ****************************************************************************/
 
 #include "bindings/auto/jsb_assets_auto.h"
-#include "bindings/manual/jsb_assets_manual.h"
 #include "core/assets/Material.h"
 #include "core/assets/SimpleTexture.h"
 #include "core/assets/TextureBase.h"
+#include "core/data/JSBNativeDataHolder.h"
 #include "jsb_scene_manual.h"
 
 #ifndef JSB_ALLOC
@@ -36,6 +36,35 @@
 #ifndef JSB_FREE
     #define JSB_FREE(ptr) delete ptr
 #endif
+
+static bool js_assets_ImageAsset_setData(se::State &s) // NOLINT(readability-identifier-naming)
+{
+    auto *cobj = SE_THIS_OBJECT<cc::ImageAsset>(s);
+    SE_PRECONDITION2(cobj, false, "Invalid Native Object");
+    const auto &args = s.args();
+    size_t argc = args.size();
+    if (argc == 1) {
+        uint8_t *data{nullptr};
+        if (args[0].isObject()) {
+            if (args[0].toObject()->isTypedArray()) {
+                args[0].toObject()->getTypedArrayData(&data, nullptr);
+            } else if (args[0].toObject()->isArrayBuffer()) {
+                args[0].toObject()->getArrayBufferData(&data, nullptr);
+            } else {
+                auto *dataHolder = static_cast<cc::JSBNativeDataHolder *>(args[0].toObject()->getPrivateData());
+                CC_ASSERT_NOT_NULL(dataHolder);
+                data = dataHolder->getData();
+            }
+        } else {
+            CC_ABORTF("setData with '%s'", args[0].toStringForce().c_str());
+        }
+        cobj->setData(data);
+        return true;
+    }
+    SE_REPORT_ERROR("wrong number of arguments: %d, was expecting %d", (int)argc, 0);
+    return false;
+}
+SE_BIND_FUNC(js_assets_ImageAsset_setData) // NOLINT(readability-identifier-naming)
 
 static bool js_assets_SimpleTexture_registerListeners(se::State &s) // NOLINT(readability-identifier-naming)
 {
@@ -147,6 +176,7 @@ bool register_all_assets_manual(se::Object *obj) // NOLINT(readability-identifie
         obj->setProperty("jsb", nsVal);
     }
 
+    __jsb_cc_ImageAsset_proto->defineFunction("setData", _SE(js_assets_ImageAsset_setData));
     __jsb_cc_SimpleTexture_proto->defineFunction("_registerListeners", _SE(js_assets_SimpleTexture_registerListeners));
     __jsb_cc_TextureBase_proto->defineFunction("_registerGFXSamplerUpdatedListener", _SE(js_assets_TextureBase_registerGFXSamplerUpdatedListener));
     __jsb_cc_Material_proto->defineFunction("_registerPassesUpdatedListener", _SE(js_assets_Material_registerPassesUpdatedListener));

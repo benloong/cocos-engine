@@ -120,11 +120,6 @@ void TextureCube::setMipmaps(const ccstd::vector<ITextureCubeMipmap> &value) {
                 mipmap.top->extractMipmap0(),
                 mipmap.bottom->extractMipmap0(),
             };
-            if (!cubeMap.front || !cubeMap.back || !cubeMap.left ||
-                !cubeMap.right || !cubeMap.top || !cubeMap.bottom) {
-                setMipmapParams({});
-                return;
-            }
             cubeMaps.emplace_back(cubeMap);
         }
     }
