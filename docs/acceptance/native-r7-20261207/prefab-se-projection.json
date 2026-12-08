@@ -1,0 +1,110 @@
+{
+  "status": "checkpoint-passed",
+  "fullDirectV8Retirement": false,
+  "implementation": "3a5c64795939f9835d2be67e54cee2560330721e",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "fdc871200b1d0de29fff043ec1a2f2fc8beaad16051cb0be3fe447b00c953224",
+  "generatedBindingsUnchanged": true,
+  "reports": {
+    "main39": {
+      "file": "r7-runtime-prefab-se-clone-main39/results.json",
+      "count": 39,
+      "unavailableOnBoth": [
+        "asset-MaterialInstance",
+        "asset-SimpleTexture",
+        "asset-TextureBase"
+      ],
+      "observedEqual": 36
+    },
+    "prefab": {
+      "file": "r7-runtime-prefab-se-clone-prefab/results.json",
+      "count": 3
+    },
+    "transition": {
+      "file": "r7-runtime-prefab-se-clone-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-prefab-se-clone-vm/results.json",
+      "count": 1
+    },
+    "load": {
+      "file": "r7-runtime-prefab-se-clone-load/results.json",
+      "count": 7
+    },
+    "r7-prefab-cache-projection": {
+      "file": "r7-runtime-prefab-se-clone-r7-prefab-cache-projection/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-instantiate-reentry": {
+      "file": "r7-runtime-prefab-se-clone-r7-instantiate-reentry/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-default-assembly": {
+      "file": "r7-runtime-prefab-se-clone-r7-prefab-default-assembly/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 373,
+    "end": 224,
+    "gap": 223,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "d08e0c5874b0cbd8f1666d6dd5a64ed785fbb92c1dc038924df0b0248d9fa301",
+    "nativeCacheWrite": 3
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "historicalFixturesRejectedAtUserComponentRegistration": [
+    "prefab-cache-owner",
+    "prefab-plan-ownership",
+    "prefab-transform-members"
+  ],
+  "remainingDirectV8": [
+    "generic JS graph and original throwable",
+    "cached graph capture and execution",
+    "cache creation function weak identity and GC prologue"
+  ],
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-prefab-se-clone-"
+}
