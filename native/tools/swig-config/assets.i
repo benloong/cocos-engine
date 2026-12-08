@@ -64,10 +64,22 @@
 %ignore cc::IMemoryImageSource::data;
 %ignore cc::IMemoryImageSource::compressed;
 %ignore cc::SimpleTexture::uploadDataWithArrayBuffer;
+%ignore cc::SimpleTexture::assignImage;
+%ignore cc::SimpleTexture::checkTextureLoaded;
+%ignore cc::Texture2D::getMipmapsUuids;
+%ignore cc::Texture2D::getGfxTextureCreateInfo;
+%ignore cc::Texture2D::getGfxTextureViewCreateInfo;
 %ignore cc::TextureCube::_mipmaps;
+%ignore cc::TextureCube::getGfxTextureCreateInfo;
+%ignore cc::TextureCube::getGfxTextureViewCreateInfo;
+%ignore cc::RenderTexture::initWindow;
+%ignore cc::SpriteFrame::clearTextureReferences;
+%ignore cc::SceneAsset::getScene;
+%ignore cc::SceneAsset::setScene;
 // %ignore cc::Mesh::copyAttribute;
 // %ignore cc::Mesh::copyIndices;
 %ignore cc::Material::setProperty;
+%ignore cc::Material::fillInfo;
 %ignore cc::ImageAsset::getData;
 %ignore cc::ImageAsset::setWidth;
 %ignore cc::ImageAsset::setHeight;
@@ -204,8 +216,6 @@
 %attribute(cc::Material, ccstd::hash_t, hash, getHash);
 %attribute(cc::Material, cc::Material*, parent, getParent);
 %attribute(cc::SceneAsset, cc::Scene*, scene, getScene, setScene);
-%rename(getScene) cc::SceneAsset::getScene() const;
-%rename(setScene) cc::SceneAsset::setScene;
 
 %attribute(cc::RenderingSubMesh, cc::Mesh*, mesh, getMesh, setMesh);
 %attribute(cc::RenderingSubMesh, ccstd::optional<uint32_t>&, subMeshIdx, getSubMeshIdx, setSubMeshIdx);
