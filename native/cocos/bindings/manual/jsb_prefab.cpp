@@ -51,7 +51,8 @@ se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, applyBuiltin;
 se::Value uiVec2, callBuiltin, booleanBuiltin;
-se::Value reflectPrototype, ownDescriptor;
+se::Value reflectPrototype;
+se::Value ownDescriptor, descriptorPrototype;
 se::Value typedArrayBuffer, typedArrayByteOffset, typedArrayByteLength;
 se::Value cloneCleanup;
 bool cloneIntrinsicsInitialized{false};
@@ -161,14 +162,14 @@ bool readDescriptorSlot(const se::Value &descriptor, const char *field, se::Valu
 }
 
 bool passiveProperty(se::Value object, const se::Value &name, const char *field, se::Value &result) {
-    if (!ownDescriptor.isObject() || !reflectPrototype.isObject()) return false;
+    if (!ownDescriptor.isObject() || !descriptorPrototype.isObject()) return false;
     while (object.isObject()) {
         if (object.toObject()->isProxy()) return false;
         se::Value descriptor;
         if (!ownDescriptor.toObject()->call({object, name}, nullptr, &descriptor)) return false;
         if (descriptor.isObject()) return readDescriptorSlot(descriptor, field, result);
         se::Value prototype;
-        if (!reflectPrototype.toObject()->call({object}, nullptr, &prototype)) return false;
+        if (!descriptorPrototype.toObject()->call({object}, nullptr, &prototype)) return false;
         object = std::move(prototype);
     }
     return false;
@@ -1028,6 +1029,26 @@ bool synchronizeCloneFields(cc::Node* node) {
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     return syncNativeNodeValues(nativeCloneSource(node));
 }
+// These are used only to decide if the C++ cache can bypass a script setter.
+// Capture them before any package code can replace global helpers.
+void capturePrefabProjectionIntrinsics(se::Object *global) {
+    se::Value object, byteArray, prototypeValue, typedPrototype;
+    if (!global->getProperty("Object", &object) || !object.isObject() ||
+        !object.toObject()->getProperty("getOwnPropertyDescriptor", &ownDescriptor) || !ownDescriptor.isObject() ||
+        !object.toObject()->getProperty("getPrototypeOf", &descriptorPrototype) || !descriptorPrototype.isObject() ||
+        !global->getProperty("Uint8Array", &byteArray) || !byteArray.isObject() ||
+        !byteArray.toObject()->getProperty("prototype", &prototypeValue) ||
+        !descriptorPrototype.toObject()->call({prototypeValue}, nullptr, &typedPrototype) || !typedPrototype.isObject()) return;
+
+    for (const auto &[name, getter] : {std::pair<const char *, se::Value *>{"buffer", &typedArrayBuffer},
+                                      {"byteOffset", &typedArrayByteOffset}, {"byteLength", &typedArrayByteLength}}) {
+        se::Value descriptor;
+        if (ownDescriptor.toObject()->call({typedPrototype, se::Value(name)}, nullptr, &descriptor) && descriptor.isObject()) {
+            readDescriptorSlot(descriptor, "get", *getter);
+        }
+    }
+}
+
 void initializePrefabIntrinsics() {
     if (cloneIntrinsicsInitialized) return;
     cloneIntrinsicsInitialized = true;
@@ -1052,23 +1073,8 @@ void initializePrefabIntrinsics() {
     root(prototype, objectPrototype);
     get(object, "defineProperty", method);
     root(method, defineProperty);
-    if (get(object, "getOwnPropertyDescriptor", method)) root(method, ownDescriptor);
-    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
-    se::Value byteArray, prototypeValue, typedPrototype;
-    if (ownDescriptor.isObject() &&
-        global->getProperty("Uint8Array", &byteArray) && byteArray.isObject() &&
-        byteArray.toObject()->getProperty("prototype", &prototypeValue) && reflectPrototype.isObject() &&
-        reflectPrototype.toObject()->call({prototypeValue}, nullptr, &typedPrototype) && typedPrototype.isObject()) {
-        for (const auto &[name, getter] : {std::pair<const char *, se::Value *>{"buffer", &typedArrayBuffer},
-                                          {"byteOffset", &typedArrayByteOffset}, {"byteLength", &typedArrayByteLength}}) {
-            se::Value descriptor;
-            if (ownDescriptor.toObject()->call({typedPrototype, se::Value(name)}, nullptr, &descriptor) && descriptor.isObject()) {
-                readDescriptorSlot(descriptor, "get", *getter);
-            }
-        }
-    }
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &ownDescriptor, &typedArrayBuffer, &typedArrayByteOffset, &typedArrayByteLength, &cloneCleanup}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup}) value->setUndefined();
         cloneIntrinsicsInitialized = false;
     });
 }
@@ -1212,9 +1218,13 @@ const cc::Prefab::ScriptRuntime nativePrefabRuntime{
 
 void cc::bindings::registerNativePrefabRuntime() {
     auto *engine = se::ScriptEngine::getInstance();
+    capturePrefabProjectionIntrinsics(engine->getGlobalObject());
     cc::Prefab::setDataChangedCallback(refreshPrefabTemplate);
     cc::Prefab::setScriptRuntime(&nativePrefabRuntime);
     engine->addBeforeCleanupHook([] {
+        for (auto *value : {&ownDescriptor, &descriptorPrototype, &typedArrayBuffer, &typedArrayByteOffset, &typedArrayByteLength}) {
+            value->setUndefined();
+        }
         cc::Prefab::setDataChangedCallback(nullptr);
         cc::Prefab::setScriptRuntime(nullptr);
     });

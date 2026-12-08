@@ -6,7 +6,7 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
     'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
-    'r7-instantiate-reentry', 'r7-node-event-shell', 'r7-native-geometry-values',
+    'r7-instantiate-reentry', 'r7-prefab-cache-projection', 'r7-node-event-shell', 'r7-native-geometry-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
@@ -94,6 +94,64 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             throw new Error(JSON.stringify({ original, cleanup, shared, reentrant }));
         }
         return { case: caseName, status: 'observed', trace: [original, restored, shared, reentrant], states: {} };
+    }
+
+    if (caseName === 'r7-prefab-cache-projection') {
+        const prefab = new cc.Prefab();
+        prefab.initDefault('r7-cache-projection');
+        const root = prefab.data;
+        root.layer = 1 << 25;
+        root.setPosition(13, 17, 19);
+        root.addComponent(cc.UIOpacity).opacity = 73;
+        prefab.optimizationPolicy = cc.Prefab.OptimizationPolicy.MULTI_INSTANCE;
+        const getDescriptor = Object.getOwnPropertyDescriptor;
+        const getPrototype = Object.getPrototypeOf;
+        const layer = getDescriptor(cc.Node.prototype, '_layer');
+        const unexpectedQuery = Symbol('cache called a replaced intrinsic');
+        let clone;
+        Object.getOwnPropertyDescriptor = (object, name) => {
+            if (name === '_layer' || name === '_sharedUint32Arr') throw unexpectedQuery;
+            return getDescriptor(object, name);
+        };
+        Object.getPrototypeOf = (object) => {
+            if (object instanceof cc.Node) throw unexpectedQuery;
+            return getPrototype(object);
+        };
+        try {
+            prefab.compileCreateFunction();
+            clone = cc.instantiate(prefab);
+        } finally {
+            Object.getOwnPropertyDescriptor = getDescriptor;
+            Object.getPrototypeOf = getPrototype;
+        }
+        const cached = nativePrefabPlanClaim('prefabCache', prefab);
+        const projected = clone.layer === root.layer && clone.position.x === 13
+            && clone.getComponent(cc.UIOpacity).opacity === 73 && clone._prefab.root === clone
+            && clone._prefab.asset === prefab;
+
+        const failure = 2n ** 90n + 11n;
+        let original = false;
+        const count = prefab._instantiatedTimes;
+        const previous = cc.cclegacy.game._isCloning;
+        Object.defineProperty(cc.Node.prototype, '_layer', { ...layer, set () { throw failure; } });
+        try {
+            cc.instantiate(prefab);
+        } catch (error) {
+            original = error === failure;
+        } finally {
+            Object.defineProperty(cc.Node.prototype, '_layer', layer);
+        }
+        const recovered = prefab._instantiatedTimes === count && cc.cclegacy.game._isCloning === previous;
+        const retry = cc.instantiate(prefab);
+        const retried = retry !== clone && retry.layer === root.layer && retry._prefab.asset === prefab
+            && prefab._instantiatedTimes === count + 1;
+        retry.destroy();
+        clone.destroy();
+        root.destroy();
+        prefab.destroy();
+        const trace = [cached, projected, original, recovered, retried];
+        if (!trace.every(Boolean)) throw new Error(JSON.stringify(trace));
+        return { case: caseName, status: 'observed', trace, states: {} };
     }
 
     if (caseName === 'r7-prefab-default-assembly') {
