@@ -40,7 +40,6 @@
 #include "bindings/jswrapper/HandleObject.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/jsb_classtype.h"
-#include "core/component/Component.h"
 #include "core/data/JSBNativeDataHolder.h"
 #include "jsb_conversions_spec.h"
 
@@ -312,14 +311,6 @@ bool seval_to_Map_string_key(const se::Value &v, cc::RefMap<ccstd::string, T> *r
 
 template <typename T>
 void cc_tmp_set_private_data(se::Object *obj, T *v) { // NOLINT(readability-identifier-naming)
-    if constexpr (std::is_base_of_v<cc::Component, T>) {
-        // OFF rollback builds also expose legacy stack-backed components.
-        // The enabled API retains every Component as a RefCounted object.
-        if (!v->isManagedComponent()) {
-            obj->setRawPrivateData(v);
-            return;
-        }
-    }
     if constexpr (std::is_base_of_v<cc::RefCounted, T>) {
         obj->setPrivateData(v);
     } else {
