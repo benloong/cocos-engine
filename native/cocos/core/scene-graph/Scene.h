@@ -45,15 +45,13 @@ public:
     inline bool isAutoReleaseAssets() const { return _autoReleaseAssets; }
     inline void setAutoReleaseAssets(bool val) { _autoReleaseAssets = val; }
 
+    void load();
     void activate(bool active = true);
 
+    void onBatchCreated(bool dontSyncChildPrefab) override;
     bool destroy() override;
 
 protected:
-#ifndef SWIG
-    friend class Node;
-    CC_DECLARE_OBJECT_CLASS(Scene)
-#endif
     void updateScene() override { _scene = this; }
 
     IntrusivePtr<scene::RenderScene> _renderScene;
@@ -63,6 +61,7 @@ protected:
      */
     //    @serializable
     IntrusivePtr<SceneGlobals> _globals;
+    bool _inited{false};
 
     /**
      * @en Indicates whether all (directly or indirectly) static referenced assets of this scene are releasable by default after scene unloading.
@@ -73,10 +72,6 @@ protected:
     bool _autoReleaseAssets{false};
 
     CC_DISALLOW_COPY_MOVE_ASSIGN(Scene);
-
-private:
-    friend class Director;
-    bool tryDestroy(bool &requested);
 };
 
 } // namespace cc

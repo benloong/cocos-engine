@@ -24,7 +24,6 @@ import { EDITOR, TEST } from "internal:constants";
 import { legacyCC } from '../core/global-exports';
 import { Node } from './node';
 import { applyTargetOverrides, expandNestedPrefabInstanceNode } from "./prefab/utils";
-import { recordAssemblyUndo, withNodeAssembly } from './assembly-transaction.native';
 import { assert } from "../core/platform/debug";
 import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 import { SceneGlobals } from './scene-globals';
@@ -106,7 +105,8 @@ sceneProto._onBatchCreated = function (dontSyncChildPrefab: boolean) {
     }
 };
 
-function assembleScene (this: any): void {
+const oldLoad = sceneProto._load;
+sceneProto._load = function () {
     this._scene = this;
     if (!this._inited) {
         if (TEST) {
@@ -116,14 +116,10 @@ function assembleScene (this: any): void {
         expandNestedPrefabInstanceNode(this);
         applyTargetOverrides(this);
         this._onBatchCreated(EDITOR && this._prefabSyncedInLiveReload);
-        recordAssemblyUndo(() => { this._inited = false; });
         this._inited = true;
     }
     updateChildrenForDeserialize(this);
-}
-
-sceneProto._load = function (this: JsbScene): void {
-    withNodeAssembly(() => assembleScene.call(this));
+    oldLoad.call(this);
 };
 
 sceneProto._activate = function (active: boolean) {

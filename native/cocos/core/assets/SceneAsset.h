@@ -36,7 +36,6 @@ public:
     using Super = Asset;
     SceneAsset();
     ~SceneAsset() override;
-    void destruct() override;
 
     void initDefault(const ccstd::optional<ccstd::string> &uuid) override;
 

@@ -73,8 +73,6 @@
 %ignore cc::TextureCube::getGfxTextureViewCreateInfo;
 %ignore cc::RenderTexture::initWindow;
 %ignore cc::SpriteFrame::clearTextureReferences;
-%ignore cc::SceneAsset::getScene;
-%ignore cc::SceneAsset::setScene;
 // %ignore cc::Mesh::copyAttribute;
 // %ignore cc::Mesh::copyIndices;
 %ignore cc::Material::setProperty;
@@ -194,7 +192,6 @@
 %attribute(cc::Material, uint32_t, technique, getTechniqueIndex);
 %attribute(cc::Material, ccstd::hash_t, hash, getHash);
 %attribute(cc::Material, cc::Material*, parent, getParent);
-%attribute(cc::SceneAsset, cc::Scene*, scene, getScene, setScene);
 
 %attribute(cc::RenderingSubMesh, cc::Mesh*, mesh, getMesh, setMesh);
 %attribute(cc::RenderingSubMesh, ccstd::optional<uint32_t>&, subMeshIdx, getSubMeshIdx, setSubMeshIdx);
@@ -275,22 +272,7 @@
 %include "core/assets/BufferAsset.h"
 %include "core/assets/EffectAsset.h"
 %include "core/assets/ImageAsset.h"
-%typemap(in) cc::Scene * {
-    if ($input.isNullOrUndefined()) {
-        $1 = nullptr;
-    } else {
-        const auto *object = $input.isObject() ? $input.toObject() : nullptr;
-        SE_PRECONDITION2(object && object->_getClass() == __jsb_cc_Scene_class && object->getPrivateData(), false, "Expected a Scene or null");
-        $1 = static_cast<cc::Scene *>(object->getPrivateData());
-    }
-}
-// SceneAsset owns the native scene. The binding uses the existing se identity
-// map without caching a wrapper on the asset.
-%typemap(out) cc::Scene * {
-    if (!nativevalue_to_se($1, s.rval(), s.thisObject())) return false;
-}
 %include "core/assets/SceneAsset.h"
-%clear cc::Scene *;
 %include "core/assets/TextAsset.h"
 %ignore cc::SpriteFrame::getRevision;
 %include "2d/assets/SpriteFrame.h"

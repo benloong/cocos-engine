@@ -267,7 +267,8 @@ using namespace cc;
 %rename(_updateInstancedAttributes) cc::scene::Model::updateInstancedAttributes;
 %rename(_updateWorldBoundDescriptors) cc::scene::Model::updateWorldBoundDescriptors;
 
-%ignore cc::Scene::activate;
+%rename(_load) cc::Scene::load;
+%rename(_activate) cc::Scene::activate;
 
 %rename(_updatePassHash) cc::scene::Pass::updatePassHash;
 %rename(_getUniform) cc::scene::Pass::getUniform;

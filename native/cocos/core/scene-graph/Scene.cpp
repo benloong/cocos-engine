@@ -24,14 +24,17 @@
 
 #include "core/scene-graph/Scene.h"
 #include "core/scene-graph/SceneGlobals.h"
+// #include "core/Director.h"
 #include "core/Root.h"
+//#include "core/scene-graph/NodeActivator.h"
+#include "engine/EngineEvents.h"
 
 namespace cc {
-CC_DEFINE_OBJECT_CLASS(Scene, Node);
 
 Scene::Scene(const ccstd::string &name)
-: ExactObjectClass(CLASS), Node(name) {
-    _scene = this;
+: Node(name) {
+    // _activeInHierarchy is initalized to 'false', so doesn't need to set it to false again
+    //    _activeInHierarchy = false;
     if (Root::getInstance() != nullptr) {
         _renderScene = Root::getInstance()->createScene({});
     }
@@ -43,6 +46,23 @@ Scene::Scene() : Scene("") {}
 Scene::~Scene() = default;
 
 void Scene::setSceneGlobals(SceneGlobals *globals) { _globals = globals; }
+
+void Scene::load() {
+    events::SceneLoad::broadcast();
+    if (!_inited) {
+        //cjh        if (TEST) {
+        //            CC_ASSERT(!_activeInHierarchy, 'Should deactivate ActionManager by default');
+        //        }
+        // expandNestedPrefabInstanceNode(this); // TODO(xwx): expandNestedPrefabInstanceNode not implement yet
+        // applyTargetOverrides(this); // TODO(xwx): applyTargetOverrides not implement yet
+        //cjh _onBatchCreated is implemented in TS now, so comment the following line
+        //        onBatchCreated(false); //cjh EDITOR && _prefabSyncedInLiveReload);
+        _inited = true;
+    }
+    _scene = this;
+    // static method can't use this as parameter type
+    walk(Node::setScene);
+}
 
 void Scene::activate(bool active /* = true */) { // NOLINT(misc-unused-parameters)
 #if CC_EDITOR
@@ -59,19 +79,28 @@ void Scene::activate(bool active /* = true */) { // NOLINT(misc-unused-parameter
     //        }
 }
 
-bool Scene::destroy() {
-    bool requested = false;
-    return tryDestroy(requested) && requested;
+void Scene::onBatchCreated(bool dontSyncChildPrefab) {
+    // Moved from Node::onBatchCreated, Node::onBatchCreated only emits event to JS now.
+    if (_parent) {
+        index_t idx = getIdxOfChild(_parent->_children, this);
+        if (idx != CC_INVALID_INDEX) {
+            _siblingIndex = idx;
+        }
+    }
+    //
+
+    auto len = static_cast<int32_t>(_children.size());
+    for (int32_t i = 0; i < len; ++i) {
+        _children[i]->setSiblingIndex(i);
+        _children[i]->onBatchCreated(dontSyncChildPrefab);
+    }
 }
 
-bool Scene::tryDestroy(bool &requested) {
-    requested = CCObject::destroy();
-    if (requested) {
-        for (size_t i = 0; i < _children.size(); ++i) {
-            const IntrusivePtr<Node> child(_children[i]);
-            if (!child->trySetActive(false)) {
-                return false;
-            }
+bool Scene::destroy() {
+    bool success = Super::destroy();
+    if (success) {
+        for (auto &child : _children) {
+            child->setActive(false);
         }
     }
 
@@ -81,7 +110,7 @@ bool Scene::tryDestroy(bool &requested) {
 
     _active = false;
     setActiveInHierarchy(false);
-    return true;
+    return success;
 }
 
 } // namespace cc

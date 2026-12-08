@@ -70,7 +70,7 @@ Node::ComponentAddedCallback componentAdded{nullptr};
 
 CC_DEFINE_OBJECT_CLASS(Node, CCObject);
 
-bool Node::isSceneRoot() const { return _exactClass == &Scene::CLASS; }
+bool Node::isSceneRoot() const { return _scene == this; }
 
 Node::Node() : Node(EMPTY_NODE_NAME) {
 }

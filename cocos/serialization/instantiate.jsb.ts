@@ -3,9 +3,7 @@ import { DEV } from 'internal:constants';
 import { instantiate as sharedInstantiate } from './instantiate.legacy';
 import { cclegacy, CCObjectFlags, editorExtrasTag, getError, isCCObject, misc, warn } from '../core';
 import { Node } from '../scene-graph/node';
-import { commitNativeNodeAssembly } from '../scene-graph/node.jsb';
 import { Component } from '../scene-graph/component';
-import { recordAssemblyUndo, withNodeAssembly } from '../scene-graph/assembly-transaction.native';
 import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 
 declare const jsb: any;
@@ -17,7 +15,6 @@ function createCloneSession (
     parent?: Node | Component,
     nativePairs?: Array<[object, object]>,
     nativeFields: string[] = [],
-    trackBuiltins = false,
 ) {
     const identities = new Map(nativePairs);
     const markers: any[] = [];
@@ -27,11 +24,6 @@ function createCloneSession (
     const classValues = (ctor: any): string[] | undefined => ctor?.hasOwnProperty?.('__values__') ? ctor.__values__ : undefined;
 
     function remember (source: any, target: any, array: boolean): void {
-        if (trackBuiltins && target !== redirected && (target instanceof Node || target instanceof Component)) {
-            recordAssemblyUndo(() => {
-                if (cclegacy.isValid(target)) target._destroyImmediate();
-            });
-        }
         if (nativePairs) {
             identities.set(source, target);
         } else {
@@ -75,9 +67,6 @@ function createCloneSession (
                     target[name] = value;
                 }
             }
-        }
-        if (trackBuiltins && source instanceof Node) {
-            for (const name of ['_static', '_skewType', '_skewX', '_skewY']) target[name] = (source as any)[name];
         }
         if (source instanceof cclegacy.Object) target._objFlags &= CCObjectFlags.PersistentMask;
     }
@@ -155,14 +144,6 @@ cclegacy.internal.createNativeNodeClone = createCloneSession;
 function cloneFields (source: object, parent?: Node | Component): any {
     if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
     if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
-    if (source === parent && source instanceof Node) {
-        return withNodeAssembly(() => {
-            commitNativeNodeAssembly(source);
-            const clone = createCloneSession(parent, undefined, [], true).clone(source);
-            commitNativeNodeAssembly(clone);
-            return clone;
-        });
-    }
     return createCloneSession(parent).clone(source);
 }
 

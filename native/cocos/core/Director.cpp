@@ -13,7 +13,6 @@
 #include "core/component/NodeActivator.h"
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Scene.h"
-#include "engine/EngineEvents.h"
 #include "platform/BasePlatform.h"
 #include "platform/interfaces/modules/Device.h"
 #include "platform/interfaces/modules/ISystemWindow.h"
@@ -240,12 +239,11 @@ int Director::addPersistRootNode(Node *node) {
     std::string original;
     if (isObjectValid(_scene)) {
         auto *parent = node->getParent();
-        if (!parent)
+        if (!parent) {
             node->setParent(_scene);
-        else if (!parent->isSceneRoot())
-            return 3801;
-        else if (parent != _scene)
-            return 3802;
+        } else if (parent != _scene) {
+            return parent->isSceneRoot() ? 3802 : 3801;
+        }
         original = _scene->getUuid();
     }
     node->addRef();
@@ -284,7 +282,7 @@ const std::string &Director::getOriginalSceneId(Node *node) const {
 bool Director::commitScene(Scene *scene, SceneCallbacks &callbacks) {
     if (!scene) return false;
     const IntrusivePtr<Scene> next(scene);
-    events::SceneLoad::broadcast();
+    scene->load();
     // The list is a snapshot. A notification can still change how an entry
     // matches the destination scene by removing or registering that node.
     std::vector<IntrusivePtr<Node>> persistent;
@@ -308,14 +306,7 @@ bool Director::commitScene(Scene *scene, SceneCallbacks &callbacks) {
         }
     }
     const IntrusivePtr<Scene> previous(_scene);
-    if (isObjectValid(previous)) {
-        // A previous attempt may already have queued destruction. Only a new
-        // callback failure interrupts this commit.
-        bool requested = false;
-        if (!previous->tryDestroy(requested)) {
-            return false;
-        }
-    }
+    if (isObjectValid(previous)) previous->destroy();
     if (!callbacks.releaseAssets(previous.get(), scene)) return false;
     setScene(nullptr);
     if (!deferred::flush()) return false;

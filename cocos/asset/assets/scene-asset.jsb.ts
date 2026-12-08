@@ -34,8 +34,25 @@ export type SceneAsset = JsbSceneAsset;
 cclegacy.SceneAsset = SceneAsset;
 
 const sceneAssetProto: any = SceneAsset.prototype;
+
+Object.defineProperty(sceneAssetProto, 'scene', {
+    enumerable: true,
+    configurable: true,
+    get () {
+        if (!this._scene) {
+            this._scene = this.getScene();
+        }
+        return this._scene;
+    },
+    set (v) {
+        this._scene = v;
+        this.setScene(v);
+    }
+});
+
 sceneAssetProto._ctor = function () {
     jsb.Asset.prototype._ctor.apply(this, arguments);
+    this._scene = null;
 };
 
 // handle meta data, it is generated automatically
