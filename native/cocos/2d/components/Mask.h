@@ -29,6 +29,7 @@ public:
     float getRadius() const { return _radius; }
     uint32_t getSegments() const { return _segments; }
     float getAlphaThreshold() const { return _alphaThreshold; }
+    Component *getSubComponent();
     Sprite *ensureStencilSprite();
     SpriteFrame *getStencilFrame() const;
     void setStencilFrame(SpriteFrame *frame);
@@ -79,9 +80,11 @@ private:
     void attach();
     Sprite *getStencilSprite() const;
     void clearSpriteStencil();
+    void retireGraphicsSource();
     GraphicsGeometry _geometry;
     GraphicsMesh _mesh;
     Graphics *_sourceGraphics{nullptr}; // borrowed, registered in source->_stencils
+    IntrusivePtr<Node> _graphicsNode;
     UITransform *_transform{nullptr};
     UITransform::LayoutChanged::EventID _layoutChanged;
     UITransform::LayoutDestroyed::EventID _layoutDestroyed;

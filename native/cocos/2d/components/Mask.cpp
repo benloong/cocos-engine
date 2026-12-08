@@ -5,10 +5,12 @@
 #include "2d/components/Mask.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include "2d/components/Sprite.h"
 #include "2d/framework/UITransform.h"
 #include "core/assets/Material.h"
 #include "core/builtin/BuiltinResMgr.h"
+#include "core/component/NodeActivator.h"
 #include "core/scene-graph/NodeCloneContext.h"
 
 namespace cc {
@@ -84,9 +86,9 @@ void Mask::onAttach() {
 }
 void Mask::onDetach() {
     _attached = false;
-    _publicSpriteId.clear();
     clearSpriteStencil();
-    setGraphics(nullptr);
+    _publicSpriteId.clear();
+    retireGraphicsSource();
     UIRenderer::onDetach();
     _mesh.getEntity()->setNode(nullptr);
     _mesh.getEntity()->setRenderTransform(nullptr);
@@ -121,8 +123,8 @@ void Mask::setType(int32_t type) {
         if (type == 3) attach();
         return;
     }
-    auto *previous = _node && !_publicSpriteId.empty() ? _node->getComponent<Sprite>() : nullptr;
-    if (previous && previous->getComponentId() != _publicSpriteId) previous = nullptr;
+    IntrusivePtr<Sprite> previous(_node && !_publicSpriteId.empty() ? _node->getComponent<Sprite>() : nullptr);
+    if (previous && previous->getComponentId() != _publicSpriteId) previous.reset();
     _publicSpriteId.clear();
     clearSpriteStencil();
     _type = type;
@@ -131,10 +133,11 @@ void Mask::setType(int32_t type) {
     clearGeometry();
     attach();
     if (previous) previous->destroyImmediate();
+    if (_type == 3) retireGraphicsSource();
     if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED)) {
         if (_type == 3)
             ensureStencilSprite();
-        else
+        else if (_type == 2)
             ensureGraphicsSource();
     }
 }
@@ -145,7 +148,7 @@ void Mask::invokeOnLoad() {
     onAttach();
     if (_type == 3) {
         if (auto *sprite = ensureStencilSprite()) sprite->setEnabled(isEnabled());
-    } else {
+    } else if (_type == 2) {
         ensureGraphicsSource();
     }
 }
@@ -153,7 +156,7 @@ void Mask::invokeOnEnable() {
     _stencilActive = true;
     if (_type == 3) {
         if (auto *sprite = ensureStencilSprite()) sprite->setEnabled(true);
-    } else {
+    } else if (_type == 2) {
         ensureGraphicsSource();
     }
     attach();
@@ -171,13 +174,16 @@ void Mask::invokeOnDisable() {
 }
 Sprite *Mask::ensureStencilSprite() {
     if (!_node || _type != 3 || !isObjectValid(this, true)) return nullptr;
-    auto *sprite = _node->getComponent<Sprite>();
-    if (!sprite) {
-        sprite = _node->addComponent<Sprite>();
-        if (!sprite) return nullptr;
+    auto *node = _node;
+    IntrusivePtr<Node> owner(node->getRefCount() ? node : nullptr);
+    IntrusivePtr<Sprite> sprite(node->getComponent<Sprite>());
+    if (!isObjectValid(sprite.get(), true)) {
+        sprite.reset(ccnew Sprite());
+        // The Mask serializes the frame and recreates an implicit stencil on load.
+        sprite->setHideFlags(Flags::DONT_SAVE);
         sprite->setSizeMode(0);
         sprite->setEnabled(isEnabled());
-        attach();
+        if (!node->addComponent(sprite.get())) return nullptr;
     }
     _publicSpriteId = sprite->getComponentId();
     if (_hasPendingFrame) {
@@ -186,10 +192,13 @@ Sprite *Mask::ensureStencilSprite() {
         _pendingFrame = nullptr;
         sprite->setFrame(frame);
         CC_SAFE_RELEASE(frame);
-        // Applying a frame can fire a size listener and switch the stencil.
-        return _node && _type == 3 ? _node->getComponent<Sprite>() : nullptr;
     }
-    return sprite;
+    // Applying a frame can fire a size listener and switch the stencil.
+    if (_node != node || _type != 3 || !isObjectValid(this, true) ||
+        !isObjectValid(sprite.get(), true) || sprite->getNode() != node) return nullptr;
+    if (node->isActiveInHierarchy() && !NodeActivator::getComponentRuntime().activateComponent(sprite.get())) return nullptr;
+    attach();
+    return _node == node && _type == 3 && sprite->getNode() == node && isObjectValid(sprite.get(), true) ? sprite.get() : nullptr;
 }
 SpriteFrame *Mask::getStencilFrame() const {
     if (_type == 3 && !_hasPendingFrame) {
@@ -206,17 +215,39 @@ void Mask::setStencilFrame(SpriteFrame *frame) {
     if (_type == 3) ensureStencilSprite();
 }
 Graphics *Mask::ensureGraphicsSource() {
-    if (!_node || !isObjectValid(this, true)) return nullptr;
-    if (isObjectValid(_sourceGraphics, true) && _sourceGraphics->getNode() == _node) return _sourceGraphics;
-    auto *owner = _node;
-    IntrusivePtr<Graphics> source(owner->getComponent<Graphics>());
-    if (!isObjectValid(source.get(), true)) source.reset(owner->addComponent<Graphics>());
-    if (_node != owner || !isObjectValid(this, true) || !isObjectValid(source.get(), true)) return nullptr;
-    // The node owns the Graphics component. Only the Mask's mesh submits its stencil.
+    if (!_node || _type == 3 || !isObjectValid(this, true)) return nullptr;
+    if (isObjectValid(_sourceGraphics, true) && (!_graphicsNode || isObjectValid(_graphicsNode.get(), true))) return _sourceGraphics;
+    if (!isObjectValid(_graphicsNode.get(), true)) {
+        retireGraphicsSource();
+        if (!_node || _type == 3 || !isObjectValid(this, true)) return nullptr;
+        auto *owner = _node;
+        IntrusivePtr<Node> helper(ccnew Node("MaskGraphics"));
+        helper->setHideFlags(Flags::DONT_SAVE | Flags::HIDE_IN_HIERARCHY);
+        // The Mask submits the path; the helper must never submit it independently.
+        helper->setActive(false);
+        _graphicsNode = helper;
+        helper->setParent(owner);
+        if (_node != owner || _type == 3 || _graphicsNode != helper || !isObjectValid(this, true)) return nullptr;
+    }
+    IntrusivePtr<Graphics> source(_graphicsNode->getComponent<Graphics>());
+    if (!isObjectValid(source.get(), true)) source.reset(_graphicsNode->addComponent<Graphics>());
+    if (!source) return nullptr;
     source->setEnabled(false);
-    if (_node != owner || !isObjectValid(this, true) || !isObjectValid(source.get(), true) || source->getNode() != owner) return nullptr;
     setGraphics(source.get());
     return source.get();
+}
+
+Component *Mask::getSubComponent() {
+    if (_type == 3) return ensureStencilSprite();
+    return ensureGraphicsSource();
+}
+
+void Mask::retireGraphicsSource() {
+    setGraphics(nullptr);
+    auto helper = std::move(_graphicsNode);
+    if (!helper) return;
+    if (auto *graphics = helper->getComponent<Graphics>()) graphics->destroyImmediate();
+    if (isObjectValid(helper.get(), true)) helper->destroyImmediate();
 }
 void Mask::releaseResources() {
     CC_SAFE_RELEASE_NULL(_pendingFrame);
@@ -354,7 +385,7 @@ void Mask::updateRenderer() {
     static const GraphicsGeometry empty;
     if (geometryChanged) _mesh.rebuild(_type == 2 ? (_sourceGraphics ? _sourceGraphics->_geometry : empty) : _geometry);
     auto *resources = BuiltinResMgr::getInstance();
-    auto *material = _type == 2 && _sourceGraphics ? _sourceGraphics->getRenderMaterial()
+    auto *material = _sourceGraphics ? _sourceGraphics->getRenderMaterial()
                                                    : (resources ? resources->get<Material>("ui-graphics-material") : nullptr);
     _mesh.submit(material);
 }
@@ -371,9 +402,12 @@ bool Mask::copyCloneState(Component &value, NodeCloneContext &context) const {
     target.setPriority(_priority);
     target.setStencilFrame(getStencilFrame());
     target.setGraphics(context.resolveComponent(_sourceGraphics));
+    if (_graphicsNode) target._graphicsNode = context.resolve(_graphicsNode.get());
     if (!_publicSpriteId.empty() && _node) {
         for (Component *component : _node->getComponents()) {
-            if (component->getComponentId() == _publicSpriteId) target._publicSpriteId = context.resolve(component)->getComponentId();
+            if (component->getComponentId() == _publicSpriteId) {
+                if (auto *copy = context.resolve(component)) target._publicSpriteId = copy->getComponentId();
+            }
         }
     }
     return true;

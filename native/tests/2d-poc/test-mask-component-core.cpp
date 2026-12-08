@@ -93,7 +93,23 @@ int main() {
         mask->setType(0);
         manager.updateAllDirtyRenderers();
         check(entity->getRenderDrawInfosSize() == 1, "return to rectangle");
+        cc::IntrusivePtr<cc::Graphics> retainedPath(mask->ensureGraphicsSource());
+        check(retainedPath && retainedPath->getNode()->getParent() == node, "explicit path access returns the hidden child component");
+        cc::IntrusivePtr<cc::Node> pathNode(retainedPath->getNode());
+        if (cycle == 0) {
+            retainedPath->setLineWidth(9);
+            auto *clone = cc::Node::instantiate(node);
+            check(clone && clone->getChildren().size() == 1, "clone has one stencil helper");
+            auto *clonedMask = clone->getComponent<cc::Mask>();
+            auto *clonedPath = clonedMask ? clonedMask->ensureGraphicsSource() : nullptr;
+            check(clonedPath && clonedPath != retainedPath.get() && clonedPath->getNode()->getParent() == clone &&
+                      clonedPath->getLineWidth() == 9,
+                  "clone remaps the helper and its configuration");
+            clone->destroyImmediate();
+            clone->release();
+        }
         mask->setType(3);
+        check(!cc::isObjectValid(retainedPath.get()) && !cc::isObjectValid(pathNode.get()), "switching to Sprite retires the retained Graphics and helper node");
         auto *sprite = mask->ensureStencilSprite();
         check(sprite && sprite->getNode() == node && mask->getRenderEntity() == sprite->getRenderEntity() && !entity->getNode(), "image stencil uses the Node-owned Sprite");
         mask->setType(0);
