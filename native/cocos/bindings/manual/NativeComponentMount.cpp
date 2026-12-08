@@ -481,23 +481,6 @@ bool resolveDirectComponent(const Value &operations, const Value &classes, const
         same = candidate.isObject() && type.isObject() && type.toObject()->strictEquals(candidate.toObject());
         return true;
     };
-    const auto supports = [&](const char *key, bool &supported) {
-        Value director, slot, capability;
-        if (!lookup.member(binding, bindingSlot, "Director", slot) || !slot.toObject()->getArrayElement(0, &director)) return false;
-        supported = false;
-        if (director.isNull()) return true;
-        if (director.isUndefined()) {
-            // The slot can also hold a Symbol, which se reads as undefined.
-            Value absent;
-            if (!lookup.apply.toObject()->call({isUndefined, Value::Undefined, slot}, nullptr, &absent)) return false;
-            if (absent.isBoolean() && absent.toBoolean()) return true;
-        }
-        Value capabilitySlot;
-        if (!lookup.member(director, slot, key, capabilitySlot) || !capabilitySlot.toObject()->getArrayElement(0, &capability)) return false;
-        supported = capability.isObject() && capability.toObject()->isFunction();
-        return true;
-    };
-
     bool same = false;
     for (const char *key : {"Camera", "Canvas", "RenderRoot2D", "UITransform"}) {
         if (!match(key, same)) return false;
@@ -507,14 +490,12 @@ bool resolveDirectComponent(const Value &operations, const Value &classes, const
         }
     }
     if (!match("UIRenderer", same)) return false;
+#if defined(CC_NATIVE_DIRECTOR)
     if (same) {
-        bool enabled = false;
-        if (!supports("_enableNativeUIQueue", enabled)) return false;
-        if (enabled) {
-            name = "UIRenderer";
-            return true;
-        }
+        name = "UIRenderer";
+        return true;
     }
+#endif
     for (const char *key : {"Widget", "Button", "Toggle", "ToggleContainer", "Label", "Mask", "RichText", "Graphics", "UIOpacity"}) {
         if (!match(key, same)) return false;
         if (same) {

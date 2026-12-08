@@ -60,7 +60,6 @@
     #include "2d/framework/Toggle.h"
     #include "2d/framework/ToggleContainer.h"
     #include "2d/framework/UIRenderer.h"
-    #include "2d/framework/UIRendererManager.h"
     #include "2d/framework/UITransform.h"
     #include "2d/framework/Widget.h"
     #include "bindings/jswrapper/v8/Utils.h"
@@ -69,7 +68,6 @@
     #include "bindings/manual/NativeSpriteConstructor.h"
     #include "core/scene-graph/NodeEventProcessor.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
-    #include "renderer/pipeline/custom/NativePipelineFrame.h"
     #include "scene/Camera.h"
 #endif
 #include "scene/Model.h"
@@ -89,21 +87,6 @@ se::Value cameraPipelineSettings;
 se::Value getCameraPipelineSettings;
 se::Value setCameraPipelineSettings;
 se::Value cameraSettingsBoolean;
-se::Value directorRenderGraph;
-se::Value directorRenderRoot;
-
-void retainDirectorRenderRoot(Root *root) {
-    se::Value wrapper;
-    if (root && nativevalue_to_se(root, wrapper) && wrapper.isObject()) {
-        wrapper.setObject(wrapper.toObject(), true);
-    }
-    directorRenderRoot = std::move(wrapper);
-}
-
-void buildDirectorRenderGraph() {
-    directorRenderGraph.toObject()->call({}, nullptr);
-}
-
 bool initializeCameraPipelineSettings() {
     if (cameraPipelineSettings.isObject()) return true;
     auto *engine = se::ScriptEngine::getInstance();
@@ -131,90 +114,6 @@ bool initializeCameraPipelineSettings() {
     return true;
 }
 } // namespace
-
-bool registerDirectorRenderPipeline(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) {
-        return false;
-    }
-    if (!directorRenderGraph.isObject()) {
-        auto *director = Director::getInstance();
-        director->setRootOwnership(retainDirectorRenderRoot);
-        retainDirectorRenderRoot(director->getRoot());
-        se::ScriptEngine::getInstance()->addBeforeCleanupHook([]() {
-            Director::getInstance()->setRootOwnership(nullptr);
-            directorRenderRoot.setUndefined();
-            render::setDirectorRenderGraphBuilder(nullptr);
-            render::setBuiltinFrameSelected(false);
-            directorRenderGraph.setUndefined();
-        });
-    }
-    directorRenderGraph.setObject(args[0].toObject(), true);
-    render::setDirectorRenderGraphBuilder(buildDirectorRenderGraph);
-    return true;
-}
-
-bool getDirectorRenderRoot(se::State &state) {
-    if (directorRenderRoot.isObject()) {
-        state.rval() = directorRenderRoot;
-    } else {
-        state.rval().setNull();
-    }
-    return true;
-}
-
-bool setDirectorRenderRoot(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 1) {
-        return false;
-    }
-    const auto &value = args[0];
-    auto *wrapper = value.isObject() ? value.toObject() : nullptr;
-    auto *root = wrapper && wrapper->_getClass() == __jsb_cc_Root_class
-                     ? wrapper->getTypedPrivateData<Root>()
-                     : nullptr;
-    const bool accepted = root || value.isNull();
-    if (accepted) {
-        Director::getInstance()->setRoot(root);
-    }
-    state.rval().setBoolean(accepted);
-    return true;
-}
-
-bool enableNativeUIQueue(se::State &) {
-    Director::getInstance()->enableNativeUIQueue();
-    return true;
-}
-
-namespace {
-bool updateNativeUIRenderer(se::State &state, const se::Value &value,
-                            void (UIRendererManager::*update)(UIRenderer *)) {
-    auto *renderer = Component::cast<UIRenderer>(boundComponent(value));
-    state.rval().setBoolean(renderer != nullptr);
-    if (renderer) (UIRendererManager::getInstance().*update)(renderer);
-    return true;
-}
-} // namespace
-
-bool addNativeUIRenderer(se::State &state) {
-    return state.args().size() == 1 &&
-           updateNativeUIRenderer(state, state.args()[0], &UIRendererManager::addRenderer);
-}
-
-bool removeNativeUIRenderer(se::State &state) {
-    return state.args().size() == 1 &&
-           updateNativeUIRenderer(state, state.args()[0], &UIRendererManager::removeRenderer);
-}
-
-bool markNativeUIRendererDirty(se::State &state) {
-    return state.args().size() == 1 &&
-           updateNativeUIRenderer(state, state.args()[0], &UIRendererManager::markDirtyRenderer);
-}
-
-bool flushNativeUIRenderers(se::State &) {
-    UIRendererManager::getInstance().updateAllDirtyRenderers();
-    return true;
-}
 
 bool scriptCameraPipelineSettings(se::State &state) {
     auto *owner = state.thisObject();
@@ -541,22 +440,25 @@ bool stockPoolPrototype(const se::Value &constructor, se::Class *type) {
 }
 } // namespace
 
-bool registerRootListeners(se::State &state) {
-    return js_root_registerListeners(state);
-}
-
-bool registerRootPoolBridge(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 2 || std::any_of(args.begin(), args.end(), [](const se::Value &value) {
-            return !value.isObject() || !value.toObject()->isFunction();
-        })) return false;
-    const auto types = rootPoolClasses();
-    for (size_t i = 0; i < types.size(); ++i) {
-        if (!types[i]->getProto()->getProperty("constructor", &rootPoolTypes[i]) ||
-            !types[i]->getProto()->getProperty("destroy", &rootPoolDestroyMethods[i])) return false;
+bool loadRootPoolBridge() {
+    if (constructRootPoolObject.isObject()) return true;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value legacy, internal, callbacks, construct, shrink, types;
+    if (!global->getProperty("cc", &legacy) || !legacy.isObject() ||
+        !legacy.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
+        !internal.toObject()->getProperty("rootPoolCallbacks", &callbacks) || !callbacks.isObject() ||
+        !callbacks.toObject()->getArrayElement(0, &construct) || !construct.isObject() || !construct.toObject()->isFunction() ||
+        !callbacks.toObject()->getArrayElement(1, &shrink) || !shrink.isObject() || !shrink.toObject()->isFunction() ||
+        !callbacks.toObject()->getArrayElement(2, &types) || !types.isObject()) return false;
+    internal.toObject()->getProperty("defaultNativeModelConstructor", &defaultModelCtor);
+    for (uint32_t i = 0; i < rootPoolTypes.size(); ++i) {
+        se::Value type;
+        if (!types.toObject()->getArrayElement(i, &type) || !type.isObject() ||
+            !type.toObject()->getArrayElement(0, &rootPoolTypes[i]) ||
+            !type.toObject()->getArrayElement(1, &rootPoolDestroyMethods[i])) return false;
     }
-    constructRootPoolObject.setObject(args[0].toObject(), true);
-    shrinkRootPoolObject.setObject(args[1].toObject(), true);
+    constructRootPoolObject.setObject(construct.toObject(), true);
+    shrinkRootPoolObject.setObject(shrink.toObject(), true);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         constructRootPoolObject.setUndefined();
         shrinkRootPoolObject.setUndefined();
@@ -567,27 +469,19 @@ bool registerRootPoolBridge(se::State &state) {
     return true;
 }
 
-bool usesGeneratedRootPools() {
-    return constructRootPoolObject.isObject();
-}
-
-bool registerRootDefaultModel(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
-    defaultModelCtor.setObject(args[0].toObject(), true);
+bool initializeRoot(se::State &state, Root &root, gfx::Swapchain *swapchain, bool directorRoot, bool installListeners) {
+    if (directorRoot) Director::getInstance()->setRoot(&root);
+    if (installListeners && !js_root_registerListeners(state)) return false;
+    if (loadRootPoolBridge() && !configurePoolViews(&root)) return false;
+    root.initialize(swapchain);
     return true;
-}
-
-bool configureRootPools(se::State &state) {
-    auto *root = SE_THIS_OBJECT<Root>(state);
-    return root && configurePoolViews(root);
 }
 
 bool checkoutRootModel(se::State &state) {
     const auto &args = state.args();
     auto *root = SE_THIS_OBJECT<Root>(state);
     if (!root || args.size() != 4 || !args[1].isNumber()) return false;
-    if (!configurePoolViews(root)) return true;
+    if (!loadRootPoolBridge() || !configurePoolViews(root)) return true;
     const auto key = static_cast<uint64_t>(args[1].toDouble());
     const bool builtin = rootPoolType(args[0]) == 0;
     auto *type = __jsb_cc_scene_Model_class;
@@ -613,7 +507,7 @@ bool checkoutRootLight(se::State &state) {
     const auto &args = state.args();
     auto *root = SE_THIS_OBJECT<Root>(state);
     if (!root || args.size() != 3 || !args[1].isNumber() || !args[2].isBoolean()) return false;
-    if (!configurePoolViews(root)) return true;
+    if (!loadRootPoolBridge() || !configurePoolViews(root)) return true;
     const auto key = static_cast<uint64_t>(args[1].toDouble());
     const auto index = rootPoolType(args[0]);
     const auto types = rootPoolClasses();
@@ -1561,21 +1455,6 @@ void configureUISiblingOrder(cc::Director *director) {
         });
 }
 
-bool queueUISiblingOrder(se::State &s) {
-    if (s.args().size() != 1) return false;
-    cc::Node *parent = nullptr;
-    if (!sevalue_to_native(s.args()[0], &parent, nullptr)) return false;
-    cc::UITransform::queueSiblingOrder(parent);
-    return true;
-}
-SE_BIND_FUNC(queueUISiblingOrder)
-bool clearUISiblingOrder(se::State &) {
-    cc::UITransform::clearSiblingOrder();
-    return true;
-}
-SE_BIND_FUNC(clearUISiblingOrder)
-bool applyUISiblingOrder(se::State &) { return cc::UITransform::applySiblingOrder(); }
-SE_BIND_FUNC(applyUISiblingOrder)
 se::Value directorSceneReceiver;
 ccstd::unordered_map<cc::Node *, se::Value> persistentSceneReceivers;
 bool callSceneAssetHook(const char *operation, const se::ValueArray &args = {}) {
@@ -1653,75 +1532,6 @@ bool runDirectorSceneImmediateImpl(cc::Director &director, cc::Scene *scene, con
     } transition{director, before, launched};
     return director.commitScene(scene, transition);
 }
-class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
-public:
-    bool isScriptListener() const override { return true; }
-    se::Value function;
-    bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
-        se::AutoHandleScope scope;
-        const auto *args = static_cast<const se::ValueArray *>(payload.scriptArguments);
-        // EventTarget.emit has five optional arguments, including undefined values.
-        se::ValueArray empty(5);
-        if (payload.object && !nativevalue_to_se(payload.object, empty[0])) return false;
-        se::Value result;
-        return function.toObject()->call(args ? *args : empty, nullptr, &result) && result.isBoolean() && result.toBoolean();
-    }
-};
-bool onDirectorEvent(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 5 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber() || !args[3].isObject() || !args[3].toObject()->isFunction()) return false;
-    auto *listener = new DirectorScriptListener();
-    listener->addRef();
-    listener->function.setObject(args[3].toObject(), true);
-    listener->callback = args[1].toUint64();
-    listener->target = args[2].toUint64();
-    listener->once = args[4].toBoolean();
-    cc::Director::getInstance()->getEvents().on(args[0].toString(), listener);
-    listener->release();
-    return true;
-}
-SE_BIND_FUNC(onDirectorEvent)
-bool offDirectorEvent(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 3 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()) return false;
-    cc::Director::getInstance()->getEvents().off(args[0].toString(), args[1].toUint64(), args[2].toUint64());
-    return true;
-}
-SE_BIND_FUNC(offDirectorEvent)
-bool hasDirectorEvent(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 3 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()) return false;
-    s.rval().setBoolean(cc::Director::getInstance()->getEvents().has(args[0].toString(), args[1].toUint64(), args[2].toUint64()));
-    return true;
-}
-SE_BIND_FUNC(hasDirectorEvent)
-bool removeDirectorTarget(se::State &s) {
-    if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
-    cc::Director::getInstance()->getEvents().removeTarget(s.args()[0].toUint64());
-    return true;
-}
-SE_BIND_FUNC(removeDirectorTarget)
-bool clearDirectorEvents(se::State &s) {
-    cc::Director::getInstance()->getEvents().clear();
-    return true;
-}
-SE_BIND_FUNC(clearDirectorEvents)
-bool emitDirectorEvent(se::State &s) {
-    if (s.args().empty() || !s.args()[0].isString()) return false;
-    se::ValueArray args(5);
-    for (size_t i = 1; i < s.args().size() && i <= args.size(); ++i) args[i - 1] = s.args()[i];
-    cc::Director::getInstance()->getEvents().emit(s.args()[0].toString(), {nullptr, &args});
-    return true;
-}
-SE_BIND_FUNC(emitDirectorEvent)
-bool setDirectorScene(se::State &s) {
-    if (s.args().size() != 1) return false;
-    cc::Scene *scene = nullptr;
-    if (!sevalue_to_native(s.args()[0], &scene, s.thisObject())) return false;
-    cc::Director::getInstance()->setScene(scene);
-    return true;
-}
-SE_BIND_FUNC(setDirectorScene)
     #endif
 
 bool setFallbackComponentTimerState(cc::Component *component, bool enabled) {
@@ -1845,6 +1655,69 @@ bool invokeComponentLifecycleEntry(se::State &state, const se::Value &entry, uin
 }
 
 } // namespace
+
+#if defined(CC_NATIVE_DIRECTOR)
+namespace cc::bindings {
+namespace {
+class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
+public:
+    bool isScriptListener() const override { return true; }
+    se::Value function;
+    bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
+        se::AutoHandleScope scope;
+        const auto *args = static_cast<const se::ValueArray *>(payload.scriptArguments);
+        // EventTarget.emit has five optional arguments, including undefined values.
+        se::ValueArray empty(5);
+        if (payload.object && !nativevalue_to_se(payload.object, empty[0])) return false;
+        se::Value result;
+        return function.toObject()->call(args ? *args : empty, nullptr, &result) && result.isBoolean() && result.toBoolean();
+    }
+};
+} // namespace
+
+bool onDirectorEvent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 5 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber() || !args[3].isObject() || !args[3].toObject()->isFunction()) return false;
+    auto *listener = new DirectorScriptListener();
+    listener->addRef();
+    listener->function.setObject(args[3].toObject(), true);
+    listener->callback = args[1].toUint64();
+    listener->target = args[2].toUint64();
+    listener->once = args[4].toBoolean();
+    cc::Director::getInstance()->getEvents().on(args[0].toString(), listener);
+    listener->release();
+    return true;
+}
+bool offDirectorEvent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 3 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()) return false;
+    cc::Director::getInstance()->getEvents().off(args[0].toString(), args[1].toUint64(), args[2].toUint64());
+    return true;
+}
+bool hasDirectorEvent(se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 3 || !args[0].isString() || !args[1].isNumber() || !args[2].isNumber()) return false;
+    s.rval().setBoolean(cc::Director::getInstance()->getEvents().has(args[0].toString(), args[1].toUint64(), args[2].toUint64()));
+    return true;
+}
+bool removeDirectorTarget(se::State &s) {
+    if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
+    cc::Director::getInstance()->getEvents().removeTarget(s.args()[0].toUint64());
+    return true;
+}
+bool clearDirectorEvents(se::State &s) {
+    cc::Director::getInstance()->getEvents().clear();
+    return true;
+}
+bool emitDirectorEvent(se::State &s) {
+    if (s.args().empty() || !s.args()[0].isString()) return false;
+    se::ValueArray args(5);
+    for (size_t i = 1; i < s.args().size() && i <= args.size(); ++i) args[i - 1] = s.args()[i];
+    cc::Director::getInstance()->getEvents().emit(s.args()[0].toString(), {nullptr, &args});
+    return true;
+}
+} // namespace cc::bindings
+#endif
 
 bool cc::bindings::runDirectorSceneImmediate(Director &director, Scene *scene, const se::Value &before, const se::Value &launched) {
 #if defined(CC_NATIVE_DIRECTOR)
@@ -2303,21 +2176,11 @@ bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier
     se::Value directorVal;
     jsbVal.toObject()->getProperty("Director", &directorVal);
     nodeVal.toObject()->setProperty("_nativeActivationSignals", se::Value(true));
-    directorVal.toObject()->defineFunction("_queueUISiblingOrder", _SE(queueUISiblingOrder));
-    directorVal.toObject()->defineFunction("_clearUISiblingOrder", _SE(clearUISiblingOrder));
-    directorVal.toObject()->defineFunction("_applyUISiblingOrder", _SE(applyUISiblingOrder));
     if (!register_director_systems(directorVal.toObject())) return false;
-    if (!register_frame_maintenance(directorVal.toObject())) return false;
+    if (!register_frame_maintenance()) return false;
     if (!initialize_native_event_scope()) return false;
     if (!register_pointer_dispatcher(directorVal.toObject())) return false;
     if (!register_native_scheduler(jsbVal.toObject())) return false;
-    __jsb_cc_Director_proto->defineFunction("setScene", _SE(setDirectorScene));
-    __jsb_cc_Director_proto->defineFunction("_on", _SE(onDirectorEvent));
-    __jsb_cc_Director_proto->defineFunction("_off", _SE(offDirectorEvent));
-    __jsb_cc_Director_proto->defineFunction("_has", _SE(hasDirectorEvent));
-    __jsb_cc_Director_proto->defineFunction("_removeTarget", _SE(removeDirectorTarget));
-    __jsb_cc_Director_proto->defineFunction("_clear", _SE(clearDirectorEvents));
-    __jsb_cc_Director_proto->defineFunction("_emit", _SE(emitDirectorEvent));
         #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
         #endif
     auto *director = cc::Director::getInstance();

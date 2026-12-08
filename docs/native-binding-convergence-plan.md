@@ -699,8 +699,8 @@ JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提�
 | --- | --- |
 | `_commitPreparedScene` | 已退场。JSB 通过公开的 `runSceneImmediate` 完成组装后调用 SWIG 生成绑定。Native Director 执行场景提交、常驻节点交接和激活。 |
 | `_registerSystems`、`_addSystem`、`_unregisterSystem`、`_getSystems`、`_registerScheduler`、`_bindScheduler` | 已退场。系统登记、移除和 Scheduler 替换经公开 SWIG 入口交给 Native Director。JSB 保留公开对象身份和排序后的查询视图，帧中的队列、顺序和默认调度由 C++ 管理。 |
-| `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot`、`_trySetRenderRoot` | 默认管线选择、构图和 Root 管理由 Native 管理。既有公开渲染扩展仍走正式公开 API。 |
-| `_enableNativeUIQueue`、`_addUIRenderer`、`_removeUIRenderer`、`_markUIRendererDirty`、`_flushUIRenderers` | Native UI 渲染器和队列管理器直接完成启用、登记、脏标记、移除与提交。 |
+| `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot`、`_trySetRenderRoot` | 源码已移除。NativePipeline 使用已选中的内置构建器，Root 初始化时由 Native 登记当前 Director 的 Root。脚本构建沿用现行渲染回调。 |
+| `_enableNativeUIQueue`、`_addUIRenderer`、`_removeUIRenderer`、`_markUIRendererDirty`、`_flushUIRenderers` | 源码已移除。Native UI 渲染器和队列管理器直接完成登记、脏标记、移除与提交。 |
 
 **验收。** 逐类核对 `.i` 声明、可复现的 SWIG 产物和手写注册，检查实例、静态成员、继承链及 `jsb` 运行时公开面。扫描所有 `*.jsb.ts`、启动代码和生成包中的对应调用及动态访问。确认内部 API 没有脚本绑定记录，也没有 SDK 内部调用残留。复验公开 API 和正式导出包的冷启动、Scene／Prefab 组装及场景切换，复跑纯内置主表和稳态帧内、帧间零入口验收。Web 保持原实现。
 
@@ -979,6 +979,12 @@ Windows Release 通过 11 项场景切换、7 项加载与恢复、嵌套组装�
 **Director 系统与 Scheduler 导出收口。** `00e6a906fc` 删除上述六个内部导出。公开 `registerSystem`、`unregisterSystem` 和 `setScheduler` 沿用现有 se 和 SWIG。原生系统队列仍负责优先级、重复登记及帧内重入，JSB 在登记完成时接收查询快照。JSB 首次公开登记时提供默认方法身份，原先为此使用的启动注册入口退出。现有显式脚本回调的动态属性读取、原值上报及定时器回调存储仍有直接 V8 接点。
 
 Windows Release 的 Director、System 和 Scheduler 专项通过，包括 Scheduler 替换时的重入登记、内置组件计时器暂停和清理、原始异常及包装回收。11 项场景切换、VM 重建、实窗 14 项和 39 项主表复验通过，主表有 36 项与冻结 Web 一致，3 项在两端均缺夹具入口。正式包 203 个非空帧及 202 个帧间区间均为零引擎 JS、零 VM API 入口。Scene SWIG 产物独立重生成一致。[Director 与 Scheduler 验收](acceptance/native-r7-20261207/director-scheduler-exports.json)
+
+#### R7 后续源码清理状态
+
+本批移除 Director 手写事件导出、UI 兄弟节点排序入口、容器维护数字分派、Root 模型池和 Batcher 转发别名，以及已经没有分派调用方的 `NativeLegacyBinding`。现有公开事件、Root 初始化和池操作接入 SWIG 生成绑定。构建、测试和运行验收本批未执行。
+
+仍有现行调用的内部入口包括 Scheduler 的 `_Scheduler` 控制器和 `_schedule*` 方法、Node 视图与组件恢复入口、输入事件和指针状态绑定，以及内置渲染包的 `_registerBuiltin2D`。Root 池收缩、显式事件及 Scheduler 回调的异常边界仍含直接 V8 调用。上述路径的源码清理和后端无关门禁未完成。
 
 #### R7 历史检查点
 

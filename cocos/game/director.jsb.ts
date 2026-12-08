@@ -4,7 +4,6 @@
 import '../asset/asset-manager/deprecated';
 import { Director as SharedDirector, director } from './director.legacy';
 import '../input/input-dispatch.jsb';
-import { uiRendererManager } from '../2d/framework/ui-renderer-manager';
 import { scalableContainerManager } from '../core/memop/scalable-container';
 import { Pool } from '../core/memop/pool';
 import { RecyclePool } from '../core/memop/recycle-pool';
@@ -18,7 +17,6 @@ import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptE
 import { System } from '../core/system';
 import { Scheduler, ensureNativeScheduler, nativeSchedulerBindings } from '../core/scheduler.jsb';
 import { macro } from '../core/platform/macro';
-import { Root } from '../root';
 
 export * from './director.legacy';
 type Director = SharedDirector;
@@ -32,11 +30,20 @@ declare namespace Director {
 }
 export { Director };
 declare const jsb: any;
+declare const render: any;
 const directorBindings = jsb.Director?.prototype;
 const runSceneInNative = directorBindings?.runSceneImmediate;
 const registerSystemInNative = directorBindings?.registerSystem;
 const unregisterSystemInNative = directorBindings?.unregisterSystem;
 const setSchedulerInNative = directorBindings?.setScheduler;
+const directorEventBindings = {
+    on: directorBindings?.on,
+    off: directorBindings?.off,
+    hasEventListener: directorBindings?.hasEventListener,
+    removeAll: directorBindings?.removeAll,
+    clear: directorBindings?.clear,
+    emit: directorBindings?.emit,
+};
 
 cclegacy.internal.notifyPersistentNodeSceneChanged = (node, scene): boolean => invoke(() => {
     node.emit('scene-changed-for-persists', scene.renderScene);
@@ -61,36 +68,29 @@ cclegacy.internal.purgeSceneAssets = (releaseAssets: boolean): boolean => invoke
 /** @engineInternal */
 export function installNativeDirector (): void {
     const NativeDirector = jsb.Director;
-    if (typeof NativeDirector?._registerRenderPipeline === 'function') {
-        const root = Object.getOwnPropertyDescriptor(director, '_root');
-        if (root?.configurable && root.writable && root.value === null) {
-            Object.defineProperty(director, '_root', {
-                configurable: true,
-                enumerable: root.enumerable,
-                get: NativeDirector._getRenderRoot,
-                set: (value: Root | null) => {
-                    if (!NativeDirector._trySetRenderRoot(value)) throw new TypeError('Director root must be a native Root or null');
-                },
-            });
-        }
-
+    if (typeof NativeDirector?.prototype.adoptFrameDriver === 'function') {
         const name = Object.getOwnPropertyDescriptor(macro, 'CUSTOM_PIPELINE_NAME');
+        const lookupBuilder = Map.prototype.get;
+        const selectBuiltin = (value: unknown): void => {
+            const builders = cclegacy.rendering?.customPipelineBuilderMap;
+            const builder = value === 'Builtin' && builders ? lookupBuilder.call(builders, value) : undefined;
+            if (typeof render !== 'undefined') render.Factory?.selectBuiltin2DBuilder(builder);
+        };
         let selected: unknown;
         if (name?.configurable && name.writable) {
             selected = name.value;
-            NativeDirector._selectBuiltinPipeline(selected === 'Builtin');
+            selectBuiltin(selected);
             Object.defineProperty(macro, 'CUSTOM_PIPELINE_NAME', {
                 configurable: true,
                 enumerable: name.enumerable,
                 get: () => selected,
                 set: (value) => {
-                    NativeDirector._selectBuiltinPipeline(value === 'Builtin');
+                    selectBuiltin(value);
                     selected = value;
                 },
             });
         }
         const defaultBuild = SharedDirector.prototype.buildRenderPipeline;
-        const lookupBuilder = Map.prototype.get;
         jsb.buildRenderPipeline ??= (): void => {
             const receiver = cclegacy.director;
             const build = receiver.buildRenderPipeline;
@@ -109,53 +109,17 @@ export function installNativeDirector (): void {
             builder.setup(cameras, pipeline);
             pipeline.endSetup();
         };
-        let forward: (() => void) | undefined;
-        NativeDirector._registerRenderPipeline((): void => {
-            // The previous Native renderer resolved this callback on its first scripted build.
-            forward ??= jsb.buildRenderPipeline as () => void;
-            forward();
-        });
-    }
-
-    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
         const native = jsb.Director.getInstance();
-        if (typeof jsb.Director._registerFrameMaintenance === 'function') {
-            const manager = scalableContainerManager as any;
-            const elapsed = manager._lastShrinkPassed;
-            const interval = manager.shrinkTimeSpan;
-            manager.update = (dt: number): void => callNative(() => jsb.Director._frameMaintenance(0, dt));
-            manager.tryShrink = (): void => callNative(() => jsb.Director._frameMaintenance(1));
-            const invokeMaintenance = (receiver: unknown, method: (...args: unknown[]) => unknown, argument: unknown,
-                hasArgument: boolean, failed: boolean): boolean => invoke(() => {
-                if (failed) throw method;
-                Reflect.apply(method, receiver, hasArgument ? [argument] : []);
-            });
-            jsb.Director._registerFrameMaintenance(manager, manager.update, manager.tryShrink,
-                Pool.prototype.tryShrink, RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink,
-                invokeMaintenance, elapsed, interval, nativeEventCalls);
-            Object.defineProperties(manager, {
-                _lastShrinkPassed: {
-                    configurable: true, enumerable: true,
-                    get: () => jsb.Director._frameMaintenance(2),
-                    set: (value: number) => jsb.Director._frameMaintenance(3, value),
-                },
-                shrinkTimeSpan: {
-                    configurable: true, enumerable: true,
-                    get: () => jsb.Director._frameMaintenance(4),
-                    set: (value: number) => jsb.Director._frameMaintenance(5, value),
-                },
-            });
-        }
-        if (typeof jsb.Director._enableNativeUIQueue === 'function') {
-            const mutateQueue = (method: (renderer: unknown) => boolean, renderer: unknown): void => {
-                if (!method(renderer)) throw new TypeError('Native UI queues require a native UIRenderer');
-            };
-            uiRendererManager.addRenderer = (renderer): void => mutateQueue(jsb.Director._addUIRenderer, renderer);
-            uiRendererManager.removeRenderer = (renderer): void => mutateQueue(jsb.Director._removeUIRenderer, renderer);
-            uiRendererManager.markDirtyRenderer = (renderer): void => mutateQueue(jsb.Director._markUIRendererDirty, renderer);
-            uiRendererManager.updateAllDirtyRenderers = (): void => { jsb.Director._flushUIRenderers(); };
-            jsb.Director._enableNativeUIQueue();
-        }
+        const manager = scalableContainerManager;
+        const invokeMaintenance = (receiver: unknown, method: (...args: unknown[]) => unknown, argument: unknown,
+            hasArgument: boolean, failed: boolean): boolean => invoke(() => {
+            if (failed) throw method;
+            Reflect.apply(method, receiver, hasArgument ? [argument] : []);
+        });
+        cclegacy.internal.frameMaintenance = [
+            manager, manager.update, manager.tryShrink, Pool.prototype.tryShrink,
+            RecyclePool.prototype.tryShrink, CachedArray.prototype.tryShrink, invokeMaintenance, nativeEventCalls,
+        ];
         const registeredSystems: System[] = (director as any)._systems.slice();
         let systems: System[] = [];
         cclegacy.internal.nativeSystemDefaults = [System.prototype.update, System.prototype.postUpdate, Scheduler.prototype.update];
@@ -202,22 +166,25 @@ export function installNativeDirector (): void {
                 callback.apply(target || undefined, args);
             });
             Object.defineProperty(dispatch, 'name', { value: `${String(type)}:${callback.name || 'anonymous'}` });
-            native._on(String(type), identity(callback), identity(target), dispatch, !!once);
+            directorEventBindings.on.call(native, String(type), identity(callback), identity(target), dispatch, !!once);
             return callback;
         };
         director.off = function (type, callback?, target?): void {
-            native._off(String(type), callback ? identity(callback) : 0, identity(target));
+            directorEventBindings.off.call(native, String(type), callback ? identity(callback) : 0, identity(target));
         };
         director.hasEventListener = function (type, callback?, target?): boolean {
             if (callback && isCCObject(target) && !isValid(target, true)) return false;
-            return native._has(String(type), callback ? identity(callback) : 0, identity(target));
+            return directorEventBindings.hasEventListener.call(native, String(type), callback ? identity(callback) : 0, identity(target));
         };
         director.removeAll = function (typeOrTarget): void {
             if (typeof typeOrTarget === 'string' || typeof typeOrTarget === 'number') this.off(typeOrTarget);
-            else if (typeOrTarget) native._removeTarget(identity(typeOrTarget));
+            else if (typeOrTarget) directorEventBindings.removeAll.call(native, identity(typeOrTarget));
         };
-        director.clear = function (): void { native._clear(); };
-        director.emit = function (type, ...args): void { callNative(() => native._emit(String(type), ...args)); };
+        director.clear = function (): void { directorEventBindings.clear.call(native); };
+        director.emit = function (type, ...args): void { callNative(() => directorEventBindings.emit.call(native, String(type), ...args.slice(0, 5))); };
+        for (const name of ['on', 'off', 'hasEventListener', 'removeAll', 'clear', 'emit'] as const) {
+            NativeDirector.prototype[name] = (director[name] as (...args: any[]) => unknown).bind(director);
+        }
         for (const type of Object.keys(oldCallbacks)) {
             for (const info of oldCallbacks[type].callbackInfos) {
                 if (info) director.on(type, info.callback, info.target, info.once);

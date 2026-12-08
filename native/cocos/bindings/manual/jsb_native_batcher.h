@@ -8,7 +8,6 @@ class State;
 
 namespace cc::bindings {
 bool borrowRootBatcher(se::State &state);
-bool borrowLegacyRootBatcher(se::State &state);
 }
 
 bool register_native_batcher();

@@ -3,7 +3,6 @@
 ****************************************************************************/
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/jswrapper/config.h"
-#include "bindings/manual/NativeLegacyBinding.h"
 #include "bindings/manual/NativePointerMethods.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -583,7 +582,6 @@ bool register_node_events(se::Object *nodeClass) {
         touchPrototype.setUndefined();
     });
     if (!nodeClass->defineFunction("_inputEnabled", _SE(nodeInputEnabled)) || !nodeClass->defineFunction("_setInputEnabled", _SE(setNodeInputEnabled)) || !nodeClass->defineFunction("_inputOrderRevision", _SE(inputOrderRevision)) || !nodeClass->defineFunction("_inputMasks", _SE(nodeInputMasks)) || !nodeClass->defineFunction("_onEvent", _SE(onNodeEvent)) || !nodeClass->defineFunction("_offEvent", _SE(offNodeEvent)) || !nodeClass->defineFunction("_hasEvent", _SE(hasNodeEvent)) || !nodeClass->defineFunction("_clearEvents", _SE(clearNodeEvents)) || !nodeClass->defineFunction("_removeEventTarget", _SE(removeNodeEventTarget)) || !nodeClass->defineFunction("_emitEvent", _SE(emitNodeEvent)) || !nodeClass->defineFunction("_dispatchEvent", _SE(dispatchNodeEvent))) return false;
-    if (!cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputEnabled", nodeInputEnabled) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_setInputEnabled", setNodeInputEnabled) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputOrderRevision", inputOrderRevision) || !cc::bindings::registerLegacyBindingMethod(nodeClass, "_inputMasks", nodeInputMasks)) return false;
     return true;
 }
 #else

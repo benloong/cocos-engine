@@ -38,19 +38,6 @@ bool cc::bindings::borrowRootBatcher(se::State &state) {
     return true;
 }
 
-bool cc::bindings::borrowLegacyRootBatcher(se::State &state) {
-    if (!borrowRootBatcher(state)) return false;
-#if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    if (state.rval().isObject()) {
-        // Old SDKs expect the borrowed wrapper to keep its owning Root alive.
-        auto *isolate = v8::Isolate::GetCurrent();
-        const auto key = v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "cc.native-batcher-owner"));
-        return state.rval().toObject()->_getJSObject()->SetPrivate(isolate->GetCurrentContext(), key,
-                                                                  state.thisObject()->_getJSObject()).FromMaybe(false);
-    }
-#endif
-    return true;
-}
 #endif
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8

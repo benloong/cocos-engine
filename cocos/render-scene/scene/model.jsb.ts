@@ -24,6 +24,7 @@
 
 import { Attribute, deviceManager } from '../../gfx';
 import { Vec3 } from '../../core';
+import { cclegacy } from '../../core/global-exports';
 import type { Model as JsbModel } from './model';
 
 declare const jsb: any;
@@ -51,9 +52,7 @@ const modelProto: any = Model.prototype;
 modelProto._ctor = function () {
     this._device = deviceManager.gfxDevice;
 };
-if (typeof jsb.Root?._registerDefaultModel === 'function') {
-    jsb.Root._registerDefaultModel(modelProto._ctor);
-}
+cclegacy.internal.defaultNativeModelConstructor = modelProto._ctor;
 
 const oldCreateBoundingShape = modelProto.createBoundingShape;
 modelProto.createBoundingShape = function (minPos?: Vec3, maxPos?: Vec3) {

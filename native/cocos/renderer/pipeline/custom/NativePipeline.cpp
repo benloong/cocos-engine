@@ -1376,11 +1376,9 @@ void buildLayoutGraphNodeBuffer(
 se::Value buildRPVal;
 NativePipeline *activeGraphBuilder = nullptr;
 BuiltinFrameEligibility builtinFrameEligibility = nullptr;
-bool builtinFrameSelected = false;
 se::Value builtin2DBuilder;
 bool builtin2DReady = false;
 bool builtin2DSelected = false;
-void (*directorRenderGraphBuilder)() = nullptr;
 
 bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
 
@@ -1399,11 +1397,7 @@ bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
 }
 
 void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
-    if (builtinFrameSelected && builtinFrameEligibility && tryBuildBuiltin2DFrame(pipeline, cameras)) {
-        return;
-    }
-    if (directorRenderGraphBuilder) {
-        directorRenderGraphBuilder();
+    if (builtinFrameEligibility && tryBuildBuiltin2DFrame(pipeline, cameras)) {
         return;
     }
     if (buildRPVal.isUndefined()) {
@@ -1416,8 +1410,9 @@ void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Ca
             buildRPVal.setUndefined();
         });
     }
-    se::ValueArray args;
-    buildRPVal.toObject()->call(args, nullptr);
+    if (buildRPVal.isObject() && buildRPVal.toObject()->isFunction()) {
+        buildRPVal.toObject()->call({}, nullptr);
+    }
 }
 
 bool makeBuiltin2DViewport(const scene::Camera &camera, uint32_t width, uint32_t height, gfx::Viewport &viewport) {
@@ -1641,10 +1636,6 @@ void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility) {
     builtinFrameEligibility = eligibility;
 }
 
-void setBuiltinFrameSelected(bool selected) {
-    builtinFrameSelected = selected;
-}
-
 bool rememberBuiltin2DBuilder(const se::Value &builder) {
     if (!builder.isObject() || builtin2DBuilder.isObject()) {
         return false;
@@ -1668,10 +1659,6 @@ void markBuiltin2DBuilderReady(const se::Value &builder) {
 void selectBuiltin2DBuilder(const se::Value &builder) {
     builtin2DSelected = builder.isObject() && builtin2DBuilder.isObject() &&
                         builder.toObject()->strictEquals(builtin2DBuilder.toObject());
-}
-
-void setDirectorRenderGraphBuilder(void (*build)()) {
-    directorRenderGraphBuilder = build;
 }
 
 NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) {

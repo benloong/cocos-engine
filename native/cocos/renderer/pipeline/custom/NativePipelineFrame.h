@@ -17,8 +17,6 @@ namespace render {
 class RenderingModule;
 using BuiltinFrameEligibility = bool (*)(const ccstd::vector<scene::Camera *> &);
 void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility);
-void setBuiltinFrameSelected(bool selected);
-void setDirectorRenderGraphBuilder(void (*build)());
 void forceResizeAllWindows();
 RenderingModule *initCompressedLayout(gfx::Device *device, const ccstd::vector<unsigned char> &buffer);
 bool rememberBuiltin2DBuilder(const se::Value &builder);

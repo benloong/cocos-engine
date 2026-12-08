@@ -2,7 +2,6 @@
 #include "bindings/manual/jsb_pointer_dispatcher.h"
 #include "bindings/manual/NativePointerMethods.h"
 #include "bindings/jswrapper/config.h"
-#include "bindings/manual/NativeLegacyBinding.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <algorithm>
     #include <array>
@@ -830,8 +829,7 @@ bool register_pointer_dispatcher(se::Object* directorClass) {
             mouseSetters[i].setUndefined();
         }
     });
-    if (!createMouseStateAccessors() || !directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState))) return false;
-    return cc::bindings::registerLegacyBindingMethod(directorClass, "_bindPointerMouseState", bindMouseState);
+    return createMouseStateAccessors() && directorClass->defineFunction("_bindPointerMouseState", _SE(bindMouseState));
 }
 #else
 bool native_pointer_needs_script_route(cc::Node*) { return false; }

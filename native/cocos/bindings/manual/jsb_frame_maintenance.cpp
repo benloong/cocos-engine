@@ -12,14 +12,12 @@
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
     #include "core/Director.h"
-    #include "core/FrameMaintenance.h"
     #include "core/Root.h"
     #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
         #include "bindings/jswrapper/v8/FrameTrace.h"
     #endif
 
 namespace {
-cc::FrameMaintenance maintenanceClock;
 se::Value manager;
 se::Value methods[5]; // manager update/shrink, Pool, RecyclePool, CachedArray
 se::Value callbackBridge;
@@ -249,55 +247,51 @@ bool shrinkRegistered() {
     if (!(same(method, 1) ? shrinkContainers() : invoke(receiver, method))) return false;
     return true;
 }
+bool loadFrameMaintenance() {
+    if (manager.isObject()) return true;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value legacy, internal, descriptor;
+    if (!global->getProperty("cc", &legacy) || !legacy.isObject() ||
+        !legacy.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
+        !internal.toObject()->getProperty("frameMaintenance", &descriptor) || !descriptor.isObject()) return false;
+    se::Value fields[8];
+    for (unsigned index = 0; index < 8; ++index) {
+        if (!descriptor.toObject()->getArrayElement(index, &fields[index])) return false;
+    }
+    if (!fields[0].isObject() || !fields[7].isBoolean()) return false;
+    for (unsigned index = 1; index <= 6; ++index) {
+        if (!fields[index].isObject() || !fields[index].toObject()->isFunction()) return false;
+    }
+    manager.setObject(fields[0].toObject(), true);
+    for (unsigned index = 0; index < 5; ++index) methods[index].setObject(fields[index + 1].toObject(), true);
+    callbackBridge.setObject(fields[6].toObject(), true);
+    nativeCallbacks = fields[7].toBoolean();
+    return true;
+}
+
 bool updateFromFrame(double dt) {
     return checked([&] {
+        if (!loadFrameMaintenance()) return true;
         flush_retired_root_pool_views();
         Value method;
         const auto receiver = manager.toObject()->_getJSObject();
         if (!get(receiver, "update", method)) return false;
         if (!same(method, 0)) return invoke(receiver, method, v8::Number::New(v8::Isolate::GetCurrent(), dt));
-        return maintenanceClock.update(dt);
+
+        double elapsed = 0;
+        double interval = 0;
+        if (!number(receiver, "_lastShrinkPassed", elapsed) ||
+            !setNumber(receiver, "_lastShrinkPassed", elapsed + dt) ||
+            !number(receiver, "_lastShrinkPassed", elapsed) ||
+            !number(receiver, "shrinkTimeSpan", interval)) return false;
+        if (!(elapsed > interval)) return true;
+        // A callback can change the interval or advance the clock reentrantly.
+        return shrinkRegistered() &&
+               number(receiver, "_lastShrinkPassed", elapsed) &&
+               number(receiver, "shrinkTimeSpan", interval) &&
+               setNumber(receiver, "_lastShrinkPassed", elapsed - interval);
     });
 }
-bool registerMaintenance(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 10 || !args[0].isObject() || !args[7].isNumber() ||
-        !args[8].isNumber() || !args[9].isBoolean()) return false;
-    for (unsigned index = 1; index <= 6; ++index) {
-        if (!args[index].isObject() || !args[index].toObject()->isFunction()) return false;
-    }
-    manager.setObject(args[0].toObject(), true);
-    for (unsigned index = 0; index < 5; ++index) methods[index].setObject(args[index + 1].toObject(), true);
-    callbackBridge.setObject(args[6].toObject(), true);
-    nativeCallbacks = args[9].toBoolean();
-    maintenanceClock.initialize(args[7].toDouble(), args[8].toDouble(), shrinkRegistered);
-    cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
-    return true;
-}
-SE_BIND_FUNC(registerMaintenance)
-bool dispatch(se::State &s) {
-    const auto &args = s.args();
-    if (!manager.isObject() || args.empty() || !args[0].isNumber()) return false;
-    switch (args[0].toInt32()) {
-        case 0:
-            if (args.size() != 2 || !args[1].isNumber()) return false;
-            checked([&] { return maintenanceClock.update(args[1].toDouble()); });
-            return true;
-        case 1: checked(shrinkContainers); return true;
-        case 2: s.rval().setDouble(maintenanceClock.getElapsed()); return true;
-        case 3:
-            if (args.size() != 2 || !args[1].isNumber()) return false;
-            maintenanceClock.setElapsed(args[1].toDouble());
-            return true;
-        case 4: s.rval().setDouble(maintenanceClock.getInterval()); return true;
-        case 5:
-            if (args.size() != 2 || !args[1].isNumber()) return false;
-            maintenanceClock.setInterval(args[1].toDouble());
-            return true;
-        default: return false;
-    }
-}
-SE_BIND_FUNC(dispatch)
 void detachPoolView(const se::Value &retained) {
     se::AutoHandleScope scope;
     auto *isolate = v8::Isolate::GetCurrent();
@@ -327,8 +321,8 @@ void flush_retired_root_pool_views() {
 }
 bool register_root_pool_maintenance(cc::RootObjectPoolBase *pool) {
     flush_retired_root_pool_views();
-    if (!manager.isObject() || nativePools.find(pool) != nativePools.end()) return true;
     se::AutoHandleScope scope;
+    if (!loadFrameMaintenance() || nativePools.find(pool) != nativePools.end()) return true;
     auto *isolate = v8::Isolate::GetCurrent();
     const auto context = isolate->GetCurrentContext();
     Object pools;
@@ -368,12 +362,12 @@ void unregister_root_pool_maintenance(cc::RootObjectPoolBase *pool) {
     }
     pool->release();
 }
-bool register_frame_maintenance(se::Object *directorClass) {
+bool register_frame_maintenance() {
     auto *isolate = v8::Isolate::GetCurrent();
     nativePoolKey.Reset(isolate, v8::Private::New(isolate, key("cc.root.pool.maintenance")));
+    cc::Director::getInstance()->setFrameMaintenance(updateFromFrame);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         cc::Director::getInstance()->setFrameMaintenance(nullptr);
-        maintenanceClock.reset();
         manager.setUndefined();
         callbackBridge.setUndefined();
         nativeCallbacks = false;
@@ -385,14 +379,13 @@ bool register_frame_maintenance(se::Object *directorClass) {
         pools.clear();
         nativePoolKey.Reset();
     });
-    return directorClass->defineFunction("_registerFrameMaintenance", _SE(registerMaintenance)) &&
-           directorClass->defineFunction("_frameMaintenance", _SE(dispatch));
+    return true;
 }
-bool update_frame_maintenance(double dt) { return manager.isObject() && updateFromFrame(dt); }
+bool update_frame_maintenance(double dt) { return updateFromFrame(dt); }
 #else
 bool register_root_pool_maintenance(cc::RootObjectPoolBase *) { return true; }
 void unregister_root_pool_maintenance(cc::RootObjectPoolBase *) {}
 void flush_retired_root_pool_views() {}
-bool register_frame_maintenance(se::Object *) { return true; }
+bool register_frame_maintenance() { return true; }
 bool update_frame_maintenance(double) { return false; }
 #endif

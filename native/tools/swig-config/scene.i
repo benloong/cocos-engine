@@ -288,7 +288,9 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 
 %rename(IInstancedAttributeBlock) cc::scene::InstancedAttributeBlock;
 
+#ifndef CC_SWIG_NATIVE_DIRECTOR
 %rename(_initialize) cc::Root::initialize;
+#endif
 %rename(resetHasChangedFlags) cc::Node::resetChangedFlags;
 %rename(_parentInternal) cc::Node::_parent;
 %rename(_updateSiblingIndex) cc::Node::updateSiblingIndex;
@@ -910,54 +912,38 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"
 #ifdef CC_SWIG_NATIVE_DIRECTOR
-%exception cc::Root::_borrowBatcher2D {
-    return cc::bindings::borrowRootBatcher(s);
-}
-%exception cc::Root::_getNativeBatcher2D {
-    return cc::bindings::borrowLegacyRootBatcher(s);
+%ignore cc::Root::initialize(gfx::Swapchain *);
+%exception cc::Root::initialize(gfx::Swapchain *, bool, bool) {
+    return cc::bindings::initializeRoot(s, *arg1, arg2, arg3, arg4);
 }
 %exception cc::Root::getBatcher2D {
-    return cc::bindings::borrowLegacyRootBatcher(s);
+    return cc::bindings::borrowRootBatcher(s);
 }
-%exception cc::Root::_registerListeners {
-    return cc::bindings::registerRootListeners(s);
-}
-%exception cc::Root::_registerPoolBridge {
-    return cc::bindings::registerRootPoolBridge(s);
-}
-%exception cc::Root::_registerDefaultModel {
-    return cc::bindings::registerRootDefaultModel(s);
-}
-%exception cc::Root::_configurePools {
-    return cc::bindings::configureRootPools(s);
-}
-%exception cc::Root::_checkoutModel {
+%exception cc::Root::createModel {
     return cc::bindings::checkoutRootModel(s);
 }
-%exception cc::Root::_checkoutLight {
+%exception cc::Root::createLight {
     return cc::bindings::checkoutRootLight(s);
 }
-%exception cc::Root::_returnModel {
+%ignore cc::Root::destroyModel(scene::Model *);
+%ignore cc::Root::destroyLight(scene::Light *);
+%exception cc::Root::destroyModel {
     return cc::bindings::returnRootModel(s);
 }
-%exception cc::Root::_returnLight {
+%exception cc::Root::destroyLight {
     return cc::bindings::returnRootLight(s);
 }
 %extend cc::Root {
-    se::Value _borrowBatcher2D();
-    se::Value _getNativeBatcher2D();
-    void _registerListeners();
-    static void _registerPoolBridge(const se::Value &construct, const se::Value &shrink);
-    static void _registerDefaultModel(const se::Value &ctor);
-    void _configurePools();
-    se::Value _checkoutModel(const se::Value &type, uint64_t key, const se::Value &device, const se::Value &ctor);
-    se::Value _checkoutLight(const se::Value &type, uint64_t key, bool stock);
-    bool _returnModel(const se::Value &model, const se::Value &type, uint64_t key);
-    bool _returnLight(const se::Value &light, const se::Value &type, uint64_t key);
+    void initialize(gfx::Swapchain *swapchain, bool directorRoot, bool installListeners);
+    se::Value createModel(const se::Value &type, uint64_t key, const se::Value &device, const se::Value &ctor);
+    se::Value createLight(const se::Value &type, uint64_t key, bool stock);
+    bool destroyModel(const se::Value &model, const se::Value &type, uint64_t key);
+    bool destroyLight(const se::Value &light, const se::Value &type, uint64_t key);
 }
 %{
 #include "bindings/manual/jsb_native_batcher.h"
 #include "bindings/manual/jsb_scene_manual.h"
+#include "core/Director.h"
 %}
 #endif
 %include "core/Root.h"
@@ -1019,9 +1005,6 @@ public:
 #include "bindings/manual/jsb_scheduler.h"
 #include "bindings/manual/jsb_systems.h"
 #include "renderer/pipeline/custom/NativePipelineFrame.h"
-static void cc_Director__selectBuiltinPipeline(bool selected) {
-    cc::render::setBuiltinFrameSelected(selected);
-}
 static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
     return scheduler->tick(dt);
 }
@@ -1038,44 +1021,35 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
 %exception cc::Director::setScheduler {
     return cc::bindings::setDirectorScheduler(*arg1, s.args()[0]);
 }
-%exception cc::Director::_registerRenderPipeline {
-    return cc::bindings::registerDirectorRenderPipeline(s);
+%exception cc::Director::on {
+    return cc::bindings::onDirectorEvent(s);
 }
-%exception cc::Director::_getRenderRoot {
-    return cc::bindings::getDirectorRenderRoot(s);
+%exception cc::Director::off {
+    return cc::bindings::offDirectorEvent(s);
 }
-%exception cc::Director::_trySetRenderRoot {
-    return cc::bindings::setDirectorRenderRoot(s);
+%exception cc::Director::hasEventListener {
+    return cc::bindings::hasDirectorEvent(s);
 }
-%exception cc::Director::_enableNativeUIQueue {
-    return cc::bindings::enableNativeUIQueue(s);
+%exception cc::Director::removeAll {
+    return cc::bindings::removeDirectorTarget(s);
 }
-%exception cc::Director::_addUIRenderer {
-    return cc::bindings::addNativeUIRenderer(s);
+%exception cc::Director::clear {
+    return cc::bindings::clearDirectorEvents(s);
 }
-%exception cc::Director::_removeUIRenderer {
-    return cc::bindings::removeNativeUIRenderer(s);
-}
-%exception cc::Director::_markUIRendererDirty {
-    return cc::bindings::markNativeUIRendererDirty(s);
-}
-%exception cc::Director::_flushUIRenderers {
-    return cc::bindings::flushNativeUIRenderers(s);
+%exception cc::Director::emit {
+    return cc::bindings::emitDirectorEvent(s);
 }
 %extend cc::Director {
+    void on(const se::Value &event, const se::Value &identity, const se::Value &target, const se::Value &callback, bool once);
+    void off(const se::Value &event, const se::Value &identity, const se::Value &target);
+    void hasEventListener(const se::Value &event, const se::Value &identity, const se::Value &target);
+    void removeAll(const se::Value &target);
+    void clear();
+    void emit(const se::Value &event, const se::Value &a0 = se::Value::Undefined, const se::Value &a1 = se::Value::Undefined, const se::Value &a2 = se::Value::Undefined, const se::Value &a3 = se::Value::Undefined, const se::Value &a4 = se::Value::Undefined);
     bool runSceneImmediate(Scene *scene, const se::Value &before, const se::Value &launched);
     void registerSystem(const se::Value &name, const se::Value &system, const se::Value &priority, const se::Value &scheduler);
     void unregisterSystem(const se::Value &system);
     void setScheduler(const se::Value &scheduler);
-    static void _registerRenderPipeline(const se::Value &build);
-    static void _selectBuiltinPipeline(bool selected);
-    static se::Value _getRenderRoot();
-    static bool _trySetRenderRoot(const se::Value &root);
-    static void _enableNativeUIQueue();
-    static bool _addUIRenderer(const se::Value &renderer);
-    static bool _removeUIRenderer(const se::Value &renderer);
-    static bool _markUIRendererDirty(const se::Value &renderer);
-    static void _flushUIRenderers();
 }
 
 %rename(_Scheduler) cc::core::Scheduler;

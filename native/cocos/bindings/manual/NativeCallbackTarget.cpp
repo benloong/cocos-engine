@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativeCallbackTarget.h"
 #include "bindings/manual/NativeCallbackStorage.h"
-#include "bindings/manual/NativeLegacyBinding.h"
 #include "bindings/manual/jsb_node_events.h"
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <array>

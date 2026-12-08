@@ -142,7 +142,7 @@ if (jsb.Node._createUIComponent) {
             registerNativeDeclaration('cc.ToggleContainer', bindToggleContainer);
         }
     }
-    if (typeof jsb.Director?._enableNativeUIQueue === 'function') {
+    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
         registerNativeDeclaration('cc.UIRenderer', bindUIRenderer);
         for (const name of ['cc.UIStaticBatch', 'cc.UIMeshRenderer', 'cc.SpriteRenderer', 'cc.ModelRenderer']) {
             registerNativeDeclaration(name, excludedNativeRendererDeclaration(name));

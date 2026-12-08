@@ -115,7 +115,6 @@ bool register_builtin_pipeline_frame(se::Object *global) {
     cc::render::setBuiltinFrameEligibility(useBuiltinPipelineFrame);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         watch_native_callback_slots(nullptr, "", "");
-        cc::render::setBuiltinFrameSelected(false);
         cc::render::setBuiltinFrameEligibility(nullptr);
     });
     return true;

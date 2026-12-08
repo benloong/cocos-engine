@@ -394,7 +394,6 @@ void Director::shutdown() {
     _systems.clear();
     setScheduler(nullptr);
     _nativeSystems = false;
-    _nativeUIQueue = false;
     _stageCallback = nullptr;
     _frameMaintenance = nullptr;
     _purgeCallback = nullptr;
@@ -431,7 +430,9 @@ bool Director::stage(Stage event, double dt) {
         if (!pumpPlatformKeyboard()) return false;
     }
     if (_frameMaintenance && event == Stage::FRAME_CLEANUP) return _frameMaintenance(dt);
-    if (_nativeUIQueue && event == Stage::PREPARE_RENDER) return true;
+#if defined(CC_NATIVE_DIRECTOR)
+    if (event == Stage::PREPARE_RENDER) return true;
+#endif
     if (_nativeSystems) {
         if (event == Stage::SYSTEMS_UPDATE) return _systems.run(core::System::Phase::UPDATE, dt);
         if (event == Stage::SYSTEMS_POST_UPDATE) return _systems.run(core::System::Phase::POST_UPDATE, dt);

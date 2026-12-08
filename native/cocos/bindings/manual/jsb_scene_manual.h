@@ -35,7 +35,12 @@ bool register_all_scene_manual(se::Object *obj);
 namespace cc {
 class Director;
 class Scene;
+class Root;
 } // namespace cc
+
+namespace cc::gfx {
+class Swapchain;
+}
 
 namespace cc::scene {
 class Camera;
@@ -43,30 +48,22 @@ class Camera;
 namespace cc::bindings {
 bool scriptCameraPipelineSettings(se::State &state);
 bool scriptCameraHasPipelineSettings(scene::Camera &camera);
+bool onDirectorEvent(se::State &s);
+bool offDirectorEvent(se::State &s);
+bool hasDirectorEvent(se::State &s);
+bool removeDirectorTarget(se::State &s);
+bool clearDirectorEvents(se::State &s);
+bool emitDirectorEvent(se::State &s);
 bool runDirectorSceneImmediate(Director &director, Scene *scene, const se::Value &before, const se::Value &launched);
-bool registerDirectorRenderPipeline(se::State &state);
-bool getDirectorRenderRoot(se::State &state);
-bool setDirectorRenderRoot(se::State &state);
-bool enableNativeUIQueue(se::State &state);
-bool addNativeUIRenderer(se::State &state);
-bool removeNativeUIRenderer(se::State &state);
-bool markNativeUIRendererDirty(se::State &state);
-bool flushNativeUIRenderers(se::State &state);
-bool registerRootListeners(se::State &state);
-bool registerRootPoolBridge(se::State &state);
-bool registerRootDefaultModel(se::State &state);
-bool configureRootPools(se::State &state);
+bool initializeRoot(se::State &state, Root &root, gfx::Swapchain *swapchain, bool directorRoot, bool installListeners);
 bool checkoutRootModel(se::State &state);
 bool checkoutRootLight(se::State &state);
 bool returnRootModel(se::State &state);
 bool returnRootLight(se::State &state);
-bool usesGeneratedRootPools();
 } // namespace cc::bindings
 
 #if defined(CC_NATIVE_DIRECTOR)
 bool register_native_component_state_methods();
-namespace cc::bindings {
-} // namespace cc::bindings
 #endif
 
 #if defined(CC_NATIVE_COMPONENT_API)
