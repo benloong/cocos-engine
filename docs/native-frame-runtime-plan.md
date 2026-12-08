@@ -1,10 +1,22 @@
-# 原生平台整帧执行迁移计划
+# 原生平台帧循环设计与迁移记录
+
+## 现行帧循环设计（2026-12-08）
+
+**脚本层 Director 是原生平台唯一的整帧驱动者。** Native 构建使用现有 `cocos/game/director.ts`。Native `Engine::tick()` 发布平台节拍，经 `Tick`／`EventDispatcher` 的 `gameTick` 通知现有 Pacer。`Game._updateCallback()` 将 `dt` 交给脚本 `Director.tick(dt)`。`Game.step()` 也调用这个入口。沿用当前 Tick 和启动接线。[Director](../cocos/game/director.ts) · [Game](../cocos/game/game.ts) · [事件桥](../native/cocos/bindings/event/EventDispatcher.cpp)
+
+Director 按现有顺序处理帧开始及输入，再推进组件 `start`／`update`、系统更新、组件 `lateUpdate`、延迟销毁和系统 `postUpdate`。绘制阶段经 `root.jsb.ts` 进入 C++ `Root::frameMove()`，之后执行帧末维护并结束本帧。`Game.pause()` 停止自动驱动，Director 自身暂停时跳过逻辑更新并保留绘制。脚本 Director 创建、初始化并持有原生 Root。脚本 Scheduler 按既有系统阶段更新，已接入的 C++ 内置组件和对象子系统在各自阶段执行。[Root 薄壳](../cocos/root.jsb.ts) · [Scheduler](../cocos/core/scheduler.ts)
+
+资源加载由脚本侧编排，Scene 和 Prefab 的反序列化、实例化和组装由 JSB／TS 处理。脚本 Director 编排 Scene 切换、常驻节点交接和激活。Native 持有对象与资源，通过现有 API 执行对象操作和绘制，保留自定义渲染管线的现有入口。[总计划](native-binding-convergence-plan.md#最终目标与当前基线)
+
+现行源码起点为 `dae6729132`。旧 Native Director、Root 池、独立 C++ Scheduler 及删除 `Tick → gameTick` 的方案均归档。现行验收检查有效节拍与帧一一对应、阶段顺序、暂停与恢复、手动 step、实窗输入和绘制结果。脚本和 VM 入口按阶段记录用于归因，历史整帧及帧间零入口门禁退场。Web 沿用原实现。
 
 **原始版本统一（2026-12-02）。** 本文及其后续实施、约束/越界对比统一以 `d0a2554f5` 为原始版本，遵守[总计划的对比口径](native-binding-convergence-plan.md#原始版本与对比口径2026-12-02-统一)。原文阶段、审计快照、实际被测与签收提交保留真实值，不作为其他原始版本；后续执行以总计划当前约束为准。
 
 本计划仅对 `d0a2554f5` 后新增的 C++ 代码禁用 RTTI 和 C++ 异常，原始代码沿用既有实现与编译选项。各阶段按[新增代码的验收口径](native-binding-convergence-plan.md#新增代码的语言约束)核对差分。
 
-## 2026-12-01 重定计划：后端无关核心、脚本抽象与 SWIG
+## 历史记录（2026-12-01 重定计划）
+
+本节以下的方案、待办和实测描述保留各自提交时的状态。当前职责、交付条件和执行门禁见开头的现行设计及总计划。
 
 **2026-12-03 阶段进展。** R1 已完成[生命周期调用结果合同](acceptance/native-r1-20261202/r1-closeout.json)，R2 已按新增代码约束验收 [Object/Node/Component 核心](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。下一阶段为 R3 的生成绑定与 se 调用闭环。Asset 子类差异、SDK 指纹及整帧发布各按所属阶段验收。
 
@@ -394,7 +406,7 @@ P2 的实现基线为 2026-11-25 的 v4 提交 `52f799d64d`。P3–P5 验收范�
 | 整帧阶段 5 第七批 · 帧末容器维护 | C++ 时钟、动态遍历与三类内置缩容算法；参数/覆盖/析构/重入/异常/GC、暂停帧顺序、三配置及发布回退通过。[本批记录](acceptance/native-2d-20261126/native-frame-maintenance.json) | 空场景仍为 19 次实际 JS 函数调用；输入、Widget、节点同步与旧渲染器/资源池的引擎析构回调继续迁移，尚未签收整帧。 |
 | 整帧阶段 5 第八批 · 原生批处理器 | Root 返回唯一 C++ Batcher2d 包装对象，移除重复 TS 资源池；原生相机查询、借用包装对象失效、GC、两次 VM、三配置和发布回退通过。[本批记录](acceptance/native-2d-20261126/native-batcher-binding.json) | 空场景仍为 19 次实际 JS 函数调用；输入、Widget、节点同步以及其他模块和平台门禁继续推进。 |
 
-## 运行时职责
+## 历史方案的运行时职责
 
 ### Root 后续池与创建流程的实施顺序
 
@@ -442,7 +454,7 @@ C++ 代码遵守现有 [native/.clang-format](../native/.clang-format)，使用�
 
 这组门禁约束后续实施，不追认现有过渡绑定已全部满足最终目标。
 
-## 交付条件
+## 历史整帧 Native 交付条件
 
 架构交付须通过 [R0–R8 门禁](native-binding-convergence-plan.md#实施顺序与阶段门禁)：无 VM 核心、后端无关的脚本合同、生成绑定、真实行为和逐配置发布分别提供证据。V8 的精确覆盖率不能代替真实非 V8 验收，基于 V8 的兼容层不计作非 V8。正常业务不依赖 TS 源码/坐标/SDK 指纹选择实现；资源指纹只作溯源。缺少调试观测不改变业务路径，内部类型不因生成绑定而公开。
 
@@ -452,7 +464,7 @@ JSB 复用 TS 加载与反序列化，组装未激活的 Scene 和 Prefab，Nati
 
 先交付已约定的 2D 配置，再逐个覆盖其余受支持的内置模块。每份报告列出启用的模块、平台、脚本后端和渲染管线。已废弃、兼容和实验性组件沿用已有排除规则，SpriteRenderer 和 ModelRenderer 暂缓。[2D 逐类范围](native-2d-implementation-matrix.md)
 
-## 当前每帧仍进入 JS 的位置
+## 历史帧入口归因
 
 当前 Windows/V8 显式 Native Director 空场景已验证连续 60 帧和后续 10 帧零 API 进入、零实际 JS；以下为历史迁移记录。真实输入、窗口通知、内置组件和资源释放的条件路径仍须分别通过完整门禁，不能由空场景结果外推。[最新输入队列记录](native-input-runtime.md)
 
@@ -462,7 +474,7 @@ JSB 复用 TS 加载与反序列化，组装未激活的 Scene 和 Prefab，Nati
 
 **2026-11-26 Scheduler 原生化后的最新复测。** 同一 JS 包的 Windows Release 开关对照中，原生驱动连续 60 个空场景稳态帧的 V8 API 进入均为 **5 次**，帧间为 0；旧驱动仍为 1 次 gameTick。剩余五项为输入、UITransform 排序、Widget.refreshScene、TS UI 脏队列、容器维护。C++ Director 的 System 数组已直接持有 `core::Scheduler`，时间缩放、更新列表、计时、暂停、到期及取消都在 C++ 执行。脚本改写 Scheduler.update 时才按原顺序交付该用户方法。初始化、未到期、暂停和取消后的定时器为 0 次进入，到期的一个回调为 1 次。[本批验收、完整逐帧数据和复现命令](acceptance/native-2d-20261126/native-scheduler.json)
 
-### Scheduler 的职责与门禁
+### 历史 Native Scheduler 职责与门禁
 
 Native 的 `scheduler.jsb.ts` 保留原公共类身份和参数适配，并通过内部控制器访问 C++ 状态；Web 的 Scheduler 源实现不变。这里没有使用旧 `base::Scheduler` 的 float 与补发规则：按 TS 语义使用 double，首次 tick 初始化，每个定时器每 tick 最多交付一次，以累计 elapsed 调用目标；重复登记只更新 interval，保留 delay、repeat 和时钟状态。负、零、正优先级更新列表保持各自的长度快照、锁定删除与重排规则。批量取消、暂停返回顺序及重复目标也按旧路径验证。
 
@@ -524,9 +536,9 @@ JS 回调放在所属 Node 包装对象的 V8 私有数据表中，未增加逐�
 
 本批仍保留旧节点基础通知和输入路由。下一批移除这些转发前，必须一起接管它们的实际职责：子节点查询与顺序、层级变化后的命中/遮罩缓存、激活状态和脚本包装对象保活。保持子节点查询反映 C++ 数组，避免为纯原生新增节点无条件创建 JS 包装对象；已经承载脚本字段或监听器的包装对象必须随原生所有权存活，并在脱离、销毁与 VM 清理后释放。通过原生创建、重挂、排序、销毁时的零进入测试和脚本身份/GC 回归后，再删除对应 TS 内部通知。平台输入随后复用同一事件处理器，继续验证命中、优先级和取消语义。
 
-## 整帧验收
+## 历史整帧验收
 
-### 旧 EventDispatcher 的移除条件
+### 历史 EventDispatcher 退场方案
 
 阶段 3 接管 Tick，阶段 4 接管输入传播。待阶段 5 完成 RAF、定时器和异步任务的按需交付后，可移除 `Tick → gameTick`。触摸、鼠标、键盘和手柄直接送入原生输入系统；窗口尺寸、方向、前后台、低内存、关闭和 VM 重启交给对应的原生服务。默认派发由原生服务消费。现行显式公开通知通过正式 API 验收，旧包事件入口随 R7 删除。[现有事件订阅和清理](../native/cocos/bindings/event/EventDispatcher.cpp)
 

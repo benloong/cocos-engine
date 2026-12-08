@@ -1,6 +1,6 @@
 # Native 对象系统、脚本抽象与 SWIG 实施计划
 
-2026-12-01 重定。当前按 R0–R8 实施，组件 P0–P7 与整帧阶段 0–6 保留各自的验收范围。R0 已提交[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)、[候选补丁复核](native-r0-candidate-baseline-review.md)和[基线差分归属](native-r0-baseline-diff-closure.md)。R1 已完成[生命周期调用结果合同与原有 se 融合](native-r1-script-contract.md)。R2 已验收 Object/Node/Component 核心。R3 正在推进生成绑定与 se 适配。[三条调用链的直接依赖与替换点](#r3-调用链中的直接-v8-依赖)。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。
+2026-12-08 修订。脚本层 Director 负责 Native 平台帧循环，见[现行分层](#最终目标与当前基线)和[帧循环设计](native-frame-runtime-plan.md#现行帧循环设计2026-12-08)。当前按 R0–R8 实施，组件 P0–P7 与整帧阶段 0–6 保留各自的验收范围。R0 已提交[所有权与语言约束](native-r0-cpp-constraints-audit.md)、[manual/脚本能力/工具链](native-r0-script-boundary-audit.md)、[候选补丁复核](native-r0-candidate-baseline-review.md)和[基线差分归属](native-r0-baseline-diff-closure.md)。R1 已完成[生命周期调用结果合同与原有 se 融合](native-r1-script-contract.md)。R2 已验收 Object/Node/Component 核心。R3 保留生成绑定与 se 适配的阶段证据。[三条调用链的直接依赖与替换点](#r3-调用链中的直接-v8-依赖)。关联[整帧总计划](native-frame-runtime-plan.md)、[组件生命周期设计](native-component-lifecycle-design.md)和[对象模型审计](native-component-object-model-audit.md)。
 
 ## 新增代码的语言约束
 
@@ -215,20 +215,22 @@ R2 继续推进帧调度注册与回调的所有权、显式类型元数据、�
 
 ## 最终目标与当前基线
 
-Native 平台交付纯内置运行时。脚本侧的 `AssetManager`／`Bundle` 编排资源加载，JSB 负责 Scene／Prefab 的反序列化、实例化、未激活图组装及公开 API。C++ 提供底层 API，持有对象图，由 Native Director 提交场景并驱动 `tick`，执行内置组件生命周期、系统、输入、事件、渲染和帧末维护。普通脚本可通过现有 API 创建、查询和操作已公开的内置对象。
+**现行分层（2026-12-08）。** Native 平台采用脚本层 Director 驱动帧循环。当前 Native 构建复用 `cocos/game/director.ts`。平台经现有 Tick／Pacer 链提供帧节拍，`Game` 调用 `Director.tick(dt)`，由 Director 安排输入、组件阶段、系统和脚本 Scheduler、延迟销毁、绘制与帧末维护。脚本 Director 按原接口创建、初始化并持有 Native Root，在绘制阶段通过 `root.jsb.ts` 调用 C++ `Root::frameMove()`。C++ 持有原生对象和资源，执行已经迁移的内置组件业务、渲染与底层操作。
+
+脚本侧的 `AssetManager`／`Bundle` 编排资源加载，JSB／TS 负责 Scene／Prefab 的反序列化、实例化和组装。脚本 Director 负责场景切换、常驻节点交接与激活编排。普通脚本可通过现有 API 操作公开的内置对象。Director、Root 和 Scheduler 以 `dae6729132` 恢复后的实现为现行源码起点，原始对比基线仍为 `d0a2554f5`。带日期的 Native Director、内部登记与整帧零入口记录仅代表当时的实现和被测产物。
 
 所有获准对脚本公开的 Native 对象均由 SWIG 生成绑定，每类通过一个对应的 `XXX.jsb.ts` 薄壳提供脚本 API。薄壳接入原型、序列化及 API 参数，C++ 持有对象并执行业务。注册、队列、排序、引用计数和状态写入归 C++。脚本回调和值转换复用现有 se、SWIG typemap 或生成入口调用的 Native 服务。内部类和实现接口留在 C++。
 
 **现行发布合同（2026-12-07）。** Native 播放器直接加载当前 Native 导出链生成的无用户自定义脚本包。包内包含引擎启动代码、受支持的内置组件及其资源数据，场景和 Prefab 可引用这些内置类型。包内用户脚本模块、自定义组件和指向用户脚本的事件绑定超出支持范围。发布采用一套对应的播放器、引擎绑定和打包流程。旧包、旧 SDK 安装协议和 Native 回退实现退出支持与验收范围，其入口列入 R7 删除清单。Web 沿用原有行为。带日期的迁移检查点和既有验收只记录当时的范围。
 
-**唯一加载链。** 导出时根据内置类清单检查包内容，报告用户脚本模块、自定义组件及其绑定。播放器使用正式启动入口打开导出的 Bundle。JSB 使用现有 TS 序列化器和类型薄壳保存及恢复字段，解析类 ID 与共享、循环引用，经 SWIG 创建实际 Native 对象并组装未激活的 Scene 或 Prefab。C++ 管理对象身份、引用计数和拓扑变更。Prefab 实例化返回未挂载的实例根。Scene 准备完成后交给 Native Director 提交、切换和激活，运行中的对象与帧由 C++ 管理。加载失败时撤销临时图，保留已提交场景并传播原始错误。C++ 不实现 `serialize`／`deserialize`。
+**唯一加载链。** 导出时根据内置类清单检查包内容，报告用户脚本模块、自定义组件及其绑定。播放器使用正式启动入口打开导出的 Bundle。JSB 使用现有 TS 序列化器和类型薄壳保存及恢复字段，解析类 ID 与共享、循环引用，经 SWIG 创建实际 Native 对象并组装未激活的 Scene 或 Prefab。C++ 管理对象身份、引用计数和拓扑变更。Prefab 实例化返回未挂载的实例根。Scene 准备完成后由脚本 Director 通过现有入口切换和激活。加载失败时按现有入口核对原始错误、当前场景和临时引用。C++ 不实现 `serialize`／`deserialize`。
 
 实现需要同时满足原生对象模型、通用绑定仅依赖现有 se、公开 Native API 由 SWIG 生成，以及从正式导出包直接启动的验收。加载链不依赖 PoC 注入、删改启动脚本、源码识别或旧协议分派。
 
 | 项目 | 当前事实 | 对后续的约束 |
 | --- | --- | --- |
 | Native 对象与业务 | Component、NodeActivator、ComponentScheduler、Node 组件数组及部分图复制、输入/事件等已有 C++ 实现 | 保留通过审查的核心，补齐职责和测试，不重新实现一套。 |
-| 绑定层迁移 | `3e8525a580` 等检查点证明选定区间零引擎 JS；NativeNodeRuntime 等仍包含 V8 业务分派与状态适配 | 逐项拆出业务；Windows/V8 通过只代表该配置，不能外推后端无关性。 |
+| 绑定层迁移 | `3e8525a580` 等检查点记录了当时的零入口区间。后续删除了新增 manual 文件及相应接线 | 按恢复后的实际调用方核对现有 se、SWIG 和公开面。 |
 | 脚本抽象 | 仓库已有 `se::ScriptEngine/Value/Object` 等接口，SeApi.h 按后端选择实现 | 优先复用现有抽象；不再为业务逐项直接调用 V8。**不新增 se 功能**，见不变约束12。 |
 | 后端源码 | 当前 jswrapper 有 v8、jsvm、jsvm-v8-backend、napi、sm 等目录 | 目录、宏或包含分支不等于可构建/已支持；JSVM 的 V8 兼容实现也不能证明真实非 V8 验收。 |
 | 生成绑定 | CMake 已通过 `native/tools/swig-config/*.i` 生成绑定 | 普通公开 API、继承和转换优先生成；旧 tojs/bindings-generator 不作为新增默认路径。 |
@@ -246,9 +248,13 @@ flowchart TB
         UA["公开 API 调用方<br/>显式访问公开的 Native 对象"]
     end
 
-    subgraph J["*.jsb.ts（JSB 薄壳）"]
+    subgraph J["引擎脚本层（TS 与 JSB 薄壳）"]
         JS1["原型与公开 API 适配<br/>类 ID、装饰器、序列化元数据"]
         JS2["TS 加载与反序列化<br/>JSB 组装未激活的 Scene / Prefab 图"]
+        PACER["现有 Tick 桥 · Pacer · Game"]
+        DIRECTOR["脚本 Director.tick(dt)<br/>输入 · 组件阶段 · 系统 · 延迟销毁 · 绘制 · 帧末"]
+        SCENE["脚本 Director 场景切换<br/>常驻节点 · 销毁旧场景 · 激活新场景"]
+        ROOT["root.jsb.ts<br/>调用 Root.frameMove(dt)"]
     end
 
     subgraph N["Native C++"]
@@ -259,9 +265,7 @@ flowchart TB
         end
         subgraph C["Native 对象与业务（保留原有 se 融合）"]
             OBJ["Scene / Node / Component<br/>父节点与组件数组持有运行时图"]
-            COMMIT["Native 场景提交<br/>常驻迁移 · 旧场景销毁 · 新场景激活"]
-            LIFE["NodeActivator · ComponentScheduler<br/>激活 · 帧回调 · 延迟销毁"]
-            SYS["Director.tick · 系统 · 定时器<br/>输入路由 · 事件派发"]
+            LIFE["C++ 对象生命周期与组件子系统<br/>执行已接入的原生阶段"]
             BUILTIN["内置组件<br/>UITransform · Sprite · Label · Button ..."]
 
             R["渲染：Batcher · RenderEntity · Root"]
@@ -277,24 +281,25 @@ flowchart TB
     PKG["当前 Native 导出的无用户自定义脚本包"] --> JS2
     UA -->|"显式调用公开 API"| JS1
     JS1 -->|"绑定类型即导出类型"| GB
-    JS2 -->|"创建、挂载、提交请求"| GB
+    JS2 -->|"创建、挂载"| GB
+    JS2 --> SCENE
+    PW -->|"帧节拍"| PACER
+    PACER --> DIRECTOR
+    DIRECTOR -->|"约定时点切换"| SCENE
+    SCENE -->|"操作 Scene 与 Node"| GB
+    DIRECTOR -->|"经现有阶段入口"| LIFE
+    DIRECTOR --> ROOT
+    ROOT --> GB
     OBJ ---|"原有包装身份与共享缓冲区融合"| SE
     GB --> OBJ
-    GB --> COMMIT
+    GB --> R
     MA --> OBJ
     GB -.-> SE
     MA -.-> SE
     SE -.-> VM
 
-    PW -->|"输入、窗口、帧节拍"| SYS
-    SYS -->|"命中测试、捕获/冒泡"| BUILTIN
     OBJ --> BUILTIN
-
-    SYS --> OBJ
-    SYS -->|"处理待提交请求"| COMMIT
-    COMMIT --> OBJ
-    COMMIT --> LIFE
-    SYS --> LIFE
+    LIFE --> BUILTIN
 
     BUILTIN --> R
     R -->|"绘制命令"| PG
@@ -304,9 +309,9 @@ flowchart TB
 
 - **改动范围。** 只在 Native C++ 层和 `*.jsb.ts` 薄壳层改动，Platform 层（含脚本引擎后端）不改，见不变约束14。
 - **原有融合。** 用户脚本通过公开绑定访问同一个 Native 对象。对象层保留原有 se 类型、包装身份和共享缓冲区协作；不为移除头文件依赖增加回调、缓存、类型擦除或 actor 迁移。新增脚本调用沿用原始 se，不扩展具体 VM 业务分派。
-- **JSB 加载边界。** 类薄壳适配原型、公开 API 与序列化元数据。Native 专用 JSB 加载入口复用 TS 加载和反序列化，编排 Scene 与 Prefab 的未激活对象图组装。C++ 工厂分配对象，C++ 场景图维护拓扑、提交、生命周期和帧调度。 [对象模型合同](native-component-lifecycle-design.md#91-序列化prefab-实例化与场景提交)
-- **零 JS 的路径。** 稳态平台输入、帧节拍、系统更新、事件派发和内置组件响应都在 Native 内完成。加载、实例化与切换区间单列，原有 se 对象和共享内存协作继续保留。
-- **普通脚本边界。** 脚本通过公开绑定操作内置对象。默认输入、窗口变化及运行时事件在 C++ 内派发。既有独立定时器、Promise、自定义渲染与其显式回调按各自公开合同单独验收。
+- **JSB 加载边界。** 类薄壳适配原型、公开 API 与序列化元数据。Native 专用 JSB 加载入口复用 TS 加载和反序列化，编排 Scene 与 Prefab 的未激活对象图组装。C++ 工厂分配对象并维护其拓扑和生命周期。脚本 Director 编排场景切换和帧阶段。 [对象模型合同](native-component-lifecycle-design.md#91-序列化prefab-实例化与场景提交)
+- **帧循环。** 平台产生节拍，脚本 Director 通过现有入口推进一帧，并通过 Root 薄壳进入 Native 绘制。沿用现有 Pacer 和 Root 帧入口。整帧及帧间的脚本和 VM 入口计数用于归因，原整帧零入口门禁退场。
+- **普通脚本边界。** 脚本通过公开绑定操作内置对象。输入、窗口变化和事件按各现有入口交付，Director 负责每帧输入处理阶段。既有独立定时器、Promise、自定义渲染与其显式回调按各自公开合同单独验收。
 - **异常。** 沿用原始 se 协议。调用返回 `false` 表示操作失败，挂起的 JS 异常由引擎传播。
 - **序列化。** 保存和恢复由 TS 序列化器经 `*.jsb.ts` 完成；Native 只接收运行时值和挂载操作，不实现 serialize/deserialize。
 
@@ -318,7 +323,7 @@ flowchart TB
 | 脚本调用结果契约 | 公开 API、加载恢复、显式扩展、任务取消和句柄释放 | 沿用现有 se 调用结果、异常传播、清理顺序和包装身份。 |
 | 通用绑定与脚本适配 | SWIG 公开 API、已登记类型、原型与身份、脚本原值、异常及 VM 清理 | 依赖现有 se 和共用转换，manual 保留职责明确的窄适配。 |
 | 脚本后端 | `se::*` 所需的调用、构造、属性与句柄、异常和清理能力 | 后端实现内部可以依赖对应 VM API；这些类型和条件编译不向通用绑定或核心泄露。 |
-| Native JSB 层 | 类薄壳、TS 序列化接入、场景加载与 Prefab 实例化编排 | 通过生成绑定发起构造、挂载和提交，准备阶段的字段、图遍历与回滚由加载入口编排。运行时拓扑、状态机、调度、排序与渲染归 Native。 |
+| Native 平台的引擎脚本层 | 脚本 Director 与 Scheduler、类薄壳、TS 序列化、资源加载、Scene 和 Prefab 组装 | Director 编排帧和场景切换，在各阶段经现有入口调用 C++。Native 持有对象并执行已接入的组件业务和渲染。 |
 
 Native 默认业务直接调用 C++ 对象。普通脚本通过生成绑定访问同一对象，加载和既有公开扩展按各自调用边界执行。
 
@@ -391,12 +396,12 @@ R0 审计时 Node 使用 `Component *` 数组。R2 的 `c886b62c7a` 将挂载槽
 | R2 Object/Node/Component 核心闭环（已完成，2026-12-03） | R1 | 先完成 CCObject 基类状态/有效性、请求、立即/延迟销毁和清理，再迁 Node 组件数组为 IntrusivePtr；构造、挂载、激活、帧调度、对象图销毁及失败路径全部对齐 Web；使用显式类型元数据 | 本阶段新增 C++ 代码未引入 RTTI/Exception，原配置 Native 玩家构建及运行通过（保留原有 se 融合与 SDK/库依赖）；正常、重复调用、重入、帧内增删、失败后的状态/重试及外部引用验证通过；对应 Web/Native 生命周期差异归零，无双重计数或核心算法对 V8 的依赖。[阶段验收](acceptance/native-r2-20261202/incremental-object-lifecycle.json)。 |
 | R3 纯内置 Native（已完成，2026-12-04） | R1、R2 | Node 与选定 Native 内置组件的 SWIG、原型与对象身份；为 R5 提供已验证的创建、挂载、撤销与临时引用交接合同 | CMake 再生的八份绑定与构建产物逐字节一致。当前及旧 SDK 的组件挂载、恢复和类选择沿用原有 se，相关旧分派已退出。39 项主表有 36 项与冻结 Web 基线一致，3 项两端均无测试入口。Windows Release 非空纯内置场景的 274 个稳态帧和校准后 10 帧，帧内及帧间的引擎 JS 和 VM API 入口均为零。[退出验收](acceptance/native-r3-20261203/component-snapshot-and-cleanup-se.json) |
 | R4 2D 与 Asset 扩展（已完成，2026-12-05） | 对应 R3 纯内置 Native 单元通过 | 按资源依赖复核既定 2D 组件与 Asset。对齐销毁请求、共享引用和清理顺序，复测 Camera、RenderRoot2D、Canvas 的组合路径 | Windows Release 纯内置主表 36 项一致、3 项两端无入口。8 项补充入口一致。23 张 GPU 图像逐字节一致，两次 VM 均通过包装回收。独立再生 10 份 SWIG 产物逐字节一致。非空场景的 276 个稳态帧和校准后 10 帧均为零引擎 JS、零 VM API 入口。[R4 退出验收](acceptance/native-r4-20261204/r4-closeout.json) |
-| R5 Prefab 与 Scene 状态收口（纯内置已验收，2026-12-05） | R2、对应 R3 纯内置 Native 单元；R4 供实际图验证 | JSB 编排加载、实例化、嵌套/覆盖、目标映射和根重定向，复用已有 Native 创建、复制和缓存能力；Native 持有组装后的对象图并提交、激活 Scene 与 SceneGlobals | 组装与切换分别验收；共享、循环引用、失败回滚、重入、常驻节点、取消、深层图与销毁重建逐项记录。序列化及稳态执行单列。[R5 纯内置收口](acceptance/native-r5-20261205/r5-closeout.json) |
-| R6 Director、输入、渲染与维护（Windows Release 纯内置已验收，2026-12-05） | R4、R5 的对应原生单元 | Director 消费场景提交请求。完成 C++ 系统、内部事件派发、窗口适配、池、内置管线和帧末流程。对齐唯一销毁提交点和 reset/purge | 实际输入、窗口、UI 与绘制变化、启停及销毁帧行为正确，渲染有像素证据。纯内置实窗调整全程帧内、帧间均零引擎 JS、零 VM API 入口，resize 事件留在 C++。[R6 退出验收](acceptance/native-r6-20261205/r6-closeout.json) |
+| R5 Prefab 与 Scene 状态收口 | R2、对应 R3 纯内置单元及 R4 资源依赖 | JSB／TS 负责反序列化、实例化、嵌套及覆盖。脚本 Director 完成 Scene 切换与激活。 | 分别验证装配与切换，覆盖共享引用、重入、常驻节点、失败和销毁重建。[原实现验收归档](acceptance/native-r5-20261205/r5-closeout.json) |
+| R6 Director、输入、渲染与维护 | R4、R5 的对应单元 | 脚本 Director 单独驱动帧，C++ Root 在约定阶段绘制。沿用现有 Scheduler、输入、窗口和帧末接线。 | 核对自动帧、暂停、恢复、手动 step 的帧数与阶段顺序。验证实际输入、实窗与渲染变化，并检查重复调度或销毁。[原实现验收归档](acceptance/native-r6-20261205/r6-closeout.json) |
 | R7 直接加载、删除兼容协议和公开面收口 | 对应 R3–R6 原生单元通过 | 当前导出包经 SWIG 和 JSB 正式加载。删除旧安装、标签、分派、TS 源码／坐标／SDK 指纹选择及回退入口。退出用户组件专用路径，清除 Native 类下划线内部 API 的脚本导出与调用 | 当前正式导出包直接启动、组装并渲染。通用绑定仅依赖现有 se，内部类和内部 API 均留在 Native，生成文件可复现。按[脚本导出门禁](#r7-native-内部-api-脚本导出门禁)验收。 |
-| R8 纯内置发布矩阵 | 适用的 R0–R7 门禁通过 | 复跑正式导出包冷启动、Bundle、Scene 和 Prefab、序列化往返、纯内置主表、实窗、渲染、公开 API 及稳定性 | 按有证据的配置签收。CCObject 生命周期对齐冻结 Web。纯内置帧内与帧间零引擎 JS、零 VM API 入口。 |
+| R8 纯内置发布矩阵 | 适用的 R0–R7 门禁通过 | 复跑正式导出包冷启动、Bundle、Scene 和 Prefab、序列化往返、纯内置主表、实窗、渲染、公开 API 及稳定性 | 按有证据的配置签收。CCObject 生命周期对齐冻结 Web。在非空纯内置场景验证脚本 Director 单独驱动每帧及各阶段的行为。 |
 
-Windows Release 的纯内置主表包含 7 项基础 CCObject、21 项 Asset、10 项内置组件和 1 项 Sprite 共享资源。基础对象的 JS 覆写作为测试探针，零引擎 JS 单独在有可见绘制的非空纯内置场景测量，覆盖完整帧及帧间。用户组件和混合场景结果保留为历史证据。Web 沿用原实现和冻结基线。
+Windows Release 的纯内置主表包含 7 项基础 CCObject、21 项 Asset、10 项内置组件和 1 项 Sprite 共享资源。基础对象的 JS 覆写作为测试探针。在有可见绘制的非空纯内置场景验证脚本 Director 的完整帧，并按阶段归因脚本和 VM 入口。以下 R3–R7 的逐批零入口数据归档为当时帧驱动版本的证据。用户组件和混合场景结果保留为历史证据。Web 沿用原实现和冻结基线。
 
 39 项主表首轮复测全部正常退出。对照冻结 Web，34 项一致，3 项在两端均无可用公开入口。首轮另记录 Material 提交销毁后的再次销毁、Mask 销毁后的内部 Graphics 成员关系两项差异。[纯内置线主表首轮复测](acceptance/native-r3-20261203/builtin-lifecycle-main.json)
 
@@ -422,7 +427,7 @@ Prefab 包装的常规 C++ 引用增减通过既有引用观察器同步调整�
 
 上述 Prefab 包装保活是历史验收。当前包装合同由下文的 se 直接管理方案取代。原生建图入口前的身份及描述符校验仍在后端适配中。现有 se 调用结果只交付成功状态及正常返回值，旧 SDK 的恢复事务仍由原有后端适配保存整段异常。[历史零入口整帧与 Prefab 验收](acceptance/native-r3-20261203/builtin-native-frame-and-prefab-root.json)
 
-全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对 Director 提交与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
+全生命周期对齐纳入上述 R1–R8，各阶段按[生命周期设计 §6.0](native-component-lifecycle-design.md#60-全对象系统的行为基准)的同一份清单验收：R1 建立完整清单与 Web 基准，R2/R3 完成基类和 Node/Component，R4 核对 Asset 子类，R5 核对 Prefab/Scene 交接，R6 核对脚本 Director 的场景切换、帧阶段与 reset/purge，R7/R8 在移除旧路径后完成持续回归与配置矩阵。某一组件或某一钩子通过不能代替 CCObject 对象系统整体签收。
 
 当前 R0 已落档对象/状态与依赖映射、manual 迁移/删除清单、se 能力缺口、后端/工具链矩阵和最小闭环输入。候选源码复核、7组重建和当前队列采集也已完成；当前基线保留3项行为/嵌套覆盖、371项引擎执行首差分和 Vec3 缓存释放后的观察变化，[已逐项归类](native-r0-baseline-diff-closure.md)：无执行更多引擎 JS 的回归，诊断转发的 API 进入成本变化已由对照实验归因；完整发布比较仍开放。环境矩阵保留审计时的实测范围。
 
@@ -434,9 +439,9 @@ Prefab 包装的常规 C++ 引用增减通过既有引用观察器同步调整�
 | --- | --- | --- |
 | R3 生成绑定与 Native 引用交接 | 核对 Node／Component 工厂、挂载、卸载与临时所有权。未激活的组装图由 Native 持有，拓扑变更写入同一套运行时数组。通过生成绑定交付可判定的结果及现有异常传播。 | 构造失败、挂载失败、摘下和重挂载后引用配对正确；组装期间组件不启停；内部类及事务状态不进入玩家公开面。现有已发布节点的组件恢复兼容用例单独保留。 |
 | R5 Prefab 实例化 | JSB 负责实例化、字段与引用解析、嵌套展开和覆盖，经生成绑定创建并挂载 Native 对象。缓存工厂在 JSB 执行，C++ 持有缓存。同步返回未挂载根，调用方挂载后由 Native 依据层级状态激活。 | 用冻结 Web 对照对象身份、字段、共享资源、嵌套与覆盖、顺序、构造异常和部分组装失败。失败后释放临时图；挂载前零组件回调，挂载后按原顺序触发。 |
-| R5 Scene 加载准备 | JSB 通过 Bundle 和 TS 反序列化取得 Scene，完成未激活图的组装和验证，再交给 Native 场景提交。JSB 保存原始异常，撤销本次已完成操作，按现有路径的优先级传播异常。 | 加载失败、取消及重复请求不发布半成品；提交前错误保留当前场景；临时引用释放。分别核对只加载资源、同步切换和帧末切换的入口。 |
-| R5／R6 Native 场景提交与帧驱动 | 待提交请求持有新场景。Scene 运行时负责常驻节点迁移、旧场景销毁、新场景激活及事件。Director 推进帧并在约定的时点消费请求。 | 同步及帧末切换、重入、取消、常驻节点和销毁顺序与 Web 基线一致。提交后发生的失败按既有合同处理。加载、实例化和切换区间单列，恢复稳态后验证帧内及帧间零引擎 JS、零 VM API 入口，并保留真实像素证据。 |
-| R7 退出被替代入口 | 对照实际调用方，移除已被 JSB 加载编排和 Native 提交取代的默认运行时安装、分派及身份选择。 | 默认加载入口无需 V8 专用事务分派，外部覆盖按公开合同运行。已发布对象仍使用的恢复、GC 与异常边界按各自门禁继续验收。 |
+| R5 Scene 加载准备 | JSB／TS 通过 Bundle 和反序列化取得 Scene，准备对象图后由脚本 Director 处理切换请求。 | 分别核对只加载资源、同步切换及帧末切换。按 Web 基线记录加载失败后的当前场景、错误和临时引用。 |
+| R5／R6 脚本场景切换与帧驱动 | 脚本 Director 在原有同步或帧末入口推进场景切换，编排常驻节点交接、销毁、激活与事件。正常帧和手动 step 共用 `tick(dt)`。 | 核对切换与重入、销毁顺序、帧阶段和绘制结果。加载、实例化和切换区间单独记录。 |
+| R7 退出被替代入口 | 对照实际调用方，移除已被 JSB 加载编排和脚本 Director 现有入口取代的默认运行时安装、分派及身份选择。 | 默认加载入口无需 V8 专用事务分派，外部覆盖按公开合同运行。已发布对象仍使用的恢复、GC 与异常边界按各自门禁继续验收。 |
 
 这次调整把加载期回滚的实现放到 R5。R3 继续负责现有 Native 对象、绑定、运行时恢复与包装保活的门禁，纯内置帧已通过的证据继续有效。严格非持有的 JSB 引用和未挂载对象长期持有策略仍是讨论稿；本计划要求先明确加载事务和待提交场景的临时持有者。
 
@@ -674,16 +679,16 @@ Windows x64 Release 的显式登记、Factory 访问器及旧包配置各验证�
 
 **加载、组装与运行的分层边界。** 脚本侧沿用 `AssetManager` 和 `Bundle` 解析资源请求、调度文件与网络读取、处理依赖。Native 提供底层 I/O、下载和解码能力。JSB 使用现有 TS 序列化器处理包中的 Scene／Prefab，负责反序列化、实例化、共享及循环引用恢复、嵌套展开、覆盖和组装回滚。JSB 经 SWIG 创建未激活的 Native 对象、写入字段和提交挂载关系。Native 持有对象和缓存并维护运行时关系。C++ 不负责场景组装或包内 Prefab 的 `instantiate`，现有纯 C++ 图复制及缓存原语继续作为内部能力并独立验收。
 
-JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提交、常驻节点交接、激活和 `tick`。Prefab 由 JSB 同步返回未挂载的实例根，后续激活由 Native 按挂载后的层级状态决定。正式包验收分别记录加载与组装、场景提交，以及激活后的稳态帧。零引擎 JS 和零 VM API 入口门禁适用于非空纯内置场景的默认稳态帧及帧间区间。
+JSB／TS 准备 Scene 后，脚本 Director 负责切换、常驻节点交接、激活和 `tick`。Prefab 同步返回未挂载的实例根，后续按挂载后的层级状态激活。正式包验收分别记录加载与组装、场景切换和激活后的帧阶段。
 
 **迁移顺序**
 
-1. **建立正式导出和直接加载。** 通过现有 Native 导出入口产出无用户自定义脚本的包。播放器按实际入口启动，由脚本侧编排 Bundle 加载，由 JSB 反序列化、实例化并组装未激活的 Scene 或 Prefab。Scene 准备完成后提交给 Native Director。覆盖完整导出物，夹具只用于观察，不替换启动脚本或补装私有入口。
+1. **建立正式导出和直接加载。** 通过现有 Native 导出入口产出无用户自定义脚本的包。播放器按实际入口启动，由脚本侧编排 Bundle 加载，由 JSB 反序列化、实例化并组装未激活的 Scene 或 Prefab。Scene 准备完成后由脚本 Director 切换和激活。覆盖完整导出物，夹具只用于观察，不替换启动脚本或补装私有入口。
 2. **收口当前 SDK。** 按模块核对从 `*.jsb.ts` 到生成绑定和 Native 宿主的调用链。内部调用迁回 C++ 宿主，脚本需要的既有公开操作接到生成绑定和现有 se。依赖缺口记录到对应门禁。
 3. **删除兼容入口。** 随替代单元删除旧 SDK 和 OFF 兼容入口、旧计划、编译条件与注册项。清理 `_install*`、方法标签、描述符接管、旧数值分派及源码、坐标和整包指纹选择。已有用户组件入口和回桥的移除结果继续验收，残余构建引用一并删除。
-4. **分节点验收和提交。** 每批检查正式导出包加载、对应专项、SWIG 可复现性、纯内置主表和相关实窗或非空帧零入口。核对 Native 以外的源码差分与公开面，再分别提交实现和验收。
+4. **分节点验收和提交。** 每批检查正式导出包加载、对应专项、SWIG 可复现性、纯内置主表和相关实窗或非空场景帧行为。核对 Native 以外的源码差分与公开面，再分别提交实现和验收。
 
-**当前包接线门禁。** 对外公开的 Native 类型使用 SWIG 生成绑定，各目标类型沿用一个对应的 `.jsb.ts` 薄壳。通过移除对应旧入口验证当前 SDK 的实际调用链。普通参数、序列化元数据及包装适配留在薄壳或现有 se 边界。帧内执行由 Native 管理。
+**当前包接线门禁。** 对外公开的 Native 类型使用 SWIG 生成绑定，各目标类型沿用一个对应的 `.jsb.ts` 薄壳。通过移除对应旧入口验证当前 SDK 的实际调用链。普通参数、序列化元数据及包装适配留在薄壳或现有 se 边界。脚本 Director 编排帧阶段，Native 执行已接入的组件、对象及渲染业务。
 
 **兼容入口退场门禁。** 最终产物删除旧包和回退路径的注册名、分派实现和构建项。仅迁移文件或增加生成转发器仍未删除对应路径。正式导出物须独立完成启动、加载、激活、绘制与 VM 重建。
 
@@ -693,16 +698,16 @@ JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提�
 
 内部接口在 C++ 宿主之间直接调用。JSB 薄壳和用户脚本都不得调用这类接口，包括动态属性访问。发布后的 `jsb` 命名空间、构造器、实例及其原型链上均不可见。启动时短暂注册后再删除、改名导出、放入内部命名空间或设置为不可枚举均不满足门禁。
 
-以 [`scene.i` 的 Director 扩展声明](../native/tools/swig-config/scene.i#L1077)为首批退场清单，现存绑定只记录迁移进度。逐项核对调用方和替代路径，再删除声明及实现接线。
+下表记录历史 `scene.i` Director 扩展的退场过程。恢复基线后，场景切换、系统登记和 Scheduler 使用脚本 Director 的原有入口，Root 由脚本 Director 按现有绑定接入。
 
-| 当前内部入口 | 最终职责 |
+| 历史内部入口 | 当时的迁移结果 |
 | --- | --- |
 | `_commitPreparedScene` | 已退场。JSB 通过公开的 `runSceneImmediate` 完成组装后调用 SWIG 生成绑定。Native Director 执行场景提交、常驻节点交接和激活。 |
 | `_registerSystems`、`_addSystem`、`_unregisterSystem`、`_getSystems`、`_registerScheduler`、`_bindScheduler` | 已退场。系统登记、移除和 Scheduler 替换经公开 SWIG 入口交给 Native Director。JSB 保留公开对象身份和排序后的查询视图，帧中的队列、顺序和默认调度由 C++ 管理。 |
 | `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot`、`_trySetRenderRoot` | 源码已移除。NativePipeline 使用已选中的内置构建器，Root 初始化时由 Native 登记当前 Director 的 Root。脚本构建沿用现行渲染回调。 |
 | `_enableNativeUIQueue`、`_addUIRenderer`、`_removeUIRenderer`、`_markUIRendererDirty`、`_flushUIRenderers` | 源码已移除。Native UI 渲染器和队列管理器直接完成登记、脏标记、移除与提交。 |
 
-**验收。** 逐类核对 `.i` 声明、可复现的 SWIG 产物和手写注册，检查实例、静态成员、继承链及 `jsb` 运行时公开面。扫描所有 `*.jsb.ts`、启动代码和生成包中的对应调用及动态访问。确认内部 API 没有脚本绑定记录，也没有 SDK 内部调用残留。复验公开 API 和正式导出包的冷启动、Scene／Prefab 组装及场景切换，复跑纯内置主表和稳态帧内、帧间零入口验收。Web 保持原实现。
+**验收。** 逐类核对 `.i` 声明、可复现的 SWIG 产物和手写注册，检查实例、静态成员、继承链及 `jsb` 运行时公开面。扫描所有 `*.jsb.ts`、启动代码和生成包中的对应调用及动态访问。确认内部 API 没有脚本绑定记录，也没有 SDK 内部调用残留。复验公开 API 和正式导出包的冷启动、Scene／Prefab 组装及场景切换，复跑纯内置主表和稳态帧驱动验收。Web 保持原实现。
 
 #### C++ 与 JSB 清理对象
 
@@ -726,11 +731,11 @@ JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提�
 3. **绑定与执行通过。** 生成产物可复现，公开类型符合清单，内部类型隐藏，通用绑定只依赖现有 se。复跑专项、39 项纯内置主表、非空场景及实窗的帧内与帧间零入口。
 4. **构建与诊断引用清零。** 删除文件、CMake 源码和编译项，改用当前活动夹具并通过实际编译链接。历史夹具和证据保留当时的源码与配置。
 
-#### 当前退场目标与顺序
+#### 历史退场清单与顺序
 
-以 `e0323f7834` 复核现行产品源码。`NativeNodeRuntime.cpp` 共 11,865 行。`cocos`、`exports`、`pal` 的 TS／JS 源码中，`_installNativeShell` 有 127 处文本命中，同一文件的探测和调用各计一次。按实际注册和调用链验收。统一入口拆成多个安装器、改名或把分派复制到另一个文件均不计为退场。
+以下清单以当时的产品提交 `e0323f7834` 为准。`NativeNodeRuntime.cpp` 共 11,865 行。`cocos`、`exports`、`pal` 的 TS／JS 源码中，`_installNativeShell` 有 127 处文本命中，同一文件的探测和调用各计一次。按实际注册和调用链验收。统一入口拆成多个安装器、改名或把分派复制到另一个文件均不计为退场。
 
-| 顺序 | 待移除入口或分派 | 现行归属与验证 |
+| 顺序 | 当时的待移除入口或分派 | 当时的迁移与验证 |
 |---|---|---|
 | 1 | `_installNativeUIQueue`、`_uiRendererQueue`、Director 备用 Scene 方法分派 | UI 队列使用现有 SWIG 命名方法。Scene 加载和 Prefab 组装使用现行 JSB 路径。验证实际绘制及 Scene 重入和失败恢复。 |
 | 2 | `_installScheduler`、`_installSystems`、`schedulerRuntime`、`directorScheduler` | 使用现有 SWIG Scheduler／System 方法。JSB 负责公开回调适配和场景加载状态。验证计时、优先级、原始异常和 VM 重建。 |
@@ -739,7 +744,7 @@ JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提�
 | 5 | `_installComponentActivation`、`_installComponentFrames`、`_installDestruction`、`_installSceneAdapter`、`_installNativeShell` | 先拆解仍活跃的 Node／Component 恢复、对象销毁、Prefab 构造和缓存、Asset、内置组件及渲染登记。将对象行为交给 C++，JSB 保留序列化、包加载、图组装和公开 API 适配。保留错误原值、重试及事务回滚。 |
 | 6 | `NativeNodeRuntime.h/.cpp` 已退场 | 已删除通用分派与源码及构建引用，见本节最终验收。 |
 
-每个节点使用现行导出链产生的无用户自定义脚本包验证，沿用现有 se 和 SWIG，不改 Web。源码变更、专项结果、39 项主表和实窗零入口分别记录，验证后按功能提交。
+每个节点使用现行导出链产生的无用户自定义脚本包验证，沿用现有 se 和 SWIG，不改 Web。源码变更、专项结果、39 项主表和实窗帧行为分别记录，验证后按功能提交。
 
 **本轮已退场。** `f379fa7404` 删除旧 UI 队列安装和数字分派，删除 Director 的备用 Scene 绑定文件，加载状态由 JSB 持有。`327518ab61` 删除 `_installScheduler`、`_installSystems`、Scheduler `_dispatch` 以及对应的兼容文件和描述符接线。Scheduler、System 与内置 UIOpacity 定时器的启停、销毁专项通过。`c236e63e04` 删除 `directorEvents` 安装包和相关分派，现行公开事件调用、渲染回调及 VM 重建专项通过。
 
@@ -982,7 +987,7 @@ Windows Release 的 Director、System 和 Scheduler 专项通过，包括 Schedu
 
 #### R7 后续源码清理状态
 
-基于 `d0a2554f5` 的后续清理移除了 49 个新增的 manual C++ 文件及依赖这些适配的 JSB 入口，同时撤回对应的 CMake、SWIG 和启动接线。当前播放器使用脚本 Director、Scheduler 和输入路径。资源与独立 2D 薄壳保留，Scene 和 Prefab 继续由 JSB 组装。Prefab 工厂由 JSB 持有。下面的 R7 批次记录对应移除前的实现，本次未编译或运行验收。
+基于 `d0a2554f5` 的后续清理移除了 49 个新增的 manual C++ 文件及依赖这些适配的 JSB 入口，同时撤回对应的 CMake、SWIG 和启动接线。当前播放器使用脚本 Director、Scheduler 和输入路径。资源与独立 2D 薄壳保留，Scene 和 Prefab 继续由 JSB 组装。Prefab 工厂由 JSB 持有。Director、Root 和 Scheduler 已由 `dae6729132` 恢复到基线接线，Prefab、Scene 和 SceneAsset 也已分别恢复。现行运行链按本文开头的分层复核。以下批次段落记录回退前的实现和当时的待办。
 
 本批移除 Director 手写事件导出、UI 兄弟节点排序入口、容器维护数字分派、Root 模型池和 Batcher 转发别名，以及已经没有分派调用方的 `NativeLegacyBinding`。现有公开事件、Root 初始化和池操作接入 SWIG 生成绑定。构建、测试和运行验收本批未执行。
 
@@ -1134,10 +1139,10 @@ Windows Release 的当前包在首次与重建 VM 均禁用旧队列入口，验
 
 ### R8 纯内置发布验收
 
-Windows Release 已通过本批纯内置 Scene 和嵌套 Sprite Prefab 的直接加载及稳态抽样。正式包覆盖的场景、资源、哈希和逐类绑定进度已登记。[当前 Native 对象清单及直接加载记录](native-2d-class-scope.md#windows-release-直接加载验收)
+Windows Release 的直接加载及稳态抽样对应当时的 Native Director 实现。脚本 Director 方案按以下条件复验。[当前 Native 对象清单及直接加载记录](native-2d-class-scope.md#windows-release-直接加载验收)
 
 - 复跑 39 项纯内置主表及资源、场景、窗口、输入、渲染和维护专项。核对受支持对象的生命周期、顺序和像素。历史三项两端无入口的资产继续记录，有测试入口后补证据。
-- 用非空场景核对帧内和帧间零引擎 JS、零 VM API 入口。加载、实例化、切换及普通脚本创建、查询和修改内置对象另行验收。
+- 用非空场景核对平台节拍只驱动一次脚本 Director，暂停、恢复、手动 step 和各阶段顺序符合原有合同。加载、实例化、切换及普通脚本创建、查询和修改内置对象另行验收。
 - 使用当前导出链产出的完整无用户自定义脚本包冷启动。沿正式 Bundle 入口加载启动场景和另一个场景，实例化嵌套 Prefab，核对共享／循环引用、覆盖、实际绘制与销毁重建。保留导出物和播放器的来源、哈希与启动日志。
 - 单列非法挂载、未知类 ID、用户脚本模块或脚本绑定的拒绝诊断及回滚。核对 VM 重建、资源释放、公开面、SWIG 再生和删除兼容入口后的实际运行。原 72 项中的 33 项用户组件和混合用例保留为历史记录。
 
@@ -1519,14 +1524,14 @@ R0 为每个拟支持配置记录平台、架构、后端接口、实际 VM、SD
 2. **脚本契约门禁：** 同一套构造、类型、属性、原始异常、用户值、保活/循环、VM 清理/重启用例在所选真实后端执行；回调顺序和错误优先级一致。
 3. **生成绑定门禁：** 实际公共 C++ API 经 SWIG 产生，包装与继承正确、内部类型隐藏，可重复生成且无手改；不能仅以生成代码行数签收。
 4. **行为门禁。** 用有实际输入、窗口、绘制变化、资源共享及销毁的内置图核对数值、轨迹和像素。CCObject 及受支持子类按冻结 Web 验收全生命周期。序列化、普通脚本公开调用与不支持组件失败诊断单列。
-5. **执行门禁。** 组装后验证纯内置帧内和帧间零引擎 JS、零 VM API 入口，实际输入和实窗变更覆盖完整区间。加载、实例化、切换、普通脚本主动调用和仍支持的显式回调单独观测。getter、代理、定时器和微任务正校准独立运行。
+5. **帧驱动门禁。** 在非空纯内置场景和实窗输入下，确认每次有效节拍只有一次脚本 `Director.tick(dt)`，手动 step 走同一入口。核对暂停、场景切换、系统更新、延迟销毁、Root 绘制和帧末维护的顺序及次数。按阶段记录 JS 执行和 VM API 入口来源。加载、实例化及显式脚本回调单列。
 6. **发布门禁。** 同一源码与发布配置生成对应的播放器、SWIG 绑定、引擎 JS 和无用户自定义脚本的导出包。以正式启动路径通过直接加载、完整回归、VM 重建和稳定性验证，按声明的目标平台分别签收。
 
 证据分别记录编译选项、SDK/库依赖、是否启动 VM 及实际 JS 执行；不再要求新增不含 VM SDK、不链接 VM 库的隔离构建。既有无 VM 用例保留其运行验证价值，跨后端支持仍靠真实后端实测。实际渲染/平台依赖如实列明。
 
 每批同时保存源码、模块/平台/实际 VM、构建选项、生成配置与产物来源、SDK/资源、原始日志、语义差分、执行观测能力和未关闭项。等待实际退出码后再暂存产物；恢复中断任务先确认原进程终态，不仅因观察超时重跑。
 
-历史实现细节夹具迁移时保留原夹具和失败证据，说明公开合同、接口变化及等价新断言。不通过删除异常/重入/所有权检查、将内置 TS 归为用户脚本或放宽零执行口径签收。文件变小、移到 backend 目录或把 v8 类型替换为 se 类型，都不足以证明职责已经正确分层。
+历史实现细节夹具迁移时保留原夹具和失败证据，说明公开合同、接口变化及等价新断言。不通过删除异常/重入/所有权检查、将内置 TS 归为用户脚本或隐藏实际的帧执行路径来签收。文件变小、移到 backend 目录或把 v8 类型替换为 se 类型，都不足以证明职责已经正确分层。
 
 ## 候选检查点、复核与提交
 

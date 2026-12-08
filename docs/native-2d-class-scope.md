@@ -22,30 +22,32 @@
 
 | 顺序 | 已有 Native 薄壳 | 生成绑定及当前检查项 |
 | --- | --- | --- |
-| 1 对象图与模板 | Node、Component、Scene、SceneGlobals、Prefab、SceneAsset | `scene.i` 与 `assets.i`。SceneGlobals 的 AmbientInfo、SkyboxInfo、FogInfo、ShadowsInfo、OctreeInfo、LightProbeInfo、SkinInfo、PostSettingsInfo 共用 `scene-globals.jsb.ts`。Prefab 实例化和 Node 恢复的存量分派单列。 |
+| 1 对象图与模板 | Node、Component、Scene、SceneGlobals、SceneAsset | `scene.i` 与 `assets.i`。SceneGlobals 的 AmbientInfo、SkyboxInfo、FogInfo、ShadowsInfo、OctreeInfo、LightProbeInfo、SkinInfo、PostSettingsInfo 共用 `scene-globals.jsb.ts`。Prefab 复用脚本实现及 JSB 实例化入口。 |
 | 2 共享 Asset | Asset、BufferAsset、TextAsset、EffectAsset、Material、ImageAsset、TextureBase、SimpleTexture、Texture2D、TextureCube、RenderTexture、RenderingSubMesh、Mesh、Skeleton | `assets.i` 及对应渲染、3D 绑定。重点核对类 ID、属性、依赖引用、回收和冷启动。JsonAsset 从 JSB 聚合入口导出 TS 实现，当前没有同名 Native 薄壳。CCObject 的 JSB 入口适配有效性，当前没有对应的独立对象薄壳。 |
 | 3 2D Asset | SpriteFrame、SpriteAtlas、Font、TTFFont、BitmapFont、LabelAtlas | `assets.i`、`2d.i`。核对自定义字段、共享纹理和字体引用。 |
 | 4 内置 Component | UITransform、UIRenderer、RenderRoot2D、Canvas、Camera（组件）、Sprite、Label、RichText、Mask、Graphics、UIOpacity、Widget、Button、Toggle、ToggleContainer | `2d.i`、`scene.i`。Camera 组件薄壳为 `camera-component.jsb.ts`，渲染 Camera 使用另一绑定。核对实际 Native 继承、类 ID 和依赖挂载。 |
-| 5 已接入的运行支撑 | Root、Director、Scheduler、System；渲染 Camera、RenderScene、RenderWindow、Model、MorphModel、SkinningModel、BakedSkinningModel、SubModel、MaterialInstance、Pass | `scene.i`、`render.i` 及相应 Native 服务。渲染内部对象仅按当前入口清理，逐类序列化验收限于前四组内需要进入导出图的类型。 |
+| 5 已接入的运行支撑 | Root；渲染 Camera、RenderScene、RenderWindow、Model、MorphModel、SkinningModel、BakedSkinningModel、SubModel、MaterialInstance、Pass | `scene.i`、`render.i` 及相应 Native 服务。渲染内部对象仅按当前入口清理，逐类序列化验收限于前四组内需要进入导出图的类型。 |
 
-Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.jsb.ts`、`instantiate.jsb.ts`、`prefab/utils.native.ts`、`assembly-transaction.native.ts` 和 Director 的提交入口。正式启动、字段和资源恢复、未激活的图组装、C++ 提交及稳态运行分别验证。
+Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.jsb.ts`、`instantiate.jsb.ts` 及 `prefab/utils.ts`。正式启动、图组装、脚本 Director 切换和 Native Root 绘制分别验证。
 
-### 本批迁移状态
+### 当前实现
 
 | 类型 | 当前实现 | 剩余接线 |
 |---|---|---|
-| Scene | `scene.jsb.ts` 在事务中展开嵌套 Prefab、应用覆盖并同步未激活图。 | Scene 持有运行时对象。公开 `runSceneImmediate` 在 JSB 组装完成后经 SWIG 交给 Native Director 提交和激活。 |
-| SceneGlobals | 八个配置子对象属性都由 `scene.i` 生成。C++ 持有配置，`scene-globals.jsb.ts` 保留序列化元数据和 `_skybox` 序列化字段。 | 独立配置类仍按组核对序列化字段和公开面。 |
-| Director | `director.jsb.ts` 调用 Scene 组装，再调用 SWIG 生成的 `_commitPreparedScene`。C++ 提交和激活场景。 | 系统和资产服务仍有手写接线。 |
+| Scene | `scene.jsb.ts` 接入加载和批量创建阶段，展开嵌套 Prefab 并应用覆盖。 | 脚本 `Director.runSceneImmediate()` 编排切换，沿用 Scene 薄壳的加载与激活入口。 |
+| SceneGlobals | C++ 持有配置，`scene-globals.jsb.ts` 适配属性访问及序列化元数据。 | 沿用 `d0a2554f5` 的 JSB 和 SWIG 接线。 |
+| Director、Scheduler | Native 平台复用 `cocos/game/director.ts` 与 `cocos/core/scheduler.ts`。脚本 Director 驱动帧，在绘制阶段经 `root.jsb.ts` 进入 C++ Root。 | 按现行设计验证单一帧驱动与阶段顺序。 |
 | Asset | `assets.i` 直接导出 `addRef` 和 `refCount`。`asset.jsb.ts` 解析资源 URL、保存下载文件及调用 AssetManager 的自动回收。 | 资产管理器及纹理、图集等派生资源的手写接线分别清理。 |
-| SceneAsset | `assets.i` 绑定 `scene`。`scene-asset.jsb.ts` 注册类和序列化元数据。 | 依赖 Asset 薄壳的公共初始化。 |
-| Prefab | `prefab.jsb.ts` 捕获并执行脚本缓存计划，展开嵌套实例并负责组装事务。`instantiate.jsb.ts` 负责直接实例化时创建对象、复制字段和恢复引用，经现有 SWIG 绑定提交关系。 | `NativePrefabPlan.cpp` 通过现有 se 管理脚本工厂的 Native 缓存持有与释放，回滚后转交原始异常。纯 C++ 图保留原有复制与缓存。 |
+| SceneAsset | `scene-asset.jsb.ts` 适配 `scene` 属性及序列化元数据。 | 沿用 `d0a2554f5` 的 C++、JSB 和 SWIG 接线。 |
+| Prefab | `prefab.ts`、`utils.ts` 及 JSB 实例化入口处理克隆、嵌套展开和覆盖。 | 在 Native 平台核对脚本组装、共享引用与实例挂载。 |
 | Font、TTFFont、BitmapFont、LabelAtlas | 分别适配原生类型。`assets.i` 直接绑定 BitmapFont 的帧、字号及 `fntDataStr`。TTFFont 的文件路径、BitmapFont 的字形配置 JSON 转换留在薄壳。 | 依赖 Asset 薄壳的公共初始化和资源回收。 |
 | BufferAsset、TextAsset | 已直接适配原生类型和序列化元数据。SWIG 提供 BufferAsset 的 `_nativeAsset` 和 TextAsset 的 `text`。 | 随 Asset 公共初始化复验。 |
 
 Node／Component 的组件列表恢复、纹理／材质／图集的原生属性接线、内置组件的类登记和其余运行支撑仍须逐类核对并清理手写入口。Scene／Prefab 已通过正式包冷启动的用例与这些类型的公开面退场门禁分别记录。
 
 ### Windows Release 直接加载验收
+
+此处记录当时的播放器和导出产物。帧循环门禁以现行脚本 Director 设计为准。
 
 验证源码为 `c818ff62a4`。使用 CLI `build --platform windows` 从测试工程直接导出。启动 Scene 仅包含内置 Canvas、Camera、Widget 与 Sprite Prefab 实例，Camera 仅渲染 `UI_2D` 层。Prefab 引用 SpriteFrame 及其 PNG，工程没有用户脚本模块。CLI 输出中的空入口和引擎自带渲染模块照常保留。播放器读取 CLI 生成的整个 `data` 目录，27 个文件的路径和内容哈希与导出目录一致。
 

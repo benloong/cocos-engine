@@ -90,7 +90,8 @@ C++ `Component : CCObject` 和有序强引用数组在 P1 就已落地。工厂�
 
 - **C++ 对象模型。** Node 以强引用数组持有 Component。NodeActivator 处理层级和批次激活，ComponentScheduler 排序并执行内置 C++ 回调，CCObject 按既有阶段提交销毁。
 - **绑定与薄壳。** 每个在范围内的公开内置组件通过 SWIG 对应实际 C++ 类型，原有 se 管理包装身份。JSB 适配类 ID、原型、公开 API 及序列化元数据。
-- **加载期。** JSB 创建及组装未激活图，恢复字段、引用和拓扑，成功后交给 Native 提交。普通脚本在公开 API 边界操作同一批对象。
+- **加载期。** JSB 创建及组装未激活图，恢复字段、引用和拓扑，成功后由脚本 Director 处理场景切换与激活。普通脚本在公开 API 边界操作同一批对象。
+- **帧驱动。** Native 平台使用现有脚本 Director 推进各帧阶段，绘制阶段通过 `root.jsb.ts` 调用 C++ `Root::frameMove()`。组件生命周期的 Native 子系统由既有阶段入口调用。[帧循环设计](native-frame-runtime-plan.md#现行帧循环设计2026-12-08)
 - **线程。** 生命周期与场景图操作在引擎主线程执行，其他线程通过命令提交。
 
 ## 4. C++ 对象模型
@@ -272,14 +273,14 @@ enable/disable 由管理器统一操作，联动生命周期回调、定时器 p
 
 ### 6.5 帧阶段
 
-保持 Director 当前相对顺序：
+脚本 Director 保持现有阶段的相对顺序。已接入的 Native 回调由对应子系统在这些阶段执行。
 
 ```text
 BEFORE_UPDATE
-  Native ComponentScheduler.startPhase()
-  Native ComponentScheduler.updatePhase(dt)
+  ComponentScheduler.startPhase()
+  ComponentScheduler.updatePhase(dt)
   systems.update(dt)
-  Native ComponentScheduler.lateUpdatePhase(dt)
+  ComponentScheduler.lateUpdatePhase(dt)
 AFTER_UPDATE
   组件/对象延迟销毁提交
   systems.postUpdate(dt)
@@ -288,7 +289,7 @@ BEFORE_DRAW → 渲染
 
 startPhase 保留当前补调新组件 start 的处理边界；不能随意改为无限排空新增任务。update/lateUpdate 中新启用的组件在 lateUpdate 结束后登记并执行对应 start，其 update/lateUpdate 从后续帧开始。更深层嵌套新增情况以 P0 trace 和现有实现为准。
 
-Native Director 推进场景切换、激活及内置组件帧阶段。普通脚本通过公开 API 发起操作。默认事件留在 C++，保持每帧只推进一次，以及系统更新、事件与绘制的相对顺序。
+脚本 Director 推进场景切换、激活及各帧阶段。输入、系统更新、延迟销毁和绘制沿用现有接线。普通脚本通过公开 API 发起操作。
 
 ### 6.6 异常
 
@@ -437,11 +438,11 @@ Native 激活与帧调度按 C++ 虚函数和类型能力执行。脚本可以�
 
 **组装。** JSB 执行 Scene／Prefab 的反序列化和实例化，经生成绑定创建真实对象，恢复字段及共享或循环引用，展开嵌套 Prefab 并应用覆盖。JSB 决定父子关系、组件顺序和挂载时机，Native 执行相应 API 并持有实际关系。组装期间图保持未激活。C++ 不负责场景组装或包内 Prefab 的 `instantiate`。 [当前序列化入口](../cocos/serialization/index.jsb.ts) · [当前实例化入口](../cocos/serialization/instantiate.jsb.ts)
 
-**Prefab。** `instantiate(prefab)` 在 JSB 同步执行，返回未挂到场景的实例根。`prefab.jsb.ts` 执行缓存工厂并负责组装事务、根重定向和失败回滚。C++ 提供对象创建、字段写入、挂载和缓存持有。调用方挂到目标父节点后，由 Native 根据层级状态决定是否激活。 [Prefab 薄壳](../cocos/scene-graph/prefab/prefab.jsb.ts)
+**Prefab。** Native 平台复用脚本 `prefab.ts` 及现有 JSB 实例化入口。`instantiate(prefab)` 同步返回未挂到场景的实例根，嵌套展开、覆盖及引用恢复由脚本侧处理。Native 提供底层的创建和关系写入。挂载后按层级状态激活。[Prefab](../cocos/scene-graph/prefab/prefab.ts)
 
-**场景。** JSB 从 Bundle 取得 `SceneAsset`，完成未激活对象图的组装后将新场景交给 Native Director。Native 在等待提交期间持有该场景，按现有同步或帧末入口约定切换，并按基线顺序处理常驻节点、旧场景销毁、新场景激活和事件。Director 负责提交时机与 `tick`。
+**场景。** JSB 从 Bundle 取得 `SceneAsset`，脚本 Director 通过现有 `runSceneImmediate()` 或 `runScene()` 路径切换场景，编排常驻节点交接、旧场景销毁、新场景激活及相关事件。Native Scene 与 Node 执行相应对象操作并持有运行时图。
 
-**失败。** JSB 捕获创建、字段读取和恢复中抛出的原始值，按已完成的步骤撤销本次准备并传播对应异常。Native 挂载和撤销入口应能报告失败，保留从该脚本调用栈传播的异常。提交前的准备失败保留当前场景；提交后发生的回调异常、重入或部分状态变更沿用 Web 实测合同。已发布节点的组件替换及回滚仍作为独立入口验证。
+**失败。** 分别验证脚本组装失败与场景切换期间的失败。按现有入口和 Web 基线核对原始异常、当前场景、已执行的操作及临时引用释放。场景切换回调重入和已发布节点的组件替换分别验收。
 
 **Camera 与 Canvas。** Camera 薄壳负责相机配置及 `targetTexture` 资源引用的读写，Canvas 薄壳负责 `cameraComponent` 的可空组件引用。先恢复引用，再允许 Canvas 的 preload 使用相机。仅因 Canvas 依赖而自动补齐的 RenderRoot2D 不生成独立记录，由加载流程重建。显式添加的 RenderRoot2D 正常保存并在加载时复用。
 
@@ -449,9 +450,7 @@ Native 激活与帧调度按 C++ 虚函数和类型能力执行。脚本可以�
 
 ### 9.2 定时器
 
-现有独立脚本定时 API 可显式登记回调。由 Native Scheduler 持有队列，只有到期才调用。独立计时器另行验收，组件专用脚本计时桥随旧组件路径退场。
-
-Native Scheduler 不能替代 ComponentScheduler 的阶段和排序规则，两者职责分开。JS 回调身份、取消和引用管理沿用现有适配。
+现有脚本 Scheduler 保存独立定时任务，由脚本 Director 在系统阶段更新。按原有规则处理到期、取消和回调顺序。C++ 内置组件使用的 ComponentScheduler 负责生命周期阶段，两者各自独立。[Scheduler](../cocos/core/scheduler.ts)
 
 ### 9.3 平台与继承兼容性
 
@@ -522,7 +521,7 @@ C++ UIRenderer 继承 Component，集中维护颜色、材质、priority、混�
 
 现行实施与签收按 [R0–R8](native-binding-convergence-plan.md#实施顺序与阶段门禁)执行。R7 删除旧组件及兼容入口，R8 以正式导出的无用户自定义脚本包验收冷启动、Scene／Prefab 加载、纯内置主表和稳定性。下文 P0–P7、原用户组件或混合场景证据以及 ON/OFF 配置与回退命令均是历史记录。
 
-Director、输入、事件派发、系统与渲染提交按[整帧计划](native-frame-runtime-plan.md)推进，验收纯内置帧内与帧间零引擎 JS 和零 VM API 入口。
+Director、输入、事件派发、系统与渲染按[帧循环设计](native-frame-runtime-plan.md)验收。核对脚本 Director 的单一驱动入口、阶段顺序和 Native 对象的生命周期结果。
 
 以下 P0–P7 表格和子节均为历史归档，保留当时对用户组件及混合场景的实现与验收要求。
 
@@ -776,6 +775,6 @@ cmake -P native/tests/2d-poc/test-component-defaults.cmake
 - P6 在其余平台的类型声明兼容、UIRenderer 的 TS 派生类型查询、编辑器保存以及其余配置的序列化往返。
 - 按目标发布配置取得无用户自定义脚本包的冷启动、Scene／Prefab 加载、实际绘制与稳定性证据。平台覆盖及稳态执行按现行 R8 验收。
 - **性能（历史记录）。** P7 签收时记录的纯脚本实际启停帧约 28% 回退（OFF 0.6625 ms、ON 0.8695 ms，见[性能基线](native-component-release-performance.md)）保留为历史数据。当前计划不考虑性能收益，该数据既不用于否决已有签收，也不要求补纯 Native/混合场景的收益测量。需要性能结论时另行立项。
-- **零 JS 口径。** 纯内置帧与帧间零引擎 JS、零 VM API 入口。主动调用公开 API、加载期和现有独立回调单列。
+- **帧执行口径。** 非空纯内置场景逐帧核对脚本 Director 只推进一次且阶段顺序正确。按阶段记录脚本及 VM 入口，主动调用公开 API、加载期和现有独立回调单列。
 
 上述事项应产生可审查的验证结果；不能在未验证时将接口草图标记为已实现能力。
