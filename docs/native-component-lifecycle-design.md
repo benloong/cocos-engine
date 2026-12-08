@@ -53,7 +53,7 @@ Native 运行时由 C++ 管理发布范围内所有内置组件的生命周期�
 4. Native 的组件注册、构造、挂载及恢复入口拒绝脚本派生组件和未支持的组件类。
 5. Node 的 C++ Component 数组是运行时组件集合的唯一权威，JS 不维护独立可写副本。
 6. 同一个组件不能同时被 TS 与 C++ 两套生命周期系统调度。
-7. Native 平台通过 JSB 接入现有 TS 加载器和序列化系统，使用内置类 ID、序列化元数据和当前导出格式。JSB 编排 Scene 加载和 Prefab 实例化，在未激活的对象图上完成组装与准备失败后的清理。C++ 提供对象工厂、运行时属性、挂载和场景提交接口，不实现 `serialize` 或 `deserialize`。 [加载与提交合同](#91-序列化prefab-实例化与场景提交)
+7. Native 平台沿用脚本侧的 TS 资源加载器和序列化系统，使用内置类 ID、序列化元数据和当前导出格式。JSB 负责 Scene／Prefab 的反序列化、实例化、未激活图组装和失败回滚。C++ 提供底层 API、持有对象并负责场景提交与 `tick`。 [加载与提交合同](#91-序列化prefab-实例化与场景提交)
 8. 需要薄壳的公开 Asset、Node、Component 及其子类，各自使用一个对应的 `*.jsb.ts`。内部管理器和渲染后端留在 Native。兼容别名和旧安装入口随 R7 退场。
 9. SWIG 只导出用户公开 API 所需的类型及成员。Node、Sprite、Label、RichText、Scene、Director、Scheduler、Root 等 Native 类上以 `_` 开头的内部 API 由 C++ 调用，JSB 薄壳和用户脚本均不可见。活跃调用的迁移及删除按 [R7 脚本导出门禁](native-binding-convergence-plan.md#r7-native-内部-api-脚本导出门禁)验收。
 10. Node 组件数组采用引擎 IntrusivePtr；RefCounted 子类优先使用 IntrusivePtr，不使用 shared_ptr。标准库智能指针不再全面禁止，非 RefCounted 对象按实际所有权选择。新增 C++ 代码禁用 RTTI 与 C++ Exception；类型识别使用显式元数据/工厂，失败通过结果状态交付。JS 异常沿用原始 se 协议（`false` 返回、引擎挂起异常并向上传播），不新增 se 功能。
@@ -433,13 +433,13 @@ Native 激活与帧调度按 C++ 虚函数和类型能力执行。脚本可以�
 
 **保存。** 对公开的 Native Asset、Node、Component 及其子类，各自的 `.jsb.ts` 在绑定类型上注册现有类 ID、属性名和序列化元数据。TS 序列化器按这些元数据读取薄壳暴露的属性。Node 薄壳按 C++ 组件数组的顺序提供组件引用，组件与资源沿用现有实例 ID 和资源引用格式。普通字段复用通用读写逻辑。类有自定义格式时，在薄壳原型补齐 `_serialize`、`_deserialize`，可参照 [SpriteFrame 薄壳](../cocos/2d/assets/sprite-frame.jsb.ts)。
 
-**组装。** JSB 复用 TS 加载器和反序列化器，经生成绑定创建实际对象，解析引用，展开嵌套 Prefab 并应用覆盖。节点和组件挂载按记录顺序提交给 C++。组装期间保持对象图未激活，写入 `enabled` 不触发 `onEnable`。实例化或克隆时重新建立生命周期状态、队列登记。 [当前序列化入口](../cocos/serialization/index.jsb.ts) · [当前实例化入口](../cocos/serialization/instantiate.jsb.ts)
+**资源加载。** 脚本侧 `AssetManager` 和 `Bundle` 负责资源查找、加载调度和依赖处理。Native 提供文件读取、下载、解码等底层能力，并持有 Asset 和底层资源。
 
-**Prefab 职责边界。** `prefab.jsb.ts` 是组装事务入口，负责字段与共享、循环引用恢复、父子和组件关系、嵌套展开、覆盖、根重定向和失败回滚。Native 提供对象创建、引用持有和挂载操作，也可复制已组装的 Native 图及执行其缓存。JSB 在交给这些操作前提交待恢复关系。普通实例化和缓存命中均由 JSB 编排，Native 只能接收确定的操作及已解析的对象引用。 [Prefab 薄壳](../cocos/scene-graph/prefab/prefab.jsb.ts)
+**组装。** JSB 执行 Scene／Prefab 的反序列化和实例化，经生成绑定创建真实对象，恢复字段及共享或循环引用，展开嵌套 Prefab 并应用覆盖。JSB 决定父子关系、组件顺序和挂载时机，Native 执行相应 API 并持有实际关系。组装期间图保持未激活。C++ 不负责场景组装或包内 Prefab 的 `instantiate`。 [当前序列化入口](../cocos/serialization/index.jsb.ts) · [当前实例化入口](../cocos/serialization/instantiate.jsb.ts)
 
-**Prefab。** `instantiate(prefab)` 保持同步，返回未挂到场景的实例根。JSB 编排模板到实例的映射、字段恢复和引用修复，可复用 C++ 的对象创建、复制以及批量挂载能力。调用方挂到目标父节点后，由 Native 根据层级状态决定是否激活；Prefab 实例化不提前启动组件。
+**Prefab。** `instantiate(prefab)` 在 JSB 同步执行，返回未挂到场景的实例根。`prefab.jsb.ts` 执行缓存工厂并负责组装事务、根重定向和失败回滚。C++ 提供对象创建、字段写入、挂载和缓存持有。调用方挂到目标父节点后，由 Native 根据层级状态决定是否激活。 [Prefab 薄壳](../cocos/scene-graph/prefab/prefab.jsb.ts)
 
-**场景。** JSB 从 Bundle 取得 `SceneAsset`，完成未激活对象图的准备后将新场景交给 Native。Native 在等待提交期间持有该场景，按现有同步或帧末入口约定切换，并按基线顺序处理常驻节点、旧场景销毁、新场景激活和事件。Director 负责帧驱动与提交时机。资源查找、反序列化和 Prefab 展开留在加载入口。
+**场景。** JSB 从 Bundle 取得 `SceneAsset`，完成未激活对象图的组装后将新场景交给 Native Director。Native 在等待提交期间持有该场景，按现有同步或帧末入口约定切换，并按基线顺序处理常驻节点、旧场景销毁、新场景激活和事件。Director 负责提交时机与 `tick`。
 
 **失败。** JSB 捕获创建、字段读取和恢复中抛出的原始值，按已完成的步骤撤销本次准备并传播对应异常。Native 挂载和撤销入口应能报告失败，保留从该脚本调用栈传播的异常。提交前的准备失败保留当前场景；提交后发生的回调异常、重入或部分状态变更沿用 Web 实测合同。已发布节点的组件替换及回滚仍作为独立入口验证。
 
