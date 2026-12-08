@@ -393,16 +393,25 @@ public:
 %import "scene/Camera.h"
 %import "core/assets/RenderTexture.h"
 %ignore cc::Canvas::ensureRenderRoot;
-%ignore cc::Canvas::setViewBridge;
-%ignore cc::CameraComponent::setEventListener;
-%ignore cc::CameraComponent::Event;
+%ignore cc::Canvas::setViewMetrics;
+%ignore cc::Canvas::alignCamera;
+%ignore cc::CameraComponent::createCamera;
 %ignore cc::RenderRoot2D::RenderRoot2D(bool);
 %ignore cc::RenderRoot2D::getLifecycleHooks;
 %ignore cc::RenderRoot2D::getExecutionOrder;
 %ignore cc::RenderRoot2D::invokeOnLoad;
 %ignore cc::RenderRoot2D::isCanvasDependency;
 %include "2d/framework/RenderRoot2D.h"
+%typemap(out) const cc::Rect &getViewport {
+    se::HandleObject rect(se::Object::createPlainObject());
+    rect->setProperty("x", se::Value($1->x));
+    rect->setProperty("y", se::Value($1->y));
+    rect->setProperty("width", se::Value($1->width));
+    rect->setProperty("height", se::Value($1->height));
+    s.rval().setObject(rect);
+}
 %include "2d/framework/CameraComponent.h"
+%clear const cc::Rect &getViewport;
 %include "2d/framework/Canvas.h"
 %ignore cc::Widget::AlignmentState;
 %ignore cc::Widget::getAlignmentState;

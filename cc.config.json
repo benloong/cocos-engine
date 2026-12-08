@@ -352,6 +352,8 @@
                 "cocos/2d/renderer/native-2d.ts": "cocos/2d/renderer/native-2d.jsb.ts",
                 "cocos/2d/components/ui-opacity.ts": "cocos/2d/components/ui-opacity.jsb.ts",
                 "cocos/2d/framework/render-root-2d.ts": "cocos/2d/framework/render-root-2d.jsb.ts",
+                "cocos/2d/framework/canvas.ts": "cocos/2d/framework/canvas.jsb.ts",
+                "cocos/misc/camera-component.ts": "cocos/misc/camera-component.jsb.ts",
                 "cocos/2d/components/rich-text.ts": "cocos/2d/components/rich-text.jsb.ts",
                 "cocos/2d/components/sprite.ts": "cocos/2d/components/sprite.jsb.ts",
                 "cocos/2d/assembler/sprite/index.ts": "cocos/2d/assembler/sprite/index.jsb.ts",
