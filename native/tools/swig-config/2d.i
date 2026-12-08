@@ -284,9 +284,6 @@ static bool constructManagedComponent(se::State &s) {
 %ignore cc::Component::getComponentId;
 %ignore cc::Component::isManagedComponent;
 %ignore cc::Component::isEnabledInHierarchy;
-%ignore cc::Component::markScriptTimerTarget;
-%ignore cc::Component::isScriptTimerTarget;
-%ignore cc::Component::getTimerTargetKey;
 %ignore cc::Component::getKind;
 %ignore cc::Component::getLifecycleHooks;
 %ignore cc::Component::getExecutionOrder;

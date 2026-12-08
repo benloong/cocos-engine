@@ -7,11 +7,11 @@
 #include "2d/framework/Button.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
-#include "core/Director.h"
 #include "core/Root.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/input/NodePointerProcessor.h"
+#include "core/input/PointerEventDispatcher.h"
 #include "core/input/PointerInput.h"
 #include "core/input/TouchClaims.h"
 #include "core/scene-graph/Scene.h"
@@ -27,7 +27,7 @@ void check(bool value, const char *message) {
         std::abort();
     }
 }
-cc::PointerEventDispatcher &input() { return cc::Director::getInstance()->getPointerEvents(); }
+cc::PointerEventDispatcher &input() { return cc::PointerEventDispatcher::getInstance(); }
 struct Listener final : cc::RuntimeEventTarget::Listener {
     explicit Listener(std::function<bool(const cc::RuntimeEventTarget::Event &)> callback) : run(std::move(callback)) {}
     bool invoke(const cc::RuntimeEventTarget::Event &event) override { return run(event); }

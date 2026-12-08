@@ -50,6 +50,7 @@ public:
         std::vector<double> _claimed;
     };
     ~PointerEventDispatcher();
+    static PointerEventDispatcher &getInstance();
     PointerEventDispatcher() = default;
     PointerEventDispatcher(const PointerEventDispatcher&) = delete;
     PointerEventDispatcher& operator=(const PointerEventDispatcher&) = delete;

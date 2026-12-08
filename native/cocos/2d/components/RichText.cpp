@@ -30,7 +30,6 @@
 #include "2d/components/Label.h"
 #include "2d/components/Sprite.h"
 #include "2d/framework/UITransform.h"
-#include "core/Director.h"
 #include "core/component/NodeActivator.h"
 #include "core/input/PointerEvent.h"
 #include "core/input/PointerEventDispatcher.h"
@@ -226,7 +225,7 @@ void RichText::syncTouchListener(bool enabled) {
     input->listeners(false).on("touch-end", listener);
     listener->release();
     auto *service = input->getPointerDispatcher();
-    (service ? *service : Director::getInstance()->getPointerEvents()).retainNativeNode(_touchNode);
+    (service ? *service : PointerEventDispatcher::getInstance()).retainNativeNode(_touchNode);
 }
 bool RichText::handleTouch(const RuntimeEventTarget::Event &payload) {
     if (!_listening || !_handleTouchEvent || !_node) return true;

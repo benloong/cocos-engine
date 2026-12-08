@@ -24,12 +24,8 @@
 #pragma once
 
 #include <cstdint>
-#include <typeindex>
-#include <unordered_map>
-#include "base/RefCounted.h"
 //#include "3d/skeletal-animation/DataPoolManager.h"
 #include "bindings/event/EventDispatcher.h"
-#include "core/RootObjectPool.h"
 #include "core/event/Event.h"
 #include "core/memop/Pool.h"
 #include "renderer/pipeline/DebugView.h"
@@ -62,7 +58,7 @@ class Batcher2d;
 struct ISystemWindowInfo;
 class ISystemWindow;
 
-class Root final : public RefCounted {
+class Root final {
     IMPL_EVENT_TARGET(Root)
     DECLARE_TARGET_EVENT_BEGIN(Root)
     TARGET_EVENT_ARG0(BeforeCommit)
@@ -74,7 +70,7 @@ class Root final : public RefCounted {
 public:
     static Root *getInstance(); // cjh todo: put Root Managerment to Director class.
     explicit Root(gfx::Device *device);
-    ~Root() override;
+    ~Root();
 
     // @minggo IRootInfo seems is not use, and how to return Promise?
     void initialize(gfx::Swapchain *swapchain);
@@ -110,7 +106,7 @@ public:
      * 每帧执行函数
      * @param deltaTime 间隔时间
      */
-    bool frameMove(float deltaTime, int32_t totalFrames); // NOTE: c++ doesn't have a Director, so totalFrames need to be set from JS
+    void frameMove(float deltaTime, int32_t totalFrames); // NOTE: c++ doesn't have a Director, so totalFrames need to be set from JS
 
     /**
      * @zh
@@ -162,12 +158,11 @@ public:
 
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Model, T>::value>>
-    T *createModel(bool initialize = true) {
-        return createPooledObject<T>(_modelPools, initialize, [this] {
-            return ccnew RootObjectPool<scene::Model>([] { return ccnew T(); }, [](scene::Model *model) { model->destroy(); }, 10,
-                                                      [this](scene::Model *model) { if (_poolViews.model) _poolViews.model(this, model); },
-                                                      [this](scene::Model *model) { if (_poolViews.shrinkModel) return _poolViews.shrinkModel(model); model->destroy(); return true; });
-        });
+    T *createModel() {
+        // cjh TODO: need use model pool?
+        T *model = ccnew T();
+        model->initialize();
+        return model;
     }
 #endif
 
@@ -175,37 +170,15 @@ public:
 
 #ifndef SWIGCOCOS
     template <typename T, typename = std::enable_if_t<std::is_base_of<scene::Light, T>::value>>
-    T *createLight(bool initialize = true) {
-        return createPooledObject<T>(_lightPools, initialize, [this] {
-            return ccnew RootObjectPool<scene::Light>([] { return ccnew T(); }, [](scene::Light *light) { light->destroy(); }, 4,
-                                                      [this](scene::Light *light) { if (_poolViews.light) _poolViews.light(this, light); },
-                                                      [this](scene::Light *light) { if (_poolViews.shrinkLight) return _poolViews.shrinkLight(light); light->destroy(); return true; });
-        });
+    T *createLight() {
+        // TODO(xwx): need use model pool?
+        T *light = ccnew T();
+        light->initialize();
+        return light;
     }
 #endif
 
     void destroyLight(scene::Light *light);
-
-#ifndef SWIGCOCOS
-    void recycleLight(scene::Light *light);
-    void tryShrinkPools();
-    bool setPoolViews(void (*model)(Root *, scene::Model *), void (*light)(Root *, scene::Light *), bool (*shrinkModel)(scene::Model *), bool (*shrinkLight)(scene::Light *), bool (*added)(RootObjectPoolBase *), void (*removed)(RootObjectPoolBase *));
-    bool hasPooledModel(const scene::Model *model) const;
-    bool hasPooledLight(const scene::Light *light) const;
-    bool hasModelPool(const scene::Model *model) const;
-    bool hasLightPool(const scene::Light *light) const;
-    bool arePoolViewsReady() const { return !_poolViewsPending; }
-    bool returnModelToPool(scene::Model *model);
-    bool returnLightToPool(scene::Light *light);
-    scene::Model *createScriptModel(uint64_t key, std::function<scene::Model *()> factory);
-    scene::Light *createScriptLight(uint64_t key, std::function<scene::Light *()> factory);
-    bool returnScriptModel(uint64_t key, scene::Model *model);
-    bool returnScriptLight(uint64_t key, scene::Light *light);
-    bool hasScriptModelPool(uint64_t key) const;
-    bool hasScriptLightPool(uint64_t key) const;
-    bool aliasScriptModelPool(uint64_t key, std::function<scene::Model *()> factory);
-    bool aliasScriptLightPool(uint64_t key, const std::type_index &type, std::function<scene::Light *()> factory);
-#endif
 
     scene::Camera *createCamera() const;
     /**
@@ -332,57 +305,6 @@ private:
     void doXRFrameMove(int32_t totalFrames);
     void addWindowEventListener();
     void removeWindowEventListener();
-    void destroyPools();
-    bool registerPool(RootObjectPoolBase *pool);
-    bool containsPool(const RootObjectPoolBase *pool) const;
-    void forgetPool(RootObjectPoolBase *pool);
-
-#ifndef SWIGCOCOS
-    template <typename T, typename Map, typename Factory>
-    T *createPooledObject(Map &index, bool initialize, Factory makePool) {
-        using Pool = std::remove_pointer_t<typename Map::mapped_type>;
-        const std::type_index key(typeid(T));
-        IntrusivePtr<Pool> pool;
-        const auto found = index.find(key);
-        if (found == index.end()) {
-            IntrusivePtr<Pool> created(makePool());
-            const auto inserted = index.emplace(key, created.get());
-            pool = inserted.first->second;
-            if (inserted.second && !registerPool(pool)) return nullptr;
-        } else {
-            pool = found->second;
-        }
-        const auto stillRegistered = [&] {
-            const auto current = index.find(key);
-            return current != index.end() && current->second == pool.get();
-        };
-        auto *object = static_cast<T *>(pool->alloc());
-        if (!object || !stillRegistered()) return nullptr;
-        if (initialize) {
-            IntrusivePtr<T> owner(object);
-            object->initialize();
-            if (object->getRefCount() == 1 || !stillRegistered()) return nullptr;
-        }
-        return object;
-    }
-#endif
-
-    struct PoolViews {
-        void (*model)(Root *, scene::Model *);
-        void (*light)(Root *, scene::Light *);
-        bool (*shrinkModel)(scene::Model *);
-        bool (*shrinkLight)(scene::Light *);
-        bool (*added)(RootObjectPoolBase *);
-        void (*removed)(RootObjectPoolBase *);
-    };
-
-    std::unordered_map<std::type_index, RootObjectPool<scene::Model> *> _modelPools;
-    std::unordered_map<std::type_index, RootObjectPool<scene::Light> *> _lightPools;
-    std::unordered_map<uint64_t, RootObjectPool<scene::Model> *> _scriptModelPools;
-    std::unordered_map<uint64_t, RootObjectPool<scene::Light> *> _scriptLightPools;
-    PoolViews _poolViews{};
-    std::vector<IntrusivePtr<RootObjectPoolBase>> _pools;
-    bool _poolViewsPending{false};
 
     gfx::Device *_device{nullptr};
     gfx::Swapchain *_swapchain{nullptr};
@@ -391,7 +313,7 @@ private:
     IntrusivePtr<scene::RenderWindow> _curRenderWindow;
     IntrusivePtr<scene::RenderWindow> _tempWindow;
     ccstd::vector<IntrusivePtr<scene::RenderWindow>> _renderWindows;
-    pipeline::RenderPipeline *_pipeline{nullptr}; // Active legacy pipeline, owned by the runtime bridge.
+    IntrusivePtr<pipeline::RenderPipeline> _pipeline{nullptr};
     std::unique_ptr<render::PipelineRuntime> _pipelineRuntime;
     //    IntrusivePtr<DataPoolManager>                  _dataPoolMgr;
     ccstd::vector<IntrusivePtr<scene::RenderScene>> _scenes;

@@ -7,7 +7,6 @@
 #include "2d/framework/RenderRoot2D.h"
 #include "2d/framework/UITransform.h"
 #include "2d/framework/Widget.h"
-#include "core/Director.h"
 #include "core/component/NodeActivator.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
@@ -90,7 +89,6 @@ void Canvas::invokePreload() {
         if (_node) {
             if (auto *widget = _node->getComponent<Widget>()) widget->updateAlignment();
         }
-        Director::getInstance()->applyCanvasView(*this);
     }
     alignCamera();
 }
@@ -100,8 +98,6 @@ void Canvas::onEnable() {
     if (auto *root = ownedRoot()) root->setEnabled(true);
     if (_viewBridge) {
         _viewBridge(this, ENABLE);
-    } else {
-        Director::getInstance()->applyCanvasView(*this);
     }
 }
 

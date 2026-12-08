@@ -20,6 +20,12 @@ bool retainedCall(PointerEventDispatcher::Processor* processor, Function functio
     return function();
 }
 } // namespace
+
+PointerEventDispatcher &PointerEventDispatcher::getInstance() {
+    static PointerEventDispatcher dispatcher;
+    return dispatcher;
+}
+
 PointerEventDispatcher::Processor::Processor(Node* node) : Processor(node, false) {}
 PointerEventDispatcher::Processor::Processor(Node* node, bool routesNodeEvents)
 : _node(node), _retained(node && node->getRefCount() != 0), _routesNodeEvents(routesNodeEvents) {

@@ -762,7 +762,6 @@ void Node::clearOwnedComponents() {
     }
     // Physical destruction may run during GC or VM shutdown.
     for (Component *component : components) {
-        component->cancelTimers();
         component->releaseResources();
         component->_objFlags |= Flags::DESTROYED;
     }

@@ -4,39 +4,20 @@
 #include "2d/framework/WidgetManager.h"
 #include <algorithm>
 #include "2d/framework/Widget.h"
-#include "core/Director.h"
 #include "core/scene-graph/Scene.h"
 
 namespace cc {
+WidgetManager& WidgetManager::getInstance() {
+    static WidgetManager manager;
+    return manager;
+}
+
 WidgetManager::~WidgetManager() { shutdown(); }
 void WidgetManager::clearActive() {
     auto previous = std::move(_active); _active.clear();
     for (auto* widget : previous) widget->release();
 }
-void WidgetManager::install(RuntimeEventTarget& events) {
-    if (_events == &events) return;
-    if (_events) {
-        _events->off("director_after_update", _afterUpdate, reinterpret_cast<uintptr_t>(this));
-        _events->off("director_after_scene_launch", _afterScene, reinterpret_cast<uintptr_t>(this));
-    }
-    _events = &events;
-    struct Refresh final : RuntimeEventTarget::Listener {
-        WidgetManager* manager;
-        bool invoke(const RuntimeEventTarget::Event&) override { manager->refresh(Director::getInstance()->getScene()); return true; }
-    };
-    const auto add = [&](const char* name) {
-        auto* listener = new Refresh(); listener->addRef(); listener->manager = this;
-        listener->callback = reinterpret_cast<uintptr_t>(listener); listener->target = reinterpret_cast<uintptr_t>(this);
-        const auto id = listener->callback; _events->on(name, listener); listener->release(); return id;
-    };
-    _afterUpdate = add("director_after_update"); _afterScene = add("director_after_scene_launch");
-}
 void WidgetManager::shutdown() {
-    if (_events) {
-        _events->off("director_after_update", _afterUpdate, reinterpret_cast<uintptr_t>(this));
-        _events->off("director_after_scene_launch", _afterScene, reinterpret_cast<uintptr_t>(this));
-        _events = nullptr;
-    }
     clearActive(); _index = -1; _aligning = _orderDirty = false;
     _x = _y = _width = _height = 0;
 }

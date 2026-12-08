@@ -3,13 +3,6 @@
 // scene at the last means the suffix of binding function name, different modules should use unique name
 // Note: doesn't support number prefix
 %module(target_namespace="jsb") scene
-// Completion is a Native lifecycle result, not a change to the script API.
-%typemap(out) bool frameMove {
-    if (!$1) return false;
-}
-%typemap(out) bool tick {
-    if (!$1) return false;
-}
 
 // Disable some swig warnings, find warning number reference here ( https://www.swig.org/Doc4.1/Warnings.html )
 #pragma SWIG nowarn=503,302,401,317,402

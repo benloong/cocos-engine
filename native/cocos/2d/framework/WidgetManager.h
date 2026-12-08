@@ -10,16 +10,14 @@ namespace cc {
 class Node;
 class Scene;
 class Widget;
-class RuntimeEventTarget;
 
-// Owned by Director. Entries own one component reference, never a Node ref.
 class WidgetManager final {
 public:
+    static WidgetManager& getInstance();
     WidgetManager() = default;
     ~WidgetManager();
     WidgetManager(const WidgetManager&) = delete;
     WidgetManager& operator=(const WidgetManager&) = delete;
-    void install(RuntimeEventTarget& events);
     void shutdown();
     void add(Widget* widget);
     void remove(Widget* widget);
@@ -43,9 +41,6 @@ private:
     int64_t _index{-1}; // Shared cursor, including synchronous refresh reentry.
     bool _aligning{false};
     bool _orderDirty{false};
-    RuntimeEventTarget* _events{nullptr};
-    uint64_t _afterUpdate{0};
-    uint64_t _afterScene{0};
     double _x{0}, _y{0}, _width{0}, _height{0};
 };
 } // namespace cc

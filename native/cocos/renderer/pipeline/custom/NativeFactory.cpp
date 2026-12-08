@@ -31,7 +31,6 @@
 #include "NativePipelineTypes.h"
 #include "RenderInterfaceTypes.h"
 #include "RenderingModule.h"
-#include "core/Director.h"
 #include "core/Root.h"
 #include "details/GslUtils.h"
 #include "pipeline/custom/details/Pmr.h"
@@ -94,7 +93,7 @@ RenderingModule *initCompressedLayout(gfx::Device *device, const ccstd::vector<u
 }
 
 void forceResizeAllWindows() {
-    const auto *root = Director::getInstance()->getRoot();
+    const auto *root = Root::getInstance();
     if (!root) {
         return;
     }

@@ -31,7 +31,6 @@ import type { Root as JsbRoot } from './root';
 import type { RenderRoot2D } from './2d/framework/render-root-2d';
 import type { Batcher2D } from './2d/renderer/batcher-2d';
 import { NativeUIRendererManager } from './2d/renderer/native-2d';
-import { callNativeEvent, eventIdentity } from './core/event/native-event-bridge.jsb';
 
 declare const nr: any;
 declare const jsb: any;
@@ -57,50 +56,6 @@ export interface IRootInfo {
 }
 
 const rootProto: any = Root.prototype;
-const initializeNativeRoot = typeof jsb.Director?.prototype.adoptFrameDriver === 'function' ? rootProto.initialize : undefined;
-const rootsWithNativeListeners = new WeakSet<Root>();
-const generatedBatcher = !!initializeNativeRoot;
-if (generatedBatcher) {
-    const batcherOwners = new WeakMap<object, Root>();
-    const borrowBatcher = rootProto.getBatcher2D;
-    const getBatcher = function (this: Root): Batcher2D | null {
-        const batcher = borrowBatcher.call(this);
-        if (batcher) batcherOwners.set(batcher, this);
-        return batcher;
-    };
-    rootProto.getBatcher2D = getBatcher;
-}
-const generatedPools = !!initializeNativeRoot;
-const nativeCreateModel = rootProto.createModel;
-const nativeCreateLight = rootProto.createLight;
-const nativeDestroyModel = rootProto.destroyModel;
-const nativeDestroyLight = rootProto.destroyLight;
-const poolFactories = new WeakMap<object, Map<number, new () => object>>();
-const modelPrototype = jsb.Model.prototype;
-const lightPrototypes = new Map<new () => object, object>([
-    jsb.DirectionalLight, jsb.SphereLight, jsb.SpotLight, jsb.PointLight, jsb.RangedDirectionalLight,
-].filter(Boolean).map(Type => [Type, Type.prototype]));
-let stockDeviceGetter: (() => Device) | undefined;
-
-function poolCallback (callback: () => unknown): { ok: true; value: unknown } | { ok: false; error: unknown } {
-    try {
-        return { ok: true, value: callback() };
-    } catch (error) {
-        return { ok: false, error };
-    }
-}
-
-if (generatedPools) {
-    cclegacy.internal.rootPoolCallbacks = [
-        (root: object, key: number) => poolCallback(() => {
-            const Constructor = poolFactories.get(root)!.get(key)!;
-            return new Constructor();
-        }),
-        (object: object, destroy: () => void): void => { Reflect.apply(destroy, object, []); },
-        [jsb.Model, jsb.DirectionalLight, jsb.SphereLight, jsb.SpotLight, jsb.PointLight, jsb.RangedDirectionalLight]
-            .map(Type => [Type, Type?.prototype.destroy]),
-    ];
-}
 
 interface NativeBatcher extends Pick<Batcher2D, 'initialize' | 'addScreen' | 'sortScreens'> {
     _nativeObj: Batcher2D['nativeObj'];
@@ -109,10 +64,6 @@ interface NativeBatcher extends Pick<Batcher2D, 'initialize' | 'addScreen' | 'so
 }
 
 rootProto._createBatcher2D = function () {
-    if (generatedBatcher) {
-        this._batcher = this.getBatcher2D();
-        return;
-    }
     if (!this._batcher && cclegacy.internal.Batcher2D) {
         const batcher: NativeBatcher = new cclegacy.internal.Batcher2D(this);
         this._batcher = batcher;
@@ -140,7 +91,6 @@ Object.defineProperty(rootProto, 'batcher2D', {
     configurable: true,
     enumerable: true,
     get() {
-        if (generatedBatcher) return this.getBatcher2D();
         return this._batcher;
     },
 });
@@ -162,51 +112,23 @@ Object.defineProperty(rootProto, 'pipelineEvent', {
 });
 
 rootProto._ctor = function (device: Device) {
-    const pools = generatedPools;
-    if (pools) {
-        poolFactories.set(this, new Map());
-        Object.defineProperty(this, '_ccprivate$_poolWrappers', { value: Object.create(null) });
-    }
     this._device = device;
     this._dataPoolMgr = cclegacy.internal.DataPoolManager && new cclegacy.internal.DataPoolManager(device) as DataPoolManager;
-    if (!pools) {
-        this._modelPools = new Map();
-        this._lightPools = new Map();
-    }
+    this._modelPools = new Map();
+    this._lightPools = new Map();
     this._batcher = null;
     this._pipelineEvent = new PipelineEventProcessor();
-    if (!initializeNativeRoot) this._registerListeners();
+    this._registerListeners();
 };
 
 rootProto.initialize = function (info: IRootInfo) {
-    if (initializeNativeRoot) {
-        const installListeners = !rootsWithNativeListeners.has(this);
-        rootsWithNativeListeners.add(this);
-        initializeNativeRoot.call(this, deviceManager.swapchain, cclegacy.director.root === this, installListeners);
-    } else {
-        this._initialize(deviceManager.swapchain);
-    }
+    // TODO:
+    this._initialize(deviceManager.swapchain);
     const customJointTextureLayouts = settings.querySettings(Settings.Category.ANIMATION, 'customJointTextureLayouts') || [];
     this._dataPoolMgr?.jointTexturePool.registerCustomTextureLayouts(customJointTextureLayouts);
 };
 
 rootProto.createModel = function (ModelCtor) {
-    const factories = poolFactories.get(this);
-    if (factories) {
-        const key = eventIdentity(ModelCtor);
-        factories.set(key, ModelCtor);
-        const device = ModelCtor === jsb.Model && stockDeviceGetter &&
-            !Object.getOwnPropertyDescriptor(deviceManager, 'gfxDevice') &&
-            Object.getOwnPropertyDescriptor(Object.getPrototypeOf(deviceManager), 'gfxDevice')?.get === stockDeviceGetter
-            ? deviceManager.gfxDevice : undefined;
-        // Reading the descriptor keeps user getters on the actual construction path.
-        const ctor = device && Object.getOwnPropertyDescriptor(modelPrototype, '_ctor')?.value;
-        let model;
-        callNativeEvent(() => { model = nativeCreateModel.call(this, ModelCtor, key, device, ctor); });
-        if (!model) throw new TypeError('Root factory must construct a native Model');
-        model.initialize();
-        return model;
-    }
     let p = this._modelPools.get(ModelCtor);
     if (!p) {
         this._modelPools.set(ModelCtor, new Pool(() => new ModelCtor(), 10, (obj) => obj.destroy()));
@@ -217,20 +139,15 @@ rootProto.createModel = function (ModelCtor) {
     return model;
 };
 
+jsb.buildRenderPipeline = function () {
+    const director = cclegacy.director;
+    director.buildRenderPipeline();
+}
+
 rootProto.destroyModel = function (m) {
-    const constructor = m.constructor;
-    let returned;
-    if (poolFactories.has(this)) {
-        returned = nativeDestroyModel.call(this, m, constructor, eventIdentity(constructor));
-        if (returned === undefined) throw new TypeError('Root requires a native Model');
-    } else {
-        const pool = this._modelPools.get(constructor);
-        if (pool) {
-            pool.free(m);
-            returned = true;
-        }
-    }
-    if (returned) {
+    const p = this._modelPools.get(m.constructor);
+    if (p) {
+        p.free(m);
         if (m.scene) {
             m.scene.removeModel(m);
         }
@@ -241,18 +158,6 @@ rootProto.destroyModel = function (m) {
 };
 
 rootProto.createLight = function (LightCtor) {
-    const factories = poolFactories.get(this);
-    if (factories) {
-        const key = eventIdentity(LightCtor);
-        factories.set(key, LightCtor);
-        const prototype = lightPrototypes.get(LightCtor);
-        const stock = !!prototype && !Object.getOwnPropertyDescriptor(prototype, '_ctor');
-        let light;
-        callNativeEvent(() => { light = nativeCreateLight.call(this, LightCtor, key, stock); });
-        if (!light) throw new TypeError('Root factory must construct a native Light');
-        light.initialize();
-        return light;
-    }
     let l = this._lightPools.get(LightCtor);
     if (!l) {
         this._lightPools.set(LightCtor, new Pool(() => new LightCtor(), 4, (obj) => obj.destroy()));
@@ -264,9 +169,6 @@ rootProto.createLight = function (LightCtor) {
 };
 
 rootProto.destroyLight = function (l) {
-    if (poolFactories.has(this) && nativeDestroyLight.call(this, l, undefined, 0) === undefined) {
-        throw new TypeError('Root requires a native Light');
-    }
     if (l.scene) {
         switch (l.type) {
             case LightType.DIRECTIONAL:
@@ -292,19 +194,9 @@ rootProto.destroyLight = function (l) {
 };
 
 rootProto.recycleLight = function (l) {
-    const constructor = l.constructor;
-    let returned;
-    if (poolFactories.has(this)) {
-        returned = nativeDestroyLight.call(this, l, constructor, eventIdentity(constructor));
-        if (returned === undefined) throw new TypeError('Root requires a native Light');
-    } else {
-        const pool = this._lightPools.get(constructor);
-        if (pool) {
-            pool.free(l);
-            returned = true;
-        }
-    }
-    if (returned) {
+    const p = this._lightPools.get(l.constructor);
+    if (p) {
+        p.free(l);
         if (l.scene) {
             switch (l.type) {
                 case LightType.DIRECTIONAL:
@@ -400,5 +292,3 @@ rootProto.removeBatch = function (batch) {
 rootProto.removeBatches = function () {
     console.error('The Draw Batch class is implemented differently in the native platform and does not support this interface.');
 }
-
-stockDeviceGetter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(deviceManager), 'gfxDevice')?.get;

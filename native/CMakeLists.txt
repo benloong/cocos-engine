@@ -2263,14 +2263,10 @@ cocos_source_files(
     cocos/core/component/Component.cpp
     cocos/core/component/NodeActivator.cpp
     cocos/core/component/ComponentScheduler.cpp
-    cocos/core/Director.h
-    cocos/core/Director.cpp
     cocos/core/ViewLayout.cpp
     cocos/core/FrameMaintenance.h
     cocos/core/event/RuntimeEventTarget.h
     cocos/core/event/RuntimeEventTarget.cpp
-    cocos/core/Scheduler.h
-    cocos/core/Scheduler.cpp
     cocos/core/component/ScriptComponent.h
     cocos/core/scene-graph/Node.cpp
     cocos/core/scene-graph/Node.h
@@ -2294,8 +2290,6 @@ cocos_source_files(
     cocos/core/input/PointerInput.h
     cocos/core/input/PointerPacketCache.h
     cocos/core/input/PointerInput.cpp
-    cocos/core/input/Input.h
-    cocos/core/input/Input.cpp
     cocos/core/scene-graph/NodeEventProcessor.h
     cocos/core/scene-graph/NodeEnum.h
     cocos/core/scene-graph/Scene.cpp

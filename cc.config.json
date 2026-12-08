@@ -374,7 +374,6 @@
                 "cocos/core/math/index.ts": "cocos/core/math/index.jsb.ts",
                 "cocos/core/math/vec3.ts": "cocos/core/math/vec3.jsb.ts",
                 "cocos/core/memop/pool.ts": "cocos/core/memop/pool.jsb.ts",
-                "cocos/scene-graph/component-scheduler.ts": "cocos/scene-graph/component-scheduler.legacy.ts",
                 "cocos/scene-graph/component-event-handler.ts": "cocos/scene-graph/component-event-handler.jsb.ts",
                 "cocos/rendering/custom/framework.ts": "cocos/rendering/custom/framework.jsb.ts",
                 "cocos/2d/assembler/index.ts": "cocos/2d/assembler/index.jsb.ts",

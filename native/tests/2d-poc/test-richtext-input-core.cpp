@@ -6,7 +6,6 @@
 #include "2d/components/RichText.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
-#include "core/Director.h"
 #include "core/Root.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
@@ -73,7 +72,7 @@ int main() {
     state.rich->setLineHeight(20);
     state.rich->setString(markup);
     check(runtime.activateNode(host, true), "activate");
-    auto &input = cc::Director::getInstance()->getPointerEvents();
+    auto &input = cc::PointerEventDispatcher::getInstance();
     check(input.hasNativeNode(host) && host->getRuntimeEventProcessor()->has("touch-end"), "native listener and route");
     const auto overlap = [&] {
         check(host->getChildren().size() == 2, "two segments");

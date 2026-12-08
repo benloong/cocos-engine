@@ -2,9 +2,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
-#include "core/Director.h"
-#include "core/Root.h"
-#include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
 #include "core/data/DeferredDestroy.h"
@@ -60,8 +57,6 @@ void objectContract() {
     check(!cc::deferred::flush(), "native pre-destroy failure propagates");
     check(first->isValid() && second->isValid() && first->entered == 1 && second->entered == 0, "failed native commit stops before peer");
     check(first->getRefCount() == refs, "failed queue preserves its owning reference");
-    cc::Root root(nullptr);
-    check(!root.frameMove(0.1F, 1), "Root stops at failed cleanup before uninitialized render work");
     first->completed = true;
     check(cc::deferred::flush() && !first->isValid() && !second->isValid(), "native queued cleanup retries");
     check(first->getRefCount() + 1 == refs, "successful commit releases exactly one queue reference");
@@ -212,33 +207,6 @@ void scriptOverrideOwnership() {
     check(host->destroyImmediate() && host->getComponents().empty() && script->getRefCount() == 1, "logical Node destruction releases the slot once");
     cc::deferred::install(&callbacks);
 }
-void directorContract() {
-    cc::ComponentScheduler scheduler;
-    auto *director = cc::Director::getInstance();
-    director->shutdown();
-    static unsigned postUpdates = 0;
-    director->initialize(&scheduler, [](cc::Director::Stage stage, double) {
-        if (stage == cc::Director::Stage::SYSTEMS_POST_UPDATE) {
-            ++postUpdates;
-            return false;
-        }
-        return true;
-    });
-    director->startAnimation();
-    director->resume();
-    bool completed = false;
-    unsigned commits = 0;
-    cc::deferred::install(&callbacks);
-    cc::deferred::enqueueScript([&] { ++commits; return completed; });
-    const auto frames = director->getTotalFrames();
-    check(!director->tick(0.1) && commits == 1 && !postUpdates && director->getTotalFrames() == frames, "Director returns failed cleanup before post-update/frame completion");
-    completed = true;
-    check(!director->tick(0.1) && commits == 2 && postUpdates == 1, "cleanup recovery reaches next stage and preserves its failure result");
-    director->stopAnimation();
-    check(director->tick(0.1) && commits == 2, "stopped Director is an intentional no-op");
-    director->shutdown();
-    cc::deferred::install(nullptr);
-}
 } // namespace
 int main() {
     cc::deferred::install(&callbacks);
@@ -253,6 +221,5 @@ int main() {
     cc::deferred::install(nullptr);
     detachedAdapterContract();
     scriptOverrideOwnership();
-    directorContract();
-    std::puts("CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 director=1 VM=not-started");
+    std::puts("CLEANUP_RESULT_CONTRACT_OK object=1 component=5 node=3 failedParent=2 fifo=1 detached=1 VM=not-started");
 }

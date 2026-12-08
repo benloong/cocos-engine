@@ -102,9 +102,6 @@ public:
     // Older runtimes use the marker for selected script notifications. Native
     // scheduling also records a restored script uuid when it differs from the
     // runtime component identity; native components use their own identity.
-    void markScriptTimerTarget(const ccstd::string &key = {});
-    bool isScriptTimerTarget() const { return _scriptTimerTarget; }
-    const ccstd::string &getTimerTargetKey() const { return _timerTargetKey ? *_timerTargetKey : _componentId; }
     Kind getKind() const { return _kind; }
     virtual uint8_t getLifecycleHooks() const { return 0; }
     virtual int32_t getExecutionOrder() const { return 0; }
@@ -159,7 +156,6 @@ protected:
     virtual void invokeOnDisable() { onDisable(); }
     virtual void invokeOnDestroy() {}
     virtual void releaseResources() {}
-    void cancelTimers();
     bool onPreDestroy() final;
     Node *_node{nullptr};
     bool _enabled{true};
@@ -176,9 +172,7 @@ private:
     friend class NodeCloneContext;
     friend class ComponentScheduler;
     uint64_t _frameRegistration{0}; // Invalidates queued registration across disable/re-enable.
-    bool _scriptTimerTarget{false};
     const Kind _kind;
-    ccstd::string *_timerTargetKey{nullptr};
     friend class NodeActivator;
     friend class Node;
     bool cleanComponent(bool legacyHook);

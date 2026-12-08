@@ -40,13 +40,4 @@ struct ViewResize {
 
 ViewResize calculateViewResize(ViewScaleMode mode, double width, double height, double designWidth, double designHeight);
 
-class View final {
-public:
-    static View *getInstance();
-    void setDesignResolutionSize(double width, double height, int32_t resolutionPolicy);
-
-private:
-    View() = default;
-};
-
 } // namespace cc

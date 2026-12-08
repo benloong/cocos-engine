@@ -3,7 +3,7 @@
 ****************************************************************************/
 #include "2d/framework/Widget.h"
 #include <cmath>
-#include "core/Director.h"
+#include "2d/framework/WidgetManager.h"
 #include "core/scene-graph/NodeCloneContext.h"
 #include "core/scene-graph/NodeEventProcessor.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
@@ -13,7 +13,7 @@ namespace cc {
 
 CC_DEFINE_COMPONENT_CLASS(Widget, Component);
 namespace {
-WidgetManager& manager() { return Director::getInstance()->getWidgets(); }
+WidgetManager& manager() { return WidgetManager::getInstance(); }
 constexpr uint32_t OFFSET_FLAGS[]{Widget::TOP, Widget::BOTTOM, Widget::LEFT, Widget::RIGHT, Widget::CENTER, Widget::MID};
 constexpr const char* SIGNALS[]{"transform-changed", "size-changed", "anchor-changed"};
 // The original alignment passes share their position and inverse-transform

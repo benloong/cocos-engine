@@ -25,8 +25,6 @@
 #include "core/component/Component.h"
 
 #include <cstdlib>
-#include "core/Director.h"
-#include "core/Scheduler.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
@@ -75,24 +73,11 @@ ccstd::string Component::nextComponentId() {
 }
 
 Component::~Component() {
-    delete _timerTargetKey;
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (_node != nullptr) {
         _node->removeUIComponent(this);
     }
 #endif
-}
-
-void Component::markScriptTimerTarget(const ccstd::string &key) {
-    _scriptTimerTarget = true;
-    if (key.empty()) return;
-    if (key == _componentId) {
-        delete _timerTargetKey;
-        _timerTargetKey = nullptr;
-    } else if (_timerTargetKey)
-        *_timerTargetKey = key;
-    else
-        _timerTargetKey = new ccstd::string(key);
 }
 
 bool Component::invokeActivation(Hook hook, bool /*batch*/) {
@@ -186,15 +171,6 @@ bool Component::destroyImmediate() {
     return CCObject::destroyImmediate();
 }
 
-void Component::cancelTimers() {
-    if (auto *timers = Director::getInstance()->getScheduler()) {
-        // A native callback's destructor may replace the Director scheduler.
-        timers->addRef();
-        timers->unscheduleAllForTarget(getTimerTargetKey());
-        timers->release();
-    }
-}
-
 bool Component::onPreDestroy() {
 #if !defined(CC_NATIVE_COMPONENT_API)
     const auto *runtime = deferred::runtime();
@@ -221,7 +197,6 @@ bool Component::preDestroyBase() {
 }
 
 bool Component::cleanComponent(bool legacyHook) {
-    cancelTimers();
     const auto *runtime = deferred::runtime();
     if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::TIMERS, _node)) return false;
     if (auto *activator = NodeActivator::getRuntime()) {

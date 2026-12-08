@@ -7,11 +7,10 @@
 #include <string>
 #include <stdexcept>
 #include "2d/framework/Widget.h"
+#include "2d/framework/WidgetManager.h"
 #include "2d/components/Mask.h"
-#include "core/Director.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ComponentScheduler.h"
-#include "core/Scheduler.h"
 #include "core/scene-graph/Scene.h"
 #include "core/scene-graph/NodeScriptTransformState.h"
 #include "core/scene-graph/NodeEventProcessor.h"
@@ -28,16 +27,15 @@ struct Arena {
     cc::Scene* scene{new cc::Scene("widget core")};
     Arena() {
         scene->addRef(); runtime.setFrameScheduler(&scheduler); cc::NodeActivator::setRuntime(&runtime);
-        cc::Director::getInstance()->setScene(scene);
+        cc::Node::setScene(scene);
         manager().setVisibleRect(10, 20, 640, 480);
     }
     ~Arena() {
         runtime.activateNode(scene, false);
         manager().shutdown();
-        cc::Director::getInstance()->setScene(nullptr);
         scene->destroyImmediate(); scene->release(); cc::NodeActivator::setRuntime(nullptr);
     }
-    static cc::WidgetManager& manager() { return cc::Director::getInstance()->getWidgets(); }
+    static cc::WidgetManager& manager() { return cc::WidgetManager::getInstance(); }
     cc::Node* node(cc::Node* parent, const char* name) {
         auto* value = new cc::Node(name); value->addRef(); parent->addChild(value); value->release(); return value;
     }
@@ -95,6 +93,7 @@ void mutableIteration() {
     auto* second = a.node(parent, "second"); auto* two = second->addComponent<cc::Widget>();
     one->setAlignFlags(cc::Widget::LEFT | cc::Widget::RIGHT); two->setAlignFlags(cc::Widget::LEFT);
     a.activate();
+    std::string trace;
     std::string trace;
     first->getComponent<cc::UITransform>()->on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) {
         if (trace.empty()) { trace += 'a'; one->destroyImmediate(); two->setLeft(31); }
@@ -278,17 +277,10 @@ void nativeNodeDestruction() {
     auto* physical = new cc::Node("physical cleanup"); physical->addRef();
     auto* retainedComponent = physical->addComponent<Native>(&trace); retainedComponent->addRef();
     a.runtime.activateNode(physical, true);
-    auto* clocks = new cc::core::Scheduler(); clocks->addRef(); cc::Director::getInstance()->setScheduler(clocks);
-    auto* target = new cc::core::Scheduler::Target(retainedComponent->getTimerTargetKey()); target->addRef();
-    struct Timer final : cc::core::Scheduler::Callback { bool called{false}; bool invoke(double) override { called = true; return true; } };
-    auto* timer = new Timer(); timer->addRef(); timer->identity = 7;
-    clocks->schedule(target, timer, 0, 0, 0, false);
-    physical->release(); clocks->tick(1);
-    check(!clocks->isScheduled(target->key, timer->identity) && !timer->called, "physical cleanup cancels timers");
+    physical->release();
     check(!retainedComponent->isValid() && !retainedComponent->getNode()
         && trace == "parent:event;child:event;child:component;parent:component;", "physical cleanup skips user lifecycle hooks");
-    retainedComponent->release(); target->release(); timer->release();
-    cc::Director::getInstance()->setScheduler(nullptr); clocks->release();
+    retainedComponent->release();
 }
 void managerHooksAndReentry() {
     Arena a;
@@ -299,30 +291,17 @@ void managerHooksAndReentry() {
     auto* second = a.node(parent, "reentrant second"); second->setPosition(0, 0, 9);
     auto* two = second->addComponent<cc::Widget>(); two->setAlignMode(cc::Widget::ALWAYS); two->setAlignFlags(cc::Widget::LEFT);
     a.activate();
-    struct Trace final : cc::RuntimeEventTarget::Listener {
-        std::string* trace;
-        char value;
-        bool invoke(const cc::RuntimeEventTarget::Event&) override { *trace += value; return true; }
-    };
     std::string trace;
-    auto& events = cc::Director::getInstance()->getEvents();
-    const auto listen = [&](char value) {
-        auto* listener = new Trace(); listener->addRef(); listener->trace = &trace; listener->value = value;
-        listener->callback = static_cast<uint64_t>(value);
-        events.on("director_after_update", listener); listener->release();
-    };
-    listen('b'); Arena::manager().install(events); Arena::manager().install(events); listen('e');
     first->getComponent<cc::UITransform>()->on<cc::UITransform::LayoutChanged>([&](cc::UITransform*) {
         trace += 'a'; a.refresh();
     });
-    events.emit("director_after_update");
-    check(trace == "bae" && near(first->getPosition().z, 9) && near(second->getPosition().z, 9), "native hook order and original shared scratch on reentry");
+    a.refresh();
+    check(trace == "a" && near(first->getPosition().z, 9) && near(second->getPosition().z, 9), "original shared scratch on reentry");
     check(!one->getDirty() && !two->getDirty() && !Arena::manager().isAligning(), "nested refresh completes original shared cursor");
-    two->setLeft(25); events.emit("director_after_scene_launch");
-    check(near(second->getPosition().x, -75), "scene launch native alignment hook");
+    two->setLeft(25); a.refresh();
+    check(near(second->getPosition().x, -75), "dirty widget aligns on refresh");
     Arena::manager().shutdown();
-    check(!events.has("director_after_scene_launch") && Arena::manager().getActiveCount() == 0, "manager shutdown releases hooks and entries");
-    events.removeAll("director_after_update");
+    check(Arena::manager().getActiveCount() == 0, "manager shutdown releases entries");
 }
 void flagsAndConversion() {
     Arena a;
@@ -371,6 +350,5 @@ void numericMatrix() {
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     lifecycle(); mutableIteration(); typedEventMutation(); retainedAlignmentState(); nativeActivationSignals(); nativeInputState(); activationLastOwner(); nativeNodeDestruction(); managerHooksAndReentry(); flagsAndConversion(); numericMatrix();
-    cc::Director::getInstance()->shutdown();
     std::printf("WIDGET_CORE_OK {\"noVM\":true,\"lifecycle\":true,\"mutableIteration\":true,\"typedEventMutation\":true,\"managerHooksAndReentry\":true,\"conversion\":true,\"numericCases\":1152}\n");
 }

@@ -16,14 +16,13 @@
 #include "bindings/manual/jsb_node_events.h"
 #include "bindings/manual/jsb_node_shell.h"
 #include "bindings/manual/jsb_touch.h"
-#include "core/Director.h"
 #include "core/Root.h"
-#include "core/Scheduler.h"
 #include "core/assets/ImageAsset.h"
 #include "core/assets/Texture2D.h"
 #include "core/assets/TextureCube.h"
 #include "core/component/NodeActivator.h"
 #include "core/input/NodePointerProcessor.h"
+#include "core/input/PointerInput.h"
 #include "core/input/TouchClaims.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeEventProcessor.h"
@@ -175,22 +174,6 @@ static bool dispatchNativeNodeSignals(se::State& s) {
     return true;
 }
 SE_BIND_FUNC(dispatchNativeNodeSignals)
-static bool runNativeSystems(se::State& s) {
-    if (s.args().size() != 2 || !s.args()[0].isBoolean() || !s.args()[1].isNumber()) return false;
-    const auto phase = s.args()[0].toBoolean() ? cc::core::System::Phase::POST_UPDATE : cc::core::System::Phase::UPDATE;
-    s.rval().setBoolean(cc::Director::getInstance()->getSystems().run(phase, s.args()[1].toDouble()));
-    return true;
-}
-SE_BIND_FUNC(runNativeSystems)
-static bool isNativeSchedulerSystem(se::State& s) {
-    bool found = false;
-    for (auto* system : cc::Director::getInstance()->getSystems().getSystems()) {
-        if (dynamic_cast<cc::core::Scheduler*>(system)) found = true;
-    }
-    s.rval().setBoolean(found);
-    return true;
-}
-SE_BIND_FUNC(isNativeSchedulerSystem)
 // Deliberately use a raw V8 property read: API-entry callbacks miss getter/trap
 // execution here. Precise coverage must still observe their function bodies.
 static unsigned propertyEntries;
@@ -298,24 +281,6 @@ static bool runNativeFrameMaintenance(se::State& s) {
 }
 SE_BIND_FUNC(runNativeFrameMaintenance)
 
-static bool countNativePooledModels(se::State &s) {
-    const auto &args = s.args();
-    auto *root = cc::Director::getInstance()->getRoot();
-    if (!root || args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isArray()) return false;
-    auto *models = args[0].toObject();
-    uint32_t length = 0;
-    if (!models->getArrayLength(&length)) return false;
-    uint32_t count = 0;
-    for (uint32_t index = 0; index < length; ++index) {
-        se::Value view;
-        cc::scene::Model *model = nullptr;
-        if (!models->getArrayElement(index, &view) || !sevalue_to_native(view, &model, nullptr) || !model) return false;
-        if (root->hasPooledModel(model)) ++count;
-    }
-    s.rval().setUint32(count);
-    return true;
-}
-SE_BIND_FUNC(countNativePooledModels)
 // Diagnostic application only: drive the real host queue inside a JS caller
 // so the test can verify the original exception and the following RAF task.
 static bool pumpNativeFrameTasks(se::State& s) {
@@ -442,20 +407,6 @@ static DesktopAction desktopAction;
 static constexpr const char *desktopActions[]{"press", "release", "resize", "touch-start", "touch-move", "touch-end", "touch-restart", "touch-cancel",
                                               "key-press", "key-repeat", "key-release"};
 
-class DesktopKeyboardListener final : public cc::RuntimeEventTarget::Listener {
-public:
-    explicit DesktopKeyboardListener(const char *type) : _type(type) {}
-
-    bool invoke(const cc::RuntimeEventTarget::Event &payload) override {
-        if (!payload.keyboardEvent || !cc::RuntimeEventTarget::isNativeDispatch()) return false;
-        std::printf("R7_DESKTOP_KEY %s %d %d\n", _type, payload.keyboardEvent->key, static_cast<int>(payload.keyboardEvent->action));
-        return true;
-    }
-
-private:
-    const char *_type;
-};
-
 static void CALLBACK deliverDesktopAction(HWND hwnd, UINT, UINT_PTR timer, DWORD) {
     KillTimer(hwnd, timer);
     RECT client{};
@@ -516,15 +467,6 @@ static bool scheduleDesktopAction(se::State &s) {
     const auto selected = std::find(std::begin(desktopActions), std::end(desktopActions), action);
     if (selected == std::end(desktopActions)) return false;
     desktopAction = static_cast<DesktopAction>(selected - std::begin(desktopActions));
-    if (desktopAction == DesktopAction::KEY_PRESS) {
-        for (const auto *type : {"keydown", "key-pressing", "keyup"}) {
-            auto *listener = new DesktopKeyboardListener(type);
-            listener->addRef();
-            listener->callback = reinterpret_cast<uintptr_t>(listener);
-            cc::Director::getInstance()->getInputEvents().on(type, listener);
-            listener->release();
-        }
-    }
     auto *manager = cc::BasePlatform::getPlatform()->getInterface<cc::ISystemWindowManager>();
     auto *window = manager ? manager->getWindow(1) : nullptr;
     if (!window) return false;
@@ -541,7 +483,7 @@ static bool runNativeNodeMouse(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 4 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isNumber() || !s.args()[3].isNumber()) return false;
     const auto type = s.args()[1].toString();
-    auto& input = cc::Director::getInstance()->getPointerEvents();
+    auto& input = cc::PointerEventDispatcher::getInstance();
     auto* root = cc::Root::getInstance();
     auto* batcher = root ? root->getBatcher2D() : nullptr;
     auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
@@ -587,7 +529,7 @@ SE_BIND_FUNC(runNativeNodeMouse)
 static bool runNativeNodeTouch(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 5 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isNumber() || !s.args()[3].isNumber() || !s.args()[4].isNumber()) return false;
-    auto& input = cc::Director::getInstance()->getPointerEvents();
+    auto& input = cc::PointerEventDispatcher::getInstance();
     auto* root = cc::Root::getInstance();
     auto* batcher = root ? root->getBatcher2D() : nullptr;
     auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
@@ -646,18 +588,18 @@ static bool pointerEnvironment(uint32_t windowId, cc::input::PointerInput::Envir
     result.height = window->getViewSize().height;
     result.pixelRatio = cc::Device::getDevicePixelRatio();
     if (!result.pixelRatio) result.pixelRatio = 1;
-    result.frameTime = cc::Director::getInstance()->getFrameStartTime();
+    result.frameTime = 0.0;
     return true;
 }
 static bool pointerDeliver(cc::PointerEvent& event) {
     bool next = true;
-    return cc::Director::getInstance()->getPointerEvents().dispatch(event, next);
+    return cc::PointerEventDispatcher::getInstance().dispatch(event, next);
 }
 static bool runNativePointerInput(se::State& s) {
     cc::Node* node = nullptr;
     if (s.args().size() != 3 || !sevalue_to_native(s.args()[0], &node, nullptr) || !node || !s.args()[1].isString() || !s.args()[2].isObject() || !s.args()[2].toObject()->isArray()) return false;
     const auto type = s.args()[1].toString();
-    auto& source = cc::Director::getInstance()->getPointerInput();
+    static cc::input::PointerInput source;
     auto* root = cc::Root::getInstance();
     auto* batcher = root ? root->getBatcher2D() : nullptr;
     auto* camera = batcher ? batcher->getFirstRenderCamera(node) : nullptr;
@@ -699,7 +641,7 @@ static bool runNativePointerInput(se::State& s) {
 #endif
     if (!ok) {
         source.reset();
-        cc::Director::getInstance()->getPointerEvents().onThrowException();
+        cc::PointerEventDispatcher::getInstance().onThrowException();
     }
     s.rval().setString(std::to_string(ok) + "," + std::to_string(mouseProbeEntries) + "," + std::to_string(source.touchCount()));
     return true;
@@ -728,9 +670,9 @@ static bool runNativeTouchCore(se::State& s) {
         cc::PointerEvent event;
         event.setOriginalTouch(touch);
         touch->setTouchInfo(97.5, 25.25, -26.5);
-        touch->setPoint(31.125, -32.25, cc::Director::getInstance()->getFrameStartTime());
-        touch->setPreviousPoint(21.25, -22.75, cc::Director::getInstance()->getFrameStartTime());
-        auto* clone = touch->clone(cc::Director::getInstance()->getFrameStartTime());
+        touch->setPoint(31.125, -32.25, 0.0);
+        touch->setPreviousPoint(21.25, -22.75, 0.0);
+        auto* clone = touch->clone(0.0);
         clone->addRef();
         valid = event.getOriginalTouch()->getID() == 97.5 && clone->getID() == 97.5 && clone->point()->x == 31.125;
         clone->release();
@@ -915,19 +857,17 @@ static bool registerProbe(se::Object* global) {
     if (!global->defineFunction("readNativeActivationDepth", _SE(readNativeActivationDepth))) return false;
     if (!global->defineFunction("saveNativeHeapSnapshot", _SE(saveNativeHeapSnapshot))) return false;
     if (!global->defineFunction("pumpNativeFrameTasks", _SE(pumpNativeFrameTasks))) return false;
-    if (!global->defineFunction("countNativePooledModels", _SE(countNativePooledModels))) return false;
 #if defined(CC_NATIVE_WIDGET_PROBE)
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseWidgetNativeProbe);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook(releaseOwnershipClaims);
 #endif
-    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("runNativeSystems", _SE(runNativeSystems)) && global->defineFunction("isNativeSchedulerSystem", _SE(isNativeSchedulerSystem)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
+    return global->defineFunction("beginComponentPerf", _SE(beginWindow)) && global->defineFunction("endComponentPerf", _SE(endWindow)) && global->defineFunction("dispatchNativeNodeEvent", _SE(dispatchNativeNodeEvent)) && global->defineFunction("mutateNativeNodeTransform", _SE(mutateNativeNodeTransform)) && global->defineFunction("dispatchNativeNodeSignals", _SE(dispatchNativeNodeSignals)) && global->defineFunction("probeNativeProperty", _SE(probeNativeProperty)) && global->defineFunction("probeNativeObjectOps", _SE(probeNativeObjectOps)) && global->defineFunction("readNativeChildOrder", _SE(readNativeChildOrder)) && global->defineFunction("setNativeUIOrder", _SE(setNativeUIOrder)) && global->defineFunction("readNativeRenderState", _SE(readNativeRenderState)) && global->defineFunction("mutateNativeUILayout", _SE(mutateNativeUILayout)) && global->defineFunction("runNativeFrameMaintenance", _SE(runNativeFrameMaintenance)) && global->defineFunction("runNativePointerIngress", _SE(runNativePointerIngress)) && global->defineFunction("runNativePointerCallback", _SE(runNativePointerCallback)) && global->defineFunction("inspectNativeCallbacks", _SE(inspectNativeCallbacks))
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32)
            && global->defineFunction("runNativePointerOS", _SE(runNativePointerOS))
            && global->defineFunction("scheduleDesktopAction", _SE(scheduleDesktopAction))
 #endif
            && global->defineFunction("runNativeNodeMouse", _SE(runNativeNodeMouse)) && global->defineFunction("runNativeNodeTouch", _SE(runNativeNodeTouch)) && global->defineFunction("runNativePointerInput", _SE(runNativePointerInput)) && global->defineFunction("makeNativeTouch", _SE(makeNativeTouch)) && global->defineFunction("runNativeTouchCore", _SE(runNativeTouchCore)) && global->defineFunction("runNativeNodeTouchState", _SE(runNativeNodeTouchState)) && global->defineFunction("retainNativeNodeTouchState", _SE(retainNativeNodeTouchState)) && global->defineFunction("runNativeBatcher", _SE(runNativeBatcher))
 #if defined(CC_NATIVE_WIDGET_PROBE)
-           && global->defineFunction("runNativeWidgetOperations", _SE(runNativeWidgetOperations)) && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe)) && global->defineFunction("nativeOwnershipClaim", _SE(nativeOwnershipClaim))
+           && global->defineFunction("nativeNodeShellProbe", _SE(nativeNodeShellProbe)) && global->defineFunction("nativeOwnershipClaim", _SE(nativeOwnershipClaim))
 #endif
         ;
 }

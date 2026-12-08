@@ -10,12 +10,9 @@
 #include "2d/framework/UITransform.h"
 #include "2d/renderer/Batcher2d.h"
 #include "2d/renderer/RenderEntity.h"
-#include "core/Director.h"
 #include "core/FrameMaintenance.h"
 #include "core/Root.h"
-#include "core/Scheduler.h"
 #include "core/SystemScheduler.h"
-#include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
 #include "core/event/RuntimeEventTarget.h"
 #include "core/scene-graph/Node.h"
@@ -53,14 +50,6 @@ struct TestSystem final : cc::core::System {
     static int alive;
 };
 int TestSystem::alive{0};
-struct TimerCallback final : cc::core::Scheduler::Callback {
-    explicit TimerCallback(std::function<bool(double)> callback) : callback(std::move(callback)) { ++alive; }
-    ~TimerCallback() override { --alive; }
-    bool invoke(double elapsed) override { return callback(elapsed); }
-    std::function<bool(double)> callback;
-    static int alive;
-};
-int TimerCallback::alive{0};
 void on(cc::RuntimeEventTarget &events, const char *name, uint64_t id, std::function<bool()> callback, bool once = false, uint64_t target = 1) {
     auto *listener = new Listener(std::move(callback));
     listener->addRef();
@@ -314,94 +303,6 @@ int main() {
         parent->release();
     }
     {
-        auto *clock = new cc::core::Scheduler();
-        clock->addRef();
-        auto *director = cc::Director::getInstance();
-        director->setScheduler(clock);
-        require(clock->getRefCount() == 2, "Director scheduler ownership");
-        cc::NodeActivator activator({
-            [](cc::Component *, bool) { require(false, "native timers called script schedule bridge"); return false; },
-            [](cc::Node *, bool) { return true; },
-        });
-        cc::NodeActivator::setRuntime(&activator);
-        auto *host = new cc::Node("native timer owner");
-        host->addRef();
-        host->setActiveInHierarchy(true);
-        auto *component = cc::Component::create<cc::Component>();
-        require(host->attachComponent(component) && activator.activateComponent(component), "native timer component activation");
-        int calls = 0;
-        auto *callback = new TimerCallback([&](double) { ++calls; return true; });
-        callback->addRef();
-        callback->identity = 42;
-        clock->schedule(new cc::core::Scheduler::Target(component->getTimerTargetKey()), callback, 0, std::numeric_limits<double>::max(), 0, false);
-        clock->tick(0);
-        require(activator.setEffectiveEnabled(component, false) && clock->isTargetPaused(component->getTimerTargetKey()), "native disable pauses timer");
-        clock->tick(1);
-        require(calls == 0, "disabled native component timer fired");
-        require(activator.setEffectiveEnabled(component, true), "native enable resumes timer");
-        clock->tick(0.1);
-        require(calls == 1, "native resumed callback");
-        clock->unscheduleAllForTarget(component->getTimerTargetKey());
-        component->markScriptTimerTarget("restored-native-target");
-        clock->schedule(new cc::core::Scheduler::Target(component->getTimerTargetKey()), callback, 0, 0, 0, false);
-        auto *replacement = new cc::core::Scheduler();
-        replacement->schedule(new cc::core::Scheduler::Target(component->getTimerTargetKey()), callback, 0, 0, 0, false);
-        director->setScheduler(replacement);
-        require(clock->getRefCount() == 1, "replacing scheduler released previous ownership");
-        activator.setEffectiveEnabled(component, false);
-        require(replacement->isTargetPaused(component->getTimerTargetKey()) && !clock->isTargetPaused(component->getTimerTargetKey()), "lifecycle used stale Director scheduler");
-        component->destroyImmediate();
-        require(!replacement->isScheduled("restored-native-target", 42), "destroy left native component timer");
-        clock->clear();
-        component->release();
-        host->release();
-        cc::NodeActivator::setRuntime(nullptr);
-        director->setScheduler(nullptr);
-        callback->release();
-        clock->release();
-        require(TimerCallback::alive == 0, "native component timer references leaked");
-    }
-    {
-        cc::core::Scheduler timers;
-        auto *target = new cc::core::Scheduler::Target("native clock");
-        target->addRef();
-        std::vector<double> elapsed;
-        auto *callback = new TimerCallback([&](double value) { elapsed.push_back(value); return true; });
-        callback->addRef();
-        callback->identity = 1;
-        timers.schedule(target, callback, 0.25, 1, 0.5, false);
-        require(timers.tick(0) && elapsed.empty(), "native timer initialization without VM");
-        require(timers.tick(0.6) && elapsed == std::vector<double>{0.6}, "native delay delivers elapsed double");
-        require(timers.tick(0.2) && elapsed == std::vector<double>({0.6, 0.3}) && !timers.isScheduled(target->key, 1), "native repeat/residual and cancellation");
-        timers.schedule(target, callback, 0, std::numeric_limits<double>::max(), 0, false);
-        timers.tick(0);
-        timers.setPaused(target->key, true);
-        timers.tick(10);
-        require(elapsed.size() == 2 && timers.isTargetPaused(target->key), "paused timer does not advance");
-        timers.setPaused(target->key, false);
-        timers.setTimeScale(2);
-        timers.tick(0.1);
-        require(elapsed.back() == 0.2, "native clock scale");
-        timers.unscheduleAllForTarget(target->key);
-        callback->callback = [&](double value) { timers.unscheduleAllForTarget(target->key); return false; };
-        timers.schedule(target, callback, 0, 0, 0, false);
-        timers.tick(0);
-        require(!timers.tick(0.1) && !timers.isScheduled(target->key, 1), "self cancellation through failed callback");
-        timers.clear();
-        callback->release();
-        target->release();
-        require(TimerCallback::alive == 0, "timer current/reference cleanup leaked");
-        auto *clearingTarget = new cc::core::Scheduler::Target("clear while firing");
-        auto *clearing = new TimerCallback([&](double) { timers.clear(); return true; });
-        clearing->identity = 2;
-        auto *removed = new TimerCallback([](double) { require(false, "clear left another timer runnable"); return true; });
-        removed->identity = 3;
-        timers.schedule(clearingTarget, clearing, 0, 0, 0, false);
-        timers.schedule(clearingTarget, removed, 0, 0, 0, false);
-        timers.tick(0);
-        require(timers.tick(0.1) && TimerCallback::alive == 0, "clear retains and then releases only the firing timer");
-    }
-    {
         cc::SystemScheduler systems;
         std::string calls;
         using Phase = cc::core::System::Phase;
@@ -615,54 +516,5 @@ int main() {
     destroyedTarget->release();
     ancestor->release();
     require(Listener::alive == 0, "active destruction ancestry leaked");
-    {
-        auto *director = cc::Director::getInstance();
-        director->shutdown();
-        cc::ComponentScheduler components;
-        int inputStages = 0;
-        static int *observedStages;
-        observedStages = &inputStages;
-        const auto observeStages = +[](cc::Director::Stage stage, double) {
-            if (stage == cc::Director::Stage::INPUT) ++*observedStages;
-            return true;
-        };
-        director->initialize(&components, observeStages);
-        std::string phases;
-        on(director->getEvents(), "director_begin_frame", 1, [&] { phases += 'b'; return true; });
-        on(director->getEvents(), "director_before_update", 2, [&] { phases += 'u'; return true; });
-        bool acceptInput = true;
-        on(director->getInputEvents(), "keydown", 3, [&] {
-            phases += 'i';
-            return acceptInput;
-        });
-        const auto enqueueKey = [director](int key) {
-            cc::KeyboardEvent event;
-            event.key = key;
-            event.action = cc::KeyboardEvent::Action::PRESS;
-            director->enqueuePlatformKeyboard(event);
-        };
-        enqueueKey(65);
-        director->tick(0.25);
-        require(phases == "biu" && inputStages == 1 && director->getTotalFrames() == 1, "keyboard input precedes the stage observer and update");
-        phases.clear();
-        acceptInput = false;
-        enqueueKey(66);
-        director->tick(0.25);
-        require(phases == "bi" && inputStages == 1 && director->getTotalFrames() == 1, "failed input aborts this frame before update");
-        phases.clear();
-        acceptInput = true;
-        enqueueKey(67);
-        director->pause();
-        director->tick(0.25);
-        require(phases == "bi" && inputStages == 2 && director->getTotalFrames() == 2, "paused frames still process native input");
-        enqueueKey(68);
-        director->shutdown();
-        director->initialize(&components, observeStages);
-        phases.clear();
-        director->tick(0.25);
-        require(phases.empty() && inputStages == 3, "shutdown clears the pending input and old listeners");
-        director->shutdown();
-        observedStages = nullptr;
-    }
     std::puts("NATIVE_RUNTIME_EVENTS_OK");
 }
