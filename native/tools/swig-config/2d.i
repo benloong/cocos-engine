@@ -47,11 +47,6 @@
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_assets_auto.h"
 #include <cmath>
-
-template <class T>
-static bool constructManagedComponent(se::State &s) {
-    return false;
-}
 %}
 
 // ----- Ignore Section ------
@@ -116,6 +111,8 @@ static bool constructManagedComponent(se::State &s) {
 %ignore cc::RenderEntity::updateInheritedOpacity;
 %ignore cc::UIRenderer::getMaterial;
 %ignore cc::UIRenderer::getLifecycleHooks;
+%ignore cc::UIRenderer::getColorBits;
+%ignore cc::UIRenderer::updateRendererForScript;
 %ignore cc::Sprite::getExecutionOrder;
 %ignore cc::Sprite::onWorldTransformDirty;
 %ignore cc::RenderEntity::getDynamicRenderDrawInfo;
@@ -289,12 +286,9 @@ static bool constructManagedComponent(se::State &s) {
 %ignore cc::Component::getExecutionOrder;
 %ignore cc::Component::destroy;
 %ignore cc::Component::destroyImmediate;
+%ignore cc::Component::preDestroyBase;
 %ignore cc::Component::onUITransformChanged;
 %ignore cc::Component::onWorldTransformDirty;
-%rename(_onPreDestroy) cc::Component::preDestroyBase;
-%typemap(out) bool preDestroyBase {
-    if (!$1) return false;
-}
 %include "core/component/Component.h"
 %include "2d/framework/UIComponentType.h"
 // Keep the JS callback alive exactly as long as the native mutation hook.
@@ -332,10 +326,6 @@ static bool constructManagedComponent(se::State &s) {
 %ignore cc::UITransform::queueSiblingOrder;
 %ignore cc::UITransform::clearSiblingOrder;
 %ignore cc::UITransform::applySiblingOrder;
-%exception cc::UITransform::UITransform() {
-    if (constructManagedComponent<cc::UITransform>(s)) return true;
-    $action
-}
 %exception cc::UITransform::hitTest {
     auto *transform = SE_THIS_OBJECT<cc::UITransform>(s);
     const auto &args = s.args();
@@ -372,10 +362,6 @@ static bool constructManagedComponent(se::State &s) {
 %extend cc::UITransform {
     bool hitTest(const se::Value &screenPoint, const se::Value &windowId = se::Value::Undefined, const se::Value &worldPoint = se::Value::Undefined);
 }
-%exception cc::UIOpacity::UIOpacity() {
-    if (constructManagedComponent<cc::UIOpacity>(s)) return true;
-    $action
-}
 %include "2d/framework/UITransform.h"
 %clear cc::Rect getSelfBoundingBoxToWorld;
 %clear cc::Vec3;
@@ -391,13 +377,10 @@ public:
 %extend cc::UIRendererManager {
     UIRendererManager() { return &cc::UIRendererManager::getInstance(); }
 }
-%exception cc::UIRenderer::UIRenderer() {
-    if (constructManagedComponent<cc::UIRenderer>(s)) return true;
-    $action
-}
 %include "2d/framework/UIRenderer.h"
 %import "scene/Camera.h"
 %import "core/assets/RenderTexture.h"
+%ignore cc::Canvas::ensureRenderRoot;
 %ignore cc::Canvas::setViewBridge;
 %ignore cc::CameraComponent::setEventListener;
 %ignore cc::CameraComponent::Event;
@@ -405,18 +388,7 @@ public:
 %ignore cc::RenderRoot2D::getLifecycleHooks;
 %ignore cc::RenderRoot2D::getExecutionOrder;
 %ignore cc::RenderRoot2D::invokeOnLoad;
-%exception cc::RenderRoot2D::RenderRoot2D() {
-    if (constructManagedComponent<cc::RenderRoot2D>(s)) return true;
-    $action
-}
-%exception cc::CameraComponent::CameraComponent() {
-    if (constructManagedComponent<cc::CameraComponent>(s)) return true;
-    $action
-}
-%exception cc::Canvas::Canvas() {
-    if (constructManagedComponent<cc::Canvas>(s)) return true;
-    $action
-}
+%ignore cc::RenderRoot2D::isCanvasDependency;
 %include "2d/framework/RenderRoot2D.h"
 %include "2d/framework/CameraComponent.h"
 %include "2d/framework/Canvas.h"
@@ -426,10 +398,6 @@ public:
 %ignore cc::Widget::getExecutionOrder;
 %ignore cc::Widget::onUITransformChanged;
 %ignore cc::Widget::onDetach;
-%exception cc::Widget::Widget() {
-    if (constructManagedComponent<cc::Widget>(s)) return true;
-    $action
-}
 %include "2d/framework/Widget.h"
 %ignore cc::Button::ColorState;
 %ignore cc::Button::getColorState;
@@ -459,18 +427,6 @@ public:
 %ignore cc::ToggleContainer::getCheckHandlers;
 %ignore cc::ToggleContainer::ensureValidState;
 %ignore cc::ToggleContainer::onDetach;
-%exception cc::Button::Button() {
-    if (constructManagedComponent<cc::Button>(s)) return true;
-    $action
-}
-%exception cc::Toggle::Toggle() {
-    if (constructManagedComponent<cc::Toggle>(s)) return true;
-    $action
-}
-%exception cc::ToggleContainer::ToggleContainer() {
-    if (constructManagedComponent<cc::ToggleContainer>(s)) return true;
-    $action
-}
 %include "2d/framework/Button.h"
 %include "2d/framework/Toggle.h"
 %include "2d/framework/ToggleContainer.h"
@@ -480,23 +436,7 @@ public:
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
 %include "2d/components/Sprite.h"
-%exception cc::Label::Label() {
-    if (constructManagedComponent<cc::Label>(s)) return true;
-    $action
-}
 %include "2d/components/Label.h"
-%exception cc::RichText::RichText() {
-    if (constructManagedComponent<cc::RichText>(s)) return true;
-    $action
-}
 %include "2d/components/RichText.h"
-%exception cc::Graphics::Graphics() {
-    if (constructManagedComponent<cc::Graphics>(s)) return true;
-    $action
-}
 %include "2d/components/Graphics.h"
-%exception cc::Mask::Mask() {
-    if (constructManagedComponent<cc::Mask>(s)) return true;
-    $action
-}
 %include "2d/components/Mask.h"
