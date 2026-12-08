@@ -66,6 +66,10 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         child.owner = source;
         const nested = { name: 'nested' };
         nested.self = nested;
+        const bytes = new Uint8Array([4, 17]);
+        const wide = 2n ** 90n + 7n;
+        const asset = new cc.SpriteFrame();
+        Object.assign(source, { bytes, sameBytes: bytes, wide, token: failure, asset });
         let reject = true;
         Object.defineProperty(source, 'alias', {
             enumerable: true,
@@ -90,10 +94,13 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const clone = cc.instantiate(source);
         const shared = clone !== source && clone.child.owner === clone && clone.alias === clone.child;
         const reentrant = clone.nested !== nested && clone.nested.self === clone.nested && game._isCloning === previous;
-        if (!(original && restored && shared && reentrant)) {
+        const scriptValues = clone.bytes !== bytes && clone.sameBytes === clone.bytes && clone.bytes[1] === 17
+            && clone.wide === wide && clone.token === failure && clone.asset === asset;
+        asset.destroy();
+        if (!(original && restored && shared && reentrant && scriptValues)) {
             throw new Error(JSON.stringify({ original, cleanup, shared, reentrant }));
         }
-        return { case: caseName, status: 'observed', trace: [original, restored, shared, reentrant], states: {} };
+        return { case: caseName, status: 'observed', trace: [original, restored, shared, reentrant, scriptValues], states: {} };
     }
 
     if (caseName === 'r7-prefab-cache-projection') {

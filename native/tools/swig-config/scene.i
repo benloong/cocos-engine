@@ -868,10 +868,7 @@ CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
 #ifdef CC_SWIG_NATIVE_DIRECTOR
 %exception cc::Node::instantiate {
     const auto &args = s.args();
-    return cc::bindings::instantiate(args[0], args.size() > 1 ? args[1] : se::Value::Undefined, s.rval());
-}
-%extend cc::Node {
-    static void instantiate(const se::Value &source, const se::Value &parent = se::Value::Undefined);
+    return cc::bindings::instantiateNode(arg1, args[0], args.size() > 1 && args[1].toBoolean(), s.rval());
 }
 #endif
 // Keep Node ownership alive while conversion runs wrapper constructors. A

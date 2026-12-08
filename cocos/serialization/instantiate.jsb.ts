@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 import { DEV } from 'internal:constants';
 import { instantiate as sharedInstantiate } from './instantiate.legacy';
-import { cclegacy, getError, isCCObject, misc, warn } from '../core';
+import { cclegacy, CCObjectFlags, editorExtrasTag, getError, isCCObject, misc, warn } from '../core';
 import { Node } from '../scene-graph/node';
 import { commitNativeNodeAssembly } from '../scene-graph/node.jsb';
 import { Component } from '../scene-graph/component';
@@ -9,11 +9,141 @@ import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 
 declare const jsb: any;
 
+// A native clone supplies the identities allocated by the C++ graph copier.
+// Ordinary script clones retain the explicit root redirect and temporary
+// marker contract, with cleanup local to each invocation.
+function createCloneSession (parent?: Node | Component, nativePairs?: Array<[object, object]>, nativeFields: string[] = []) {
+    const identities = new Map(nativePairs);
+    const markers: any[] = [];
+    const fieldsToSkip = new Set(nativeFields);
+    const isObject = (value: unknown): value is object => value !== null && typeof value === 'object';
+    const classValues = (ctor: any): string[] | undefined => ctor?.hasOwnProperty?.('__values__') ? ctor.__values__ : undefined;
+
+    function remember (source: any, target: any, array: boolean): void {
+        if (nativePairs) {
+            identities.set(source, target);
+        } else {
+            if (array) source._iN$t = target;
+            else cclegacy.js.value(source, '_iN$t', target, true);
+            markers.push(source);
+        }
+    }
+
+    function reference (value: any): any {
+        if (identities.has(value)) return identities.get(value);
+        if (nativePairs && (value instanceof cclegacy.Node || value instanceof cclegacy.Component)) return value;
+        return value._iN$t || cloneNested(value);
+    }
+
+    function enumerate (source: any, target: any, nodePayload = false): void {
+        remember(source, target, false);
+        const props = classValues(source.constructor);
+        const skip = (name: string): boolean => nodePayload && (fieldsToSkip.has(name) || cclegacy.Node.__values__.includes(name));
+        if (props) {
+            for (let i = 0; i < props.length; ++i) {
+                const name = props[i];
+                if (skip(name)) continue;
+                const value = source[name];
+                if (isObject(value)) {
+                    const initial = target[name];
+                    if (initial instanceof cclegacy.ValueType && initial.constructor === value.constructor) initial.set(value);
+                    else target[name] = reference(value);
+                } else {
+                    target[name] = value;
+                }
+            }
+        } else {
+            for (const name in source) {
+                if (!source.hasOwnProperty(name) || skip(name)) continue;
+                if (name.charCodeAt(0) === 95 && name.charCodeAt(1) === 95 && name !== '__type__' && name !== '__prefab') continue;
+                const value = source[name];
+                if (isObject(value)) {
+                    if (value !== target) target[name] = reference(value);
+                } else {
+                    target[name] = value;
+                }
+            }
+        }
+        if (source instanceof cclegacy.Object) target._objFlags &= CCObjectFlags.PersistentMask;
+    }
+
+    function cloneNested (source: any): any {
+        if (source instanceof cclegacy.ValueType) return source.clone();
+        if (source instanceof cclegacy.Asset) return source;
+        const typed = ArrayBuffer.isView(source);
+        if (typed || Array.isArray(source)) {
+            const array = source as any;
+            const length = array.length;
+            const target = typed ? Reflect.construct(source.constructor, [length]) : new Array(length);
+            remember(source, target, true);
+            for (let i = 0; i < length; ++i) {
+                const value = array[i];
+                target[i] = !typed && isObject(value) ? reference(value) : value;
+            }
+            return target;
+        }
+        if (source._objFlags & CCObjectFlags.Destroyed) return null;
+        const ctor = source.constructor;
+        let target: any;
+        if (classValues(ctor)) {
+            if (parent instanceof cclegacy.Component) {
+                if (source instanceof cclegacy.Node || source instanceof cclegacy.Component) return source;
+            } else if (parent instanceof cclegacy.Node) {
+                if (source instanceof cclegacy.Node && !source.isChildOf(parent) && !source[editorExtrasTag]?.mountedRoot) return source;
+                if (source instanceof cclegacy.Component && source.node && !source.node.isChildOf(parent)) return source;
+            }
+            target = new ctor();
+        } else if (ctor === Object) {
+            target = {};
+        } else if (!ctor) {
+            target = Object.create(null);
+        } else {
+            return source;
+        }
+        enumerate(source, target);
+        return target;
+    }
+
+    return {
+        clone (source: any): any {
+            let failed = false;
+            try {
+                const target = source._iN$t ? source._iN$t : source.constructor ? new source.constructor() : Object.create(null);
+                enumerate(source, target);
+                return target;
+            } catch (error) {
+                failed = true;
+                throw error;
+            } finally {
+                for (const object of markers) {
+                    try {
+                        object._iN$t = null;
+                    } catch (error) {
+                        if (!failed) throw error;
+                    }
+                }
+            }
+        },
+        copyField (source: any, target: any, name: string): void {
+            const value = source[name];
+            target[name] = isObject(value) ? reference(value) : value;
+        },
+        copyNode (source: any, target: any): void {
+            if (source.constructor !== cclegacy.Node) enumerate(source, target, true);
+        },
+    };
+}
+
+cclegacy.internal.createNativeNodeClone = createCloneSession;
+
 function cloneFields (source: object, parent?: Node | Component): any {
     if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
     if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
-    if (source === parent && source instanceof Node) commitNativeNodeAssembly(source);
-    return jsb.Node.instantiate(source, parent);
+    if (source === parent && source instanceof Node) {
+        commitNativeNodeAssembly(source);
+        return jsb.Node.instantiate(source);
+    }
+    return createCloneSession(parent).clone(source);
 }
 
 function instantiateNative (original: any, internalForce?: boolean): any {

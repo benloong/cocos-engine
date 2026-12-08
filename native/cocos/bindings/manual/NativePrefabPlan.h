@@ -6,8 +6,12 @@ namespace se {
 class Value;
 } // namespace se
 
+namespace cc {
+class Node;
+}
+
 namespace cc::bindings {
-bool instantiate(const se::Value &source, const se::Value &parent, se::Value &result);
+bool instantiateNode(Node *node, const se::Value &source, bool isSynced, se::Value &result);
 } // namespace cc::bindings
 #if SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     #include <v8.h>
