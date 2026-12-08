@@ -1,0 +1,66 @@
+{
+  "status": "passed",
+  "profile": "Windows x64 Release",
+  "productBaseline": "f638dc31a6",
+  "fixture": "native/tests/2d-poc/test-prefab-core.cpp",
+  "fixtureSHA256": "f5ec7f54334f6e2b3656455e899f66448152c3b37943dc01e360a853acaaf7df",
+  "obsoleteTopologyImportRemovedIn": "714c24c096",
+  "configurations": {
+    "ON": {
+      "buildLog": "native/tests/2d-poc/build/r7-prefab-core-fixture-on-build.log",
+      "runLog": "native/tests/2d-poc/build/r7-prefab-core-fixture-on-run.log",
+      "executableSHA256": "5225d17a0c229abb93d3edf5cb6cc6597cf3cfe5db52dcb046b90102aed239c5",
+      "coverage": {
+        "cycles": 50,
+        "vm": false,
+        "cachePolicies": 3,
+        "cacheCycles": 150,
+        "defaultPatches": 2,
+        "redirectCycles": 50,
+        "orderedCycles": 50,
+        "nativeFieldCycles": 50,
+        "componentFieldCycles": 50,
+        "cacheBackendCycles": 50,
+        "transformMemberCycles": 50,
+        "automaticRuntimeCycles": 50,
+        "preparedGraphCycles": 50,
+        "sharedRegistryCycles": 50,
+        "sharedKernelCycles": 50,
+        "componentTopologyCycles": 50,
+        "sourceDiscoveryCycles": 50,
+        "precollectedCycles": 50,
+        "discoveryDepth": 20000,
+        "batchDepth": 20000
+      },
+      "legacyScriptAdapterCases": false
+    },
+    "OFF": {
+      "buildLog": "native/tests/2d-poc/build/r7-prefab-core-fixture-off-build.log",
+      "runLog": "native/tests/2d-poc/build/r7-prefab-core-fixture-off-run.log",
+      "executableSHA256": "1d5347d757cbbb7d6709fdc5c9b3fd0cf61dee7cb43dc80cca8f29deff3dad70",
+      "coverage": {
+        "cycles": 50,
+        "vm": false,
+        "cachePolicies": 3,
+        "cacheCycles": 150,
+        "defaultPatches": 2,
+        "redirectCycles": 50,
+        "orderedCycles": 50,
+        "nativeFieldCycles": 50,
+        "componentFieldCycles": 50,
+        "cacheBackendCycles": 50,
+        "transformMemberCycles": 50,
+        "automaticRuntimeCycles": 50,
+        "preparedGraphCycles": 50,
+        "sharedRegistryCycles": 50,
+        "sharedKernelCycles": 50,
+        "componentTopologyCycles": 50,
+        "sourceDiscoveryCycles": 50,
+        "precollectedCycles": 50,
+        "discoveryDepth": 20000,
+        "batchDepth": 20000
+      },
+      "legacyScriptAdapterCases": true
+    }
+  }
+}

@@ -960,6 +960,8 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 
 `57ba9a6bf9` 移除 `NativePrefabPlan.cpp` 的直接 V8 依赖。Windows Release 复验缓存引用与 GC、原始异常与重入、两次 VM 的 34 次默认值操作、Scene／Prefab 专项及实窗 14 项检查。39 项主表中 36 项与冻结 Web 基线一致，另三项在两端均无夹具入口。正式包 27 个文件逐一核对一致，142 个非空帧及 141 个帧间区间均为零引擎 JS、零 VM API 入口。历史独立 C++ 夹具仍引用 `714c24c096` 移除的拓扑导入接口，维持既有编译失败。[验收记录](acceptance/native-r7-20261207/prefab-se-runtime.json)
 
+独立 C++ 夹具已移除废弃的子节点拓扑导入用例，保留现行组件列表事务及其回滚。Windows Release 的 Native 启用和回退配置均完成纯 C++ 图复制与三种 Native 缓存策略共 150 轮验收，两端均未创建脚本 VM。历史脚本适配夹具只在回退配置运行。Prefab 的脚本实例化和组装仍由 JSB 负责。[独立夹具验收](acceptance/native-r7-20261207/prefab-core-fixture.json)
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。

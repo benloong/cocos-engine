@@ -10,7 +10,9 @@
 #include "core/assets/Prefab.h"
 #include "core/component/ComponentScheduler.h"
 #include "core/component/NodeActivator.h"
-#include "core/component/ScriptComponent.h"
+#if !defined(CC_NATIVE_COMPONENT_API)
+    #include "core/component/ScriptComponent.h"
+#endif
 #include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/NodeCloneContext.h"
@@ -165,114 +167,6 @@ void sourceDiscovery() {
         node->destroyImmediate();
         node->release();
     }
-}
-void topologyProjection() {
-    using Topology = cc::NodeCloneTopology;
-    struct State {
-        std::unordered_map<cc::Node *, std::vector<cc::Node *>> staged;
-        cc::Node *current{nullptr};
-        cc::Node *restage{nullptr};
-        int finishes{0};
-        bool rejectProjection{false};
-        cc::Node *retireRoot{nullptr}, *retireA{nullptr}, *retireB{nullptr};
-        std::vector<ccstd::string> order;
-        std::vector<uint32_t> reads;
-    } state;
-    const Topology::Projection projection{
-        &state,
-        [](void *data, cc::Node *node, bool &pending) {
-            auto &state = *static_cast<State *>(data);
-            state.current = node;
-            pending = state.staged.find(node) != state.staged.end();
-            return true;
-        },
-        [](void *data, cc::Node *, uint32_t index, bool &inside, cc::Node *&child) {
-            auto &state = *static_cast<State *>(data);
-            const auto &children = state.staged.at(state.current);
-            inside = index < children.size();
-            if (inside) {
-                state.reads.push_back(index);
-                child = children[index];
-            }
-            return true;
-        },
-        [](void *data, cc::Node *node) {
-            auto &state = *static_cast<State *>(data);
-            ++state.finishes;
-            if (state.restage) {
-                state.staged[node] = {state.restage};
-                state.restage = nullptr;
-            } else
-                state.staged.erase(node);
-            return true;
-        },
-        [](void *data, cc::Node *node) {
-            auto &state = *static_cast<State *>(data);
-            state.order.push_back(node->getName());
-            if (state.rejectProjection) return false;
-            if (node == state.retireRoot) {
-                state.retireA->release();
-                state.retireB->release();
-            }
-            if (node == state.retireA) state.retireRoot->_setChildren(nullptr, 0);
-            return true;
-        }};
-    for (int cycle = 0; cycle < 50; ++cycle) {
-        cc::Node root("root");
-        int destroyed = 0;
-        auto *a = new CountedNode(destroyed), *b = new CountedNode(destroyed);
-        a->addRef();
-        b->addRef();
-        a->setName("a");
-        b->setName("b");
-        state = {};
-        state.staged[&root] = {a, b};
-        check(Topology::import(&root, projection) == Topology::Error::NONE && state.order == std::vector<ccstd::string>{"root", "a", "b"}, "core imports staged child order before per-node component projections");
-        check(root.getRefCount() == 0 && a->getRefCount() == 2 && b->getRefCount() == 2 && !a->getParent(), "projection leases balance without claiming a stack root or inventing parent fields");
-        root._setChildren(nullptr, 0);
-        state = {};
-        state.staged[&root] = {a, a, b};
-        check(Topology::import(&root, projection) == Topology::Error::REPEATED_CHILD && state.reads == std::vector<uint32_t>{0, 1} && root.getChildren().empty(), "duplicate validation stops before subsequent reads or topology writes");
-        check(a->getRefCount() == 1 && b->getRefCount() == 1, "rejected projection releases temporary claims");
-        state = {};
-        state.staged[&root] = {&root};
-        check(Topology::import(&root, projection) == Topology::Error::REPEATED_CHILD && root.getRefCount() == 0, "staged ancestor cycle rejected without retaining a stack object");
-        cc::Node stackChild;
-        state = {};
-        state.staged[&root] = {&stackChild};
-        check(Topology::import(&root, projection) == Topology::Error::INVALID_NODE && !stackChild.getRefCount() && root.getChildren().empty(), "borrowed stack child is never converted to owning array storage");
-        state = {};
-        state.staged[&root] = {a};
-        state.restage = b;
-        check(Topology::import(&root, projection) == Topology::Error::NONE && state.finishes == 2 && root.getChildren()[0].get() == b && state.order == std::vector<ccstd::string>{"root", "b"}, "reentrant staging completes the latest projection before traversing descendants");
-        root._setChildren(nullptr, 0);
-        state = {};
-        state.staged[&root] = {a};
-        state.rejectProjection = true;
-        check(Topology::import(&root, projection) == Topology::Error::PROJECTION_FAILED &&
-                  root.getChildren().size() == 1 && root.getChildren()[0].get() == a,
-              "projection failure preserves already-committed topology");
-        root._setChildren(nullptr, 0);
-        check(a->getRefCount() == 1 && b->getRefCount() == 1, "projection failure balances all leases");
-        a->destroyImmediate();
-        b->destroyImmediate();
-        a->release();
-        b->release();
-        check(destroyed == 2, "projected nodes retire exactly once");
-    }
-    cc::Node root("root");
-    int destroyed = 0;
-    auto *a = new CountedNode(destroyed), *b = new CountedNode(destroyed);
-    a->addRef();
-    b->addRef();
-    a->setName("a");
-    b->setName("b");
-    state = {};
-    state.staged[&root] = {a, b};
-    state.retireRoot = &root;
-    state.retireA = a;
-    state.retireB = b;
-    check(Topology::import(&root, projection) == Topology::Error::NONE && state.order == std::vector<ccstd::string>{"root", "a", "b"} && destroyed == 2 && root.getChildren().empty(), "borrowed siblings remain alive across removal during descendant projection");
 }
 void componentTopologyTransaction() {
     using Topology = cc::NodeCloneTopology;
@@ -747,16 +641,16 @@ void cachedNativeFields() {
     int destroyed = 0;
     auto *root = new CountedNode(destroyed);
     root->addRef();
-    auto *script = cc::Component::create<cc::ScriptComponent>("CachedNativeFieldUser", 0, 0);
+    auto *dependent = cc::Component::create<cc::UIOpacity>();
     struct State {
         CountedNode *root;
-        cc::ScriptComponent *script;
+        cc::UIOpacity *dependent;
         Prefab::CacheContext *context{nullptr};
         int constructors{0};
         int assignments{0};
         bool eligible{true};
         bool rejectConstructor{false};
-    } state{root, script};
+    } state{root, dependent};
     Prefab::CacheAdapter adapter{
         &state,
         [](void *data, uint32_t index, Prefab::CacheContext &context) {
@@ -768,20 +662,20 @@ void cachedNativeFields() {
                 check(!context.bind(0, &stack), "cache map never takes ownership of a stack Node");
                 check(!context.bind(2, state.root) && !context.resolve(2), "cache map bounds checked");
                 check(context.bind(0, state.root) && context.bind(0, state.root), "one retained identity per row");
-                check(!context.bind(0, state.script), "mapped native identity cannot be replaced");
+                check(!context.bind(0, state.dependent), "mapped native identity cannot be replaced");
                 return true;
             }
             check(context.resolve(0) == state.root && !context.resolve(1), "dependency sees actual root instance");
             const auto skew = cc::NodeCloneContext::SKEW_TYPE | cc::NodeCloneContext::SKEW_X | cc::NodeCloneContext::SKEW_Y;
-            if (state.eligible) check(!state.root->isActive() && state.root->isStatic() && state.root->getLayer() == 7 && (state.root->clonePatch() & skew) == skew, "native fields written before dependent user constructor");
-            if (!context.bind(1, state.script)) return false;
+            if (state.eligible) check(!state.root->isActive() && state.root->isStatic() && state.root->getLayer() == 7 && (state.root->clonePatch() & skew) == skew, "native fields written before dependent constructor");
+            if (!context.bind(1, state.dependent)) return false;
             return !state.rejectConstructor;
         },
         [](void *, uint32_t, uint32_t) { return true; },
         [](void *data, uint32_t, uint32_t field, uint32_t) {
             auto &state = *static_cast<State *>(data);
             ++state.assignments;
-            if (field == 6) check(state.context->resolve(1) == state.script, "reference resolves to actual ScriptComponent without a second instance");
+            if (field == 6) check(state.context->resolve(1) == state.dependent, "reference resolves to the existing built-in component");
             return true;
         },
         [](void *data, uint32_t index, uint32_t, Native, const Prefab::CacheContext &context) {
@@ -793,7 +687,7 @@ void cachedNativeFields() {
     for (int i = 0; i < 50; ++i) {
         state.constructors = state.assignments = 0;
         check(Prefab::executeCache(cache, adapter) && state.constructors == 2 && state.assignments == 1, "six native scalar writes bypass adapter assignment");
-        check(root->getRefCount() == 1 && script->getRefCount() == 1, "native execution map releases temporary references");
+        check(root->getRefCount() == 1 && dependent->getRefCount() == 1, "native execution map releases temporary references");
     }
     state.eligible = false;
     state.assignments = 0;
@@ -801,12 +695,12 @@ void cachedNativeFields() {
     state.eligible = true;
     state.rejectConstructor = true;
     check(!Prefab::executeCache(cache, adapter), "mapped constructor rejects the cache operation");
-    check(root->getRefCount() == 1 && script->getRefCount() == 1, "failed constructor releases every mapped identity");
+    check(root->getRefCount() == 1 && dependent->getRefCount() == 1, "failed constructor releases every mapped identity");
     Prefab::releaseCache(cache);
     root->destroyImmediate();
     root->release();
-    script->destroyImmediate();
-    script->release();
+    dependent->destroyImmediate();
+    dependent->release();
     check(destroyed == 1, "only original native root retired");
 }
 void cachedTransformMembers() {
@@ -881,24 +775,24 @@ void cachedComponentFields() {
     cc::deferred::install(&callbacks);
     const auto owned = Flags::IS_PRELOAD_STARTED | Flags::IS_ON_LOAD_STARTED | Flags::IS_ON_LOAD_CALLED | Flags::IS_ON_ENABLE_CALLED | Flags::IS_START_CALLED | Flags::DESTROYED | Flags::TO_DESTROY | Flags::DESTROYING;
     auto *native = cc::Component::create<NativeState>();
-    auto *script = cc::Component::create<cc::ScriptComponent>("CachedComponentFieldUser", 0, 0);
+    auto *dependent = cc::Component::create<cc::UIOpacity>();
     const auto none = Prefab::NO_CACHE_REFERENCE;
     Prefab::CacheProgram program(2);
     program[0].fields = {{{none}, Native::COMPONENT_ENABLED, 0}, {{none}, Native::COMPONENT_FLAGS, static_cast<double>(Flags::DONT_SAVE)}, {{1}}};
     program[1].fields = {{{none}, Native::COMPONENT_ENABLED, 0}, {{none}, Native::COMPONENT_FLAGS, static_cast<double>(Flags::DONT_SAVE)}};
     struct State {
         NativeState *native;
-        cc::ScriptComponent *script;
+        cc::UIOpacity *dependent;
         int assignments{0};
         bool eligible{true};
         bool failed{false};
-    } state{native, script};
+    } state{native, dependent};
     const Prefab::CacheAdapter adapter{
         &state,
         [](void *data, uint32_t index, Prefab::CacheContext &context) {
             const auto &state = *static_cast<State *>(data);
             if (index == 1) check(context.resolve(0) == state.native && !state.native->isEnabled(), "child constructor observes native parent's configured state");
-            return context.bind(index, index ? static_cast<cc::CCObject *>(state.script) : state.native);
+            return context.bind(index, index ? static_cast<cc::Component *>(state.dependent) : state.native);
         },
         [](void *, uint32_t, uint32_t) { return true; },
         [](void *data, uint32_t, uint32_t, uint32_t) { ++static_cast<State *>(data)->assignments; return true; },
@@ -907,12 +801,12 @@ void cachedComponentFields() {
     auto *cache = Prefab::createCache(nullptr, nullptr, program);
     for (int i = 0; i < 50; ++i) {
         native->setEnabled(true);
-        script->setEnabled(true);
+        dependent->setEnabled(true);
         native->changes = state.assignments = 0;
-        native->_objFlags = script->_objFlags = owned | Flags::EDITOR_ONLY;
+        native->_objFlags = dependent->_objFlags = owned | Flags::EDITOR_ONLY;
         check(Prefab::executeCache(cache, adapter) && native->changes == 1 && state.assignments == 1, "native virtual setter is invoked exactly once");
-        check(!native->isEnabled() && !script->isEnabled() && native->_objFlags == (owned | Flags::DONT_SAVE) && script->_objFlags == (owned | Flags::DONT_SAVE), "native and script components preserve every runtime-owned flag");
-        check(native->getRefCount() == 1 && script->getRefCount() == 1, "component field execution balances native identities");
+        check(!native->isEnabled() && !dependent->isEnabled() && native->_objFlags == (owned | Flags::DONT_SAVE) && dependent->_objFlags == (owned | Flags::DONT_SAVE), "components preserve every runtime-owned flag");
+        check(native->getRefCount() == 1 && dependent->getRefCount() == 1, "component field execution balances native identities");
     }
     state.eligible = false;
     state.assignments = 0;
@@ -922,7 +816,7 @@ void cachedComponentFields() {
     native->_objFlags = owned | Flags::EDITOR_ONLY;
     native->failure = &state.failed;
     check(!Prefab::executeCache(cache, adapter) && state.assignments == 0 && native->_objFlags == (owned | Flags::EDITOR_ONLY), "native callback failure stops flags and dependent construction");
-    check(native->getRefCount() == 1 && script->getRefCount() == 1, "native callback failure releases mapped identities");
+    check(native->getRefCount() == 1 && dependent->getRefCount() == 1, "native callback failure releases mapped identities");
     native->failure = nullptr;
     state.failed = false;
     activator.setFrameScheduler(nullptr);
@@ -936,11 +830,11 @@ void cachedComponentFields() {
     Prefab::releaseCache(cache);
     cc::deferred::install(previousDeferred);
     cc::NodeActivator::setRuntime(previousActivator);
-    native->_objFlags = script->_objFlags = Flags::ZERO;
+    native->_objFlags = dependent->_objFlags = Flags::ZERO;
     native->destroyImmediate();
-    script->destroyImmediate();
+    dependent->destroyImmediate();
     native->release();
-    script->release();
+    dependent->release();
 }
 void ownership() {
     int destroyed = 0;
@@ -1203,6 +1097,7 @@ void redirectedDefaults() {
     source->destroyImmediate();
     source->release();
 }
+#if !defined(CC_NATIVE_COMPONENT_API)
 struct AdapterState {
     cc::Prefab *prefab;
     cc::Node *replacement{nullptr};
@@ -1465,6 +1360,7 @@ void scriptCache() {
     root->destroyImmediate();
     root->release();
 }
+#endif
 } // namespace
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM before test");
@@ -1473,8 +1369,11 @@ int main() {
     nativeCache();
     defaultPatches();
     redirectedDefaults();
+#if !defined(CC_NATIVE_COMPONENT_API)
     scriptsAndReentrancy();
     scriptCache();
+    std::puts("PREFAB_LEGACY_SCRIPT_FIXTURES_VERIFIED scriptCacheCycles=50");
+#endif
     cachedInstructionOrder();
     cachedNativeFields();
     cachedTransformMembers();
@@ -1484,10 +1383,9 @@ int main() {
     preparedGraphs();
     sharedObjectRegistry();
     sharedGraphKernel();
-    topologyProjection();
     componentTopologyTransaction();
     precollectedConstructionOrder();
     sourceDiscovery();
     check(!se::ScriptEngine::getInstance()->isValid(), "no script VM created");
-    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 scriptCacheCycles=50 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 topologyCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000");
+    std::puts("PREFAB_CORE_VERIFIED cycles=50 vm=false cachePolicies=3 cacheCycles=150 defaultPatches=2 redirectCycles=50 orderedCycles=50 nativeFieldCycles=50 componentFieldCycles=50 cacheBackendCycles=50 transformMemberCycles=50 automaticRuntimeCycles=50 preparedGraphCycles=50 sharedRegistryCycles=50 sharedKernelCycles=50 componentTopologyCycles=50 sourceDiscoveryCycles=50 precollectedCycles=50 discoveryDepth=20000 batchDepth=20000");
 }
