@@ -67,6 +67,21 @@ function isNativeImage (imageSource: ImageSource): imageSource is (HTMLImageElem
 
 // TODO: we mark imageAssetProto as type of any, because here we have many dynamic injected property @dumganhar
 const imageAssetProto: any = ImageAsset.prototype;
+const nativeImageClass = jsb.ImageAsset;
+const parseNativeCompressedTextures = nativeImageClass.parseCompressedTextures;
+const getNativePixelData = Object.getOwnPropertyDescriptor(imageAssetProto, 'data')!.get!;
+const getNativeWidth = Object.getOwnPropertyDescriptor(imageAssetProto, 'width')!.get!;
+const getNativeHeight = Object.getOwnPropertyDescriptor(imageAssetProto, 'height')!.get!;
+const getNativeFormat = Object.getOwnPropertyDescriptor(imageAssetProto, 'format')!.get!;
+const resetNativeImage = imageAssetProto.reset;
+const initNativeDefault = imageAssetProto.initDefault;
+const pendingFormats = new WeakMap<ImageAsset, PixelFormat>();
+
+nativeImageClass.parseCompressedTextures = function (file: ArrayBuffer | ArrayBufferView, type: number): IMemoryImageSource {
+    const image = parseNativeCompressedTextures.call(this, file, type);
+    if (!image) throw new Error('Invalid compressed texture data');
+    return image;
+};
 
 imageAssetProto._ctor = function (nativeAsset?: ImageSource) {
     jsb.Asset.prototype._ctor.apply(this, arguments);
@@ -108,7 +123,7 @@ Object.defineProperty(imageAssetProto, 'data', {
             return this._nativeData;
         }
 
-        return this._nativeData && this._nativeData._data;
+        return this._nativeData?._data ?? getNativePixelData.call(this);
     },
 });
 
@@ -125,10 +140,19 @@ imageAssetProto._setRawAsset = function (filename: string, inLibrary = true) {
 imageAssetProto.reset = function (data: any) {
     this._nativeData = data;
 
-    if (data.format !== undefined && !this.isFormatFixed()) {
-        this.format = (data as any).format;
-    }
-    this._syncDataToNative();
+    syncImageAssetToNative(this);
+};
+
+imageAssetProto.initDefault = function (...args: unknown[]): void {
+    initNativeDefault.apply(this, args);
+    pendingFormats.delete(this);
+    this._nativeData = {
+        _data: getNativePixelData.call(this),
+        width: getNativeWidth.call(this),
+        height: getNativeHeight.call(this),
+        format: getNativeFormat.call(this),
+        _compressed: this.isCompressed,
+    };
 };
 
 const superDestroy = jsb.Asset.prototype.destroy;
@@ -147,7 +171,7 @@ Object.defineProperty(imageAssetProto, 'width', {
     configurable: true,
     enumerable: true,
     get () {
-        return this._nativeData?.width || this._width;
+        return this._nativeData?.width || this._width || getNativeWidth.call(this);
     }
 });
 
@@ -155,39 +179,35 @@ Object.defineProperty(imageAssetProto, 'height', {
     configurable: true,
     enumerable: true,
     get () {
-        return this._nativeData?.height || this._height;
+        return this._nativeData?.height || this._height || getNativeHeight.call(this);
     }
 });
 
-imageAssetProto._syncDataToNative = function () {
-    const data: any = this._nativeData;
-    this._width = data.width;
-    this._height = data.height;
+Object.defineProperty(imageAssetProto, 'format', {
+    configurable: true,
+    enumerable: true,
+    get () {
+        return pendingFormats.get(this) ?? getNativeFormat.call(this);
+    },
+});
 
-    this.setWidth(this._width);
-    this.setHeight(this._height);
-    this.url = this.nativeUrl;
-
-    if (data instanceof jsbWindow.HTMLCanvasElement) {
-        this.setData(data._data.data);
+/** @engineInternal */
+export function syncImageAssetToNative (asset: ImageAsset): void {
+    const image = asset as any;
+    const data = image._nativeData;
+    if (!data) return;
+    image._width = data.width;
+    image._height = data.height;
+    const isImage = data instanceof jsbWindow.HTMLImageElement;
+    const pixels = data instanceof jsbWindow.HTMLCanvasElement ? data._data?.data : data._data;
+    if (!pixels) return;
+    const mipmaps = isImage ? data._mipmapLevelDataSize : data.mipmapLevelDataSize;
+    const fixedFormat = pendingFormats.get(asset);
+    const format = fixedFormat ?? data.format ?? asset.format;
+    if (resetNativeImage.call(asset, pixels, data.width, data.height, format, asset.nativeUrl, mipmaps ?? [], fixedFormat !== undefined)) {
+        pendingFormats.delete(asset);
     }
-    else if (data instanceof jsbWindow.HTMLImageElement) {
-        this.setData(data._data);
-        if (data._mipmapLevelDataSize){
-            this.setMipmapLevelDataSize(data._mipmapLevelDataSize);
-        }
-    }
-    else {
-        if(!this._nativeData._data){
-            console.error(`[ImageAsset] setData bad argument ${this._nativeData}`);
-            return;
-        }
-        this.setData(this._nativeData._data);
-        if (this._nativeData.mipmapLevelDataSize) {
-            this.setMipmapLevelDataSize(this._nativeData.mipmapLevelDataSize);
-        }
-    }
-};
+}
 
 imageAssetProto._serialize = function () {
     if (EDITOR || NODEJS || TEST) {
@@ -265,7 +285,7 @@ imageAssetProto._deserialize = function (data: any) {
 
     if (ext) {
         this._setRawAsset(ext);
-        this.setFixedFormat(format);
+        pendingFormats.set(this, format);
     } else {
         warnID(3121);
     }

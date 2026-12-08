@@ -31,11 +31,7 @@ class Object;
 }
 
 namespace cc {
-class ImageAsset;
 namespace bindings {
-bool setImageAssetData(ImageAsset *image, const se::Value &source);
-bool exportImageMipmap(ImageAsset *image, se::Value &result);
-bool exportImageMipmaps(ImageAsset *image, se::Value &result);
 bool clearTextureMipmapSlots(se::Object *texture);
 }
 }

@@ -58,7 +58,11 @@ public:
 
     ImageAsset() = default;
     ~ImageAsset() override;
+    static se::Value parseCompressedTextures(const se::Value &file, uint32_t type);
     void destruct() override;
+    void initDefault() override { initDefault(ccstd::nullopt); }
+    void initDefault(const ccstd::optional<ccstd::string> &uuid) override;
+    bool validate() const override;
 
     //minggo: do not need it in c++.
     //    ccstd::any getNativeAsset() const override { return ccstd::any(_nativeData); }
@@ -111,9 +115,12 @@ public:
     inline void setWidth(uint32_t width) { _width = width; }
     inline void setHeight(uint32_t height) { _height = height; }
     inline void setFormat(PixelFormat format) { _format = format; }
+    void reset(const IMemoryImageSource &source);
+    bool reset(const se::Value &source, uint32_t width, uint32_t height, PixelFormat format,
+               const ccstd::string &url, const ccstd::vector<uint32_t> &mipmapLevelDataSize, bool fixedFormat);
     bool setPixelBuffer(se::Object *buffer, size_t offset, size_t length);
     void setPixels(const IntrusivePtr<ImagePixelData> &pixels);
-    se::Object *createMipDataView() const;
+    se::Value getPixelData() const;
     inline void setUrl(const ccstd::string &url) { _url = url; }
     inline void setMipmapLevelDataSize(const ccstd::vector<uint32_t> &mipmapLevelDataSize) { _mipmapLevelDataSize = mipmapLevelDataSize; }
     inline void setFixedFormat(PixelFormat format) {
@@ -127,8 +134,8 @@ public:
     std::vector<IntrusivePtr<ImageAsset>> extractMipmaps();
 
 private:
+    bool setData(const se::Value &source);
     IntrusivePtr<ImageAsset> createMipmap(size_t offset, size_t size, uint32_t width, uint32_t height) const;
-    size_t getBackingSize() const;
     void clearPixels();
 
     IntrusivePtr<ImagePixelData> _pixels;

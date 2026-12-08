@@ -611,6 +611,11 @@ bool nativevalue_to_se(const spine::Vector2 &from, se::Value &to, se::Object * /
 
 #endif
 
+inline bool nativevalue_to_se(const se::Value &from, se::Value &to, se::Object * /*ctx*/) { // NOLINT(readability-identifier-naming)
+    to = from;
+    return true;
+}
+
 inline bool nativevalue_to_se(const se::Object *from, se::Value &to, se::Object * /*ctx*/) { // NOLINT(readability-identifier-naming)
     to.setObject(const_cast<se::Object *>(from));
     return true;

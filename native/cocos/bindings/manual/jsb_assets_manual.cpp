@@ -23,12 +23,10 @@
 ****************************************************************************/
 
 #include "bindings/auto/jsb_assets_auto.h"
-#include "bindings/auto/jsb_cocos_auto.h"
 #include "bindings/manual/jsb_assets_manual.h"
 #include "core/assets/Material.h"
 #include "core/assets/SimpleTexture.h"
 #include "core/assets/TextureBase.h"
-#include "core/data/JSBNativeDataHolder.h"
 #include "jsb_scene_manual.h"
 
 #ifndef JSB_ALLOC
@@ -38,63 +36,6 @@
 #ifndef JSB_FREE
     #define JSB_FREE(ptr) delete ptr
 #endif
-
-bool cc::bindings::setImageAssetData(ImageAsset *image, const se::Value &source) {
-    if (!source.isObject()) return false;
-    auto *object = source.toObject();
-    uint8_t *data = nullptr;
-    size_t size = 0;
-    if (object->isTypedArray()) {
-        se::Value buffer;
-        uint8_t *base = nullptr;
-        if (!object->getTypedArrayData(&data, &size) || !object->getProperty("buffer", &buffer) ||
-            !buffer.isObject() || !buffer.toObject()->isArrayBuffer() ||
-            !buffer.toObject()->getArrayBufferData(&base, nullptr)) return false;
-        const auto begin = reinterpret_cast<uintptr_t>(base);
-        const auto address = reinterpret_cast<uintptr_t>(data);
-        return address >= begin && image->setPixelBuffer(buffer.toObject(), address - begin, size);
-    }
-    if (object->isArrayBuffer()) {
-        return object->getArrayBufferData(&data, &size) && image->setPixelBuffer(object, 0, size);
-    }
-    if (object->_getClass() != __jsb_cc_JSBNativeDataHolder_class) return false;
-    auto *holder = static_cast<JSBNativeDataHolder *>(object->getPrivateData());
-    if (!holder) return false;
-    image->setPixels(holder->getPixels());
-    return true;
-}
-
-namespace {
-bool exportMipmap(cc::ImageAsset *source, cc::ImageAsset *mipmap, se::Value &result) {
-    if (!mipmap || !nativevalue_to_se(mipmap, result, nullptr) || !result.isObject()) return false;
-    if (source == mipmap) return true;
-    se::HandleObject view(mipmap->createMipDataView());
-    se::HandleObject data(se::Object::createPlainObject());
-    return view && data && data->defineOwnProperty("_data", se::Value(view)) &&
-           data->defineOwnProperty("width", se::Value(mipmap->getWidth())) &&
-           data->defineOwnProperty("height", se::Value(mipmap->getHeight())) &&
-           data->defineOwnProperty("format", se::Value(static_cast<uint32_t>(mipmap->getFormat()))) &&
-           data->defineOwnProperty("_compressed", se::Value(true)) &&
-           result.toObject()->setProperty("_nativeData", se::Value(data));
-}
-} // namespace
-
-bool cc::bindings::exportImageMipmap(ImageAsset *image, se::Value &result) {
-    const auto mipmap = image->extractMipmap0();
-    return exportMipmap(image, mipmap.get(), result);
-}
-
-bool cc::bindings::exportImageMipmaps(ImageAsset *image, se::Value &result) {
-    const auto mipmaps = image->extractMipmaps();
-    se::HandleObject array(se::Object::createArrayObject(mipmaps.size()));
-    if (!array) return false;
-    for (uint32_t i = 0; i < mipmaps.size(); ++i) {
-        se::Value mipmap;
-        if (!exportMipmap(image, mipmaps[i].get(), mipmap) || !array->setArrayElement(i, mipmap)) return false;
-    }
-    result.setObject(array);
-    return true;
-}
 
 bool cc::bindings::clearTextureMipmapSlots(se::Object *texture) {
     const auto *type = texture->_getClass();
