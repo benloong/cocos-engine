@@ -33,7 +33,6 @@
     #include "core/assets/Material.h"
     #include "core/scene-graph/Node.h"
     #include "core/scene-graph/NodeCloneContext.h"
-    #include "core/scene-graph/NodeScriptTransformState.h"
 namespace cc::bindings {
 namespace {
 using Value = v8::Local<v8::Value>;
@@ -63,7 +62,6 @@ v8::Local<v8::Context> context() { return isolate()->GetCurrentContext(); }
 Value undefined() { return v8::Undefined(isolate()); }
 v8::Local<v8::String> key(const char *text) { return v8::String::NewFromUtf8(isolate(), text).ToLocalChecked(); }
 v8::Local<v8::Private> cacheKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.plan.cache")); }
-v8::Local<v8::Private> programKey() { return v8::Private::ForApi(isolate(), key("cc.prefab.plan.program")); }
 void destroyPlan(void *data) noexcept {
     auto *owner = static_cast<PlanOwner *>(data);
     plans.erase(owner->cache);
@@ -146,18 +144,6 @@ bool get(Value owner, Value name, Value &result) {
     return read;
 }
 bool get(Value owner, const char *name, Value &result) { return get(owner, key(name), result); }
-bool set(Value owner, Value name, Value value) {
-    // A native accessor may return normally after one of its nested V8
-    // property calls throws. Stop here even if Set returns a populated Maybe.
-    v8::TryCatch catcher(isolate());
-    Object object;
-    const bool written = owner->ToObject(context()).ToLocal(&object) && object->Set(context(), name, value).IsJust();
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    return written;
-}
 bool put(Array array, Value value) { return array->CreateDataProperty(context(), array->Length(), value).FromMaybe(false); }
 Array list(std::initializer_list<Value> values) {
     auto result = v8::Array::New(isolate());
@@ -461,201 +447,6 @@ struct Capture {
         });
     }
 };
-bool resolve(Value expression, Array values, Value &result, uint32_t &pending) {
-    Value kind, operand;
-    if (!get(expression, number(0), kind) || !get(expression, number(1), operand)) return false;
-    if (kind.As<v8::Uint32>()->Value() == CONSTANT) {
-        result = operand;
-        return true;
-    }
-    if (kind.As<v8::Uint32>()->Value() == MODULE) return module(operand, result);
-    pending = operand.As<v8::Uint32>()->Value();
-    if (!values->Get(context(), pending).ToLocal(&result)) return false;
-    return true;
-}
-bool captureProgram(Array plan, Prefab::CacheProgram &program) {
-    program.resize(plan->Length());
-    for (uint32_t index = 0; index < plan->Length(); ++index) {
-        Value row, fields;
-        if (!plan->Get(context(), index).ToLocal(&row) || !get(row, number(3), fields)) return false;
-        auto &target = program[index].fields;
-        for (uint32_t field = 0; field < fields.As<v8::Array>()->Length(); ++field) {
-            Value instruction, kind, expression;
-            if (!get(fields, number(field), instruction) || !get(instruction, number(0), kind) || !get(instruction, number(2), expression)) return false;
-            const bool patched = kind.As<v8::Uint32>()->Value() == 1;
-            Prefab::CacheField captured;
-            const auto count = patched ? expression.As<v8::Array>()->Length() : 1;
-            for (uint32_t member = 0; member < count; ++member) {
-                Value current = expression, type, operand;
-                if (patched && (!get(expression, number(member), current) || !get(current, number(1), current))) return false;
-                if (!get(current, number(0), type) || !get(current, number(1), operand)) return false;
-                captured.references.push_back(type.As<v8::Uint32>()->Value() == REFERENCE ? operand.As<v8::Uint32>()->Value() : Prefab::NO_CACHE_REFERENCE);
-            }
-            if (patched) {
-                Value name;
-                if (!get(instruction, number(1), name)) return false;
-                using Native = Prefab::CacheNativeField;
-                uint32_t base = 0, width = 0;
-                if (name->StrictEquals(key("_lpos"))) {
-                    base = static_cast<uint32_t>(Native::NODE_POSITION_X);
-                    width = 3;
-                } else if (name->StrictEquals(key("_lrot"))) {
-                    base = static_cast<uint32_t>(Native::NODE_ROTATION_X);
-                    width = 4;
-                } else if (name->StrictEquals(key("_lscale"))) {
-                    base = static_cast<uint32_t>(Native::NODE_SCALE_X);
-                    width = 3;
-                }
-                if (width) {
-                    captured.members.resize(count);
-                    for (uint32_t member = 0; member < count; ++member) {
-                        Value patch, coordinate, value, type, operand;
-                        if (!get(expression, number(member), patch) || !get(patch, number(0), coordinate) || !get(patch, number(1), value) || !get(value, number(0), type) || !get(value, number(1), operand)) return false;
-                        if (type.As<v8::Uint32>()->Value() != CONSTANT || !operand->IsNumber()) continue;
-                        const char *axes[]{"x", "y", "z", "w"};
-                        for (uint32_t axis = 0; axis < width; ++axis) {
-                            if (!coordinate->StrictEquals(key(axes[axis]))) continue;
-                            captured.members[member] = {static_cast<Native>(base + axis), operand.As<v8::Number>()->Value()};
-                            break;
-                        }
-                    }
-                }
-            }
-            if (!patched) {
-                Value name, type, operand;
-                if (!get(instruction, number(1), name) || !get(expression, number(0), type) || !get(expression, number(1), operand)) return false;
-                if (name->IsString() && type.As<v8::Uint32>()->Value() == CONSTANT) {
-                    using Native = Prefab::CacheNativeField;
-                    v8::String::Utf8Value text(isolate(), name);
-                    const std::string field(*text, text.length());
-                    if (operand->IsBoolean() && (field == "_active" || field == "_static" || field == "_enabled")) {
-                        captured.native = field == "_enabled" ? Native::COMPONENT_ENABLED : field == "_active" ? Native::NODE_ACTIVE
-                                                                                                               : Native::NODE_STATIC;
-                        captured.scalar = truth(operand) ? 1 : 0;
-                    } else if (operand->IsNumber()) {
-                        if (field == "_layer" || field == "_skewType" || field == "_objFlags") {
-                            uint32_t scalar;
-                            if (!operand->Uint32Value(context()).To(&scalar)) return false;
-                            captured.native = field == "_objFlags" ? Native::COMPONENT_FLAGS : field == "_layer" ? Native::NODE_LAYER
-                                                                                                                 : Native::NODE_SKEW_TYPE;
-                            captured.scalar = scalar;
-                        } else if (field == "_skewX" || field == "_skewY") {
-                            captured.native = field == "_skewX" ? Native::NODE_SKEW_X : Native::NODE_SKEW_Y;
-                            captured.scalar = operand.As<v8::Number>()->Value();
-                        }
-                    }
-                }
-            }
-            target.push_back(std::move(captured));
-        }
-    }
-    return true;
-}
-bool executeBody(Array data, Value redirect, Prefab::Cache *cache, Value &result, NodeCloneContext *graph) {
-    Value stored;
-    if (!data->Get(context(), 0).ToLocal(&stored)) return false;
-    const auto plan = stored.As<v8::Array>();
-    auto values = v8::Array::New(isolate(), static_cast<int>(plan->Length()));
-    struct Field {
-        Value owner;
-        Value name;
-        Value expression;
-        Array patch;
-    };
-    struct Binding {
-        Array plan;
-        Array values;
-        Value redirect;
-        std::vector<Field> fields;
-        v8::TryCatch *catcher;
-    };
-    v8::TryCatch catcher(isolate());
-    Binding binding{plan, values, redirect, std::vector<Field>(plan->Length()), &catcher};
-    const Prefab::CacheAdapter adapter{
-        &binding,
-        [](void *data, uint32_t index, Prefab::CacheContext &instances) {
-            auto &binding = *static_cast<Binding *>(data);
-            const auto plan = binding.plan;
-            const auto values = binding.values;
-            const auto redirected = index == 0 ? binding.redirect : undefined();
-            Value row, kind, constructor, args, result;
-            if (!plan->Get(context(), index).ToLocal(&row) || !get(row, number(0), kind)) return false;
-            const auto type = kind.As<v8::Uint32>()->Value();
-            if (truth(redirected))
-                result = redirected;
-            else if (type == PLAIN || type == NULL_PROTOTYPE) {
-                auto object = v8::Object::New(isolate());
-                if (type == NULL_PROTOTYPE && !object->SetPrototype(context(), v8::Null(isolate())).FromMaybe(false)) return false;
-                result = object;
-            } else {
-                uint32_t pending = 0;
-                if (!get(row, number(1), constructor) || !resolve(constructor, values, constructor, pending) || !get(row, number(2), args)) return false;
-                Arguments supplied;
-                for (uint32_t i = 0; i < args.As<v8::Array>()->Length(); ++i) {
-                    Value value;
-                    if (!get(args, number(i), value)) return false;
-                    supplied.push_back(value);
-                }
-                if (type == ARRAY && supplied.empty())
-                    result = v8::Array::New(isolate());
-                else if (!operations.construct(constructor, supplied, result))
-                    return false;
-            }
-            if (!instances.bind(index, operations.nativeObject(result)) || !values->CreateDataProperty(context(), index, result).FromMaybe(false)) return false;
-            return true;
-        },
-        [](void *data, uint32_t index, uint32_t field) {
-            auto &binding = *static_cast<Binding *>(data);
-            auto &frame = binding.fields[index];
-            Value row, fields;
-            if (!binding.plan->Get(context(), index).ToLocal(&row) || !get(row, number(3), fields)) return false;
-            frame.patch.Clear();
-            Value instruction, kind;
-            if (!get(fields, number(field), instruction) || !get(instruction, number(0), kind) || !get(instruction, number(1), frame.name) || !get(instruction, number(2), frame.expression) || !binding.values->Get(context(), index).ToLocal(&frame.owner)) return false;
-            if (kind.As<v8::Uint32>()->Value() == 1) {
-                frame.patch = frame.expression.As<v8::Array>();
-                if (!get(frame.owner, frame.name, frame.owner)) return false;
-            }
-            return true;
-        },
-        [](void *data, uint32_t index, uint32_t, uint32_t member) {
-            auto &binding = *static_cast<Binding *>(data);
-            auto &frame = binding.fields[index];
-            Value expression = frame.expression, name = frame.name;
-            if (!frame.patch.IsEmpty()) {
-                Value assignment;
-                if (!get(frame.patch, number(member), assignment) || !get(assignment, number(0), name) || !get(assignment, number(1), expression)) return false;
-            }
-            Value value;
-            uint32_t pending = 0;
-            return resolve(expression, binding.values, value, pending) && set(frame.owner, name, value);
-        },
-        [](void *data, uint32_t index, uint32_t, Prefab::CacheNativeField field, const Prefab::CacheContext &instances) {
-            const auto &frame = static_cast<Binding *>(data)->fields[index];
-            return operations.nativeField(frame.owner, frame.name, field, instances.resolve(index));
-        },
-        [](void *data) { return !static_cast<Binding *>(data)->catcher->HasCaught(); }};
-    const bool complete = Prefab::executeCache(cache, adapter, graph);
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    return complete && values->Get(context(), 0).ToLocal(&result);
-}
-bool executeProgram(Array data, Value redirect, Prefab::Cache *cache, Value &result, NodeCloneContext *graph) {
-    v8::TryCatch catcher(isolate());
-    bool complete;
-    {
-        Prefab::retainCache(cache);
-        PrefabCacheClaim claim{cache};
-        complete = executeBody(data, redirect, cache, result, graph);
-    }
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    return complete;
-}
 } // namespace
 bool bindNativePrefabCache(Prefab *prefab, Value function) {
     if (!prefab) return true;
@@ -689,12 +480,12 @@ void synchronizeNativePrefabCache(Prefab *prefab) {
     }
     bindNativePrefabCache(prefab, value);
 }
-Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &graph) {
+Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &) {
     if (!installed || isolate() != installed || !se::ScriptEngine::getInstance()->isValid() || se::ScriptEngine::getInstance()->isInCleanup()) return nullptr;
     v8::HandleScope handles(installed);
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     Value result;
-    if (!invokeNativePrefabPlan(cache, undefined(), result, &graph)) return nullptr;
+    if (!invokeNativePrefabPlan(cache, undefined(), result)) return nullptr;
     return operations.retainNode(result);
 }
 Prefab::Cache *retainNativePrefabPlan(Value function) {
@@ -706,13 +497,22 @@ Prefab::Cache *retainNativePrefabPlan(Value function) {
     Prefab::retainCache(cache);
     return cache;
 }
-bool invokeNativePrefabPlan(Prefab::Cache *cache, Value redirect, Value &result, NodeCloneContext *graph) {
+bool invokeNativePrefabPlan(Prefab::Cache *cache, Value redirect, Value &result) {
     const auto found = plans.find(cache);
     if (found == plans.end() || found->second->function.IsEmpty()) return false;
-    Value data;
     const auto function = found->second->function.Get(isolate());
-    return function->GetPrivate(context(), programKey()).ToLocal(&data) && data->IsArray() &&
-           executeProgram(data.As<v8::Array>(), redirect, cache, result, graph);
+    v8::TryCatch catcher(isolate());
+    bool complete;
+    {
+        Prefab::retainCache(cache);
+        PrefabCacheClaim claim{cache};
+        complete = call(function, undefined(), {redirect}, result);
+    }
+    if (catcher.HasCaught()) {
+        catcher.ReThrow();
+        return false;
+    }
+    return complete;
 }
 bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Value &result) {
     operations = services;
@@ -738,21 +538,16 @@ bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Va
     capture.parent = node ? source : v8::False(isolate()).As<v8::Value>();
     Value root;
     if (!capture.object(source, CONSTRUCTOR, true, root)) return false;
-    Prefab::CacheProgram program;
-    if (!captureProgram(capture.nodes, program)) return false;
     v8::Local<v8::Function> function;
     initialize();
     auto *owner = new PlanOwner;
-    owner->cache = Prefab::createCache(owner, destroyPlan, std::move(program), instantiatePlan);
-    const auto data = list({capture.nodes, v8::External::New(isolate(), owner->cache)});
+    owner->cache = Prefab::createCache(owner, destroyPlan, {}, instantiatePlan);
     Value legacy, internal, createFactory, factory;
     const bool built = get(context()->Global(), "cc", legacy) && get(legacy, "internal", internal) &&
                        get(internal, "createPrefabFactory", createFactory) &&
                        call(createFactory, internal, {capture.nodes}, factory) && factory->IsFunction();
     if (built) function = factory.As<v8::Function>();
-    if (data.IsEmpty() || !built ||
-        !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false) ||
-        !function->SetPrivate(context(), programKey(), data).FromMaybe(false)) {
+    if (!built || !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false)) {
         Prefab::releaseCache(owner->cache);
         return false;
     }
@@ -771,10 +566,7 @@ using Arguments = std::vector<Value>;
 se::Value valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, objectPrototype;
 se::Value legacy;
-se::Value uiVec2, callBuiltin, booleanBuiltin;
-se::Value reflectPrototype;
-se::Value ownDescriptor, descriptorPrototype;
-se::Value typedArrayBuffer, typedArrayByteOffset, typedArrayByteLength;
+se::Value uiVec2, reflectPrototype;
 bool cloneIntrinsicsInitialized{false};
 
 auto* isolate() { return v8::Isolate::GetCurrent(); }
@@ -843,41 +635,6 @@ bool construct(Value constructor, Arguments arguments, Value newTarget, Value& r
     for (uint32_t i = 0; i < arguments.size(); ++i) values->CreateDataProperty(context(), i, arguments[i]).Check();
     Value args[]{constructor, values, newTarget};
     return js(reflectConstruct).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&result);
-}
-// Descriptors are produced by the captured intrinsic. Check for an own slot
-// before reading it, since Object.prototype can supply a getter for a missing slot.
-bool readDescriptorSlot(const se::Value &descriptor, const char *field, se::Value &result) {
-    se::Value slot;
-    return ownDescriptor.isObject() &&
-           ownDescriptor.toObject()->call({descriptor, se::Value(field)}, nullptr, &slot) &&
-           slot.isObject() && slot.toObject()->getProperty("value", &result);
-}
-
-bool passiveProperty(se::Value object, const se::Value &name, const char *field, se::Value &result) {
-    if (!ownDescriptor.isObject() || !descriptorPrototype.isObject()) return false;
-    while (object.isObject()) {
-        if (object.toObject()->isProxy()) return false;
-        se::Value descriptor;
-        if (!ownDescriptor.toObject()->call({object, name}, nullptr, &descriptor)) return false;
-        if (descriptor.isObject()) return readDescriptorSlot(descriptor, field, result);
-        se::Value prototype;
-        if (!descriptorPrototype.toObject()->call({object}, nullptr, &prototype)) return false;
-        object = std::move(prototype);
-    }
-    return false;
-}
-
-bool matchesNodeScalarView(se::Object *view, se::Object *shared, se::Object::TypedArrayType type,
-                           uint32_t offset, uint32_t minimumBytes) {
-    if (!shared || !view->isTypedArray() || view->getTypedArrayType() != type ||
-        !typedArrayBuffer.isObject() || !typedArrayByteOffset.isObject() || !typedArrayByteLength.isObject()) return false;
-    se::Value buffer, byteOffset, byteLength;
-    return typedArrayBuffer.toObject()->call({}, view, &buffer) &&
-           buffer.isObject() && buffer.toObject()->strictEquals(shared) &&
-           typedArrayByteOffset.toObject()->call({}, view, &byteOffset) &&
-           byteOffset.isNumber() && byteOffset.toNumber() == offset &&
-           typedArrayByteLength.toObject()->call({}, view, &byteLength) &&
-           byteLength.isNumber() && byteLength.toNumber() >= minimumBytes;
 }
 bool allocate(Value constructor, Value& result) {
     Value prototype;
@@ -1205,108 +962,11 @@ cc::Node* prefabNode(Value value) {
     auto* wrapper = value->IsObject() && !value->IsProxy() ? se::internal::getPrivate(isolate(), value) : nullptr;
     return wrapper && (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) ? static_cast<cc::Node*>(wrapper->getPrivateData()) : nullptr;
 }
-cc::CCObject* prefabNativeObject(Value value) {
-    if (!value->IsObject() || value->IsProxy()) return nullptr;
-    auto* wrapper = se::internal::getPrivate(isolate(), value);
-    if (!wrapper) return nullptr;
-    if (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) return static_cast<cc::Node*>(wrapper->getPrivateData());
-    return cc::bindings::boundComponent(se::Value(wrapper));
-}
 cc::Node* retainNativePrefabNode(Value value) {
     auto* node = prefabNode(value);
     if (!node) return nullptr;
     node->addRef();
     return node;
-}
-bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
-    using Native = cc::Prefab::CacheNativeField;
-    if (!name->IsString()) return false;
-    se::Value owner, property;
-    root(receiver, owner);
-    root(name, property);
-    if (field >= Native::NODE_POSITION_X && field <= Native::NODE_SCALE_Z) {
-        auto* node = cc::CCObject::cast<cc::Node>(instance);
-        if (!node || !node->peekScriptTransformState()) return false;
-        const auto coordinate = static_cast<uint32_t>(field) - static_cast<uint32_t>(Native::NODE_POSITION_X);
-        const uint32_t offset = coordinate < 3 ? 0 : coordinate < 7 ? 3
-                                                                    : 7;
-        const char* axes[]{"x", "y", "z", "w"};
-        se::Value setter;
-        if (!passiveProperty(owner, se::Value(axes[coordinate - offset]), "set", setter)) return false;
-        return cc::bindings::isNodePrefabCoordinateSetter(setter, offset, coordinate - offset,
-                                                        node->peekScriptTransformState()->values);
-    }
-    if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
-        auto* component = cc::CCObject::cast<cc::Component>(instance);
-        if (!component || prefabNativeObject(receiver) != component) return false;
-        se::Value setter;
-        if (!passiveProperty(owner, property, "set", setter) || !setter.isObject() || !setter.toObject()->isFunction()) return false;
-        if (field == Native::COMPONENT_FLAGS) return cc::bindings::isComponentPrefabSetter(setter, field);
-        se::Value prototype;
-        if (!cc::bindings::getLocalEnabledSetterPrototype(setter, prototype) || !prototype.isObject()) return false;
-        se::Value method, invoker, boolean;
-        return passiveProperty(prototype, se::Value("setEnabled"), "value", method) &&
-               method.isObject() && method.toObject()->isFunction() && cc::bindings::isComponentPrefabSetter(method, field) &&
-               passiveProperty(method, se::Value("call"), "value", invoker) &&
-               invoker.isObject() && invoker.toObject()->strictEquals(callBuiltin.toObject()) &&
-               passiveProperty(se::Value(se::ScriptEngine::getInstance()->getGlobalObject()), se::Value("Boolean"), "value", boolean) &&
-               boolean.isObject() && boolean.toObject()->strictEquals(booleanBuiltin.toObject());
-    }
-    auto* node = cc::CCObject::cast<cc::Node>(instance);
-    if (!node || prefabNativeObject(receiver) != node) return false;
-    const char* bufferName = nullptr;
-    const char* fieldName = nullptr;
-    int offset = 0, index = 0;
-    switch (field) {
-        case Native::NODE_ACTIVE:
-            fieldName = "_active";
-            bufferName = "_sharedUint8Arr";
-            offset = 16;
-            break;
-        case Native::NODE_STATIC:
-            fieldName = "_static";
-            bufferName = "_sharedUint8Arr";
-            offset = 16;
-            break;
-        case Native::NODE_LAYER:
-            fieldName = "_layer";
-            bufferName = "_sharedUint32Arr";
-            index = 1;
-            break;
-        case Native::NODE_SKEW_TYPE:
-            fieldName = "_skewType";
-            bufferName = "_sharedUint8Arr";
-            offset = 16;
-            index = 1;
-            break;
-        case Native::NODE_SKEW_X:
-            fieldName = "_skewX";
-            bufferName = "_sharedFloat32Arr";
-            offset = 20;
-            break;
-        case Native::NODE_SKEW_Y:
-            fieldName = "_skewY";
-            bufferName = "_sharedFloat32Arr";
-            offset = 20;
-            index = 1;
-            break;
-        default: return false;
-    }
-    se::Value binding, internal, matches, result, selected;
-    if (!passiveProperty(owner, property, "set", binding) || !legacy.isObject() ||
-        !binding.isObject() || !binding.toObject()->isFunction() ||
-        !legacy.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
-        !internal.toObject()->getProperty("matchesPrefabNodeScalarSetter", &matches) || !matches.isObject() ||
-        !matches.toObject()->call({se::Value(fieldName), binding}, internal.toObject(), &result) ||
-        !result.isBoolean() || !result.toBoolean()) return false;
-    // Only bypass the registered accessor when its view still covers this node's storage.
-    if (!passiveProperty(owner, se::Value(bufferName), "value", selected) || !selected.isObject()) return false;
-    using ArrayType = se::Object::TypedArrayType;
-    const auto type = field == Native::NODE_LAYER ? ArrayType::UINT32
-                     : field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y ? ArrayType::FLOAT32
-                                                                                 : ArrayType::UINT8;
-    const auto width = type == ArrayType::UINT8 ? 1U : 4U;
-    return matchesNodeScalarView(selected.toObject(), node->_getSharedArrayBufferObject(), type, offset, (index + 1) * width);
 }
 cc::Node* runScopedCloneOperation(cc::Prefab* prefab, cc::NodeCloneContext& graph, cc::Prefab::InstantiateOperation operation) {
     v8::HandleScope handles(isolate());
@@ -1357,26 +1017,6 @@ bool synchronizeCloneFields(cc::Node* node) {
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     return syncNativeNodeValues(nativeCloneSource(node));
 }
-// These are used only to decide if the C++ cache can bypass a script setter.
-// Capture them before any package code can replace global helpers.
-void capturePrefabProjectionIntrinsics(se::Object *global) {
-    se::Value object, byteArray, prototypeValue, typedPrototype;
-    if (!global->getProperty("Object", &object) || !object.isObject() ||
-        !object.toObject()->getProperty("getOwnPropertyDescriptor", &ownDescriptor) || !ownDescriptor.isObject() ||
-        !object.toObject()->getProperty("getPrototypeOf", &descriptorPrototype) || !descriptorPrototype.isObject() ||
-        !global->getProperty("Uint8Array", &byteArray) || !byteArray.isObject() ||
-        !byteArray.toObject()->getProperty("prototype", &prototypeValue) ||
-        !descriptorPrototype.toObject()->call({prototypeValue}, nullptr, &typedPrototype) || !typedPrototype.isObject()) return;
-
-    for (const auto &[name, getter] : {std::pair<const char *, se::Value *>{"buffer", &typedArrayBuffer},
-                                      {"byteOffset", &typedArrayByteOffset}, {"byteLength", &typedArrayByteLength}}) {
-        se::Value descriptor;
-        if (ownDescriptor.toObject()->call({typedPrototype, se::Value(name)}, nullptr, &descriptor) && descriptor.isObject()) {
-            readDescriptorSlot(descriptor, "get", *getter);
-        }
-    }
-}
-
 void initializePrefabIntrinsics() {
     if (cloneIntrinsicsInitialized) return;
     cloneIntrinsicsInitialized = true;
@@ -1388,17 +1028,11 @@ void initializePrefabIntrinsics() {
     }
     get(object, "getPrototypeOf", method);
     root(method, reflectPrototype);
-    get(context()->Global(), "Function", object);
-    get(object, "prototype", prototype);
-    get(prototype, "call", method);
-    root(method, callBuiltin);
-    get(context()->Global(), "Boolean", method);
-    root(method, booleanBuiltin);
     get(context()->Global(), "Object", object);
     get(object, "prototype", prototype);
     root(prototype, objectPrototype);
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        for (auto* value : {&valueType, &reflectGet, &reflectSet, &reflectConstruct, &objectPrototype, &legacy, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype}) value->setUndefined();
+        for (auto* value : {&valueType, &reflectGet, &reflectSet, &reflectConstruct, &objectPrototype, &legacy, &uiVec2, &reflectPrototype}) value->setUndefined();
         cloneIntrinsicsInitialized = false;
     });
 }
@@ -1418,7 +1052,7 @@ bool captureNativePrefab(Value source, Value &function) {
     const cc::bindings::NativePrefabPlanServices services{
         cloneClass, classAttrs, cloneInstance, cloneArrayTest, controlClassName,
         cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals,
-        prefabNativeObject, prefabNativeField, retainNativePrefabNode,
+        retainNativePrefabNode,
     };
     return cc::bindings::compileNativePrefabPlan(source, services, function);
 }
@@ -1514,13 +1148,9 @@ const cc::Prefab::ScriptRuntime nativePrefabRuntime{
 void cc::bindings::registerNativePrefabRuntime() {
     using namespace prefab_runtime;
     auto *engine = se::ScriptEngine::getInstance();
-    capturePrefabProjectionIntrinsics(engine->getGlobalObject());
     cc::Prefab::setDataChangedCallback(refreshPrefabTemplate);
     cc::Prefab::setScriptRuntime(&nativePrefabRuntime);
     engine->addBeforeCleanupHook([] {
-        for (auto *value : {&ownDescriptor, &descriptorPrototype, &typedArrayBuffer, &typedArrayByteOffset, &typedArrayByteLength}) {
-            value->setUndefined();
-        }
         cc::Prefab::setDataChangedCallback(nullptr);
         cc::Prefab::setScriptRuntime(nullptr);
     });

@@ -8,7 +8,7 @@
 namespace cc::bindings {
 // Internal native callers may retain a creating function without a JS root.
 Prefab::Cache *retainNativePrefabPlan(v8::Local<v8::Value> function);
-bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect, v8::Local<v8::Value> &result, NodeCloneContext *graph = nullptr);
+bool invokeNativePrefabPlan(Prefab::Cache *cache, v8::Local<v8::Value> redirect, v8::Local<v8::Value> &result);
 } // namespace cc::bindings
 #endif
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
@@ -30,8 +30,6 @@ struct NativePrefabPlanServices {
     bool (*forIn)(Value, const std::function<bool(Value)> &);
     bool (*defaultValue)(Value, Value &);
     bool (*equals)(Value, Value, Value, Value &);
-    CCObject *(*nativeObject)(Value);
-    bool (*nativeField)(Value, Value, Prefab::CacheNativeField, CCObject *);
     Node *(*retainNode)(Value);
 };
 // Cached instructions are private callback data. Native Cache claims keep
