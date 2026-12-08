@@ -45,9 +45,7 @@ void setSegmentActive(Node *node, bool active) {
     // The legacy renderer host and standalone native tests do not install a
     // scene runtime. Reuse the same lifecycle implementation in that host.
     if (!NodeActivator::getRuntime() && isObjectValid(node, true) && node->isActive() == active) {
-        static NodeActivator standalone({[](Component *, bool) { return true; },
-                                         [](Node *, bool) { return true; }});
-        standalone.activateNode(node, active);
+        NodeActivator::getComponentRuntime().activateNode(node, active);
     }
 }
 Color literalColor(std::string value) {
@@ -75,19 +73,15 @@ Color literalColor(std::string value) {
 }
 } // namespace
 struct RichText::Segment {
-    Node *node{nullptr};
-    UITransform *transform{nullptr};
-    Label *label{nullptr};
-    Sprite *sprite{nullptr};
-    SpriteFrame *frame{nullptr};
+    IntrusivePtr<Node> node;
+    IntrusivePtr<UITransform> transform;
+    IntrusivePtr<Label> label;
+    IntrusivePtr<Sprite> sprite;
+    IntrusivePtr<SpriteFrame> frame;
     SpriteFrame::FrameChanged::EventID frameChanged;
     void bindFrame(SpriteFrame *value, RichText *owner) {
         if (value == frame) return;
-        if (value) value->addRef();
-        if (frame) {
-            frame->off(frameChanged);
-            frame->release();
-        }
+        if (frame) frame->off(frameChanged);
         frame = value;
         if (value) frameChanged = value->on<SpriteFrame::FrameChanged>([owner](SpriteFrame *) { owner->markRenderDirty(); });
     }
@@ -96,21 +90,17 @@ struct RichText::Segment {
     std::string param;
     explicit Segment(bool image) {
         node = new Node(image ? "RICHTEXT_Image_CHILD" : "RICHTEXT_CHILD");
-        node->addRef();
         node->setActive(false);
         node->setHideFlags(CCObject::Flags::DONT_SAVE | CCObject::Flags::HIDE_IN_HIERARCHY);
         transform = node->addComponent<UITransform>();
-        transform->addRef();
         transform->setAnchorPoint(0.F, 0.F);
         if (image) {
             sprite = node->addComponent<Sprite>();
-            sprite->addRef();
             sprite->setUITransform(transform);
             sprite->setSizeMode(0);
             sprite->setType(1);
         } else {
             label = node->addComponent<Label>();
-            label->addRef();
             label->setUITransform(transform);
             label->setHorizontalAlign(0);
             label->setOverflow(0);
@@ -118,18 +108,20 @@ struct RichText::Segment {
         }
     }
     bool isValid() const {
-        auto *renderer = label ? static_cast<Component *>(label) : static_cast<Component *>(sprite);
+        auto *renderer = label ? static_cast<Component *>(label.get()) : static_cast<Component *>(sprite.get());
         return isObjectValid(node, true) && isObjectValid(transform, true) && isObjectValid(renderer, true) && transform->getNode() == node && renderer->getNode() == node;
     }
     ~Segment() {
         bindFrame(nullptr, nullptr);
         node->removeFromParent();
         if (isObjectValid(node, true)) setSegmentActive(node, false);
+        // A wrapped Node delegates its normal cascade to the script Director.
+        // Retire the owned components here even if their wrappers survive the segment.
+        const auto components = node->getComponents();
+        for (const auto &component : components) {
+            if (component->getNode() == node.get()) component->destroyImmediate();
+        }
         if (isObjectValid(node)) node->destroyImmediate();
-        if (sprite) sprite->release();
-        if (label) label->release();
-        transform->release();
-        node->release();
     }
 };
 // A raw-pointer batch also retires unpublished segments on reentrant exits.
@@ -140,30 +132,10 @@ struct RichText::SegmentBatch {
         for (auto *segment : entries) delete segment;
     }
 };
-RichText::RichText() {
-    _measureNode = new Node("RICHTEXT_Measure");
-    _measureNode->addRef();
-    _measureNode->setActive(false);
-    _measureNode->setHideFlags(CCObject::Flags::DONT_SAVE | CCObject::Flags::HIDE_IN_HIERARCHY);
-    _measureNode->addComponent<UITransform>();
-    _measureLabel = _measureNode->addComponent<Label>();
-}
+RichText::RichText() = default;
 RichText::~RichText() {
-    observeTransform(nullptr);
-    if (_font) _font->off(_fontChanged);
-    if (_atlas) _atlas->off(_atlasChanged);
     Component::setNode(nullptr);
-    clearSegments();
-    if (_font) {
-        _font->release();
-        _font = nullptr;
-    }
-    if (_atlas) {
-        _atlas->release();
-        _atlas = nullptr;
-    }
-    _measureNode->destroyImmediate();
-    _measureNode->release();
+    releaseResources();
 }
 void RichText::onAttach() {
     _dirty = true;
@@ -287,7 +259,11 @@ void RichText::releaseResources() {
     onDetach();
     setFontAsset(nullptr);
     setImageAtlas(nullptr);
-    _measureLabel->setCacheMode(0);
+    _measureLabel = nullptr;
+    if (_measureNode) {
+        _measureNode->destroyImmediate();
+        _measureNode.reset();
+    }
 }
 void RichText::onEnable() {
     _renderActive = true;
@@ -306,15 +282,8 @@ void RichText::setSegmentsActive(bool active) {
     const auto attachment = _attachmentVersion;
     for (size_t i = 0; i < _segments.size(); ++i) {
         // Node activation can run listeners that rebuild or detach the segment list.
-        auto *node = _segments[i]->node;
-        node->addRef();
-        try {
-            setSegmentActive(node, active);
-        } catch (...) {
-            node->release();
-            throw;
-        }
-        node->release();
+        const auto node = _segments[i]->node;
+        setSegmentActive(node, active);
         if (_attachmentVersion != attachment || _renderActive != active) return;
     }
 }
@@ -386,25 +355,27 @@ void RichText::setFontFamily(const std::string &value) {
 }
 void RichText::setFontAsset(FontAsset *font) {
     if (_font == font) return;
-    if (font) font->addRef();
-    if (_font) {
-        _font->off(_fontChanged);
-        _font->release();
-    }
+    if (_font) _font->off(_fontChanged);
     if (font) _fontChanged = font->on<FontAsset::FontChanged>([this](FontAsset *) { markRenderDirty(); });
     _font = font;
-    _measureLabel->setFontAsset(font);
+    _useSystemFont = font == nullptr;
+    applyFontAsset();
+}
+void RichText::setUseSystemFont(bool enabled) {
+    if (_useSystemFont == enabled) return;
+    _useSystemFont = enabled;
+    applyFontAsset();
+}
+void RichText::applyFontAsset() {
+    auto *font = _useSystemFont ? nullptr : _font.get();
+    if (_measureLabel) _measureLabel->setFontAsset(font);
     for (auto &segment : _segments)
         if (segment->label) segment->label->setFontAsset(font);
     dirty();
 }
 void RichText::setImageAtlas(SpriteAtlas *atlas) {
     if (_atlas == atlas) return;
-    if (atlas) atlas->addRef();
-    if (_atlas) {
-        _atlas->off(_atlasChanged);
-        _atlas->release();
-    }
+    if (_atlas) _atlas->off(_atlasChanged);
     _atlas = atlas;
     if (atlas) _atlasChanged = atlas->on<SpriteAtlas::AtlasChanged>([this](SpriteAtlas *) { markRenderDirty(); });
     dirty();
@@ -426,7 +397,7 @@ void RichText::configureLabel(Label &label, size_t spanIndex) {
     const auto &style = _spans[spanIndex].style;
     const float fontSize = style && style->size && *style->size != 0 && std::isfinite(*style->size) ? static_cast<float>(*style->size) : static_cast<float>(_options.fontSize);
     label.setFont(std::to_string(static_cast<int>(fontSize)) + "px " + _family);
-    label.setFontAsset(_font);
+    label.setFontAsset(_useSystemFont ? nullptr : _font.get());
     label.setFontSize(fontSize);
     label.setLineHeight(static_cast<float>(_options.lineHeight));
     label.setIsBold(style && style->bold);
@@ -520,6 +491,13 @@ void RichText::updateLayout() {
 
 void RichText::rebuildLayout() {
     const auto attachment = _attachmentVersion;
+    if (!_measureNode) {
+        _measureNode = ccnew Node("RICHTEXT_Measure");
+        _measureNode->setActive(false);
+        _measureNode->setHideFlags(Flags::DONT_SAVE | Flags::HIDE_IN_HIERARCHY);
+        _measureNode->addComponent<UITransform>();
+        _measureLabel = _measureNode->addComponent<Label>();
+    }
     _spans = RichTextParser::parse(_string);
     _options.anchorX = _transform->getAnchorX();
     _options.anchorY = _transform->getAnchorY();
@@ -625,6 +603,7 @@ bool RichText::copyCloneState(Component &value, NodeCloneContext &context) const
     target._verticalAlign = _verticalAlign;
     target._cacheMode = _cacheMode;
     target.setFontAsset(_font);
+    target.setUseSystemFont(_useSystemFont);
     target.setImageAtlas(_atlas);
     return true;
 }

@@ -63,8 +63,10 @@ public:
     int32_t getCacheMode() const { return _cacheMode; }
     const std::string &getFontFamily() const { return _family; }
     const Color &getFontColor() const { return _fontColor; }
-    SpriteAtlas *getImageAtlas() const { return _atlas; }
-    FontAsset *getFontAsset() const { return _font; }
+    SpriteAtlas *getImageAtlas() const { return _atlas.get(); }
+    FontAsset *getFontAsset() const { return _font.get(); }
+    bool isUsingSystemFont() const { return _useSystemFont; }
+    void setUseSystemFont(bool enabled);
     bool getHandleTouchEvent() const { return _handleTouchEvent; }
     void setHandleTouchEvent(bool value);
 #ifndef SWIG
@@ -132,12 +134,13 @@ private:
     void setSegmentsActive(bool active);
     void configureLabel(Label &label, size_t spanIndex);
     void synchronizeDependencies();
+    void applyFontAsset();
     Segment *acquire(bool image);
     void recycle(Segment *segment);
     UITransform *_transform{nullptr};
-    FontAsset *_font{nullptr};
-    SpriteAtlas *_atlas{nullptr};
-    Node *_measureNode{nullptr};
+    IntrusivePtr<FontAsset> _font;
+    IntrusivePtr<SpriteAtlas> _atlas;
+    IntrusivePtr<Node> _measureNode;
     Label *_measureLabel{nullptr};
     std::vector<Segment *> _segments;
     std::vector<Segment *> _labelPool;
@@ -156,5 +159,6 @@ private:
     uint32_t _attachmentVersion{0};
     bool _dirty{true};
     bool _updating{false};
+    bool _useSystemFont{true};
 };
 } // namespace cc

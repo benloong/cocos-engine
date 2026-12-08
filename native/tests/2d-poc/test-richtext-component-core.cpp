@@ -65,7 +65,9 @@ int main() {
         auto *imageNode = host->getChildren()[1].get();
         auto *label = labelNode->getComponent<cc::Label>();
         auto *layout = labelNode->getComponent<cc::UITransform>();
-        check(label && layout && imageNode->getComponent<cc::Sprite>() &&
+        cc::IntrusivePtr<cc::Node> retainedImageNode(imageNode);
+        cc::IntrusivePtr<cc::Sprite> sprite(imageNode->getComponent<cc::Sprite>());
+        check(label && layout && sprite &&
                   labelNode->getComponents().size() == 2 && imageNode->getComponents().size() == 2,
               "both segment kinds use Node-owned component arrays");
         check(label->getNode() == labelNode && layout->getNode() == labelNode &&
@@ -88,14 +90,22 @@ int main() {
         rich->setEnabled(true);
         check(host->getChildren().empty() && cc::isObjectValid(label) && label->getNode() == labelNode && !labelNode->getParent(),
               "pooled segment keeps Node ownership while inactive");
-        rich->setString("reused");
-        check(host->getChildren().size() == 1 && host->getChildren()[0].get() == labelNode &&
+        check(cc::isObjectValid(sprite.get()) && sprite->getNode() == imageNode && !imageNode->getParent() && !sprite->getFrame(),
+              "pooled images keep their Sprite but release the old frame");
+        rich->setString("reused<img src=\"icon\" width=8 height=8/>");
+        check(host->getChildren().size() == 2 && host->getChildren()[0].get() == labelNode &&
                   labelNode->getComponent<cc::Label>() == label && label->getString() == "reused",
               "pool reuse preserves native component identity");
+        check(host->getChildren()[1].get() == imageNode && imageNode->getComponent<cc::Sprite>() == sprite.get() &&
+                  sprite->getFrame() == frame,
+              "image reuse restores the frame on the same Sprite");
+        rich->setString("reused");
         rich->destroyImmediate();
         check(host->getChildren().empty() && !cc::isObjectValid(labelNode) && !cc::isObjectValid(label) &&
                   !cc::isObjectValid(layout) && !label->getNode() && !layout->getNode(),
               "owner destruction retires components despite external references");
+        check(!cc::isObjectValid(retainedImageNode.get()) && !cc::isObjectValid(sprite.get()) && !sprite->getNode(),
+              "owner destruction also retires pooled Sprites with external references");
         check(labelNode->getRefCount() == 1 && label->getRefCount() == 1 && layout->getRefCount() == 1,
               "only the explicit test references survive segment destruction");
         check(font->getRefCount() == 1 && atlas->getRefCount() == 1 && frame->getRefCount() == frameRefs && texture->getRefCount() == textureRefs,
