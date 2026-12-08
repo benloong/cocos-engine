@@ -144,31 +144,26 @@ check(hasSegments(24)&&images.filter(image=>__isObjectValid(image)).length===10,
 const labels=Array.from({length:24},(_,i)=>labelAt(i));
 rich.string='';
 check(labels.filter(label=>__isObjectValid(label)).length===20,'evicted Label wrappers expire during relayout');
-// Alternate retained and unretained Node wrappers during segment eviction.
-let disposedNodes = 0;
-let destroyLookups = 0;
+// Alternate retained and unretained Node wrappers during native segment eviction.
 let retainedNodes;
+let destroyLookups = 0;
 node._onChildAdded = child => {
     if (retainedNodes) retainedNodes.push(child);
     Object.defineProperty(child, 'destroy', { configurable: true, get() {
-        destroyLookups++;
-        return function () {
-            check(this === child, 'segment destroy receiver');
-            disposedNodes++;
-        };
+        ++destroyLookups;
+        throw new Error('native segment retirement touched the script destroy property');
     } });
 };
 for (let cycle = 0; cycle < 100; cycle++) {
     retainedNodes = cycle % 2 === 0 ? [] : null;
     rich.string = '<b>x</b><i>y</i>'.repeat(12);
     const activeLabels = Array.from({ length: 24 }, (_, index) => labelAt(index));
-    const before = disposedNodes;
-    const lookupsBefore = destroyLookups;
     rich.string = '';
+    check(destroyLookups === 0, 'native retirement skips script destroy, cycle ' + cycle);
     check(activeLabels.filter(label => __isObjectValid(label)).length === 20, 'label pool after eviction, cycle ' + cycle);
-    const callbacks = disposedNodes - before;
-    check(destroyLookups - lookupsBefore === callbacks, 'one destroy lookup per callback, cycle ' + cycle);
-    check(retainedNodes ? callbacks === 4 : callbacks <= 4, 'Node disposal callbacks, cycle ' + cycle);
+    if (retainedNodes) {
+        check(retainedNodes.filter(child => __isObjectValid(child)).length === 20, 'Node pool after eviction, cycle ' + cycle);
+    }
 }
 node._onChildAdded = () => {};
 for(const action of ['disable','touch-off','destroy']) {

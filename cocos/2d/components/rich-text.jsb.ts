@@ -116,6 +116,7 @@ class RichText extends Component {
     get handleTouchEvent (): boolean { return this._handleTouchEvent; }
     set handleTouchEvent (value: boolean) {
         this._handleTouchEvent = value;
+        this._native?.setHandleTouchEvent(value);
         if (value && this.enabledInHierarchy) this._addEventListeners();
         else this._removeEventListeners();
     }
@@ -129,6 +130,7 @@ class RichText extends Component {
         native.setFontFamily(this._fontFamily);
         this._restoreNativeProperties();
         native.setCacheMode(this._cacheMode);
+        native.setHandleTouchEvent(this._handleTouchEvent);
         native.setNode(this.node);
         const transform = this.node.getComponent(UITransform) as any;
         if (transform?._native) native.setUITransform(transform._native);
@@ -138,12 +140,6 @@ class RichText extends Component {
         this._syncFont();
         this._native.setFontColorRGBA(this._fontColor.r, this._fontColor.g, this._fontColor.b, this._fontColor.a);
         if (!directUIComponents) this._native.setImageAtlas(this._imageAtlas);
-    }
-    /** Bridge the Node touch listener while native input migration is pending. */
-    public _onNativeTouchListening (enabled: boolean): void {
-        if (nativeInput) return;
-        if (enabled) this._addEventListeners();
-        else this._removeEventListeners();
     }
     public _onPreDestroy (): void {
         try { super._onPreDestroy(); } finally {

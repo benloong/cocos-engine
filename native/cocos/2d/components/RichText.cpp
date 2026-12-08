@@ -41,7 +41,6 @@ namespace cc {
 
 CC_DEFINE_COMPONENT_CLASS(RichText, UIRenderer);
 namespace {
-void (*segmentDisposeCallback)(Node *) = nullptr;
 void setSegmentActive(Node *node, bool active) {
     node->setActive(active);
     // The legacy renderer host and standalone native tests do not install a
@@ -127,9 +126,6 @@ struct RichText::Segment {
         bindFrame(nullptr, nullptr);
         node->removeFromParent();
         if (isObjectValid(node, true)) setSegmentActive(node, false);
-        if (segmentDisposeCallback) {
-            segmentDisposeCallback(node);
-        }
         if (isObjectValid(node)) node->destroyImmediate();
         if (sprite) sprite->release();
         if (label) label->release();
@@ -145,9 +141,6 @@ struct RichText::SegmentBatch {
         for (auto *segment : entries) delete segment;
     }
 };
-void RichText::setSegmentDisposeCallback(void (*callback)(Node *)) {
-    segmentDisposeCallback = callback;
-}
 RichText::RichText() {
     _measureNode = new Node("RICHTEXT_Measure");
     _measureNode->addRef();
@@ -191,18 +184,12 @@ void RichText::onDetach() {
     clearSegments();
 }
 namespace {
-RichText::TouchListenerChange touchListenerChange{nullptr};
 RichText::TouchCallbacks touchCallbacks{};
 } // namespace
-void RichText::setTouchListenerChange(TouchListenerChange callback) { touchListenerChange = callback; }
 void RichText::setTouchCallbacks(TouchCallbacks callbacks) { touchCallbacks = callbacks; }
 void RichText::syncTouchListener(bool enabled) {
     if (_listening == enabled) return;
     _listening = enabled;
-    if (touchListenerChange) {
-        touchListenerChange(this, enabled);
-        return;
-    }
     if (auto *node = _touchNode) {
         _touchNode = nullptr;
         if (auto *input = node->getRuntimeEventProcessor(false)) {
@@ -289,20 +276,12 @@ bool RichText::handleTouch(const RuntimeEventTarget::Event &payload) {
 }
 void RichText::setHandleTouchEvent(bool value) {
     _handleTouchEvent = value;
-    syncTouchListener(value && _renderActive && !!(_objFlags & Flags::IS_ON_ENABLE_CALLED));
+    syncTouchListener(value && _renderActive && isEnabledInHierarchy());
 }
 void RichText::invokeOnLoad() {
     _renderActive = false;
     if (!_node->getComponent<UITransform>()) _node->addComponent<UITransform>();
     if (_node && isObjectValid(this, true)) onAttach();
-}
-void RichText::invokeOnEnable() {
-    onEnable();
-    syncTouchListener(_renderActive && _handleTouchEvent && isEnabledInHierarchy());
-}
-void RichText::invokeOnDisable() {
-    syncTouchListener(false);
-    onDisable();
 }
 void RichText::releaseResources() {
     syncTouchListener(false);
@@ -316,10 +295,10 @@ void RichText::onEnable() {
     UIRenderer::onEnable();
     setSegmentsActive(true);
     updateLayout();
-    if (!touchListenerChange) syncTouchListener(_handleTouchEvent && isEnabledInHierarchy());
+    syncTouchListener(_renderActive && _handleTouchEvent && isEnabledInHierarchy());
 }
 void RichText::onDisable() {
-    if (!touchListenerChange) syncTouchListener(false);
+    syncTouchListener(false);
     _renderActive = false;
     UIRenderer::onDisable();
     setSegmentsActive(false);

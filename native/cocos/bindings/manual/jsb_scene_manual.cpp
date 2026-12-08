@@ -25,7 +25,6 @@
 #include "jsb_scene_manual.h"
 
 #include <algorithm>
-#include "2d/components/RichText.h"
 #include "application/ApplicationManager.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
@@ -854,22 +853,6 @@ SE_BIND_FUNC(js_assets_MaterialInstance_registerListeners) // NOLINT(readability
 
 bool register_all_scene_manual(se::Object *obj) // NOLINT(readability-identifier-naming)
 {
-    // This build retains the script input service. Standalone C++ hosts use
-    // native RichText input by default, without a VM or this legacy adapter.
-    cc::RichText::setTouchListenerChange([](cc::RichText *, bool) {});
-    cc::RichText::setSegmentDisposeCallback([](cc::Node *node) {
-        if (!se::NativePtrToObjectMap::isValid()) return;
-        if (auto *wrapper = findLiveNodeWrapper(node); wrapper && cc::isObjectValid(node, true)) {
-            se::AutoHandleScope scope;
-            // A destroy accessor can run script while the weak Node wrapper is being looked up.
-            se::Value receiver(wrapper);
-            se::Value destroy;
-            if (receiver.toObject()->getProperty("destroy", &destroy) && destroy.isObject() && destroy.toObject()->isFunction()) {
-                // Let the script queue run Node's event and component cleanup after this segment is released.
-                destroy.toObject()->call(se::EmptyValueArray, receiver.toObject());
-            }
-        }
-    });
     // Get the ns
     se::Value nsVal;
     if (!obj->getProperty("ns", &nsVal)) {

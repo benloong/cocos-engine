@@ -49,10 +49,6 @@ public:
     static constexpr uint32_t TYPE_ID = static_cast<uint32_t>(UIComponentTypeId::RichText);
     RichText();
     ~RichText() override;
-#ifndef SWIG
-    // Legacy script-driven Node cleanup; components use normal Node ownership.
-    static void setSegmentDisposeCallback(void (*callback)(Node *));
-#endif
     uint32_t getTypeId() const override { return TYPE_ID; }
     void onAttach() override;
     void onDetach() override;
@@ -72,8 +68,6 @@ public:
     bool getHandleTouchEvent() const { return _handleTouchEvent; }
     void setHandleTouchEvent(bool value);
 #ifndef SWIG
-    using TouchListenerChange = void (*)(RichText *, bool);
-    static void setTouchListenerChange(TouchListenerChange callback);
     struct TouchCallbacks {
         bool (*location)(const RuntimeEventTarget::Event &, double &, double &);
         bool (*stopPropagation)(const RuntimeEventTarget::Event &);
@@ -82,7 +76,6 @@ public:
         bool (*invoke)(void *, Component *, const std::string &, const RuntimeEventTarget::Event &, const std::string &);
     };
     static void setTouchCallbacks(TouchCallbacks callbacks);
-    void setTouchListening(bool enabled) { syncTouchListener(enabled); }
     bool handleTouch(const RuntimeEventTarget::Event &event);
 #endif
     void setUITransform(UITransform *transform);
@@ -111,8 +104,6 @@ private:
     int32_t getExecutionOrder() const override { return 110; }
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
     void invokeOnLoad() override;
-    void invokeOnEnable() override;
-    void invokeOnDisable() override;
     void releaseResources() override;
     void syncTouchListener(bool enabled);
     bool _handleTouchEvent{true};
