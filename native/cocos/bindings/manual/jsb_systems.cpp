@@ -5,7 +5,8 @@
 #include "bindings/jswrapper/config.h"
 
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include <map>
+    #include <algorithm>
+    #include <vector>
     #include "bindings/auto/jsb_scene_auto.h"
     #include "bindings/jswrapper/v8/Utils.h"
     #include "bindings/manual/NativeEventScope.h"
@@ -21,6 +22,23 @@
 namespace {
 se::Value emptyUpdate;
 se::Value emptyPostUpdate;
+se::Value schedulerUpdate;
+
+bool readDefaults() {
+    if (schedulerUpdate.isObject()) return true;
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value legacy, internal, defaults, update, post, tick;
+    if (!global->getProperty("cc", &legacy) || !legacy.isObject() ||
+        !legacy.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
+        !internal.toObject()->getProperty("nativeSystemDefaults", &defaults) || !defaults.isObject() ||
+        !defaults.toObject()->getArrayElement(0, &update) || !update.isObject() || !update.toObject()->isFunction() ||
+        !defaults.toObject()->getArrayElement(1, &post) || !post.isObject() || !post.toObject()->isFunction() ||
+        !defaults.toObject()->getArrayElement(2, &tick) || !tick.isObject() || !tick.toObject()->isFunction()) return false;
+    emptyUpdate.setObject(update.toObject(), true);
+    emptyPostUpdate.setObject(post.toObject(), true);
+    schedulerUpdate.setObject(tick.toObject(), true);
+    return true;
+}
 
 bool invokeReceiver(const se::Value &receiver, cc::core::System::Phase phase, double dt, bool nativeScheduler, bool &handled) {
     handled = true;
@@ -49,7 +67,7 @@ bool invokeReceiver(const se::Value &receiver, cc::core::System::Phase phase, do
     if (!post && nativeScheduler && method->IsFunction()) {
         se::Value value;
         se::internal::jsToSeValue(isolate, method, &value);
-        if (is_native_scheduler_update(value.toObject())) {
+        if (value.toObject()->strictEquals(schedulerUpdate.toObject())) {
             handled = false;
             return true;
         }
@@ -87,16 +105,21 @@ struct Registration {
     cc::core::Scheduler *native;
     se::Value receiver;
 };
-// The map owns binding metadata and one explicit system reference; the Director
+// The registry owns binding metadata and one explicit system reference; the Director
 // owns each registration slot. Native Scheduler is the actual array entry,
 // with its public TS shell retained here and no ScriptSystem proxy in between.
-std::map<uint64_t, Registration *> registrations;
-cc::SystemScheduler &scheduler() { return cc::Director::getInstance()->getSystems(); }
+std::vector<Registration *> registrations;
+
+auto findRegistration(se::Object *object) {
+    return std::find_if(registrations.begin(), registrations.end(), [object](const Registration *entry) {
+        return entry->receiver.toObject()->strictEquals(object);
+    });
+}
 
 bool nativeSchedulerOverride(cc::core::Scheduler *system, cc::core::System::Phase phase, double dt, bool &handled) {
     for (const auto &entry : registrations) {
-        if (entry.second->system != system) continue;
-        const se::Value receiver = entry.second->receiver;
+        if (entry->system != system) continue;
+        const se::Value receiver = entry->receiver;
         return invokeReceiver(receiver, phase, dt, true, handled);
     }
     handled = false;
@@ -109,8 +132,8 @@ bool refreshPriorities() {
     };
     std::vector<Snapshot> systems;
     for (const auto &entry : registrations) {
-        entry.second->system->addRef();
-        systems.push_back({entry.second->system, entry.second->receiver});
+        entry->system->addRef();
+        systems.push_back({entry->system, entry->receiver});
     }
     bool ok = true;
     for (const auto &value : systems) {
@@ -127,90 +150,79 @@ bool refreshPriorities() {
     return ok;
 }
 
-} // namespace
-
-namespace cc::bindings {
-bool registerDirectorSystems(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 2) return false;
-    for (const auto &method : args) {
-        if (!method.isObject() || !method.toObject()->isFunction()) return false;
-    }
-    emptyUpdate.setObject(args[0].toObject(), true);
-    emptyPostUpdate.setObject(args[1].toObject(), true);
-    cc::Director::getInstance()->enableNativeSystems();
-    return true;
-}
-
-bool addDirectorSystem(se::State &s) {
-    const auto &a = s.args();
-    if ((a.size() != 4 && a.size() != 5) || !a[0].isNumber() || !a[1].isString() || !a[2].isNumber() || !a[3].isObject()) return false;
-    const auto token = a[0].toUint64();
-    if (!refreshPriorities()) return false;
-    auto found = registrations.find(token);
-    if (found == registrations.end()) {
-        auto *native = a.size() == 5 && a[4].isObject() ? get_native_scheduler(a[4].toObject()) : nullptr;
-        auto *system = native ? static_cast<cc::core::System *>(native) : new ScriptSystem(a[3]);
-        if (native) native->setScriptOverride(nativeSchedulerOverride);
-        found = registrations.emplace(token, new Registration(system, a[3], native)).first;
-    }
-    auto *system = found->second->system;
-    system->setId(a[1].toString());
-    system->setPriority(a[2].toDouble());
-    scheduler().add(system);
-    return true;
-}
-bool removeDirectorSystem(se::State &s) {
-    if (s.args().size() != 1 || !s.args()[0].isNumber()) return false;
-    if (!refreshPriorities()) return false;
-    const auto found = registrations.find(s.args()[0].toUint64());
-    if (found != registrations.end()) {
-        auto *system = found->second->system;
-        scheduler().remove(system);
-        if (!scheduler().contains(system)) {
-            auto *registration = found->second;
-            registrations.erase(found);
-            delete registration;
-        }
-    } else
-        scheduler().sort();
-    return true;
-}
-bool readDirectorSystems(se::State &s) {
-    auto *array = se::Object::createArrayObject(scheduler().getSystems().size());
-    uint32_t i = 0;
-    for (auto *system : scheduler().getSystems()) {
-        // Return the original script receiver or the native system's thin shell.
-        for (const auto &entry : registrations) {
-            if (entry.second->system == system) {
-                array->setArrayElement(i++, entry.second->receiver);
+bool readDirectorSystems(const cc::SystemScheduler &scheduler, se::Value &result) {
+    se::HandleObject array(se::Object::createArrayObject(scheduler.getSystems().size()));
+    if (!array) return false;
+    uint32_t index = 0;
+    for (auto *system : scheduler.getSystems()) {
+        for (const auto *entry : registrations) {
+            if (entry->system == system) {
+                if (!array->setArrayElement(index++, entry->receiver)) return false;
                 break;
             }
         }
     }
-    s.rval().setObject(array);
-    array->decRef();
+    result.setObject(array.get());
     return true;
+}
+} // namespace
+
+namespace cc::bindings {
+bool registerDirectorSystem(Director &director, se::State &s) {
+    const auto &args = s.args();
+    if (args.size() != 4 || !args[0].isString() || !args[1].isObject() || !args[2].isNumber() ||
+        !readDefaults() || !refreshPriorities()) return false;
+    auto found = findRegistration(args[1].toObject());
+    if (found == registrations.end()) {
+        auto *native = args[3].isObject() ? get_native_scheduler(args[3].toObject()) : nullptr;
+        auto *system = native ? static_cast<core::System *>(native) : new ScriptSystem(args[1]);
+        if (native) native->setScriptOverride(nativeSchedulerOverride);
+        found = registrations.insert(registrations.end(), new Registration(system, args[1], native));
+    }
+    auto *system = (*found)->system;
+    system->setId(args[0].toString());
+    system->setPriority(args[2].toDouble());
+    auto &scheduler = director.getSystems();
+    director.enableNativeSystems();
+    scheduler.add(system);
+    return readDirectorSystems(scheduler, s.rval());
+}
+
+bool unregisterDirectorSystem(Director &director, se::State &s) {
+    if (s.args().size() != 1 || !refreshPriorities()) return false;
+    auto &scheduler = director.getSystems();
+    const auto &receiver = s.args()[0];
+    const auto found = receiver.isObject() ? findRegistration(receiver.toObject()) : registrations.end();
+    if (found != registrations.end()) {
+        auto *registration = *found;
+        scheduler.remove(registration->system);
+        if (!scheduler.contains(registration->system)) {
+            registrations.erase(found);
+            delete registration;
+        }
+    } else {
+        scheduler.sort();
+    }
+    return readDirectorSystems(scheduler, s.rval());
 }
 } // namespace cc::bindings
 
 bool register_director_systems(se::Object *) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        scheduler().clear();
+        cc::Director::getInstance()->getSystems().clear();
         const auto systems = std::move(registrations);
         registrations.clear();
-        for (const auto &entry : systems) delete entry.second;
+        for (auto *entry : systems) delete entry;
         emptyUpdate.setUndefined();
         emptyPostUpdate.setUndefined();
+        schedulerUpdate.setUndefined();
     });
     return true;
 }
 #else
 bool register_director_systems(se::Object *) { return true; }
 namespace cc::bindings {
-bool registerDirectorSystems(se::State &) { return false; }
-bool addDirectorSystem(se::State &) { return false; }
-bool removeDirectorSystem(se::State &) { return false; }
-bool readDirectorSystems(se::State &) { return false; }
+bool registerDirectorSystem(Director &, se::State &) { return false; }
+bool unregisterDirectorSystem(Director &, se::State &) { return false; }
 }
 #endif

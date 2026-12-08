@@ -10,17 +10,17 @@ const PublicScheduler = SharedScheduler;
 export { PublicScheduler as Scheduler };
 declare const jsb: any;
 
-const generatedScheduler = typeof jsb.Director?._registerScheduler === 'function';
+export const nativeSchedulerBindings = typeof jsb.Director?.prototype.setScheduler === 'function' && typeof jsb._Scheduler === 'function';
 const controllers = new WeakMap<Scheduler, any>();
 
 export function ensureNativeScheduler (scheduler: unknown): any {
-    if (!generatedScheduler || !(scheduler instanceof PublicScheduler)) return undefined;
+    if (!nativeSchedulerBindings || !(scheduler instanceof PublicScheduler)) return undefined;
     let controller = controllers.get(scheduler);
     if (!controller) { controller = new jsb._Scheduler(); controllers.set(scheduler, controller); }
     return controller;
 }
 
-if (generatedScheduler) {
+if (nativeSchedulerBindings) {
     const dispatch = (scheduler: Scheduler, method: string, ...args: unknown[]): any => {
         let result: any;
         callNativeEvent(() => {
@@ -83,5 +83,4 @@ if (generatedScheduler) {
         assertID(Boolean(callback), 1508); assertID(Boolean(target), 1509);
         const id = key(target); return id !== undefined && dispatch(this, 'isScheduled', id, eventIdentity(callback));
     };
-    jsb.Director._registerScheduler(proto.update);
 }

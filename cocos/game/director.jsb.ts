@@ -16,7 +16,7 @@ import { Scene } from '../scene-graph/scene';
 import { warnID, assertID } from '../core/platform/debug';
 import { callNativeEvent as callNative, eventIdentity as identity, invokeScriptEvent as invoke, nativeEventCalls } from '../core/event/native-event-bridge.jsb';
 import { System } from '../core/system';
-import { Scheduler, ensureNativeScheduler } from '../core/scheduler.jsb';
+import { Scheduler, ensureNativeScheduler, nativeSchedulerBindings } from '../core/scheduler.jsb';
 import { macro } from '../core/platform/macro';
 import { Root } from '../root';
 
@@ -32,7 +32,11 @@ declare namespace Director {
 }
 export { Director };
 declare const jsb: any;
-const runSceneInNative = jsb.Director?.prototype.runSceneImmediate;
+const directorBindings = jsb.Director?.prototype;
+const runSceneInNative = directorBindings?.runSceneImmediate;
+const registerSystemInNative = directorBindings?.registerSystem;
+const unregisterSystemInNative = directorBindings?.unregisterSystem;
+const setSchedulerInNative = directorBindings?.setScheduler;
 
 cclegacy.internal.notifyPersistentNodeSceneChanged = (node, scene): boolean => invoke(() => {
     node.emit('scene-changed-for-persists', scene.renderScene);
@@ -152,28 +156,41 @@ export function installNativeDirector (): void {
             uiRendererManager.updateAllDirtyRenderers = (): void => { jsb.Director._flushUIRenderers(); };
             jsb.Director._enableNativeUIQueue();
         }
-        const registeredSystems = (director as any)._systems.slice();
-        jsb.Director._registerSystems(System.prototype.update, System.prototype.postUpdate);
+        const registeredSystems: System[] = (director as any)._systems.slice();
+        let systems: System[] = [];
+        cclegacy.internal.nativeSystemDefaults = [System.prototype.update, System.prototype.postUpdate, Scheduler.prototype.update];
         director.registerSystem = function (name, system, priority): void {
             system.id = name;
             system.priority = priority;
             const controller = ensureNativeScheduler(system);
-            callNative(() => native._addSystem(identity(system), name, priority, system, controller));
+            callNative(() => {
+                const registered = registerSystemInNative.call(native, name, system, priority, controller);
+                if (registered) systems = registered;
+            });
         };
-        director.unregisterSystem = function (system): void { callNative(() => native._unregisterSystem(identity(system))); };
-        Object.defineProperty(director, '_systems', { configurable: true, get: () => native._getSystems() });
+        director.unregisterSystem = function (system): void {
+            callNative(() => {
+                const registered = unregisterSystemInNative.call(native, system);
+                if (registered) systems = registered;
+            });
+        };
+        Object.defineProperty(director, '_systems', { configurable: true, get: () => systems.slice() });
+        NativeDirector.prototype.registerSystem = director.registerSystem;
+        NativeDirector.prototype.unregisterSystem = director.unregisterSystem;
+        NativeDirector.prototype.getSystem = (name: string): System | undefined => director.getSystem(name);
         for (const system of registeredSystems) director.registerSystem(system.id, system, system.priority);
-        const bindScheduler = native._bindScheduler;
-        if (typeof bindScheduler === 'function') {
+
+        if (nativeSchedulerBindings) {
             let scheduler = director.getScheduler();
-            bindScheduler.call(native, ensureNativeScheduler(scheduler));
-            // Original setScheduler assigns this field between unregister/register.
-            // Publish native ownership at that assignment, including reentrant calls.
+            setSchedulerInNative.call(native, ensureNativeScheduler(scheduler));
+            // The public operation assigns this field between unregister and register.
             Object.defineProperty(director, '_scheduler', {
                 configurable: true,
                 get: () => scheduler,
-                set: (value) => { bindScheduler.call(native, ensureNativeScheduler(value)); scheduler = value; },
+                set: (value) => { setSchedulerInNative.call(native, ensureNativeScheduler(value)); scheduler = value; },
             });
+            NativeDirector.prototype.getScheduler = (): Scheduler => director.getScheduler();
+            NativeDirector.prototype.setScheduler = (value: Scheduler): void => director.setScheduler(value);
         }
         const oldCallbacks = (director as any)._callbackTable;
         const clear = director.clear;

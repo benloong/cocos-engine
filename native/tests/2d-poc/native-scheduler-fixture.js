@@ -1,6 +1,6 @@
 function installNativeScheduler(cc, expectedNative) {
     const { director, Scheduler, macro } = cc;
-    const native = typeof jsb.Director?._registerScheduler === 'function';
+    const native = typeof jsb.Director?.prototype.setScheduler === 'function' && typeof jsb._Scheduler === 'function';
     if (native !== expectedNative) throw Error('Wrong scheduler configuration');
     const check = (ok, why) => { if (!ok) throw Error(why); };
     const load = director.loadScene;
@@ -15,6 +15,52 @@ function installNativeScheduler(cc, expectedNative) {
         const clock = director.getScheduler(), originalUpdate = clock.update;
         check(director.getSystem(Scheduler.ID) === clock, 'native Scheduler thin shell identity');
         if (native) {
+            const nativeDirector = jsb.Director.getInstance();
+            check(!('_registerScheduler' in jsb.Director) && !('_bindScheduler' in nativeDirector), 'retired Director Scheduler bindings remain visible');
+            const replacement = new Scheduler();
+            let updates = 0;
+            const target = { id: 'director-replacement-probe', update() { ++updates; } };
+            replacement.scheduleUpdate(target, 0, false);
+            const ownershipNode = new cc.Node('Scheduler ownership probe');
+            director.getScene().addChild(ownershipNode);
+            const ownershipComponent = ownershipNode.addComponent(cc.UIOpacity);
+            const idle = () => { throw Error('ownership probe timer fired'); };
+            clock.schedule(idle, ownershipComponent, 1000);
+            replacement.schedule(idle, ownershipComponent, 1000);
+            const priorityProbe = new cc.System();
+            let reentered = false;
+            Object.defineProperty(priorityProbe, '_priority', {
+                get() {
+                    if (!reentered && director.getScheduler() === replacement) {
+                        reentered = true;
+                        ownershipComponent.enabled = false;
+                        check(replacement.isTargetPaused(ownershipComponent) && !clock.isTargetPaused(ownershipComponent),
+                            'Native Scheduler ownership is visible during System registration');
+                        ownershipComponent.enabled = true;
+                    }
+                    return 0;
+                },
+                set() {},
+            });
+            director.registerSystem('scheduler-ownership-probe', priorityProbe, 0);
+            try {
+                nativeDirector.setScheduler(replacement);
+                check(director.getScheduler() === replacement && nativeDirector.getScheduler() === replacement &&
+                    director.getSystem(Scheduler.ID) === replacement && isNativeSchedulerSystem(), 'public Scheduler replacement identity');
+                check(reentered, 'replacement did not exercise reentrant registration');
+                director.tick(1 / 61);
+                check(updates === 1, 'replacement Scheduler receives the Native Director stage');
+            } finally {
+                replacement.unscheduleUpdate(target);
+                replacement.unscheduleAllForTarget(ownershipComponent);
+                director.setScheduler(clock);
+                clock.unscheduleAllForTarget(ownershipComponent);
+                director.unregisterSystem(priorityProbe);
+                ownershipNode.destroy();
+                director.tick(0);
+            }
+            check(nativeDirector.getScheduler() === clock && director.getSystem(Scheduler.ID) === clock &&
+                isNativeSchedulerSystem(), 'original Scheduler restored through the public API');
             check(!Object.hasOwn(jsb, '_installScheduler') && !Object.hasOwn(jsb._Scheduler.prototype, '_dispatch'), 'removed scheduler bindings remain public');
             const node = new cc.Node('Built-in component timer');
             director.getScene().addChild(node);
@@ -63,12 +109,11 @@ function installNativeScheduler(cc, expectedNative) {
         scheduler.update(0.3); check(trace[3][1] === 0.6, 'scaled timer elapsed');
         scheduler.unschedule(first, target); check(!scheduler.isScheduled(first, target), 'unschedule query');
         const removed = sample(1);
-        // These samples explicitly call the JSB API. Native scope functions
-        // contribute API entries even without a due callback; steady native
-        // frames are checked separately at the Director boundary.
-        const generatedScheduler = typeof jsb.Director._registerScheduler === 'function' &&
+        // Some diagnostic builds count the native error-scope entry for each
+        // explicit step. A due timer must contribute one additional entry.
+        const generatedScheduler = native &&
             !Function.prototype.toString.call(Scheduler.prototype.update).includes('[native code]');
-        const expectedEntries = generatedScheduler ? ['1,1,2,1,1'] : ['0,0,1,0,0', '1,1,3,1,1', '2,2,3,2,2'];
+        const expectedEntries = generatedScheduler ? ['0,0,1,0,0', '1,1,2,1,1'] : ['0,0,1,0,0', '1,1,3,1,1', '2,2,3,2,2'];
         if (native) check(expectedEntries.includes([initialized, waiting, due, paused, removed].join()),
             'unexpected timer entries ' + [initialized, waiting, due, paused, removed]);
         const entries = { initialized, waiting, due, paused, removed };

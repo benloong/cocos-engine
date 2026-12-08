@@ -1029,23 +1029,14 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
 %exception cc::Director::runSceneImmediate {
     result = cc::bindings::runDirectorSceneImmediate(*arg1, arg2, s.args()[1], s.args()[2]);
 }
-%exception cc::Director::_registerSystems {
-    return cc::bindings::registerDirectorSystems(s);
+%exception cc::Director::registerSystem {
+    return cc::bindings::registerDirectorSystem(*arg1, s);
 }
-%exception cc::Director::_addSystem {
-    return cc::bindings::addDirectorSystem(s);
+%exception cc::Director::unregisterSystem {
+    return cc::bindings::unregisterDirectorSystem(*arg1, s);
 }
-%exception cc::Director::_unregisterSystem {
-    return cc::bindings::removeDirectorSystem(s);
-}
-%exception cc::Director::_getSystems {
-    return cc::bindings::readDirectorSystems(s);
-}
-%exception cc::Director::_registerScheduler {
-    return cc::bindings::registerDirectorScheduler(s);
-}
-%exception cc::Director::_bindScheduler {
-    return cc::bindings::bindDirectorScheduler(s);
+%exception cc::Director::setScheduler {
+    return cc::bindings::setDirectorScheduler(*arg1, s.args()[0]);
 }
 %exception cc::Director::_registerRenderPipeline {
     return cc::bindings::registerDirectorRenderPipeline(s);
@@ -1073,13 +1064,9 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
 }
 %extend cc::Director {
     bool runSceneImmediate(Scene *scene, const se::Value &before, const se::Value &launched);
-    static void _registerSystems(const se::Value &update, const se::Value &postUpdate);
-    void _addSystem(const se::Value &identity, const se::Value &name, const se::Value &priority,
-                    const se::Value &system, const se::Value &scheduler);
-    void _unregisterSystem(const se::Value &identity);
-    void _getSystems();
-    static void _registerScheduler(const se::Value &update);
-    void _bindScheduler(const se::Value &controller);
+    void registerSystem(const se::Value &name, const se::Value &system, const se::Value &priority, const se::Value &scheduler);
+    void unregisterSystem(const se::Value &system);
+    void setScheduler(const se::Value &scheduler);
     static void _registerRenderPipeline(const se::Value &build);
     static void _selectBuiltinPipeline(bool selected);
     static se::Value _getRenderRoot();

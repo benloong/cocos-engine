@@ -12,7 +12,6 @@
     #include "core/Scheduler.h"
 
 namespace {
-se::Value schedulerUpdate;
 uint64_t nextHandle{0};
 
 se::Object *wrapper(cc::core::Scheduler *scheduler) {
@@ -168,15 +167,6 @@ bool pauseScriptTargets(se::State &s) {
 
 } // namespace cc::bindings
 
-namespace {
-bool setDirectorScheduler(se::State &s) {
-    if (s.args().size() != 1 || !s.args()[0].isObject()) return false;
-    auto *scheduler = get_native_scheduler(s.args()[0].toObject());
-    if (!scheduler) return false;
-    cc::Director::getInstance()->setScheduler(scheduler);
-    return true;
-}
-} // namespace
 bool register_native_scheduler(se::Object *) {
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
         if (se::NativePtrToObjectMap::isValid()) {
@@ -184,7 +174,6 @@ bool register_native_scheduler(se::Object *) {
                 if (auto *scheduler = get_native_scheduler(entry.second)) scheduler->clear();
             }
         }
-        schedulerUpdate.setUndefined();
     });
     return true;
 }
@@ -193,30 +182,19 @@ cc::core::Scheduler *get_native_scheduler(se::Object *object) {
                ? static_cast<cc::core::Scheduler *>(object->getPrivateData())
                : nullptr;
 }
-bool is_native_scheduler_update(se::Object *method) {
-    return schedulerUpdate.isObject() && method && method->strictEquals(schedulerUpdate.toObject());
-}
-void configure_native_scheduler_callbacks(se::Object *update) {
-    schedulerUpdate.setObject(update, true);
-}
 namespace cc::bindings {
-bool registerDirectorScheduler(se::State &s) {
-    const auto &args = s.args();
-    if (args.size() != 1 || !args[0].isObject() || !args[0].toObject()->isFunction()) return false;
-    configure_native_scheduler_callbacks(args[0].toObject());
+bool setDirectorScheduler(Director &director, const se::Value &value) {
+    auto *scheduler = value.isObject() ? get_native_scheduler(value.toObject()) : nullptr;
+    if (!scheduler) return false;
+    director.setScheduler(scheduler);
     return true;
 }
-
-bool bindDirectorScheduler(se::State &s) { return setDirectorScheduler(s); }
 } // namespace cc::bindings
 #else
 bool register_native_scheduler(se::Object *) { return true; }
 cc::core::Scheduler *get_native_scheduler(se::Object *) { return nullptr; }
-bool is_native_scheduler_update(se::Object *) { return false; }
-void configure_native_scheduler_callbacks(se::Object *) {}
 namespace cc::bindings {
-bool registerDirectorScheduler(se::State &) { return false; }
-bool bindDirectorScheduler(se::State &) { return false; }
+bool setDirectorScheduler(Director &, const se::Value &) { return false; }
 bool scheduleScriptTimer(se::State &) { return false; }
 bool scheduleScriptUpdate(se::State &) { return false; }
 bool pauseScriptTargets(se::State &) { return false; }

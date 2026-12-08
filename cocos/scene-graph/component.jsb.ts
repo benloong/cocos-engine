@@ -30,7 +30,7 @@ import { NodeEventType } from './node-event';
 import { legacyCC } from '../core/global-exports';
 import type { Node } from './node';
 import { CCObject } from '../core/data/object';
-import { Scheduler } from '../core/scheduler.jsb';
+import { Scheduler, nativeSchedulerBindings } from '../core/scheduler.jsb';
 import { assertNativeComponentConstruction } from '../core/utils/component-class.jsb';
 
 declare const jsb: any;
@@ -87,13 +87,12 @@ const tracksComponentTimers = nativeFrames && typeof jsb.Node._trackComponentTim
 if (tracksComponentTimers) {
     const { schedule, scheduleUpdate } = Scheduler.prototype;
     const tracked = new WeakMap<Component, string>();
-    const nativeTimers = typeof jsb.Director?._registerScheduler === 'function';
     const track = (target): void => {
         // Also cover a Scheduler populated before Director.setScheduler().
         if (target instanceof Component) {
-            const key = nativeTimers ? String(target.uuid || '') : '';
+            const key = nativeSchedulerBindings ? String(target.uuid || '') : '';
             if (tracked.get(target) === key) return;
-            if (nativeTimers) jsb.Node._trackComponentTimers(target, key);
+            if (nativeSchedulerBindings) jsb.Node._trackComponentTimers(target, key);
             else jsb.Node._trackComponentTimers(target);
             tracked.set(target, key);
         }

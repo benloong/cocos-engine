@@ -1,6 +1,6 @@
 function installNativeSystems(cc, expectedNative) {
     const { director, System } = cc;
-    const native = typeof jsb.Director?._registerSystems === 'function';
+    const native = typeof jsb.Director?.prototype.registerSystem === 'function';
     if (native !== expectedNative) throw Error('Wrong system configuration');
     if (native && Object.hasOwn(jsb.Director, '_installSystems')) throw Error('removed System installer is still exported');
     const check = (ok, why) => { if (!ok) throw Error(why); };
@@ -12,6 +12,17 @@ function installNativeSystems(cc, expectedNative) {
         return true;
     };
     async function run() {
+        if (native) {
+            const nativeDirector = jsb.Director.getInstance();
+            check(!('_registerSystems' in jsb.Director) && ['_addSystem', '_unregisterSystem', '_getSystems']
+                .every(name => !(name in nativeDirector)), 'retired Director System bindings remain visible');
+            const probe = new System();
+            nativeDirector.registerSystem('binding-probe', probe, 0);
+            check(nativeDirector.getSystem('binding-probe') === probe && director.getSystem('binding-probe') === probe,
+                'public System lookup retains the registered receiver');
+            nativeDirector.unregisterSystem(probe);
+            check(!director.getSystem('binding-probe'), 'public System removal updates lookup');
+        }
         const previous = director._systems.slice();
         for (const system of previous) director.unregisterSystem(system);
         const dt = 1 / 61;
