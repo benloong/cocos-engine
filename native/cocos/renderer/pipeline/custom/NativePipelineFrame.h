@@ -15,12 +15,7 @@ class Camera;
 }
 namespace render {
 class RenderingModule;
-using BuiltinFrameEligibility = bool (*)(const ccstd::vector<scene::Camera *> &);
-void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility);
 void forceResizeAllWindows();
 RenderingModule *initCompressedLayout(gfx::Device *device, const ccstd::vector<unsigned char> &buffer);
-bool rememberBuiltin2DBuilder(const se::Value &builder);
-void markBuiltin2DBuilderReady(const se::Value &builder);
-void selectBuiltin2DBuilder(const se::Value &builder);
 } // namespace render
 } // namespace cc

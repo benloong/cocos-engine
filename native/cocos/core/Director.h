@@ -101,10 +101,6 @@ public:
     void setScheduler(core::Scheduler *scheduler);
     void enableNativeSystems() { _nativeSystems = true; }
     void setFrameMaintenance(bool (*callback)(double)) { _frameMaintenance = callback; }
-    bool isEngineDriven() const { return _engineDriven; }
-    void setEngineDriven(bool driven);
-    bool adoptFrameDriver(uint64_t handle);
-    bool tickFromEngine(double now);
     double getFrameStartTime() const { return _frameStartTime; }
     void setFrameStartTime(double time) { _frameStartTime = time; }
     double getDeltaTime() const { return _deltaTime; }
@@ -164,8 +160,6 @@ private:
     uint64_t _totalFrames{0};
     bool _paused{false};
     bool _stopped{false};
-    bool _engineDriven{false};
-    uint64_t _frameTask{0};
     bool _fixedDeltaTime{false};
     double _frameStartTime{0};
     double _deltaTime{0};

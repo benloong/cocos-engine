@@ -318,7 +318,6 @@ Object.defineProperties(type.prototype, {
                     assemblePrefabGraph(source);
                     const factory = createPrefabFactory(capturePrefabPlan(source));
                     this._createFunction = factory;
-                    native.compileCreateFunction.value.call(this, factory);
                 });
             }
         },

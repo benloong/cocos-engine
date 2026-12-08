@@ -28,4 +28,3 @@ namespace se {
 class Object;
 }
 bool register_all_pipeline_manual(se::Object *obj);
-bool register_builtin_pipeline_frame(se::Object *global);

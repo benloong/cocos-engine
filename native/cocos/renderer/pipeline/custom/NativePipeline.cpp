@@ -1375,31 +1375,7 @@ void buildLayoutGraphNodeBuffer(
 
 se::Value buildRPVal;
 NativePipeline *activeGraphBuilder = nullptr;
-BuiltinFrameEligibility builtinFrameEligibility = nullptr;
-se::Value builtin2DBuilder;
-bool builtin2DReady = false;
-bool builtin2DSelected = false;
-
-bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras);
-
-bool canBuildBuiltin2DFrame(const ccstd::vector<scene::Camera *> &cameras) {
-    if (!builtin2DReady || !builtin2DSelected) {
-        return false;
-    }
-    for (const auto *camera : cameras) {
-        if (!camera) return false;
-        const auto *window = camera->getWindow();
-        const auto usage = camera->getCameraUsage();
-        if (!window || usage == scene::CameraUsage::SCENE_VIEW ||
-            usage == scene::CameraUsage::PREVIEW) return false;
-    }
-    return true;
-}
-
-void buildRenderPipeline(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
-    if (builtinFrameEligibility && tryBuildBuiltin2DFrame(pipeline, cameras)) {
-        return;
-    }
+void buildRenderPipeline() {
     if (buildRPVal.isUndefined()) {
         auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
         se::Value jsbVal;
@@ -1622,43 +1598,14 @@ bool NativePipeline::destroy() noexcept {
     return true;
 }
 
-void NativePipeline::render(const ccstd::vector<scene::Camera *> &cameras) {
+void NativePipeline::render(const ccstd::vector<scene::Camera *> &) {
     const auto *sceneData = pipelineSceneData.get();
     auto *commandBuffer = device->getCommandBuffer();
     auto *previous = activeGraphBuilder;
     activeGraphBuilder = this;
-    buildRenderPipeline(*this, cameras);
+    buildRenderPipeline();
     activeGraphBuilder = previous;
     executeRenderGraph(renderGraph);
-}
-
-void setBuiltinFrameEligibility(BuiltinFrameEligibility eligibility) {
-    builtinFrameEligibility = eligibility;
-}
-
-bool rememberBuiltin2DBuilder(const se::Value &builder) {
-    if (!builder.isObject() || builtin2DBuilder.isObject()) {
-        return false;
-    }
-    builtin2DBuilder.setObject(builder.toObject(), true);
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        builtin2DBuilder.setUndefined();
-        builtin2DReady = false;
-        builtin2DSelected = false;
-    });
-    return true;
-}
-
-void markBuiltin2DBuilderReady(const se::Value &builder) {
-    if (builder.isObject() && builtin2DBuilder.isObject() &&
-        builder.toObject()->strictEquals(builtin2DBuilder.toObject())) {
-        builtin2DReady = true;
-    }
-}
-
-void selectBuiltin2DBuilder(const se::Value &builder) {
-    builtin2DSelected = builder.isObject() && builtin2DBuilder.isObject() &&
-                        builder.toObject()->strictEquals(builtin2DBuilder.toObject());
 }
 
 NativePipeline *NativePipeline::getActiveGraphBuilder(const Pipeline *pipeline) {
@@ -1726,26 +1673,6 @@ void addBuiltin2DPass(NativePipeline &pipeline, const Builtin2DCamera &entry) {
     std::unique_ptr<SceneBuilder> blendScene(blend->addScene(&camera, blendFlags));
 }
 
-void resizeBuiltin2DWindow(NativePipeline &pipeline, const Builtin2DCamera &entry) {
-    auto *window = entry.window;
-    pipeline.updateRenderWindow(window->getColorName(), window, window->getDepthStencilName());
-
-    const auto id = std::to_string(window->getRenderWindowId());
-    const auto size = pipeline.getPipelineSceneData()->getShadows()->getSize();
-    const auto shadowFormat = pipeline::supportsR32FloatTexture(pipeline.getDevice()) ? gfx::Format::R32F : gfx::Format::RGBA8;
-    const auto shadowWidth = static_cast<uint32_t>(size.x);
-    const auto shadowHeight = static_cast<uint32_t>(size.y);
-    pipeline.updateRenderTarget("ShadowMap" + id, shadowWidth, shadowHeight, shadowFormat);
-    pipeline.updateDepthStencil("ShadowDepth" + id, shadowWidth, shadowHeight, gfx::Format::DEPTH_STENCIL);
-    pipeline.updateRenderTarget("SpotShadowMap0", shadowWidth, shadowHeight, shadowFormat);
-    pipeline.updateDepthStencil("SpotShadowDepth0", shadowWidth, shadowHeight, gfx::Format::DEPTH_STENCIL);
-
-    pipeline.updateDepthStencil("SceneDepth_" + id, entry.width, entry.height, gfx::Format::DEPTH_STENCIL);
-    for (const char *prefix : {"Radiance0_", "Radiance1_", "LdrColor0_", "LdrColor1_", "UiColor0_", "UiColor1_"}) {
-        pipeline.updateRenderTarget(prefix + id, entry.width, entry.height, gfx::Format::RGBA8);
-    }
-}
-
 } // namespace
 
 bool NativePipeline::buildBuiltin2D(const scene::Camera &camera) {
@@ -1768,25 +1695,6 @@ bool prepareBuiltin2DList(const NativePipeline &pipeline, const ccstd::vector<sc
             return false;
         }
     }
-    return true;
-}
-
-bool tryBuildBuiltin2DFrame(NativePipeline &pipeline, const ccstd::vector<scene::Camera *> &cameras) {
-    ccstd::vector<Builtin2DCamera> passes;
-    if (!canBuildBuiltin2DFrame(cameras) || !prepareBuiltin2DList(pipeline, cameras, passes) ||
-        !builtinFrameEligibility(cameras)) return false;
-
-    pipeline.beginSetup();
-    for (const auto &pass : passes) {
-        if (pass.window->isRenderWindowResized()) {
-            resizeBuiltin2DWindow(pipeline, pass);
-            pass.window->setRenderWindowResizeHandled();
-        }
-    }
-    for (const auto &pass : passes) {
-        addBuiltin2DPass(pipeline, pass);
-    }
-    pipeline.endSetup();
     return true;
 }
 

@@ -1,6 +1,7 @@
 import { legacyCC } from '../core/global-exports';
 import { getClassById } from '../core/utils/js-typed';
 import { isUnsupportedNativeComponent } from '../core/utils/component-class.jsb';
+import { withNativeComponentRestore } from '../scene-graph/node.jsb';
 import { CCON } from './ccon';
 import { Details, deserialize as deserializeObjects, isCompiledJson } from './deserialize';
 
@@ -78,7 +79,7 @@ export const deserialize: typeof deserializeObjects = Object.assign((
     const borrowed = details ?? Details.pool.get();
     try {
         const restore = () => deserializeObjects(input, borrowed, { ...options, classFinder });
-        return legacyCC.Node._withComponentRestore(restore);
+        return withNativeComponentRestore(restore);
     } finally {
         if (!details && borrowed) Details.pool.put(borrowed);
     }

@@ -22,13 +22,6 @@
  THE SOFTWARE.
 ****************************************************************************/
 #include "EventDispatcher.h"
-#if defined(CC_NATIVE_DIRECTOR)
-    #include "core/Director.h"
-    #include "core/ViewLayout.h"
-    #include "bindings/manual/NativeFrameTasks.h"
-    #include "bindings/manual/NativeScreenProjection.h"
-    #include "platform/interfaces/modules/Device.h"
-#endif
 #include <cstdarg>
 #include "cocos/application/ApplicationManager.h"
 #include "cocos/bindings/jswrapper/HandleObject.h"
@@ -43,12 +36,10 @@
 namespace {
 se::Value tickVal;
 se::ValueArray tickArgsValArr(1);
-#if !defined(CC_NATIVE_DIRECTOR)
 ccstd::vector<se::Object *> jsTouchObjPool;
 se::Object *jsTouchObjArray = nullptr;
 se::Object *jsMouseEventObj = nullptr;
 se::Object *jsKeyboardEventObj = nullptr;
-#endif
 se::Object *jsControllerEventArray = nullptr;
 se::Object *jsControllerChangeEventArray = nullptr;
 se::Object *jsResizeEventObj = nullptr;
@@ -101,10 +92,8 @@ void EventDispatcher::init() {
         listenerTouch.bind(&dispatchTouchEvent);
         listenerMouse.bind(&dispatchMouseEvent);
         listenerKeyboard.bind(&dispatchKeyboardEvent);
-#if !defined(CC_NATIVE_DIRECTOR)
         listenerConroller.bind(&dispatchControllerEvent);
         listenerConrollerChange.bind(&dispatchControllerChangeEvent);
-#endif
         listenerTick.bind(&dispatchTickEvent);
         listenerResize.bind(&dispatchResizeEvent);
         listenerOrientation.bind(&dispatchOrientationChangeEvent);
@@ -121,7 +110,6 @@ void EventDispatcher::init() {
 }
 
 void EventDispatcher::destroy() {
-#if !defined(CC_NATIVE_DIRECTOR)
     for (auto *touchObj : jsTouchObjPool) {
         touchObj->unroot();
         touchObj->decRef();
@@ -139,7 +127,6 @@ void EventDispatcher::destroy() {
         jsMouseEventObj->decRef();
         jsMouseEventObj = nullptr;
     }
-#endif
 
     if (jsControllerEventArray != nullptr) {
         jsControllerEventArray->unroot();
@@ -153,13 +140,11 @@ void EventDispatcher::destroy() {
         jsControllerChangeEventArray = nullptr;
     }
 
-#if !defined(CC_NATIVE_DIRECTOR)
     if (jsKeyboardEventObj != nullptr) {
         jsKeyboardEventObj->unroot();
         jsKeyboardEventObj->decRef();
         jsKeyboardEventObj = nullptr;
     }
-#endif
 
     if (jsResizeEventObj != nullptr) {
         jsResizeEventObj->unroot();
@@ -179,9 +164,6 @@ void EventDispatcher::destroy() {
 }
 
 void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
-#if defined(CC_NATIVE_DIRECTOR)
-    if (inited) Director::getInstance()->enqueuePlatformTouch(touchEvent);
-#else
     se::AutoHandleScope scope;
     if (!jsTouchObjArray) {
         jsTouchObjArray = se::Object::createArrayObject(0);
@@ -233,7 +215,6 @@ void EventDispatcher::dispatchTouchEvent(const TouchEvent &touchEvent) {
     args.emplace_back(se::Value(jsTouchObjArray));
     args.emplace_back(se::Value(touchEvent.windowId));
     EventDispatcher::doDispatchJsEvent(eventName, args);
-#endif
 }
 
 void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
@@ -241,9 +222,6 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     if (mouseIngressProbe) mouseIngressProbe(mouseEvent, true);
     struct ProbeEnd { const MouseEvent& event; ~ProbeEnd() { if (mouseIngressProbe) mouseIngressProbe(event, false); } } probeEnd{mouseEvent};
 #endif
-#if defined(CC_NATIVE_DIRECTOR)
-    if (inited) Director::getInstance()->enqueuePlatformMouse(mouseEvent);
-#else
     se::AutoHandleScope scope;
     if (!jsMouseEventObj) {
         jsMouseEventObj = se::Object::createPlainObject();
@@ -295,13 +273,9 @@ void EventDispatcher::dispatchMouseEvent(const MouseEvent &mouseEvent) {
     se::ValueArray args;
     args.emplace_back(se::Value(jsMouseEventObj));
     EventDispatcher::doDispatchJsEvent(jsFunctionName, args);
-#endif
 }
 
 void EventDispatcher::dispatchKeyboardEvent(const KeyboardEvent &keyboardEvent) {
-#if defined(CC_NATIVE_DIRECTOR)
-    if (inited) Director::getInstance()->enqueuePlatformKeyboard(keyboardEvent);
-#else
     se::AutoHandleScope scope;
     if (!jsKeyboardEventObj) {
         jsKeyboardEventObj = se::Object::createPlainObject();
@@ -334,7 +308,6 @@ void EventDispatcher::dispatchKeyboardEvent(const KeyboardEvent &keyboardEvent) 
     se::ValueArray args;
     args.emplace_back(se::Value(jsKeyboardEventObj));
     EventDispatcher::doDispatchJsEvent(eventName, args);
-#endif
 }
 
 void EventDispatcher::dispatchControllerEvent(const ControllerEvent &controllerEvent) {
@@ -424,12 +397,6 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
     }
 
     se::AutoHandleScope scope;
-    #if defined(CC_NATIVE_DIRECTOR)
-    auto *isolate = v8::Isolate::GetCurrent();
-    {
-    // Keep microtasks behind the entire frame, including callbacks entered from C++.
-    v8::MicrotasksScope microtasks(isolate, v8::MicrotasksScope::kRunMicrotasks);
-    #endif
     if (tickVal.isUndefined()) {
         se::ScriptEngine::getInstance()->getGlobalObject()->getProperty("gameTick", &tickVal);
     }
@@ -440,41 +407,15 @@ void EventDispatcher::dispatchTickEvent(float /*dt*/) {
     int64_t milliSeconds = std::chrono::duration_cast<std::chrono::milliseconds>(prevTime - se::ScriptEngine::getInstance()->getStartTime()).count();
     tickArgsValArr[0].setDouble(static_cast<double>(milliSeconds));
 
-    bool legacyTick = true;
-    #if defined(CC_NATIVE_DIRECTOR)
-    legacyTick = !frameTasks::isInstalled() || !dispatchedLoad;
-    #endif
-    if (legacyTick && !tickVal.isUndefined()) {
+    if (!tickVal.isUndefined()) {
 #if defined(RECORD_JSB_INVOKING) && defined(_WIN32) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
         se::frameTrace::recordDispatch("gameTick");
 #endif
         if (!tickVal.toObject()->call(tickArgsValArr, nullptr)) return;
     }
-    #if defined(CC_NATIVE_DIRECTOR)
-    if (frameTasks::isInstalled()) {
-        dispatchedLoad = true;
-        if (!frameTasks::pump(static_cast<double>(milliSeconds))) return;
-    }
-    }
-    isolate->PerformMicrotaskCheckpoint();
-    #endif
 }
 // NOLINTNEXTLINE
 void EventDispatcher::dispatchResizeEvent(int width, int height, uint32_t windowId) {
-#if defined(CC_NATIVE_DIRECTOR)
-    if (frameTasks::isInstalled()) {
-        if (width > 0 && height > 0) {
-            const double pixelRatio = Device::getDevicePixelRatio();
-            const double ratio = pixelRatio > 0 ? pixelRatio : 1;
-            ViewResize layout{};
-            const bool adapted = Director::getInstance()->resizeWindow(static_cast<uint32_t>(width), static_cast<uint32_t>(height), windowId, ratio, layout);
-            if (windowId <= 1) {
-                project_native_window_resize(width / ratio, height / ratio, adapted ? &layout : nullptr);
-            }
-        }
-        return;
-    }
-#endif
     se::AutoHandleScope scope;
     if (!jsResizeEventObj) {
         jsResizeEventObj = se::Object::createPlainObject();
@@ -505,19 +446,11 @@ void EventDispatcher::dispatchOrientationChangeEvent(int orientation) {
 }
 
 void EventDispatcher::dispatchWindowLeaveEvent() {
-#if defined(CC_NATIVE_DIRECTOR)
-    if (inited) Director::getInstance()->enqueuePlatformWindowPointer(false);
-#else
     EventDispatcher::doDispatchJsEvent("onWindowLeave", se::EmptyValueArray);
-#endif
 }
 
 void EventDispatcher::dispatchWindowEnterEvent() {
-#if defined(CC_NATIVE_DIRECTOR)
-    if (inited) Director::getInstance()->enqueuePlatformWindowPointer(true);
-#else
     EventDispatcher::doDispatchJsEvent("onWindowEnter", se::EmptyValueArray);
-#endif
 }
 
 void EventDispatcher::dispatchEnterBackgroundEvent() {
@@ -541,13 +474,9 @@ void EventDispatcher::dispatchCloseEvent() {
 }
 
 void EventDispatcher::dispatchPointerlockChangeEvent(bool value) {
-#if defined(CC_NATIVE_DIRECTOR)
-    (void)value;
-#else
     se::ValueArray args;
     args.emplace_back(se::Value(value));
     EventDispatcher::doDispatchJsEvent("onPointerlockChange", args);
-#endif
 }
 
 void EventDispatcher::doDispatchJsEvent(const char *jsFunctionName, const std::vector<se::Value> &args) {

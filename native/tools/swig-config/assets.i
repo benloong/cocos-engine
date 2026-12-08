@@ -38,7 +38,6 @@
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
 #include "bindings/manual/jsb_assets_manual.h"
-#include "bindings/manual/NativePrefabPlan.h"
 #include "renderer/core/PassUtils.h"
 #include "renderer/gfx-base/GFXDef-common.h"
 #include "renderer/pipeline/Define.h"
@@ -308,13 +307,7 @@
 }
 %include "core/assets/SceneAsset.h"
 %clear cc::Scene *;
-%ignore cc::Prefab::compileCreateFunction();
-%exception cc::Prefab::compileCreateFunction(const se::Value &) {
-    result = cc::bindings::retainPrefabFactory(arg1, s.args()[0]);
-}
-%extend cc::Prefab {
-    bool compileCreateFunction(const se::Value &factory);
-}
+%ignore cc::Prefab::compileCreateFunction;
 %include "core/assets/Prefab.h"
 %include "core/assets/TextAsset.h"
 %ignore cc::SpriteFrame::getRevision;

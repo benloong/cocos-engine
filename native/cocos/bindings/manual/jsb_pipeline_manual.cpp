@@ -31,14 +31,6 @@
 #include "renderer/pipeline/Define.h"
 #include "renderer/pipeline/PipelineStateManager.h"
 #include "renderer/pipeline/RenderPipeline.h"
-#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-    #include "bindings/manual/NativeCallbackStorage.h"
-    #include "bindings/manual/NativeCallbackTarget.h"
-    #include "bindings/manual/jsb_scene_manual.h"
-    #include "core/Director.h"
-    #include "core/Root.h"
-    #include "renderer/pipeline/custom/NativePipelineFrame.h"
-#endif
 
 static bool JSB_getOrCreatePipelineState(se::State &s) { // NOLINT(readability-identifier-naming)
     const auto &args = s.args();
@@ -75,48 +67,3 @@ bool register_all_pipeline_manual(se::Object *obj) { // NOLINT(readability-ident
 
     return true;
 }
-
-#if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
-namespace {
-bool useBuiltinPipelineFrame(const ccstd::vector<cc::scene::Camera *> &cameras) {
-    if (!watched_native_callback_slots_empty()) return false;
-    const auto *root = cc::Director::getInstance()->getRoot();
-    return root && &root->getCameraList() == &cameras &&
-           std::none_of(cameras.begin(), cameras.end(), [](cc::scene::Camera *camera) {
-               return cc::bindings::scriptCameraHasPipelineSettings(*camera);
-           });
-}
-
-bool registerBuiltinPipelineBuilder(se::State &state) {
-    const auto &args = state.args();
-    if (args.size() == 1 && args[0].isObject()) {
-        cc::render::markBuiltin2DBuilderReady(args[0]);
-        return true;
-    }
-    if (args.size() != 4 || !args[0].isObject() || !args[1].isObject() ||
-        !args[2].isString() || !args[3].isString()) return false;
-    if (!cc::render::rememberBuiltin2DBuilder(args[0])) return true;
-    auto *events = args[1].toObject();
-    se::Value emit;
-    if (events->getProperty("emit", &emit) && emit.isObject() && is_native_callback_emit_method(emit.toObject())) {
-        watch_native_callback_slots(events, args[2].toString().c_str(), args[3].toString().c_str());
-    } else {
-        watch_native_callback_slots(nullptr, "", "");
-    }
-    return true;
-}
-SE_BIND_FUNC(registerBuiltinPipelineBuilder)
-} // namespace
-
-bool register_builtin_pipeline_frame(se::Object *global) {
-    se::Value jsb;
-    if (!global->getProperty("jsb", &jsb) || !jsb.isObject() ||
-        !jsb.toObject()->defineFunction("_registerBuiltin2D", _SE(registerBuiltinPipelineBuilder))) return false;
-    cc::render::setBuiltinFrameEligibility(useBuiltinPipelineFrame);
-    se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        watch_native_callback_slots(nullptr, "", "");
-        cc::render::setBuiltinFrameEligibility(nullptr);
-    });
-    return true;
-}
-#endif

@@ -1150,7 +1150,6 @@ if(WINDOWS OR MACOSX OR LINUX OR QNX OR OPENHARMONY)
     )
 endif()
 
-include(${CWD}/cmake/native-component-api.cmake)
 set(SWIG_OUTPUT_ROOT ${CMAKE_CURRENT_BINARY_DIR}/generated)
 set(SWIG_OUTPUT ${SWIG_OUTPUT_ROOT}/cocos/bindings/auto)
 cc_gen_swig_files(${CMAKE_CURRENT_LIST_DIR}/tools/swig-config ${SWIG_OUTPUT})
@@ -2270,58 +2269,10 @@ cocos_source_files(
     cocos/core/Director.cpp
     cocos/core/ViewLayout.cpp
     cocos/core/FrameMaintenance.h
-    cocos/bindings/manual/jsb_frame_maintenance.h
-    cocos/bindings/manual/jsb_frame_maintenance.cpp
-    cocos/bindings/manual/NativeEventScope.h
-    cocos/bindings/manual/NativeEventScope.cpp
-    cocos/bindings/manual/NativeCallbackTarget.h
-    cocos/bindings/manual/NativeCallbackTarget.cpp
-    cocos/bindings/manual/NativeCallbackStorage.h
-    cocos/bindings/manual/NativeCallbackStorage.cpp
-    cocos/bindings/manual/NativePrefabPlan.cpp
-    cocos/bindings/manual/NativePrefabPlan.h
-    cocos/bindings/manual/NativeScreenProjection.h
-    cocos/bindings/manual/NativeScreenProjection.cpp
-    cocos/bindings/manual/NativePointerMethods.h
-    cocos/bindings/manual/NativePointerMethods.cpp
-    cocos/bindings/manual/NativeRichTextInput.cpp
-    cocos/bindings/manual/NativePointerConstructors.h
-    cocos/bindings/manual/NativePointerConstructors.cpp
-    cocos/bindings/manual/jsb_pointer_dispatcher.h
-    cocos/bindings/manual/jsb_pointer_dispatcher.cpp
-    cocos/bindings/manual/jsb_touch.h
-    cocos/bindings/manual/jsb_touch.cpp
-    cocos/bindings/manual/jsb_pointer_touch_state.h
-    cocos/bindings/manual/jsb_pointer_touch_state.cpp
-    cocos/bindings/manual/jsb_native_batcher.h
-    cocos/bindings/manual/jsb_native_batcher.cpp
     cocos/core/event/RuntimeEventTarget.h
     cocos/core/event/RuntimeEventTarget.cpp
-    cocos/bindings/manual/jsb_node_events.h
-    cocos/bindings/manual/jsb_node_events.cpp
-    cocos/bindings/manual/jsb_node_shell.h
-    cocos/bindings/manual/jsb_node_shell.cpp
-    cocos/bindings/manual/jsb_node_views.h
-    cocos/bindings/manual/jsb_node_views.cpp
-    cocos/bindings/manual/NativeComponentQuery.h
-    cocos/bindings/manual/NativeComponentQuery.cpp
-    cocos/bindings/manual/NativeComponentFlags.cpp
-    cocos/bindings/manual/NativeComponentCleanup.cpp
-    cocos/bindings/manual/NativeComponentCleanup.h
-    cocos/bindings/manual/NativeComponentMount.cpp
-    cocos/bindings/manual/NativeComponentMount.h
-    cocos/bindings/manual/NativeComponentFlags.h
-    cocos/bindings/manual/ScriptValueSlots.h
-    cocos/bindings/manual/NativeSpriteConstructor.cpp
-    cocos/bindings/manual/NativeSpriteConstructor.h
-    cocos/bindings/manual/jsb_systems.h
-    cocos/bindings/manual/jsb_systems.cpp
-    cocos/bindings/manual/jsb_scheduler.h
-    cocos/bindings/manual/jsb_scheduler.cpp
     cocos/core/Scheduler.h
     cocos/core/Scheduler.cpp
-    cocos/bindings/manual/NativeFrameTasks.h
-    cocos/bindings/manual/NativeFrameTasks.cpp
     cocos/core/component/ScriptComponent.h
     cocos/core/scene-graph/Node.cpp
     cocos/core/scene-graph/Node.h
@@ -3521,57 +3472,7 @@ if(QNX)
     list(APPEND COCOS_SOURCE_LIST ${ccqnx_SOURCE_LIST})
 endif()
 
-option(CC_NATIVE_DIRECTOR "Use the staged C++ Director frame driver" OFF)
-if(CC_NATIVE_DIRECTOR AND NOT CC_NATIVE_COMPONENT_API)
-    message(FATAL_ERROR "CC_NATIVE_DIRECTOR requires CC_NATIVE_COMPONENT_API")
-endif()
-if(CC_NATIVE_DIRECTOR AND (NOT USE_SE_V8 OR USE_SE_JSVM OR USE_SE_NAPI OR USE_SE_SM))
-    message(FATAL_ERROR "The staged CC_NATIVE_DIRECTOR player currently requires V8")
-endif()
-if(CC_NATIVE_DIRECTOR)
-    set_property(SOURCE ${CWD}/cocos/base/RefCounted.cpp
-                        ${CWD}/cocos/core/ViewLayout.cpp
-                        ${CWD}/cocos/core/component/Component.cpp
-                        ${CWD}/cocos/core/scene-graph/Node.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_scene_manual.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_pipeline_manual.cpp
-                        ${CWD}/cocos/bindings/jswrapper/v8/HelperMacros.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_node_events.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_node_shell.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_node_views.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_geometry_manual.cpp
-                        ${CWD}/cocos/bindings/jswrapper/v8/ScriptEngine.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_module_register.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_systems.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_scheduler.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_frame_maintenance.cpp
-                        ${CWD}/cocos/bindings/manual/NativeEventScope.cpp
-                        ${CWD}/cocos/bindings/manual/NativeCallbackTarget.cpp
-                        ${CWD}/cocos/bindings/manual/NativeCallbackStorage.cpp
-                        ${CWD}/cocos/bindings/manual/NativeComponentFlags.cpp
-                        ${CWD}/cocos/bindings/manual/NativeComponentCleanup.cpp
-                        ${CWD}/cocos/bindings/manual/NativeComponentMount.cpp
-                        ${CWD}/cocos/bindings/manual/NativeSpriteConstructor.cpp
-                        ${CWD}/cocos/bindings/manual/NativePrefabPlan.cpp
-                        ${CWD}/cocos/bindings/manual/NativeScreenProjection.cpp
-                        ${CWD}/cocos/bindings/manual/NativePointerMethods.cpp
-                        ${CWD}/cocos/bindings/manual/NativeRichTextInput.cpp
-                        ${CWD}/cocos/bindings/manual/NativePointerConstructors.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_pointer_dispatcher.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_touch.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_pointer_touch_state.cpp
-                        ${CWD}/cocos/bindings/manual/jsb_native_batcher.cpp
-                        ${CWD}/cocos/bindings/event/EventDispatcher.cpp
-                        ${CWD}/cocos/bindings/manual/NativeFrameTasks.cpp
-                        ${CWD}/cocos/application/BaseGame.cpp
-                 APPEND PROPERTY COMPILE_DEFINITIONS CC_NATIVE_DIRECTOR=1)
-endif()
 add_library(${ENGINE_NAME} ${COCOS_SOURCE_LIST})
-if(CC_NATIVE_COMPONENT_API)
-    # The component model affects public headers and Node layout. Every engine
-    # translation unit and every consumer must compile the same object model.
-    target_compile_definitions(${ENGINE_NAME} PUBLIC CC_NATIVE_COMPONENT_API=1)
-endif()
 
 if(CMAKE_GENERATOR STREQUAL "Xcode")
     add_dependencies(${ENGINE_NAME} genbindings)

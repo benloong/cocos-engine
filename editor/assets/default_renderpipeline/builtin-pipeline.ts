@@ -28,18 +28,13 @@ import {
     rendering, sys, Vec2, Vec3, Vec4, warn, macro,
 } from 'cc';
 
-import { DEBUG, EDITOR, JSB } from 'cc/env';
+import { DEBUG, EDITOR } from 'cc/env';
 
 import {
     BloomType,
     makePipelineSettings,
     PipelineSettings,
 } from './builtin-pipeline-types';
-
-declare const jsb: {
-    _registerBuiltin2D?(builder: rendering.PipelineBuilder, emitter?: PipelineEventProcessor,
-        begin?: PipelineEventType, end?: PipelineEventType): void;
-};
 
 const { AABB, Sphere, intersect } = geometry;
 const { ClearFlagBit, Color, Format, FormatFeatureBit, LoadOp, StoreOp, TextureType, Viewport } = gfx;
@@ -1722,8 +1717,6 @@ export class BuiltinUiPassBuilder implements rendering.PipelinePassBuilder {
 if (rendering) {
 
     const { QueueHint, SceneFlags } = rendering;
-    const nativeBinding = JSB && typeof jsb !== 'undefined' ? jsb : undefined;
-
     class BuiltinPipelineBuilder implements rendering.PipelineBuilder {
         private readonly _pipelineEvent: PipelineEventProcessor = cclegacy.director.root.pipelineEvent as PipelineEventProcessor;
         private readonly _forwardPass = new BuiltinForwardPassBuilder();
@@ -1743,11 +1736,6 @@ if (rendering) {
         // Internal States
         private _initialized = false; // TODO(zhouzhenglong): Make default effect asset loading earlier and remove this flag
         private _passBuilders: rendering.PipelinePassBuilder[] = [];
-
-        constructor () {
-            nativeBinding?._registerBuiltin2D?.(this, this._pipelineEvent,
-                PipelineEventType.RENDER_CAMERA_BEGIN, PipelineEventType.RENDER_CAMERA_END);
-        }
 
         private _setupPipelinePreview(
             camera: renderer.scene.Camera,
@@ -2053,7 +2041,6 @@ if (rendering) {
 
             if (this._copyAndTonemapMaterial.effectAsset) {
                 this._initialized = true;
-                nativeBinding?._registerBuiltin2D?.(this);
             }
 
             return this._initialized ? 0 : 1;

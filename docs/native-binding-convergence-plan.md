@@ -982,9 +982,17 @@ Windows Release 的 Director、System 和 Scheduler 专项通过，包括 Schedu
 
 #### R7 后续源码清理状态
 
+基于 `d0a2554f5` 的后续清理移除了 49 个新增的 manual C++ 文件及依赖这些适配的 JSB 入口，同时撤回对应的 CMake、SWIG 和启动接线。当前播放器使用脚本 Director、Scheduler 和输入路径。资源与独立 2D 薄壳保留，Scene 和 Prefab 继续由 JSB 组装。Prefab 工厂由 JSB 持有。下面的 R7 批次记录对应移除前的实现，本次未编译或运行验收。
+
 本批移除 Director 手写事件导出、UI 兄弟节点排序入口、容器维护数字分派、Root 模型池和 Batcher 转发别名，以及已经没有分派调用方的 `NativeLegacyBinding`。现有公开事件、Root 初始化和池操作接入 SWIG 生成绑定。构建、测试和运行验收本批未执行。
 
-仍有现行调用的内部入口包括 Scheduler 的 `_Scheduler` 控制器和 `_schedule*` 方法、Node 视图与组件恢复入口、输入事件和指针状态绑定，以及内置渲染包的 `_registerBuiltin2D`。Root 池收缩、显式事件及 Scheduler 回调的异常边界仍含直接 V8 调用。上述路径的源码清理和后端无关门禁未完成。
+公开 Scheduler 由 SWIG 生成一个对象，Director 和脚本使用同一个实例。私有控制器、旧计时包装入口和 Scheduler 自己的 V8 回调表已移除。回调存储经现有 se 跟随包装生命周期，计时和队列维护继续由 C++ 执行。显式系统覆写的动态方法检查仍在 `jsb_systems.cpp`。
+
+Node 视图读取直接查询 Native 包装的释放状态。鼠标和触摸兼容状态在 Native 创建处理器视图时接入，移除了原先由 JSB 调用的两个绑定入口。反序列化恢复作用域由 JSB 模块直接调用，从 Node 构造器去掉恢复方法。清除了已无调用方的 C++ 恢复代理、快照分派及用户组件构造桩。
+
+内置渲染包通过现有 `setCustomPipeline` 交付内置构建器和渲染事件信息，移除了手写 `_registerBuiltin2D`。NativePipeline 在启动阶段读取就绪状态，默认稳态构图继续在 C++ 完成。Root 池包装表改用现有 se，Node 处理器视图沿用包装表直接读取，去掉了额外的 VM 私有身份查询。
+
+仍需收口的现行入口包括 Node 的组件快照及挂载、解除挂载和视图登记，以及 Node 事件与指针的兼容描述符和回调适配。Root 池销毁方法读取、显式系统覆写、帧维护与原始异常处理仍含直接 V8 调用。源码清理和后端无关门禁尚未收口。
 
 #### R7 历史检查点
 

@@ -53,7 +53,7 @@ function nativeClassRegistry (): typeof publicJS {
     return Object.freeze({ ...publicJS, ...registry });
 }
 
-const js = jsb.Node._createScriptComponent ? nativeClassRegistry() : publicJS;
+const js = jsb.Node._componentBindingInfo ? nativeClassRegistry() : publicJS;
 export { js, misc, path };
 export * from './x-deprecated';
 export * from './coordinates-converts-utils';

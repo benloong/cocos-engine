@@ -50,14 +50,7 @@
 
 template <class T>
 static bool constructManagedComponent(se::State &s) {
-#if defined(CC_NATIVE_COMPONENT_API)
-    auto *component = cc::Component::create<T>();
-    s.thisObject()->setPrivateObject(JSB_MAKE_PRIVATE_OBJECT_WITH_INSTANCE(component));
-    component->release();
-    return true;
-#else
     return false;
-#endif
 }
 %}
 
@@ -489,18 +482,6 @@ public:
 %import "2d/assets/Font.h"
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
-#ifdef CC_SWIG_COMPONENT_RUNTIME
-%{
-#include "bindings/manual/NativeSpriteConstructor.h"
-%}
-%exception cc::Sprite::_dispatchSpriteConstruction {
-    const auto &args = s.args();
-    return cc::bindings::dispatchSpriteConstruction(args[0], args[1], args[2], args[3], s.rval());
-}
-%extend cc::Sprite {
-    static void _dispatchSpriteConstruction(const se::Value &handler, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
-}
-#endif
 %include "2d/components/Sprite.h"
 %exception cc::Label::Label() {
     if (constructManagedComponent<cc::Label>(s)) return true;

@@ -21,7 +21,6 @@
 #include "bindings/manual/jsb_conversions.h"
 #include "bindings/auto/jsb_gi_auto.h"
 #include "core/Root.h"
-#include "core/Director.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/Scene.h"
 #include "core/scene-graph/SceneGlobals.h"
@@ -70,44 +69,7 @@
 using namespace cc;
 %}
 
-#ifdef CC_SWIG_COMPONENT_RUNTIME
-%{
-#include "bindings/manual/jsb_scene_manual.h"
-#include "bindings/manual/NativeComponentQuery.h"
-#include "bindings/manual/NativeComponentFlags.h"
-static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver) {
-    return node->removeComponent(cc::bindings::boundComponent(receiver));
-}
-%}
-#endif
 
-#ifdef CC_SWIG_NATIVE_DIRECTOR
-%insert(header_file) %{
-#include "core/input/Input.h"
-%}
-%{
-#include "bindings/manual/NativeComponentMount.h"
-#include "bindings/manual/NativePrefabPlan.h"
-#include "bindings/manual/jsb_touch.h"
-%}
-
-%typemap(out) cc::input::Touch * {
-    if ($1 && !native_touch_to_se($1, s.rval())) return false;
-}
-%typemap(out) std::vector<cc::input::Touch *> {
-    se::HandleObject touches(se::Object::createArrayObject($1.size()));
-    if (!touches) return false;
-    uint32_t index = 0;
-    for (auto *touch : $1) {
-        se::Value wrapped;
-        if (!native_touch_to_se(touch, wrapped) || !touches->setArrayElement(index++, wrapped)) return false;
-    }
-    s.rval().setObject(touches.get());
-}
-%nodefaultctor cc::Input;
-%nodefaultdtor cc::Input;
-%include "core/input/Input.h"
-#endif
 
 %typemap(out, func_only=1) cc::MaterialProperty %{
 	ccstd::visit(
@@ -288,9 +250,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 
 %rename(IInstancedAttributeBlock) cc::scene::InstancedAttributeBlock;
 
-#ifndef CC_SWIG_NATIVE_DIRECTOR
 %rename(_initialize) cc::Root::initialize;
-#endif
 %rename(resetHasChangedFlags) cc::Node::resetChangedFlags;
 %rename(_parentInternal) cc::Node::_parent;
 %rename(_updateSiblingIndex) cc::Node::updateSiblingIndex;
@@ -532,14 +492,6 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %attribute(cc::scene::Camera, cc::scene::TrackingType, trackingType, getTrackingType, setTrackingType);
 %attribute(cc::scene::Camera, cc::scene::CameraType, cameraType, getCameraType, setCameraType);
 %attribute(cc::scene::Camera, uint32_t, cameraId, getCameraId);
-#ifdef CC_SWIG_NATIVE_DIRECTOR
-%exception cc::scene::Camera::pipelineSettings {
-    return cc::bindings::scriptCameraPipelineSettings(s);
-}
-%extend cc::scene::Camera {
-    se::Value pipelineSettings;
-}
-#endif
 
 %attribute(cc::scene::RenderScene, ccstd::string&, name, getName);
 %attribute(cc::scene::RenderScene, cc::scene::DirectionalLight*, mainLight, getMainLight);
@@ -780,313 +732,10 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 // Brief: Include header files in which classes and methods will be bound
 %include "core/scene-graph/NodeEnum.h"
 %include "core/scene-graph/Layers.h"
-#ifdef CC_SWIG_COMPONENT_RUNTIME
-// The JS constructor supplies user class identity and order. Return the ordinary
-// Component wrapper so the shell can install the user's prototype on that object.
-%typemap(in) const ccstd::string &scriptClassId (ccstd::string id) {
-    if (!$input.isString()) return false;
-    id = $input.toString();
-    $1 = &id;
-}
-%typemap(in) int32_t scriptOrder {
-    if (!$input.isNumber()) return false;
-    $1 = $input.toInt32();
-}
-%typemap(in) int32_t mountHooks {
-    if (!$input.isNumber()) return false;
-    $1 = $input.toInt32() < 0 ? -1 : $input.toUint8();
-}
-%exception cc::Node::_mountComponent {
-    bool attached = false;
-    if (!cc::bindings::mountComponent(arg1, *arg2, arg3, attached)) return false;
-    s.rval().setBoolean(attached);
-}
-%exception cc::Node::_componentBindingInfo {
-    return cc::bindings::getComponentBindingInfo(s.args()[0], s.rval());
-}
-%exception cc::Node::_componentFlags {
-    return cc::bindings::componentFlags(s);
-}
-%exception cc::Node::_componentActivation {
-    return cc::bindings::componentActivation(s);
-}
-%exception cc::Node::_componentFramePhase {
-    return cc::bindings::dispatchComponentFramePhase(s);
-}
-%exception cc::Node::_trackComponentTimers {
-    return cc::bindings::trackComponentTimers(s);
-}
-%exception cc::Node::_createUIComponent {
-    return cc::bindings::createUIComponent(s);
-}
-%exception cc::Node::_createSpriteComponent {
-    return cc::bindings::dispatchSpriteFactory(s);
-}
-%exception cc::Node::_requestDestruction {
-    // This overload has already matched. A cleanup failure can leave a
-    // script exception pending and must not be retried as an arity mismatch.
-    cc::bindings::requestNodeDestruction(s);
-    return true;
-}
-%exception cc::Node::_destroyNode {
-    return cc::bindings::destroyNode(s);
-}
-%exception cc::Node::_createScriptComponent {
-    // Older JSB bundles also use this entry to detect the native component array.
-    SE_REPORT_ERROR("User-defined components are not supported on this native runtime");
-    return false;
-}
-%define CC_NODE_QUERY(Method, Implementation)
-%exception cc::Node::Method {
-    const auto &query = s.args();
-    se::Value first;
-    if (query.size() == 3 && query[0].isObject()) query[0].toObject()->getProperty("first", &first);
-    const auto &output = query.size() == 4 ? query[3] : se::Value::Undefined;
-    return cc::bindings::Implementation(query[0], query[1], query[2],
-                                        first.isBoolean() && first.toBoolean() ? nullptr : &output, s.rval());
-}
-%enddef
-CC_NODE_QUERY(_findComponents, findComponentsInView)
-CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
-%exception cc::Node::_dispatchGeneratedChildQuery {
-    return cc::bindings::dispatchGeneratedChildQuery(s.args()[0], s.args()[1], s.args()[2], s.args()[3], s.rval());
-}
-%exception cc::Node::_findChildComponent {
-    return cc::bindings::findComponentsInChildren(s.args()[0], s.args()[1], s.args()[2], nullptr, s.rval());
-}
-%exception cc::Node::_findComponent {
-    return cc::bindings::findComponentsInView(s.args()[0], s.args()[1], s.args()[2], nullptr, s.rval());
-}
-%exception cc::Node::_findComponent(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &arguments) {
-    return cc::bindings::prepareFirstComponentResult(s.args()[0], s.args()[2], s.args()[3], s.rval());
-}
-%define CC_PUBLIC_COMPONENT_QUERY(Method, First)
-%exception cc::Node::Method(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments) {
-    return cc::bindings::queryNodeComponents(s.args()[0], First, arg2, s.args()[3], s.args()[4], s.rval());
-}
-%enddef
-CC_PUBLIC_COMPONENT_QUERY(_findComponent, true)
-CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
-// Keep Node ownership alive while conversion runs wrapper constructors. A
-// constructor may reenter the same Node and replace its component array.
-%exception cc::Node::_readComponents {
-    const auto version = static_cast<double>(arg1->getComponentVersion());
-    if (s.args().size() == 1 && s.args()[0].isNumber() && s.args()[0].toDouble() == version) return true;
-    const auto owned = arg1->getComponents();
-    se::HandleObject components(se::Object::createArrayObject(owned.size()));
-    if (!components) return false;
-    for (uint32_t index = 0; index < owned.size(); ++index) {
-        se::Value wrapper;
-        if (!native_ptr_to_seval(owned[index].get(), &wrapper) || !components->setArrayElement(index, wrapper)) return false;
-    }
-    s.rval().setObject(components);
-    return components->setProperty("version", se::Value(version)) && cc::bindings::rememberComponentView(s.rval());
-}
-%extend cc::Node {
-    static void _createScriptComponent(const ccstd::string &scriptClassId, int32_t scriptOrder);
-    static void _createScriptComponent(const se::Value &setup, const se::Value &classes, const se::Value &install, const se::Value &target, const se::Value &arguments, const se::Value &newTarget);
-    static void _componentBindingInfo(const se::Value &receiver);
-    static void _componentFlags(const se::Value &receiver, const se::Value &value = se::Value::Undefined);
-    static void _componentActivation(const se::Value &receiver = se::Value::Undefined, const se::Value &enabled = se::Value::Undefined, const se::Value &changeLocal = se::Value::Undefined);
-    static void _componentFramePhase(const se::Value &phase = se::Value::Undefined, const se::Value &dt = se::Value::Undefined, const se::Value &reserved = se::Value::Undefined);
-    static void _trackComponentTimers(const se::Value &receiver = se::Value::Undefined, const se::Value &key = se::Value::Undefined);
-    static void _createUIComponent(const se::Value &type);
-    static void _createSpriteComponent(const se::Value &target = se::Value::Undefined, const se::Value &receiver = se::Value::Undefined, const se::Value &arguments = se::Value::Undefined);
-    static void _findComponents(const se::Value &intrinsics, const se::Value &node, const se::Value &type, const se::Value &output = se::Value::Undefined);
-    static void _findComponents(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
-    static void _findComponent(const se::Value &intrinsics, const se::Value &node, const se::Value &type);
-    static void _findComponent(const se::Value &setup, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
-    static void _findComponent(const se::Value &intrinsics, bool descendants, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
-    static void _findChildComponents(const se::Value &intrinsics, const se::Value &children, const se::Value &type, const se::Value &output = se::Value::Undefined);
-    static void _findChildComponent(const se::Value &intrinsics, const se::Value &children, const se::Value &type);
-    static void _dispatchGeneratedChildQuery(const se::Value &first, const se::Value &target, const se::Value &receiver, const se::Value &arguments);
-    void _readComponents(const se::Value &cachedVersion = se::Value::Undefined);
-    void _mountComponent(const se::Value &receiver, int32_t mountHooks);
-    bool _unmountComponent(const se::Value &receiver);
-    void _destroyNode(const se::Value &immediate);
-    static void _requestDestruction();
-    static void _requestDestruction(const se::Value &receiver, const se::Value &immediate);
-}
-#endif
 %include "core/scene-graph/Node.h"
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"
-#ifdef CC_SWIG_NATIVE_DIRECTOR
-%ignore cc::Root::initialize(gfx::Swapchain *);
-%exception cc::Root::initialize(gfx::Swapchain *, bool, bool) {
-    return cc::bindings::initializeRoot(s, *arg1, arg2, arg3, arg4);
-}
-%exception cc::Root::getBatcher2D {
-    return cc::bindings::borrowRootBatcher(s);
-}
-%exception cc::Root::createModel {
-    return cc::bindings::checkoutRootModel(s);
-}
-%exception cc::Root::createLight {
-    return cc::bindings::checkoutRootLight(s);
-}
-%ignore cc::Root::destroyModel(scene::Model *);
-%ignore cc::Root::destroyLight(scene::Light *);
-%exception cc::Root::destroyModel {
-    return cc::bindings::returnRootModel(s);
-}
-%exception cc::Root::destroyLight {
-    return cc::bindings::returnRootLight(s);
-}
-%extend cc::Root {
-    void initialize(gfx::Swapchain *swapchain, bool directorRoot, bool installListeners);
-    se::Value createModel(const se::Value &type, uint64_t key, const se::Value &device, const se::Value &ctor);
-    se::Value createLight(const se::Value &type, uint64_t key, bool stock);
-    bool destroyModel(const se::Value &model, const se::Value &type, uint64_t key);
-    bool destroyLight(const se::Value &light, const se::Value &type, uint64_t key);
-}
-%{
-#include "bindings/manual/jsb_native_batcher.h"
-#include "bindings/manual/jsb_scene_manual.h"
-#include "core/Director.h"
-%}
-#endif
 %include "core/Root.h"
-%nodefaultctor cc::Director;
-%nodefaultdtor cc::Director;
-namespace cc {
-class Director {
-public:
-    static Director *getInstance();
-    Scene *getScene() const;
-    void setScene(Scene *scene);
-    int addPersistRootNode(Node *node);
-    bool removePersistRootNode(Node *node);
-    std::vector<Node *> getPersistRootNodes() const;
-    const std::string &getOriginalSceneId(Node *node) const;
-    uint64_t getTotalFrames() const;
-    void setTotalFrames(uint64_t frames);
-    bool isPaused() const;
-    void pause();
-    void resume();
-    bool isStopped() const;
-    void startAnimation();
-    void stopAnimation();
-    bool purgeDirector();
-    bool reset();
-    void end();
-    bool tick(double dt);
-    bool isEngineDriven() const;
-    void setEngineDriven(bool driven);
-    bool adoptFrameDriver(uint64_t handle);
-    double getFrameStartTime() const;
-    void setFrameStartTime(double time);
-    double getDeltaTime() const;
-    void setDeltaTime(double dt);
-    double getFrameInterval() const;
-    void setFrameInterval(double dt);
-    double getDeltaThreshold() const;
-    void setDeltaThreshold(double threshold);
-    bool isFixedDeltaTime() const;
-    void setFixedDeltaTime(bool fixed);
-};
-}
-#ifdef CC_SWIG_NATIVE_DIRECTOR
-%insert(header_file) %{
-#include "core/Scheduler.h"
-#include "core/ViewLayout.h"
-%}
-%nodefaultctor cc::View;
-%nodefaultdtor cc::View;
-namespace cc {
-class View {
-public:
-    static View *getInstance();
-    void setDesignResolutionSize(double width, double height, int32_t resolutionPolicy);
-};
-}
-%{
-#include "bindings/manual/jsb_scene_manual.h"
-#include "bindings/manual/jsb_scheduler.h"
-#include "bindings/manual/jsb_systems.h"
-#include "renderer/pipeline/custom/NativePipelineFrame.h"
-static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
-    return scheduler->tick(dt);
-}
-%}
-%exception cc::Director::runSceneImmediate {
-    result = cc::bindings::runDirectorSceneImmediate(*arg1, arg2, s.args()[1], s.args()[2]);
-}
-%exception cc::Director::registerSystem {
-    return cc::bindings::registerDirectorSystem(*arg1, s);
-}
-%exception cc::Director::unregisterSystem {
-    return cc::bindings::unregisterDirectorSystem(*arg1, s);
-}
-%exception cc::Director::setScheduler {
-    return cc::bindings::setDirectorScheduler(*arg1, s.args()[0]);
-}
-%exception cc::Director::on {
-    return cc::bindings::onDirectorEvent(s);
-}
-%exception cc::Director::off {
-    return cc::bindings::offDirectorEvent(s);
-}
-%exception cc::Director::hasEventListener {
-    return cc::bindings::hasDirectorEvent(s);
-}
-%exception cc::Director::removeAll {
-    return cc::bindings::removeDirectorTarget(s);
-}
-%exception cc::Director::clear {
-    return cc::bindings::clearDirectorEvents(s);
-}
-%exception cc::Director::emit {
-    return cc::bindings::emitDirectorEvent(s);
-}
-%extend cc::Director {
-    void on(const se::Value &event, const se::Value &identity, const se::Value &target, const se::Value &callback, bool once);
-    void off(const se::Value &event, const se::Value &identity, const se::Value &target);
-    void hasEventListener(const se::Value &event, const se::Value &identity, const se::Value &target);
-    void removeAll(const se::Value &target);
-    void clear();
-    void emit(const se::Value &event, const se::Value &a0 = se::Value::Undefined, const se::Value &a1 = se::Value::Undefined, const se::Value &a2 = se::Value::Undefined, const se::Value &a3 = se::Value::Undefined, const se::Value &a4 = se::Value::Undefined);
-    bool runSceneImmediate(Scene *scene, const se::Value &before, const se::Value &launched);
-    void registerSystem(const se::Value &name, const se::Value &system, const se::Value &priority, const se::Value &scheduler);
-    void unregisterSystem(const se::Value &system);
-    void setScheduler(const se::Value &scheduler);
-}
-
-%rename(_Scheduler) cc::core::Scheduler;
-namespace cc {
-namespace core {
-class Scheduler {
-public:
-    Scheduler();
-    void unschedule(const std::string &key, uint64_t callback);
-    void unscheduleUpdate(const std::string &key);
-    void unscheduleAllForTarget(std::string key);
-    void unscheduleAllWithMinPriority(double priority);
-    void setPaused(const std::string &key, bool paused);
-    bool isTargetPaused(const std::string &key) const;
-    bool isScheduled(const std::string &key, uint64_t callback) const;
-    void setTimeScale(double value);
-    double getTimeScale() const;
-};
-}
-}
-%exception cc::core::Scheduler::_scheduleTimer {
-    return cc::bindings::scheduleScriptTimer(s);
-}
-%exception cc::core::Scheduler::_scheduleUpdate {
-    return cc::bindings::scheduleScriptUpdate(s);
-}
-%exception cc::core::Scheduler::_pauseAllTargetsWithMinPriority {
-    return cc::bindings::pauseScriptTargets(s);
-}
-%extend cc::core::Scheduler {
-    void _scheduleTimer(const se::Value &key, const se::Value &target, const se::Value &identity,
-                        const se::Value &callback, double interval, double repeat, double delay, bool paused);
-    void _scheduleUpdate(const se::Value &key, const se::Value &target, double priority, bool paused);
-    void _pauseAllTargetsWithMinPriority(double priority);
-    bool _step(double dt);
-}
-#endif
 // %include "core/animation/SkeletalAnimationUtils.h"
 // %include "3d/skeletal-animation/SkeletalAnimationUtils.h"
 

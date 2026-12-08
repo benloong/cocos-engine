@@ -40,7 +40,6 @@
 #include "bindings/jswrapper/HandleObject.h"
 #include "bindings/jswrapper/SeApi.h"
 #include "bindings/manual/jsb_classtype.h"
-#include "bindings/manual/jsb_node_shell.h"
 #include "core/component/Component.h"
 #include "core/data/JSBNativeDataHolder.h"
 #include "jsb_conversions_spec.h"
@@ -313,7 +312,6 @@ bool seval_to_Map_string_key(const se::Value &v, cc::RefMap<ccstd::string, T> *r
 
 template <typename T>
 void cc_tmp_set_private_data(se::Object *obj, T *v) { // NOLINT(readability-identifier-naming)
-#if !defined(CC_NATIVE_COMPONENT_API)
     if constexpr (std::is_base_of_v<cc::Component, T>) {
         // OFF rollback builds also expose legacy stack-backed components.
         // The enabled API retains every Component as a RefCounted object.
@@ -322,7 +320,6 @@ void cc_tmp_set_private_data(se::Object *obj, T *v) { // NOLINT(readability-iden
             return;
         }
     }
-#endif
     if constexpr (std::is_base_of_v<cc::RefCounted, T>) {
         obj->setPrivateData(v);
     } else {
@@ -358,11 +355,6 @@ native_ptr_to_seval(T &v_ref, se::Value *ret, bool *isReturnCachedValue = nullpt
             se::Object *obj = se::Object::createObjectWithClass(cls);
             ret->setObject(obj, true);
             cc_tmp_set_private_data(obj, v);
-
-            if (cc::bindings::initializeNativeNodeShell(obj)) {
-                if (isReturnCachedValue) *isReturnCachedValue = false;
-                return;
-            }
 
             se::Value property;
             bool foundCtor = false;
@@ -428,11 +420,6 @@ bool native_ptr_to_seval(T *vp, se::Class *cls, se::Value *ret, bool *isReturnCa
             auto *obj = se::Object::createObjectWithClass(cls);
             ret->setObject(obj, true);
             cc_tmp_set_private_data(obj, v);
-
-            if (cc::bindings::initializeNativeNodeShell(obj)) {
-                if (isReturnCachedValue) *isReturnCachedValue = false;
-                return;
-            }
 
             se::Value property;
             bool foundCtor = false;

@@ -55,8 +55,8 @@ public:
     void setDispatchingTouch(input::Touch *touch);
     bool shouldHandleTouch() const { return _handleTouch; }
     void setShouldHandleTouch(bool value) { _handleTouch = value; }
-    uint64_t getScriptViewIdentity() const { return _scriptViewIdentity; }
-    void setScriptViewIdentity(uint64_t identity) { _scriptViewIdentity = identity; }
+    bool hasScriptView() const { return _hasScriptView; }
+    void setHasScriptView(bool hasView) { _hasScriptView = hasView; }
     static void setTouchObserver(void (*callback)(Node *, input::Touch *), void (*destroyed)(Node *) = nullptr);
     RuntimeEventTarget &listeners(bool capture) { return capture ? _capturing : _bubbling; }
     bool has(const std::string &event, uint64_t callback = 0, uint64_t target = 0) const;
@@ -79,7 +79,7 @@ private:
     bool _mouseInside{false};
     bool _mouseOutsideWindow{false};
     bool _handleTouch{false};
-    uint64_t _scriptViewIdentity{0};
+    bool _hasScriptView{false};
     input::TouchClaims *_touchClaims{nullptr};
     input::Touch *_dispatchingTouch{nullptr};
     PointerEventDispatcher *_pointerDispatcher{nullptr}; // Registry clears this weak association before releasing owners.

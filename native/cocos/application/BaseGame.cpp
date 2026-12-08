@@ -23,9 +23,6 @@
 ****************************************************************************/
 
 #include "BaseGame.h"
-#if defined(CC_NATIVE_DIRECTOR)
-    #include "bindings/manual/NativeFrameTasks.h"
-#endif
 #include <string>
 #include "ApplicationManager.h"
 #include "platform/interfaces/modules/ISystemWindowManager.h"
@@ -94,9 +91,6 @@ int BaseGame::init() {
 
     setXXTeaKey(_xxteaKey);
     runScript("jsb-adapter/web-adapter.js");
-#if defined(CC_NATIVE_DIRECTOR)
-    if (!cc::frameTasks::install()) return -1;
-#endif
     runScript("main.js");
     return 0;
 }

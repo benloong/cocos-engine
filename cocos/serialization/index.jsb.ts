@@ -23,6 +23,7 @@
 */
 
 import { cclegacy } from '../core/global-exports';
+import { withNativeComponentRestore } from '../scene-graph/node.jsb';
 import { deserialize as deserializeObjects, prepareNativeSerializedGraph } from './deserialize.jsb';
 import parser from '../asset/asset-manager/parser';
 export { Details } from './deserialize';
@@ -35,7 +36,7 @@ const parse = parser.parseImport;
 const parseImport: typeof parse = function (file, options, done) {
     let asset: Parameters<typeof done>[1];
     try {
-        cclegacy.Node._withComponentRestore(() => {
+        withNativeComponentRestore(() => {
             prepareNativeSerializedGraph(file);
             parse.call(this, file, options, (error, value) => {
                 if (error) throw error;

@@ -126,10 +126,6 @@ using namespace cc::render;
 //   %import "your_header_file.h" will not generate code for that header file
 //
 
-%exception cc::render::Factory::selectBuiltin2DBuilder {
-    cc::render::selectBuiltin2DBuilder(s.args()[0]);
-    return true;
-}
 %exception cc::render::Factory::forceResizeAllWindows {
     cc::render::forceResizeAllWindows();
     return true;
@@ -138,7 +134,6 @@ using namespace cc::render;
     result = cc::render::initCompressedLayout(arg1, *arg2);
 }
 %extend cc::render::Factory {
-    static void selectBuiltin2DBuilder(const se::Value &builder);
     static void forceResizeAllWindows();
     static cc::render::RenderingModule *initCompressedLayout(cc::gfx::Device *device, const ccstd::vector<unsigned char> &bytes);
 }

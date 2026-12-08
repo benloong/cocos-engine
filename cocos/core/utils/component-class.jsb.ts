@@ -62,7 +62,7 @@ export function isNativeComponentType (ctor: Function): boolean {
 
 export function isUnsupportedNativeComponent (ctor: Function): boolean {
     const base = legacyCC.Component;
-    return typeof jsb.Node._createScriptComponent === 'function' && !!base
+    return typeof jsb.Node._componentBindingInfo === 'function' && !!base
         && (ctor === base || Object.prototype.isPrototypeOf.call(base.prototype, ctor.prototype))
         && !isNativeComponentType(ctor);
 }
@@ -101,7 +101,7 @@ export function directUIComponentName (ctor: Function): string | undefined {
 }
 
 export function assertScriptComponentBase (ctor: Function): void {
-    if (!jsb.Node._createScriptComponent || typeof ctor !== 'function' || typeof n2d === 'undefined') return;
+    if (!jsb.Node._componentBindingInfo || typeof ctor !== 'function' || typeof n2d === 'undefined') return;
     if (excludedDeclarations.has(ctor)) return;
     // A native binding may inherit another native binding's static guard.
     // Only these exact constructors may publish their declared native parent.

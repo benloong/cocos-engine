@@ -23,11 +23,12 @@
 */
 
 declare const render: any;
+declare const jsb: any;
 
 import zlib from '../../../external/compression/zlib.min';
 import { Pipeline, PipelineBuilder, RenderingModule } from './pipeline';
 import { Device } from '../../gfx';
-import { macro } from '../../core/platform/macro';
+import { cclegacy } from '../../core/global-exports';
 import { forceResizeAllWindows } from './framework';
 
 export * from './types';
@@ -44,7 +45,6 @@ const LAYOUT_HEADER_SIZE = 8;
 const defaultInflate = Object.getOwnPropertyDescriptor(zlib, 'Inflate')?.value;
 const defaultDecompress = defaultInflate && Object.getOwnPropertyDescriptor(defaultInflate.prototype, 'decompress')?.value;
 const defaultFactoryInit = render.Factory.init;
-const getBuiltinBuilder = Map.prototype.get;
 
 let _renderModule: RenderingModule;
 
@@ -55,11 +55,10 @@ export function createCustomPipeline (): Pipeline {
 
 export const customPipelineBuilderMap = new Map<string, PipelineBuilder>();
 
+jsb.buildRenderPipeline ??= (): void => cclegacy.director.buildRenderPipeline();
+
 export function setCustomPipeline (name: string, builder: PipelineBuilder): void {
     customPipelineBuilderMap.set(name, builder);
-    render.Factory.selectBuiltin2DBuilder(
-        macro.CUSTOM_PIPELINE_NAME === 'Builtin' ? getBuiltinBuilder.call(customPipelineBuilderMap, 'Builtin') : undefined,
-    );
     forceResizeAllWindows();
 }
 

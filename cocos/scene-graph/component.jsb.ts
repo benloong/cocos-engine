@@ -30,7 +30,7 @@ import { NodeEventType } from './node-event';
 import { legacyCC } from '../core/global-exports';
 import type { Node } from './node';
 import { CCObject } from '../core/data/object';
-import { Scheduler, nativeSchedulerBindings } from '../core/scheduler.jsb';
+import { Scheduler } from '../core/scheduler';
 import { assertNativeComponentConstruction } from '../core/utils/component-class.jsb';
 
 declare const jsb: any;
@@ -39,7 +39,7 @@ declare const n2d: any;
 export type Component = SharedComponent;
 export let Component: typeof SharedComponent = SharedComponent;
 
-export const nativeComponentAPI = typeof jsb.Node._createScriptComponent === 'function';
+export const nativeComponentAPI = typeof jsb.Node._componentBindingInfo === 'function';
 const nativeActivation = typeof jsb.Node._componentActivation === 'function';
 let nativeFlagAccessors = false;
 const nativeFrames = typeof jsb.Node._componentFramePhase === 'function';
@@ -90,10 +90,9 @@ if (tracksComponentTimers) {
     const track = (target): void => {
         // Also cover a Scheduler populated before Director.setScheduler().
         if (target instanceof Component) {
-            const key = nativeSchedulerBindings ? String(target.uuid || '') : '';
+            const key = '';
             if (tracked.get(target) === key) return;
-            if (nativeSchedulerBindings) jsb.Node._trackComponentTimers(target, key);
-            else jsb.Node._trackComponentTimers(target);
+            jsb.Node._trackComponentTimers(target);
             tracked.set(target, key);
         }
     };

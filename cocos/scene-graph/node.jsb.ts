@@ -49,10 +49,8 @@ import { nodePolyfill } from './node-dev';
 import * as js from '../core/utils/js';
 import { patch_cc_Node } from '../native-binding/decorators';
 import type { Node as JsbNode } from './node';
-import { DispatcherEventType, NodeEventProcessor as SharedNodeEventProcessor } from './node-event-processor';
-import type { EventTouch, Touch } from '../input/types';
-import { callNativeEvent, invokeScriptEvent } from '../core/event/native-event-bridge.jsb';
-import { installNativeHoverHandlers } from './node-hover.jsb';
+import { DispatcherEventType } from './node-event-processor';
+import { callNativeEvent } from '../core/event/native-event-bridge.jsb';
 
 const reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSyncablePrefab');
 
@@ -65,36 +63,6 @@ export type Node = JsbNode;
 cclegacy.Node = Node;
 
 const tempVec3 = new Vec3();
-const touchEndScreenPoint = new Vec2();
-
-interface TouchEndProcessor {
-    readonly node: Node;
-    _dispatchingTouch: Touch | null;
-}
-
-function handleNativeTouchEnd (this: TouchEndProcessor, event: EventTouch): void {
-    const node = this.node;
-    const uiTransform = node?._getUITransformComp();
-    if (!uiTransform) return;
-
-    event.getLocation(touchEndScreenPoint);
-    const worldPoint = Vec2.set(new Vec2(), Number.NaN, Number.NaN);
-    const transform = uiTransform as typeof uiTransform & {
-        hitTest (point: Vec2, windowId: number, hitPoint: Vec2): boolean;
-    };
-    const hit = transform.hitTest(touchEndScreenPoint, event.windowId, worldPoint);
-    const previousWorldPoint = event._hitTestWorldPoint;
-    event._hitTestWorldPoint = hit && Number.isFinite(worldPoint.x) && Number.isFinite(worldPoint.y) ? worldPoint : null;
-    event.type = hit ? NodeEventType.TOUCH_END : NodeEventType.TOUCH_CANCEL;
-    event.bubbles = true;
-    try {
-        node.dispatchEvent(event);
-    } finally {
-        event._hitTestWorldPoint = previousWorldPoint;
-        this._dispatchingTouch = null;
-    }
-}
-
 const nativeNodeRuntime = typeof jsb.Node.prototype._getChildrenView === 'function';
 const NodeCls: any = Node;
 
@@ -459,32 +427,34 @@ export function commitNativeNodeAssembly (root: Node): void {
     }
 }
 
-if (nativeComponentAPI) {
-    // Each deserialize call owns its scope, including reentrant asset loads.
-    NodeCls._withComponentRestore = function (restore) {
-        const outer = restoringNodes;
-        const scope = new Map<Node, Component[]>();
-        const wasCloning = cclegacy.game._isCloning;
-        restoringNodes = scope;
-        try {
-            const result = restore();
-            for (const node of scope.keys()) commitComponents(node);
-            return result;
-        } catch (error) {
-            for (const [node, previous] of scope) {
-                pendingComponents.delete(node);
-                const binding = node as any;
-                const current: Component[] = binding._readComponents();
-                if (current.length === previous.length && current.every((component, i) => component === previous[i])) continue;
-                for (const component of current) binding._unmountComponent(component);
-                for (const component of previous) binding._mountComponent(component, -1);
-            }
-            throw error;
-        } finally {
-            restoringNodes = outer;
-            cclegacy.game._isCloning = wasCloning;
+// Each deserialize call owns its scope, including reentrant asset loads.
+export function withNativeComponentRestore<T> (restore: () => T): T {
+    if (!nativeComponentAPI) return restore();
+    const outer = restoringNodes;
+    const scope = new Map<Node, Component[]>();
+    const wasCloning = cclegacy.game._isCloning;
+    restoringNodes = scope;
+    try {
+        const result = restore();
+        for (const node of scope.keys()) commitComponents(node);
+        return result;
+    } catch (error) {
+        for (const [node, previous] of scope) {
+            pendingComponents.delete(node);
+            const binding = node as any;
+            const current: Component[] = binding._readComponents();
+            if (current.length === previous.length && current.every((component, i) => component === previous[i])) continue;
+            for (const component of current) binding._unmountComponent(component);
+            for (const component of previous) binding._mountComponent(component, -1);
         }
-    };
+        throw error;
+    } finally {
+        restoringNodes = outer;
+        cclegacy.game._isCloning = wasCloning;
+    }
+}
+
+if (nativeComponentAPI) {
     Object.defineProperty(nodeProto, '_components', {
         configurable: true,
         get () {
@@ -1858,25 +1828,7 @@ nodeProto._setFinalOpacity = function (v: number): void {
     this._sharedFloat32Arr[3] = v;
 }
 
-cclegacy.internal.invokeNodeViewHook = (receiver, hook, argument) => invokeScriptEvent(() => {
-    if (argument) hook(receiver);
-    else hook.call(receiver);
-});
-const nodeRuntime = createLegacyNodeRuntime();
-const NodeEventProcessor = nodeRuntime.processor;
-Object.assign(NodeEventProcessor.prototype, { _handleTouchEnd: handleNativeTouchEnd });
-if (typeof nodeProto._destroyShellProcessor === 'function') {
-    Object.assign(NodeEventProcessor.prototype, { destroy (): void { (this.node as any)._destroyShellProcessor(); } });
-    installNativeHoverHandlers(NodeEventProcessor.prototype);
-}
-cclegacy.internal.createNodeEventView = (node: Node) => new NodeEventProcessor(node);
-cclegacy.internal.createNodeUIProperties = (node: Node) => {
-    const properties = new NodeUIProperties(node);
-    if (jsb.Node._createUIComponent) Object.defineProperty(properties, 'uiTransformComp', { get: () => node.getComponent('cc.UITransform') });
-    return properties;
-};
-cclegacy.internal.destroyNodeEventListeners = SharedNodeEventProcessor.prototype.destroy;
-nodeProto._ctor = nodeRuntime.ctor;
+nodeProto._ctor = createLegacyNodeRuntime().ctor;
 
 nodePolyfill(Node);
 
