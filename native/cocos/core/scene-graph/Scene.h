@@ -45,10 +45,8 @@ public:
     inline bool isAutoReleaseAssets() const { return _autoReleaseAssets; }
     inline void setAutoReleaseAssets(bool val) { _autoReleaseAssets = val; }
 
-    void load();
     void activate(bool active = true);
 
-    void onBatchCreated(bool dontSyncChildPrefab) override;
     bool destroy() override;
 
 protected:
@@ -65,7 +63,6 @@ protected:
      */
     //    @serializable
     IntrusivePtr<SceneGlobals> _globals;
-    bool _inited{false};
 
     /**
      * @en Indicates whether all (directly or indirectly) static referenced assets of this scene are releasable by default after scene unloading.

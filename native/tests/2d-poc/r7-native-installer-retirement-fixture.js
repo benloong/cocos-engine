@@ -5,11 +5,39 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-control-events', 'r7-public-diagnostics', 'r7-native-touch-values', 'r7-public-material-slots', 'r7-render-window-request',
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
-    'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
+    'r7-prefab-default-assembly', 'r7-scene-jsb-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
     'r7-instantiate-reentry', 'r7-prefab-cache-projection', 'r7-prefab-cache-se-ownership', 'r7-node-event-shell', 'r7-native-geometry-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-scene-jsb-assembly') {
+        const scene = new cc.Scene('JSB assembly');
+        const parent = new cc.Node('staged parent');
+        const child = new cc.Node('staged child');
+        child._parent = parent;
+        parent._parent = scene;
+        parent._children = [child];
+        scene._children = [parent];
+        const opacity = child.addComponent(cc.UIOpacity);
+        const nativeDirector = jsb.Director.getInstance();
+        const privateBindingsRemoved = ['_finishAssembly', 'onBatchCreated'].every(name => !(name in scene))
+            && !('_commitPreparedScene' in nativeDirector);
+        const assembly = scene._load;
+        let prepared = false;
+        let launched = false;
+        scene._load = function () {
+            assembly.call(this);
+            prepared = this.scene === scene && parent.scene === scene && child.scene === scene
+                && child.parent === parent && !opacity.enabledInHierarchy;
+        };
+        nativeDirector.runSceneImmediate(scene, undefined, (error, launchedScene) => {
+            launched = error === null && launchedScene === scene && cc.director.getScene() === scene
+                && opacity.enabledInHierarchy;
+        });
+        const trace = [privateBindingsRemoved, prepared, launched];
+        if (!trace.every(Boolean)) throw new Error(JSON.stringify(trace));
+        return { case: caseName, status: 'observed', trace, states: {} };
+    }
     if (caseName === 'r7-prefab-cache-se-ownership') {
         return (async () => {
             const prefab = new cc.Prefab();

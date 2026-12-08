@@ -33,7 +33,7 @@ int main() {
     auto* device = cc::gfx::DeviceManager::create(); check(device, "native graphics device required");
     {
         cc::Root root(device);
-        auto* scene = new cc::Scene("native mouse without VM"); scene->addRef(); scene->load();
+        auto* scene = new cc::Scene("native mouse without VM"); scene->addRef();
         auto* camera = new cc::scene::Camera(device); camera->addRef();
         cc::scene::ICameraInfo info{}; info.projection = cc::scene::CameraProjection::ORTHO;
         check(camera->initialize(info), "native camera"); camera->setVisibility(UINT32_MAX);

@@ -86,7 +86,6 @@ int main() {
         cc::NodeActivator::setRuntime(&runtime);
         auto *scene = new cc::Scene("native button input");
         scene->addRef();
-        scene->load();
         auto *camera = new cc::scene::Camera(device);
         camera->addRef();
         cc::scene::ICameraInfo info{};

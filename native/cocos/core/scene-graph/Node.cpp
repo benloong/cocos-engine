@@ -1665,6 +1665,14 @@ bool Node::onHierarchyChanged(Node *oldParent) {
 //
 void Node::_setChildren(ccstd::vector<IntrusivePtr<Node>> &&children) {
     _children = std::move(children);
+    // Deserialization publishes each parent before its descendants.
+    // Refresh the runtime Scene link for the children of this parent.
+    const auto snapshot = _children;
+    for (const auto &child : snapshot) {
+        if (!child) continue;
+        auto *scene = child->_parent ? child->_parent->_scene : nullptr;
+        if (child->_scene != scene) child->updateScene();
+    }
 }
 
 void Node::_setChildren(Node *const *children, size_t count) {

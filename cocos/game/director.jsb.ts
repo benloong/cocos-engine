@@ -32,6 +32,7 @@ declare namespace Director {
 }
 export { Director };
 declare const jsb: any;
+const runSceneInNative = jsb.Director?.prototype.runSceneImmediate;
 
 cclegacy.internal.notifyPersistentNodeSceneChanged = (node, scene): boolean => invoke(() => {
     node.emit('scene-changed-for-persists', scene.renderScene);
@@ -222,14 +223,16 @@ export function installNativeDirector (): void {
                 return nodes;
             },
         });
-        director.runSceneImmediate = function (scene, before?, launched?): void {
+        const runSceneImmediate: typeof director.runSceneImmediate = (scene, before?, launched?): void => {
             if (scene instanceof SceneAsset) scene = scene.scene!;
             assertID(scene instanceof Scene, 1216);
             scene._load();
-            callNative(() => native._commitPreparedScene(scene,
+            callNative(() => runSceneInNative.call(native, scene,
                 before ? () => invoke(before) : undefined,
                 launched ? (value: Scene) => invoke(() => launched(null, value)) : undefined));
         };
+        director.runSceneImmediate = runSceneImmediate;
+        NativeDirector.prototype.runSceneImmediate = runSceneImmediate;
         director.purgeDirector = (): void => callNative(() => native.purgeDirector());
         director.reset = (): void => callNative(() => native.reset());
         director.end = (): void => { native.end(); };

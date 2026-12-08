@@ -41,7 +41,7 @@ struct Arena {
     cc::Node* node(cc::Node* parent, const char* name) {
         auto* value = new cc::Node(name); value->addRef(); parent->addChild(value); value->release(); return value;
     }
-    void activate() { scene->load(); check(runtime.activateNode(scene, true), "activate native widget scene"); }
+    void activate() { check(runtime.activateNode(scene, true), "activate native widget scene"); }
     void refresh() { manager().refresh(scene); }
 };
 void lifecycle() {

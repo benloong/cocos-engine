@@ -2582,7 +2582,7 @@ void testRootRegistrationLifecycle() {
 
     cc::IntrusivePtr<cc::Scene> scene(new cc::Scene("root-callback-scene"));
     cc::IntrusivePtr<cc::Node> a(new cc::Node("root-callback-a")), b(new cc::Node("root-callback-b")), c(new cc::Node("root-callback-c"));
-    scene->addChild(a);scene->addChild(b);scene->addChild(c);scene->load();
+    scene->addChild(a);scene->addChild(b);scene->addChild(c);
     for(auto *node:{a.get(),b.get(),c.get()}) node->setActiveInHierarchy(true);
     batcher.addRootNode(a); batcher.addRootNode(b);
     a->_setLocalOpacity(.25F); b->_setLocalOpacity(.5F); c->_setLocalOpacity(.75F);
@@ -2594,7 +2594,7 @@ void testRootRegistrationLifecycle() {
     batcher.fillBuffersAndMergeBatches();
     checkNear(b->_getFinalOpacity(), .5F, "removed root is skipped");
     checkNear(c->_getFinalOpacity(), .75F, "new root is traversed");
-    cc::IntrusivePtr<cc::Scene> nextScene(new cc::Scene("root-next-scene"));nextScene->load();
+    cc::IntrusivePtr<cc::Scene> nextScene(new cc::Scene("root-next-scene"));
     c->setParent(nextScene);c->setActiveInHierarchy(true);
     check(c->getScene()==nextScene.get(),"root reparenting updates the current Scene");
     c->_setFinalOpacity(0.F);

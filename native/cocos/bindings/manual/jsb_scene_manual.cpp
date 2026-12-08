@@ -1611,16 +1611,14 @@ void configureDirectorSceneOwnership(cc::Director *director) {
         return callSceneAssetHook("purgeSceneAssets", {se::Value(releaseAssets)});
     });
 }
-bool commitDirectorScene(se::State &s) {
-    if (s.args().size() != 3) return false;
-    cc::Scene *scene = nullptr;
-    if (!sevalue_to_native(s.args()[0], &scene, s.thisObject()) || !scene) return false;
-    const cc::IntrusivePtr<cc::Scene> next(scene);
+bool runDirectorSceneImmediateImpl(cc::Director &director, cc::Scene *scene, const se::Value &before, const se::Value &launched) {
+    if (!scene) return false;
     struct Transition final : cc::Director::SceneCallbacks {
+        cc::Director &director;
         const se::Value &before;
         const se::Value &after;
-        Transition(const se::Value &before, const se::Value &after)
-        : before(before), after(after) {}
+        Transition(cc::Director &director, const se::Value &before, const se::Value &after)
+        : director(director), before(before), after(after) {}
         bool persistentSceneChanged(cc::Node *node, cc::Scene *scene) override {
             se::Value nodeValue;
             se::Value sceneValue;
@@ -1632,7 +1630,7 @@ bool commitDirectorScene(se::State &s) {
             se::Value nextValue;
             if (!nativevalue_to_se(previous, oldValue) || !nativevalue_to_se(next, nextValue)) return false;
             ccstd::vector<cc::IntrusivePtr<cc::Node>> persistent;
-            for (auto *node : cc::Director::getInstance()->getPersistRootNodes()) persistent.emplace_back(node);
+            for (auto *node : director.getPersistRootNodes()) persistent.emplace_back(node);
             se::HandleObject nodes(se::Object::createArrayObject(persistent.size()));
             if (!nodes) return false;
             for (uint32_t i = 0; i < persistent.size(); ++i) {
@@ -1652,9 +1650,8 @@ bool commitDirectorScene(se::State &s) {
             se::Value result;
             return nativevalue_to_se(scene, value) && after.isObject() && after.toObject()->call({value}, nullptr, &result) && result.isBoolean() && result.toBoolean();
         }
-    } transition{s.args()[1], s.args()[2]};
-    s.rval().setBoolean(cc::Director::getInstance()->commitScene(scene, transition));
-    return true;
+    } transition{director, before, launched};
+    return director.commitScene(scene, transition);
 }
 class DirectorScriptListener final : public cc::RuntimeEventTarget::Listener {
 public:
@@ -1849,11 +1846,13 @@ bool invokeComponentLifecycleEntry(se::State &state, const se::Value &entry, uin
 
 } // namespace
 
+bool cc::bindings::runDirectorSceneImmediate(Director &director, Scene *scene, const se::Value &before, const se::Value &launched) {
 #if defined(CC_NATIVE_DIRECTOR)
-bool cc::bindings::commitPreparedDirectorScene(se::State &state) {
-    return commitDirectorScene(state);
-}
+    return runDirectorSceneImmediateImpl(director, scene, before, launched);
+#else
+    return false;
 #endif
+}
 
 bool cc::bindings::trackComponentTimers(se::State &s) {
     if (s.args().empty() || s.args().size() > 2) return false;

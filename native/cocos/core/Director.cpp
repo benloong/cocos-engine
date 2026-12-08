@@ -285,6 +285,7 @@ const std::string &Director::getOriginalSceneId(Node *node) const {
 bool Director::commitScene(Scene *scene, SceneCallbacks &callbacks) {
     if (!scene) return false;
     const IntrusivePtr<Scene> next(scene);
+    events::SceneLoad::broadcast();
     // The list is a snapshot. A notification can still change how an entry
     // matches the destination scene by removing or registering that node.
     std::vector<IntrusivePtr<Node>> persistent;

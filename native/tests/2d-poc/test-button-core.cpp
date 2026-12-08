@@ -68,7 +68,6 @@ struct Arena {
         return value;
     }
     void activate() {
-        scene->load();
         check(runtime.activateNode(scene, true), "activate native scene");
         scheduler.startPhase();
     }

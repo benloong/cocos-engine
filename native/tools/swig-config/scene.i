@@ -305,8 +305,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %rename(_updateInstancedAttributes) cc::scene::Model::updateInstancedAttributes;
 %rename(_updateWorldBoundDescriptors) cc::scene::Model::updateWorldBoundDescriptors;
 
-%rename(_finishAssembly) cc::Scene::load;
-%rename(_activate) cc::Scene::activate;
+%ignore cc::Scene::activate;
 
 %rename(_updatePassHash) cc::scene::Pass::updatePassHash;
 %rename(_getUniform) cc::scene::Pass::getUniform;
@@ -1027,8 +1026,8 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
     return scheduler->tick(dt);
 }
 %}
-%exception cc::Director::_commitPreparedScene {
-    return cc::bindings::commitPreparedDirectorScene(s);
+%exception cc::Director::runSceneImmediate {
+    result = cc::bindings::runDirectorSceneImmediate(*arg1, arg2, s.args()[1], s.args()[2]);
 }
 %exception cc::Director::_registerSystems {
     return cc::bindings::registerDirectorSystems(s);
@@ -1073,7 +1072,7 @@ static bool cc_core_Scheduler__step(cc::core::Scheduler *scheduler, double dt) {
     return cc::bindings::flushNativeUIRenderers(s);
 }
 %extend cc::Director {
-    void _commitPreparedScene(const se::Value &scene, const se::Value &before, const se::Value &launched);
+    bool runSceneImmediate(Scene *scene, const se::Value &before, const se::Value &launched);
     static void _registerSystems(const se::Value &update, const se::Value &postUpdate);
     void _addSystem(const se::Value &identity, const se::Value &name, const se::Value &priority,
                     const se::Value &system, const se::Value &scheduler);

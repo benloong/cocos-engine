@@ -195,7 +195,6 @@ static bool nativeNodeShellProbe(se::State& state) {
         scene->addRef();
         shellScenePeer = scene;
         scene->addChild(new ShellProbeNode("native scene child"));
-        scene->load();
         const bool ok = native_ptr_to_seval(static_cast<cc::Scene*>(scene), &state.rval());
         scene->release();
         return ok;

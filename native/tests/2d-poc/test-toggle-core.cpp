@@ -50,7 +50,6 @@ int main() {
     cc::NodeActivator::setRuntime(&runtime);
     auto *scene = new cc::Scene("native toggle core");
     scene->addRef();
-    scene->load();
     auto *groupNode = child(scene, "group"), *firstNode = child(groupNode, "first"), *secondNode = child(groupNode, "second");
     auto *group = groupNode->addComponent<cc::ToggleContainer>();
     auto *first = firstNode->addComponent<cc::Toggle>(), *second = secondNode->addComponent<cc::Toggle>();

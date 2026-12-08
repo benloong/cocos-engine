@@ -32,13 +32,18 @@ class Object;
 
 bool register_all_scene_manual(se::Object *obj);
 
+namespace cc {
+class Director;
+class Scene;
+} // namespace cc
+
 namespace cc::scene {
 class Camera;
 }
 namespace cc::bindings {
 bool scriptCameraPipelineSettings(se::State &state);
 bool scriptCameraHasPipelineSettings(scene::Camera &camera);
-bool commitPreparedDirectorScene(se::State &state);
+bool runDirectorSceneImmediate(Director &director, Scene *scene, const se::Value &before, const se::Value &launched);
 bool registerDirectorRenderPipeline(se::State &state);
 bool getDirectorRenderRoot(se::State &state);
 bool setDirectorRenderRoot(se::State &state);

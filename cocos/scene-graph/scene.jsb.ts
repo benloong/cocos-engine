@@ -120,7 +120,6 @@ function assembleScene (this: any): void {
         this._inited = true;
     }
     updateChildrenForDeserialize(this);
-    this._finishAssembly();
 }
 
 sceneProto._load = function (this: JsbScene): void {
