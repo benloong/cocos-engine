@@ -1,0 +1,117 @@
+{
+  "status": "checkpoint-passed",
+  "fullDirectV8Retirement": false,
+  "implementation": "f4f594204f42bb8c910e5b4016dcf920b7cdc8d5",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "2f74a268492af53b984e5e6b008b8e10c8db36757f9646a655a83f9cc2327761",
+  "generatedBindingsUnchanged": true,
+  "reports": {
+    "main39": {
+      "file": "r7-runtime-prefab-shell-owned-main39/results.json",
+      "count": 39,
+      "unavailableOnBoth": [
+        "asset-MaterialInstance",
+        "asset-SimpleTexture",
+        "asset-TextureBase"
+      ],
+      "observedEqual": 36
+    },
+    "prefab": {
+      "file": "r7-runtime-prefab-shell-owned-prefab/results.json",
+      "count": 3
+    },
+    "transition": {
+      "file": "r7-runtime-prefab-shell-owned-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-prefab-shell-owned-vm/results.json",
+      "count": 1
+    },
+    "load": {
+      "file": "r7-runtime-prefab-shell-owned-load/results.json",
+      "count": 7
+    },
+    "r7-prefab-cache-projection": {
+      "file": "r7-runtime-prefab-shell-owned-r7-prefab-cache-projection/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-instantiate-reentry": {
+      "file": "r7-runtime-prefab-shell-owned-r7-instantiate-reentry/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-default-assembly": {
+      "file": "r7-runtime-prefab-shell-owned-r7-prefab-default-assembly/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 300,
+    "end": 151,
+    "gap": 150,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "089becf49366494dfe13211ef521d361960bea3eb58f9b424dc4cd2dcfa8d0b8",
+    "nativeCacheWrite": 3
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "shellCommitsDirectCloneAndCacheSource": true,
+  "nativeInitiatedAssemblyDelegatesToShell": true,
+  "cachedAssemblyFailureRetiresResult": true,
+  "productionInstallMethodReferences": 0,
+  "remainingDirectV8": [
+    "generic JS graph and original throwable",
+    "cached graph capture and execution",
+    "cache creation function weak identity and GC prologue"
+  ],
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-prefab-shell-owned-"
+}

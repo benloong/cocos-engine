@@ -936,6 +936,14 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 
 新版通过 Prefab 专项、39 项主表和实窗输入及调整检查。正式包确认 Native 缓存写入，151 帧、150 个帧间区间均为零引擎 JS、零 VM API 入口。生产源码、生成绑定和正式包均无 `_install*` 安装方法。[源模板组装验收](acceptance/native-r7-20261207/prefab-jsb-source-assembly.json)
 
+**Prefab 组装迁移完成。** `714c24c096` 删除 `prepareNativeCloneSource` 和 Native 的暂存拓扑导入。Native 发起直接克隆或编译缓存时，由 `prefab.jsb.ts` 提交源模板；缓存创建的结果也交给同一薄壳提交暂存子节点和组件。C++ 提供复制、缓存指令执行、对象持有及生命周期。此次未新增 SWIG 或手写导出。
+
+`aba1732910` 在调用薄壳组装缓存结果前将临时根登记进 Native 回滚范围。薄壳抛出原始异常时，Native 清理临时图并维持实例计数，下一次调用可继续使用同一缓存。此后保留的原始值桥、缓存捕获与执行及 GC 持有仍按下表收口。
+
+`f4f594204f` 在 `prefab.jsb.ts` 为加载和新的缓存实例统一提交暂存关系。缓存创建的根由薄壳事务持有，组装失败会清理临时根。重定向的占位根继续由当前 JSB 外层事务处理嵌套实例和覆盖。
+
+最终 Windows Release 验收覆盖 JSB 和 Native 发起的克隆、缓存命中、原始异常、回滚、重试、场景及实窗。39 项主表中 36 项与冻结 Web 基线一致，3 项两端均无夹具入口。正式包命中 Native 缓存，151 帧和 150 个帧间区间均为零引擎 JS、零 VM API 入口。[Prefab 组装收口验收](acceptance/native-r7-20261207/prefab-jsb-assembly-closeout.json)
+
 | 剩余直接 V8 路径 | 需要保留的行为 |
 |---|---|
 | [通用克隆的对象图遍历与异常传播](../native/cocos/bindings/manual/jsb_prefab.cpp#L417) | 保留属性读取、构造和写入顺序，保留共享引用、循环引用、重入和清理失败前的原始异常。现有 `se::Object::call` 只返回成功或失败，并在调用失败时处理异常。使用现有 se 迁移时，脚本操作结果及异常原值需要留在 VM 内的记录中，直到 C++ 完成图回滚。 |
