@@ -51,7 +51,8 @@ se::Value vec3, quat, valueType;
 se::Value reflectGet, reflectSet, reflectConstruct, defineProperty, objectPrototype;
 se::Value legacy, applyBuiltin;
 se::Value uiVec2, callBuiltin, booleanBuiltin;
-se::Value reflectPrototype;
+se::Value reflectPrototype, ownDescriptor;
+se::Value typedArrayBuffer, typedArrayByteOffset, typedArrayByteLength;
 se::Value cloneCleanup;
 bool cloneIntrinsicsInitialized{false};
 
@@ -150,23 +151,40 @@ bool construct(Value constructor, Arguments arguments, Value newTarget, Value& r
     Value args[]{constructor, values, newTarget};
     return js(reflectConstruct).As<v8::Function>()->Call(context(), undefined(), 3, args).ToLocal(&result);
 }
-// Read a data field without invoking getters or Proxy traps.
-bool passiveProperty(Value object, Value name, const char* field, Value& result, bool allowMissing = false) {
-    while (object->IsObject()) {
-        if (object->IsProxy()) return false;
-        Value descriptor;
-        v8::Local<v8::Name> property;
-        if (!name->IsName()) return false;
-        property = name.As<v8::Name>();
-        if (!object.As<v8::Object>()->GetOwnPropertyDescriptor(context(), property).ToLocal(&descriptor)) return false;
-        if (descriptor->IsObject()) {
-            const auto data = descriptor.As<v8::Object>();
-            return own(data, field, result);
-        }
-        object = object.As<v8::Object>()->GetPrototype();
+// Descriptors are produced by the captured intrinsic. Check for an own slot
+// before reading it, since Object.prototype can supply a getter for a missing slot.
+bool readDescriptorSlot(const se::Value &descriptor, const char *field, se::Value &result) {
+    se::Value slot;
+    return ownDescriptor.isObject() &&
+           ownDescriptor.toObject()->call({descriptor, se::Value(field)}, nullptr, &slot) &&
+           slot.isObject() && slot.toObject()->getProperty("value", &result);
+}
+
+bool passiveProperty(se::Value object, const se::Value &name, const char *field, se::Value &result) {
+    if (!ownDescriptor.isObject() || !reflectPrototype.isObject()) return false;
+    while (object.isObject()) {
+        if (object.toObject()->isProxy()) return false;
+        se::Value descriptor;
+        if (!ownDescriptor.toObject()->call({object, name}, nullptr, &descriptor)) return false;
+        if (descriptor.isObject()) return readDescriptorSlot(descriptor, field, result);
+        se::Value prototype;
+        if (!reflectPrototype.toObject()->call({object}, nullptr, &prototype)) return false;
+        object = std::move(prototype);
     }
-    result = undefined();
-    return allowMissing;
+    return false;
+}
+
+bool matchesNodeScalarView(se::Object *view, se::Object *shared, se::Object::TypedArrayType type,
+                           uint32_t offset, uint32_t minimumBytes) {
+    if (!shared || !view->isTypedArray() || view->getTypedArrayType() != type ||
+        !typedArrayBuffer.isObject() || !typedArrayByteOffset.isObject() || !typedArrayByteLength.isObject()) return false;
+    se::Value buffer, byteOffset, byteLength;
+    return typedArrayBuffer.toObject()->call({}, view, &buffer) &&
+           buffer.isObject() && buffer.toObject()->strictEquals(shared) &&
+           typedArrayByteOffset.toObject()->call({}, view, &byteOffset) &&
+           byteOffset.isNumber() && byteOffset.toNumber() == offset &&
+           typedArrayByteLength.toObject()->call({}, view, &byteLength) &&
+           byteLength.isNumber() && byteLength.toNumber() >= minimumBytes;
 }
 bool allocate(Value constructor, Value& result) {
     Value prototype;
@@ -872,6 +890,10 @@ cc::Node* prepareNativePrefabNode(Value value) {
 }
 bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField field, cc::CCObject* instance) {
     using Native = cc::Prefab::CacheNativeField;
+    if (!name->IsString()) return false;
+    se::Value owner, property;
+    root(receiver, owner);
+    root(name, property);
     if (field >= Native::NODE_POSITION_X && field <= Native::NODE_SCALE_Z) {
         auto* node = cc::CCObject::cast<cc::Node>(instance);
         if (!node || !node->peekScriptTransformState()) return false;
@@ -879,33 +901,26 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
         const uint32_t offset = coordinate < 3 ? 0 : coordinate < 7 ? 3
                                                                     : 7;
         const char* axes[]{"x", "y", "z", "w"};
-        Value setter;
-        if (!passiveProperty(receiver, key(axes[coordinate - offset]), "set", setter)) return false;
-        se::Value wrapper;
-        root(setter, wrapper);
-        return cc::bindings::isNodePrefabCoordinateSetter(wrapper, offset, coordinate - offset,
+        se::Value setter;
+        if (!passiveProperty(owner, se::Value(axes[coordinate - offset]), "set", setter)) return false;
+        return cc::bindings::isNodePrefabCoordinateSetter(setter, offset, coordinate - offset,
                                                         node->peekScriptTransformState()->values);
     }
     if (field == Native::COMPONENT_ENABLED || field == Native::COMPONENT_FLAGS) {
         auto* component = cc::CCObject::cast<cc::Component>(instance);
         if (!component || prefabNativeObject(receiver) != component) return false;
-        Value setter;
-        if (!passiveProperty(receiver, name, "set", setter)) return false;
-        const auto isComponentSetter = [field](Value function) {
-            if (!function->IsFunction()) return false;
-            se::Value wrapper;
-            root(function, wrapper);
-            return cc::bindings::isComponentPrefabSetter(wrapper, field);
-        };
-        if (field == Native::COMPONENT_FLAGS) return isComponentSetter(setter);
-        if (!setter->IsFunction()) return false;
-        se::Value function, prototype;
-        root(setter, function);
-        if (!cc::bindings::getLocalEnabledSetterPrototype(function, prototype) || !prototype.isObject()) return false;
-        Value method, invoker, boolean;
-        return passiveProperty(js(prototype), key("setEnabled"), "value", method) && isComponentSetter(method) &&
-               passiveProperty(method, key("call"), "value", invoker) && invoker->StrictEquals(js(callBuiltin)) &&
-               passiveProperty(context()->Global(), key("Boolean"), "value", boolean) && boolean->StrictEquals(js(booleanBuiltin));
+        se::Value setter;
+        if (!passiveProperty(owner, property, "set", setter) || !setter.isObject() || !setter.toObject()->isFunction()) return false;
+        if (field == Native::COMPONENT_FLAGS) return cc::bindings::isComponentPrefabSetter(setter, field);
+        se::Value prototype;
+        if (!cc::bindings::getLocalEnabledSetterPrototype(setter, prototype) || !prototype.isObject()) return false;
+        se::Value method, invoker, boolean;
+        return passiveProperty(prototype, se::Value("setEnabled"), "value", method) &&
+               method.isObject() && method.toObject()->isFunction() && cc::bindings::isComponentPrefabSetter(method, field) &&
+               passiveProperty(method, se::Value("call"), "value", invoker) &&
+               invoker.isObject() && invoker.toObject()->strictEquals(callBuiltin.toObject()) &&
+               passiveProperty(se::Value(se::ScriptEngine::getInstance()->getGlobalObject()), se::Value("Boolean"), "value", boolean) &&
+               boolean.isObject() && boolean.toObject()->strictEquals(booleanBuiltin.toObject());
     }
     auto* node = cc::CCObject::cast<cc::Node>(instance);
     if (!node || prefabNativeObject(receiver) != node) return false;
@@ -947,25 +962,21 @@ bool prefabNativeField(Value receiver, Value name, cc::Prefab::CacheNativeField 
             break;
         default: return false;
     }
-    Value setter, selected;
-    if (!passiveProperty(receiver, name, "set", setter) || !legacy.isObject()) return false;
-    se::Value binding, internal, matches, result;
-    root(setter, binding);
-    if (!binding.isObject() || !binding.toObject()->isFunction() ||
+    se::Value binding, internal, matches, result, selected;
+    if (!passiveProperty(owner, property, "set", binding) || !legacy.isObject() ||
+        !binding.isObject() || !binding.toObject()->isFunction() ||
         !legacy.toObject()->getProperty("internal", &internal) || !internal.isObject() ||
         !internal.toObject()->getProperty("matchesPrefabNodeScalarSetter", &matches) || !matches.isObject() ||
         !matches.toObject()->call({se::Value(fieldName), binding}, internal.toObject(), &result) ||
         !result.isBoolean() || !result.toBoolean()) return false;
-    // Only bypass a standard accessor whose view still points at this Node.
-    if (!passiveProperty(receiver, key(bufferName), "value", selected) || !selected->IsArrayBufferView() || selected->IsProxy()) return false;
-    if ((field == Native::NODE_LAYER && !selected->IsUint32Array()) ||
-        ((field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y) && !selected->IsFloat32Array()) ||
-        ((field == Native::NODE_ACTIVE || field == Native::NODE_STATIC || field == Native::NODE_SKEW_TYPE) && !selected->IsUint8Array())) return false;
-    const auto view = selected.As<v8::ArrayBufferView>();
-    auto* shared = node->_getSharedArrayBufferObject();
-    const auto width = field == Native::NODE_LAYER || field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y ? 4U : 1U;
-    return shared && view->ByteOffset() == offset && view->ByteLength() >= (index + 1) * width &&
-           !view->Buffer()->WasDetached() && view->Buffer()->StrictEquals(shared->_getJSObject());
+    // Only bypass the registered accessor when its view still covers this node's storage.
+    if (!passiveProperty(owner, se::Value(bufferName), "value", selected) || !selected.isObject()) return false;
+    using ArrayType = se::Object::TypedArrayType;
+    const auto type = field == Native::NODE_LAYER ? ArrayType::UINT32
+                     : field == Native::NODE_SKEW_X || field == Native::NODE_SKEW_Y ? ArrayType::FLOAT32
+                                                                                 : ArrayType::UINT8;
+    const auto width = type == ArrayType::UINT8 ? 1U : 4U;
+    return matchesNodeScalarView(selected.toObject(), node->_getSharedArrayBufferObject(), type, offset, (index + 1) * width);
 }
 cc::Node* runScopedCloneOperation(cc::Prefab* prefab, cc::NodeCloneContext& graph, cc::Prefab::InstantiateOperation operation) {
     v8::HandleScope handles(isolate());
@@ -1041,8 +1052,23 @@ void initializePrefabIntrinsics() {
     root(prototype, objectPrototype);
     get(object, "defineProperty", method);
     root(method, defineProperty);
+    if (get(object, "getOwnPropertyDescriptor", method)) root(method, ownDescriptor);
+    auto *global = se::ScriptEngine::getInstance()->getGlobalObject();
+    se::Value byteArray, prototypeValue, typedPrototype;
+    if (ownDescriptor.isObject() &&
+        global->getProperty("Uint8Array", &byteArray) && byteArray.isObject() &&
+        byteArray.toObject()->getProperty("prototype", &prototypeValue) && reflectPrototype.isObject() &&
+        reflectPrototype.toObject()->call({prototypeValue}, nullptr, &typedPrototype) && typedPrototype.isObject()) {
+        for (const auto &[name, getter] : {std::pair<const char *, se::Value *>{"buffer", &typedArrayBuffer},
+                                          {"byteOffset", &typedArrayByteOffset}, {"byteLength", &typedArrayByteLength}}) {
+            se::Value descriptor;
+            if (ownDescriptor.toObject()->call({typedPrototype, se::Value(name)}, nullptr, &descriptor) && descriptor.isObject()) {
+                readDescriptorSlot(descriptor, "get", *getter);
+            }
+        }
+    }
     se::ScriptEngine::getInstance()->addBeforeCleanupHook([] {
-        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &cloneCleanup}) value->setUndefined();
+        for (auto* value : {&vec3, &quat, &valueType, &reflectGet, &reflectSet, &reflectConstruct, &defineProperty, &objectPrototype, &legacy, &applyBuiltin, &uiVec2, &callBuiltin, &booleanBuiltin, &reflectPrototype, &ownDescriptor, &typedArrayBuffer, &typedArrayByteOffset, &typedArrayByteLength, &cloneCleanup}) value->setUndefined();
         cloneIntrinsicsInitialized = false;
     });
 }
