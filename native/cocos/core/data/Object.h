@@ -247,6 +247,7 @@ public:
     inline se::Object* getScriptObject() const { return _scriptObject; }
 
 protected:
+    bool requestDestroy(bool atScriptUpdate);
 #ifndef SWIG
     using RegisteredObject = CCObject;
     static detail::ObjectClass CLASS;

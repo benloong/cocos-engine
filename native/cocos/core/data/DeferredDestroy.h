@@ -40,6 +40,7 @@ void install(const Callbacks *callbacks);
 const Callbacks *runtime();
 void enqueueScript(std::function<bool()> commit);
 bool flush();
+bool flushForRender();
 bool isCommitting(const CCObject *object);
 class CommitScope final {
 public:

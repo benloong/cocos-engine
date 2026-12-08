@@ -42,6 +42,7 @@ struct ScriptRequest {
 struct Entry {
     IntrusivePtr<CCObject> object;
     std::shared_ptr<ScriptRequest> script;
+    bool atScriptUpdate{false};
 };
 ccstd::vector<Entry> objectsToDestroy;
 const deferred::Callbacks *callbacks{nullptr};
@@ -74,7 +75,7 @@ void enqueueScript(std::function<bool()> commit) {
     objectsToDestroy.push_back({nullptr, std::make_shared<ScriptRequest>(ScriptRequest{std::move(commit)})});
 }
 
-bool flush() {
+static bool flushQueue(bool includeScriptUpdateRequests) {
     // Match the Web queue: each invocation fixes its count, including nested
     // flushes, but looks up each entry in the live queue.
     const auto count = objectsToDestroy.size();
@@ -85,6 +86,7 @@ bool flush() {
         }
         // A callback may drain or reallocate the queue before it returns.
         const auto entry = objectsToDestroy[index];
+        if (entry.atScriptUpdate && !includeScriptUpdateRequests) continue;
         if (entry.object) {
             if (entry.object->isValid() && !entry.object->destroyImmediate()) return false;
         } else if (callbacks && !entry.script->completed) {
@@ -93,9 +95,19 @@ bool flush() {
         }
     }
     const auto consumed = std::min(count, objectsToDestroy.size());
-    objectsToDestroy.erase(objectsToDestroy.begin(), objectsToDestroy.begin() + consumed);
+    const auto end = objectsToDestroy.begin() + consumed;
+    if (includeScriptUpdateRequests) {
+        objectsToDestroy.erase(objectsToDestroy.begin(), end);
+    } else {
+        objectsToDestroy.erase(std::remove_if(objectsToDestroy.begin(), end,
+            [](const Entry &entry) { return !entry.atScriptUpdate; }), end);
+    }
     return true;
 }
+
+bool flush() { return flushQueue(true); }
+
+bool flushForRender() { return runtime() || flushQueue(false); }
 } // namespace deferred
 
 bool CCObject::deferredDestroy() {
@@ -113,6 +125,10 @@ void CCObject::destruct() {
 }
 
 bool CCObject::destroy() {
+    return requestDestroy(false);
+}
+
+bool CCObject::requestDestroy(bool atScriptUpdate) {
     if (static_cast<bool>(_objFlags & Flags::DESTROYED)) {
         debug::warnID(5000);
         return false;
@@ -126,7 +142,7 @@ bool CCObject::destroy() {
     }
 
     _objFlags |= Flags::TO_DESTROY;
-    objectsToDestroy.push_back({this, {}});
+    objectsToDestroy.push_back({this, {}, atScriptUpdate});
 
     //NOTE: EDITOR's deferredDestroyTimer trigger from ts
     return true;

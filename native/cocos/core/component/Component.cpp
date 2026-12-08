@@ -150,7 +150,7 @@ bool Component::destroy() {
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!isManagedComponent()) return false;
 #endif
-    if (!isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
+    if (!isObjectValid(this, true) || deferred::isCommitting(this) || !requestDestroy(_attachedThroughBinding)) return false;
     if (auto *activator = getActivator()) {
 #if !defined(CC_NATIVE_COMPONENT_API)
         if (auto *scheduler = activator->getFrameScheduler()) {

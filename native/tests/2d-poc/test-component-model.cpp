@@ -12,6 +12,7 @@
 #include "core/assets/TextAsset.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
+#include "core/data/DeferredDestroy.h"
 #include "core/scene-graph/Node.h"
 #include "core/scene-graph/Scene.h"
 
@@ -194,6 +195,7 @@ int main() {
         component->setEnabled(true);
         check(counts.disable == 1 && counts.enable == 2, "enable changes advance native lifecycle");
         check(component->destroy() && !component->destroy() && counts.disable == 2, "destroy request disables once");
+        check(cc::deferred::flushForRender() && component->isValid() && !counts.destroy, "rendering while paused does not commit the script frame queue");
         check(cc::CCObject::deferredDestroy() && counts.destroy == 1, "deferred destroy commits native cleanup");
         check(node->getComponents().empty() && !component->getNode() && !component->isValid(), "cleanup removes the owning array slot");
     }

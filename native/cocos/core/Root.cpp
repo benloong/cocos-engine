@@ -26,6 +26,7 @@
 #include "2d/renderer/Batcher2d.h"
 #include "application/ApplicationManager.h"
 #include "bindings/event/EventDispatcher.h"
+#include "core/data/DeferredDestroy.h"
 #include "pipeline/custom/RenderingModule.h"
 #include "platform/interfaces/modules/IScreen.h"
 #include "platform/interfaces/modules/ISystemWindow.h"
@@ -451,7 +452,7 @@ void Root::frameMoveEnd() {
 }
 
 void Root::frameMove(float deltaTime, int32_t totalFrames) { // NOLINT
-    CCObject::deferredDestroy();
+    deferred::flushForRender();
 
     _frameTime = deltaTime;
 
