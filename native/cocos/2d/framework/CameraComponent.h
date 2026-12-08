@@ -3,11 +3,11 @@
 */
 #pragma once
 #include "2d/framework/UIComponentType.h"
+#include "core/assets/RenderTexture.h"
 #include "core/component/Component.h"
 #include "scene/Camera.h"
 
 namespace cc {
-class RenderTexture;
 class Canvas;
 
 class CameraComponent final : public Component {
@@ -22,10 +22,7 @@ public:
     uint32_t getTypeId() const override { return TYPE_ID; }
     scene::Camera *getCamera() const { return _camera; }
     void createCamera();
-    enum class Event { CREATED, TARGET_TEXTURE_CHANGED };
-    using Listener = void (*)(CameraComponent *, Event);
-    static void setEventListener(Listener listener) { _listener = listener; }
-    RenderTexture *getTargetTexture() const { return _target; }
+    RenderTexture *getTargetTexture() const { return _target.get(); }
     void setTargetTexture(RenderTexture *texture);
     void setViewport(const Rect &rect);
     void setColor(uint32_t rgba);
@@ -74,7 +71,6 @@ protected:
 
 private:
     friend class Canvas;
-    static Listener _listener;
     static uint32_t defaultVisibility();
     uint8_t getLifecycleHooks() const override { return LOAD | ENABLE | DISABLE; }
     void invokeOnLoad() override { createCamera(); }
@@ -85,7 +81,8 @@ private:
     void updateTarget();
     ccstd::vector<Canvas *> _canvases;
     scene::Camera *_camera{nullptr};
-    RenderTexture *_target{nullptr};
+    IntrusivePtr<RenderTexture> _target;
+    TextureBase::RenderDataChanged::EventID _targetChanged;
     Rect _viewport{0.F, 0.F, 1.F, 1.F};
     uint32_t _color{0xFF333333};
     bool _inEditorMode{false};

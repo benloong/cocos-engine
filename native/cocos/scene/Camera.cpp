@@ -240,8 +240,10 @@ void Camera::update(bool forceUpdate /*false*/) {
 void Camera::changeTargetWindow(RenderWindow *window) {
     if (_window) {
         _window->detachCamera(this);
+        _window = nullptr;
     }
-    RenderWindow *win = window ? window : Root::getInstance()->getMainWindow();
+    auto *root = Root::getInstance();
+    RenderWindow *win = window ? window : (root ? root->getMainWindow() : nullptr);
     if (win) {
         win->attachCamera(this);
         _window = win;

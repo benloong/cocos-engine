@@ -657,7 +657,8 @@ bool Node::addComponent(Component *component) {
         }
         return false;
     }
-    return true;
+    if (auto *canvas = Component::cast<Canvas>(component)) canvas->ensureRenderRoot();
+    return component->getNode() == this;
 }
 
 void Node::setActiveInHierarchyFromScript(bool active) {
@@ -684,6 +685,7 @@ bool Node::attachComponent(Component *component) {
     if (component->getKind() == Component::Kind::Script) return false;
 #endif
     auto *root = Component::cast<RenderRoot2D>(component);
+    if (Component::cast<Canvas>(component) && getComponent<Canvas>()) return false;
     auto *implicitRoot = root ? getComponent<RenderRoot2D>() : nullptr;
     IntrusivePtr<Component> lifetime(component);
     _components.emplace_back(lifetime);

@@ -3066,6 +3066,14 @@ void testOwnedUIComponents() {
     auto *backend = ownedCamera->getCamera();
     check(backend && backend->getNode() == cameraNode && cameraNode->getRefCount() == nodeRefs,
           "component-owned render camera does not retain its host");
+    offscreen->resize(24, 20);
+    check(backend && backend->getWidth() == 24 && backend->getHeight() == 20,
+          "component camera observes native render texture resizing");
+    offscreen->destroy();
+    auto *fallbackWindow = cc::Root::getInstance()->getTempWindow();
+    if (!fallbackWindow) fallbackWindow = cc::Root::getInstance()->getMainWindow();
+    check(backend && !offscreen->getWindow() && backend->getWindow() == fallbackWindow,
+          "destroying the target releases the old render window");
     if (backend) backend->addRef();
     cameraNode->release();
     check(backend && !backend->getNode(), "retained render camera outlives its host safely");

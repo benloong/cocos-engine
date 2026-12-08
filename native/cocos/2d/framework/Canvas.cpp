@@ -14,8 +14,14 @@
 namespace cc {
 
 CC_DEFINE_COMPONENT_CLASS(Canvas, Component);
-Canvas::ViewBridge Canvas::_viewBridge{nullptr};
 
+namespace {
+ccstd::vector<Canvas *> enabledCanvases;
+float viewScreenHeight = 0.F;
+float viewVisibleHeight = 0.F;
+}
+
+Canvas::Canvas() = default;
 Canvas::~Canvas() { releaseResources(); }
 
 void Canvas::setCameraComponent(CameraComponent *camera) {
@@ -23,11 +29,9 @@ void Canvas::setCameraComponent(CameraComponent *camera) {
     if (_camera) {
         auto &list = _camera->_canvases;
         list.erase(std::remove(list.begin(), list.end(), this), list.end());
-        _camera->release();
     }
     _camera = camera;
     if (camera) {
-        camera->addRef();
         camera->_canvases.push_back(this);
         alignCamera();
     }
@@ -53,6 +57,16 @@ void Canvas::setViewMetrics(float screenHeight, float visibleHeight) {
     alignCamera();
 }
 
+void Canvas::updateViewMetrics(float screenHeight, float visibleHeight) {
+    if (screenHeight == viewScreenHeight && visibleHeight == viewVisibleHeight) return;
+    viewScreenHeight = screenHeight;
+    viewVisibleHeight = visibleHeight;
+    ccstd::vector<IntrusivePtr<Canvas>> canvases(enabledCanvases.begin(), enabledCanvases.end());
+    for (const auto &canvas : canvases) {
+        if (canvas->isEnabledInHierarchy()) canvas->setViewMetrics(viewScreenHeight, viewVisibleHeight);
+    }
+}
+
 void Canvas::alignCamera() {
     if (!_align || !_node || !_camera || !_camera->getNode()) return;
     float height = _camera->getTargetTexture() ? _visibleHeight : _screenHeight;
@@ -62,61 +76,55 @@ void Canvas::alignCamera() {
 }
 
 RenderRoot2D *Canvas::ownedRoot() const {
-    if (!_node || _rootId.empty()) return nullptr;
-    auto *root = _node->getComponent<RenderRoot2D>();
-    return root && root->getComponentId() == _rootId ? root : nullptr;
+    auto *root = _node ? _node->getComponent<RenderRoot2D>() : nullptr;
+    return root && root->isCanvasDependency() ? root : nullptr;
 }
 
 void Canvas::ensureRenderRoot() {
     if (!_node || !isObjectValid(this, true)) return;
-    // Restored canvases can lack their layout. Repair internal state without
-    // publishing a second public addition during restoration.
-    if (!_node->getComponent<UITransform>() && !_node->attachCreatedComponent(Component::create<UITransform>(), false)) return;
-    if (!_node) return;
-    auto *root = _node->getComponent<RenderRoot2D>();
-    if (!root) {
-        root = Component::create<RenderRoot2D>(true);
-        if (root && _node->attachCreatedComponent(root, false)) _rootId = root->getComponentId();
+    if (!_node->getComponent<RenderRoot2D>()) {
+        _node->attachCreatedComponent(Component::create<RenderRoot2D>(true), false);
     }
 }
 
 void Canvas::invokePreload() {
+    // Assembly has now mounted any authored UITransform, even if its record followed Canvas.
+    if (_node && !_node->getComponent<UITransform>()) {
+        _node->attachCreatedComponent(Component::create<UITransform>(), false);
+    }
     ensureRenderRoot();
     if (_camera) _camera->createCamera();
-    if (_viewBridge) {
-        _viewBridge(this, PRELOAD);
-    } else {
-        if (_node) {
-            if (auto *widget = _node->getComponent<Widget>()) widget->updateAlignment();
-        }
+    if (_node) {
+        if (auto *widget = _node->getComponent<Widget>()) widget->updateAlignment();
+    }
+    if (viewScreenHeight > 0.F || viewVisibleHeight > 0.F) {
+        _screenHeight = viewScreenHeight;
+        _visibleHeight = viewVisibleHeight;
     }
     alignCamera();
 }
 
 void Canvas::onEnable() {
     ensureRenderRoot();
-    if (auto *root = ownedRoot()) root->setEnabled(true);
-    if (_viewBridge) {
-        _viewBridge(this, ENABLE);
+    if (auto *root = ownedRoot()) {
+        root->setEnabled(true);
+        NodeActivator::getComponentRuntime().activateComponent(root);
     }
+    enabledCanvases.push_back(this);
+    if (viewScreenHeight > 0.F || viewVisibleHeight > 0.F) setViewMetrics(viewScreenHeight, viewVisibleHeight);
 }
 
 void Canvas::onDisable() {
+    enabledCanvases.erase(std::remove(enabledCanvases.begin(), enabledCanvases.end(), this), enabledCanvases.end());
     if (auto *root = ownedRoot()) {
         root->setEnabled(false);
-        // The parent transition has already marked the node inactive. Its
-        // remaining visit skips locally disabled components.
-        if (!_node->isActiveInHierarchy()) {
-            if (auto *runtime = NodeActivator::getRuntime()) runtime->setEffectiveEnabled(root, false);
-        }
+        NodeActivator::getComponentRuntime().setEffectiveEnabled(root, false);
     }
-    if (_viewBridge) _viewBridge(this, DISABLE);
 }
 
 void Canvas::onDetach() {
-    auto *root = ownedRoot();
-    _rootId.clear();
-    if (root && isObjectValid(_node, true)) root->destroyImmediate();
+    enabledCanvases.erase(std::remove(enabledCanvases.begin(), enabledCanvases.end(), this), enabledCanvases.end());
+    if (auto *root = ownedRoot(); root && isObjectValid(_node, true)) root->destroyImmediate();
 }
 
 void Canvas::releaseResources() {
@@ -129,12 +137,7 @@ bool Canvas::copyCloneState(Component &value, NodeCloneContext &context) const {
     auto &target = static_cast<Canvas &>(value);
     target._align = _align;
     target._renderMode = _renderMode;
-    target.setCameraComponent(context.resolveComponent(_camera));
-    if (!_rootId.empty() && _node) {
-        for (Component *component : _node->getComponents()) {
-            if (component->getComponentId() == _rootId) target._rootId = context.resolve(component)->getComponentId();
-        }
-    }
+    target.setCameraComponent(context.resolveComponent(_camera.get()));
     return true;
 }
 

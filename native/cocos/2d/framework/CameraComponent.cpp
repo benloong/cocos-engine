@@ -2,6 +2,7 @@
  Copyright (c) 2026 Xiamen Yaji Software Co., Ltd.
 */
 #include "2d/framework/CameraComponent.h"
+#include <algorithm>
 #include "2d/framework/Canvas.h"
 #include "core/Root.h"
 #include "core/assets/RenderTexture.h"
@@ -14,7 +15,6 @@
 namespace cc {
 
 CC_DEFINE_COMPONENT_CLASS(CameraComponent, Component);
-CameraComponent::Listener CameraComponent::_listener{nullptr};
 uint32_t CameraComponent::defaultVisibility() {
     using L = Layers::LayerList;
     return ~static_cast<uint32_t>(L::UI_2D | L::GIZMOS | L::EDITOR | L::SCENE_GIZMO | L::PROFILER);
@@ -55,7 +55,6 @@ void CameraComponent::createCamera() {
     _camera->setShutter(_shutter);
     _camera->setIso(_iso);
     _camera->setScreenScale(_screenScale);
-    if (_listener) _listener(this, Event::CREATED);
     if (_target) updateTarget();
     _camera->update();
 }
@@ -87,39 +86,44 @@ void CameraComponent::onDetach() {
 void CameraComponent::releaseResources() {
     onDetach();
     while (!_canvases.empty()) _canvases.back()->setCameraComponent(nullptr);
-    CC_SAFE_RELEASE_NULL(_target);
+    if (_target) {
+        _target->off(_targetChanged);
+        _target.reset();
+    }
 }
 
 void CameraComponent::setTargetTexture(RenderTexture *texture) {
     if (_target == texture) return;
-    CC_SAFE_ADD_REF(texture);
-    CC_SAFE_RELEASE(_target);
+    const auto previous = _target;
+    if (previous) previous->off(_targetChanged);
     _target = texture;
+    if (_target) _targetChanged = _target->on<TextureBase::RenderDataChanged>([this](TextureBase *) { updateTarget(); });
     updateTarget();
     // Alignment may emit a transform event which changes another Canvas.
-    auto canvases = _canvases;
-    for (auto *canvas : canvases) canvas->addRef();
-    for (auto *canvas : canvases) {
+    ccstd::vector<IntrusivePtr<Canvas>> canvases(_canvases.begin(), _canvases.end());
+    for (const auto &canvas : canvases) {
         if (canvas->getCameraComponent() == this && canvas->isEnabledInHierarchy()) canvas->alignCamera();
-        canvas->release();
     }
-    if (_listener && _node) _listener(this, Event::TARGET_TEXTURE_CHANGED);
 }
 
 void CameraComponent::updateTarget() {
     if (!_camera) return;
-    auto *window = _target ? _target->getWindow() : nullptr;
-    _camera->changeTargetWindow(window);
-    if (window) _camera->setFixedSize(window->getWidth(), window->getHeight());
+    auto *targetWindow = _target ? _target->getWindow() : nullptr;
+    auto *window = targetWindow;
+    if (!window) {
+        auto *root = Root::getInstance();
+        if (root) window = _inEditorMode ? root->getMainWindow() : root->getTempWindow();
+        if (!window && root) window = root->getMainWindow();
+    }
+    const bool needsAttach = window && std::find(window->getCameras().begin(), window->getCameras().end(), _camera) == window->getCameras().end();
+    if (window != _camera->getWindow() || needsAttach) _camera->changeTargetWindow(window);
+    if (targetWindow) _camera->setFixedSize(targetWindow->getWidth(), targetWindow->getHeight());
     else _camera->setWindowSize(true);
 }
 
 void CameraComponent::setInEditorMode(bool value) {
     _inEditorMode = value;
-    if (_camera) {
-        auto *root = Root::getInstance();
-        _camera->changeTargetWindow(value ? root->getMainWindow() : root->getTempWindow());
-    }
+    updateTarget();
 }
 
 void CameraComponent::setColor(uint32_t rgba) {
@@ -245,9 +249,7 @@ bool CameraComponent::copyCloneState(Component &value, NodeCloneContext &context
     target._screenScale = _screenScale;
     target._cameraType = _cameraType;
     target._trackingType = _trackingType;
-    // Clone initialization must not publish runtime target-change events.
-    CC_SAFE_ADD_REF(_target);
-    target._target = _target;
+    target.setTargetTexture(_target.get());
     return true;
 }
 

@@ -84,7 +84,9 @@ void RenderTexture::reset(const IRenderTextureCreateInfo &info) {
 
 void RenderTexture::destroyTextureResources() {
     if (_window != nullptr) {
-        if (auto *root = Root::getInstance()) root->destroyWindow(_window);
+        // Observers must be able to detach from the previous window during notification.
+        IntrusivePtr<scene::RenderWindow> previous(_window);
+        if (auto *root = Root::getInstance()) root->destroyWindow(previous.get());
         _window = nullptr;
         notifyRenderDataChanged();
     }
