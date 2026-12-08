@@ -1,0 +1,121 @@
+{
+  "status": "checkpoint-passed",
+  "fullDirectV8Retirement": false,
+  "implementation": "89c2779ccb356fa6baf18a7af27a27ca4d71c5cc",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "84368c0cfeb8ad25a21c6c93e58797a3ac850eaf77f7b829e13413ce91db2de7",
+  "sceneBindingsReproduced": true,
+  "deletedTranslationUnit": "jsb_prefab.cpp",
+  "nativeNodeInstantiateExport": false,
+  "nativeScriptPlanExecutorRemoved": true,
+  "reports": {
+    "main39": {
+      "file": "r7-runtime-prefab-jsb-complete-main39/results.json",
+      "count": 39,
+      "unavailableOnBoth": [
+        "asset-MaterialInstance",
+        "asset-SimpleTexture",
+        "asset-TextureBase"
+      ],
+      "observedEqual": 36
+    },
+    "prefab": {
+      "file": "r7-runtime-prefab-jsb-complete-prefab/results.json",
+      "count": 3
+    },
+    "transition": {
+      "file": "r7-runtime-prefab-jsb-complete-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-prefab-jsb-complete-vm/results.json",
+      "count": 1
+    },
+    "load": {
+      "file": "r7-runtime-prefab-jsb-complete-load/results.json",
+      "count": 7
+    },
+    "r7-prefab-cache-projection": {
+      "file": "r7-runtime-prefab-jsb-complete-r7-prefab-cache-projection/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-instantiate-reentry": {
+      "file": "r7-runtime-prefab-jsb-complete-r7-instantiate-reentry/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-default-assembly": {
+      "file": "r7-runtime-prefab-jsb-complete-r7-prefab-default-assembly/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 299,
+    "end": 150,
+    "gap": 149,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "9a8af47f4c07327300119520dad363c774bd176594f58c77ff579779b3ef6a92",
+    "nativeCacheWritesDuringJSBStartup": 0
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "jsbConstructsDirectAndCachedGraphs": true,
+  "nativeInitiatedAssemblyDelegatesToShell": true,
+  "cachedAssemblyFailureRetiresResult": true,
+  "productionInstallMethodReferences": 0,
+  "remainingDirectV8": [
+    "Native clone bridge and original throwable",
+    "script cache capture and JS factory call boundary",
+    "cache creation function weak identity and GC prologue"
+  ],
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-prefab-jsb-complete-"
+}

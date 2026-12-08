@@ -39,7 +39,7 @@ Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.
 | Director | `director.jsb.ts` 调用 Scene 组装，再调用 SWIG 生成的 `_commitPreparedScene`。C++ 提交和激活场景。 | 系统和资产服务仍有手写接线。 |
 | Asset | `assets.i` 直接导出 `addRef` 和 `refCount`。`asset.jsb.ts` 解析资源 URL、保存下载文件及调用 AssetManager 的自动回收。 | 资产管理器及纹理、图集等派生资源的手写接线分别清理。 |
 | SceneAsset | `assets.i` 绑定 `scene`。`scene-asset.jsb.ts` 注册类和序列化元数据。 | 依赖 Asset 薄壳的公共初始化。 |
-| Prefab | `prefab.jsb.ts` 注册 `cc.Prefab`、实现 `createNode`、展开嵌套实例并做事务恢复。`validate` 使用生成的 Asset 虚方法绑定。已删除备用展开实现及其源码识别。 | 构造代理、`data`、实例化和编译缓存仍经 `jsb_prefab.cpp`。这几项需要迁到生成绑定或 JSB 组装代码。 |
+| Prefab | `prefab.jsb.ts` 负责编排组装，执行脚本侧的缓存计划，展开嵌套实例并做事务恢复。`instantiate.jsb.ts` 负责直接实例化时创建对象、复制字段和恢复引用，经现有生成绑定提交关系。 | `jsb_prefab.cpp` 和脚本层的 `jsb.Node.instantiate` 已删除。Native C++ 调用仍可使用 C++ 图复制与缓存。`NativePrefabPlan.cpp` 的计划捕获、Native 调用、原始异常和缓存 GC 边界仍纳入 R7。 |
 | Font、TTFFont、BitmapFont、LabelAtlas | 分别适配原生类型。`assets.i` 直接绑定 BitmapFont 的帧、字号及 `fntDataStr`。TTFFont 的文件路径、BitmapFont 的字形配置 JSON 转换留在薄壳。 | 依赖 Asset 薄壳的公共初始化和资源回收。 |
 | BufferAsset、TextAsset | 已直接适配原生类型和序列化元数据。SWIG 提供 BufferAsset 的 `_nativeAsset` 和 TextAsset 的 `text`。 | 随 Asset 公共初始化复验。 |
 
