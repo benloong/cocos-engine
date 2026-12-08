@@ -974,6 +974,8 @@ Windows Release 复验 Scene／Prefab 加载、重入、原始异常、缓存持
 
 Windows Release 通过 11 项场景切换、7 项加载与恢复、嵌套组装及公开入口专项，纯 Native 指针夹具在无 VM 时通过。39 项主表中 36 项与冻结 Web 基线一致，3 项两端均缺夹具入口。实窗 14 项通过，正式包 166 个非空帧和 165 个帧间区间均为零引擎 JS、零 VM API 入口。Scene 的 SWIG 文件独立重生成一致。另试跑的历史 Director 状态夹具仍引用此前删除的加载状态接口，未能编译。[Scene 分层验收](acceptance/native-r7-20261207/scene-jsb-boundary.json)
 
+`18a0d81fd8` 清理独立 C++ Director 夹具对已退场加载状态接口的断言。夹具验证当前场景的强引用、替换与清空、常驻节点登记与移除、Root 引用及单例交接。加载状态继续由脚本侧持有。Windows Release 独立夹具、Director 公开入口、11 项场景切换、7 项加载与恢复、VM 重建和实窗 14 项检查均通过，实窗调整的帧内及帧间均为零入口。[Director 夹具验收](acceptance/native-r7-20261207/director-state-fixture.json)
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。

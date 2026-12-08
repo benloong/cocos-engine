@@ -1,0 +1,56 @@
+{
+  "status": "passed",
+  "profile": "Windows x64 Release",
+  "implementation": "18a0d81fd8146fd881bc84394606ece072007d7c",
+  "productBaseline": "56edbea9ac",
+  "productTree": "95b5c4ed5faf1072b9a39ee58166a943aa79239a",
+  "nativeCore": {
+    "fixture": "native/tests/2d-poc/test-director-state.cpp",
+    "log": "r7-runtime-director-fixture-core/run.log",
+    "executableSHA256": "3c124c2573b45e680bc75e1c7de09e5900b06482685da0d10f281a02bd515f5e",
+    "coverage": [
+      "Scene retention and replacement",
+      "Persistent root registration and references",
+      "Root retention and singleton lifetime"
+    ]
+  },
+  "playerSHA256": "3131aedf032baef22813a261fa2b9832ce864363d98ceb89dc3c9d7a79b5b661",
+  "runs": {
+    "r7-director-bootstrap": {
+      "file": "r7-runtime-director-fixture-r7-director-bootstrap/results.json",
+      "count": 1
+    },
+    "r7-scene-jsb-assembly": {
+      "file": "r7-runtime-director-fixture-r7-scene-jsb-assembly/results.json",
+      "count": 1
+    },
+    "transition": {
+      "file": "r7-runtime-director-fixture-transition/results.json",
+      "count": 11
+    },
+    "load": {
+      "file": "r7-runtime-director-fixture-load/results.json",
+      "count": 7
+    },
+    "vm": {
+      "file": "r7-runtime-director-fixture-vm/results.json",
+      "count": 1
+    }
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  }
+}
