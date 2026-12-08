@@ -24,7 +24,7 @@ import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
 import { Component } from './component';
-import { boundComponentOwner, isBoundComponent } from './native-component.jsb';
+import { boundComponentOwner, isBoundComponent, isPendingBoundComponentRemoval } from './native-component.jsb';
 import { isUnsupportedNativeComponent } from '../core/utils/component-class.jsb';
 import { NodeEventType } from './node-event';
 import { initializeNode } from './node-runtime.legacy';
@@ -282,7 +282,10 @@ const componentLists = new WeakMap<Node, Component[]>();
 
 function synchronizeNativeComponents (node: Node, list: Component[]): void {
     const requested = list.filter(isBoundComponent);
-    const previous = (getNativeComponents.call(node) as Component[]).filter(isBoundComponent);
+    // Assembly only replaces entries from its script list. C++ can attach
+    // runtime-only components such as a Mask's implicit stencil Sprite.
+    const staged = new Set([...(componentLists.get(node) ?? []), ...requested]);
+    const previous = (getNativeComponents.call(node) as Component[]).filter((component) => staged.has(component));
     if (new Set(requested).size !== requested.length || requested.some((item) => {
         const owner = boundComponentOwner(item);
         return !item.isValid || (owner && owner !== node);
@@ -312,7 +315,16 @@ function synchronizeNativeComponents (node: Node, list: Component[]): void {
 Object.defineProperty(nodeProto, '_components', {
     configurable: true,
     enumerable: true,
-    get (this: Node) { return componentLists.get(this); },
+    get (this: Node) {
+        const list = componentLists.get(this);
+        if (list) {
+            for (let i = list.length - 1; i >= 0; --i) {
+                const component = list[i];
+                if (isBoundComponent(component) && !component.isValid && !isPendingBoundComponentRemoval(component)) list.splice(i, 1);
+            }
+        }
+        return list;
+    },
     set (this: Node, list: Component[]) {
         if (list) synchronizeNativeComponents(this, list);
         componentLists.set(this, list);
@@ -320,7 +332,8 @@ Object.defineProperty(nodeProto, '_components', {
 });
 
 nodeProto._setActiveInHierarchy = function (this: JsbNode, v: boolean) {
-    synchronizeNativeComponents(this, (this as any)._components);
+    const list = (this as any)._components as Component[];
+    synchronizeNativeComponents(this, list.filter((component) => !isBoundComponent(component) || component.isValid));
     return this._activeInHierarchy = v;
 };
 
@@ -338,7 +351,7 @@ nodeProto._removeComponent = function (component: Component) {
                 EditorExtends.Component.remove(component._id);
             }
             this.emit(NodeEventType.COMPONENT_REMOVED, component);
-        } else if (component.node !== this) {
+        } else if (!isBoundComponent(component) && component.node !== this) {
             errorID(3815);
         }
     }
@@ -510,30 +523,25 @@ nodeProto._onLightProbeBakingChanged = function () {
 
 // Static functions.
 
+function queryComponents (node: Node): Component[] {
+    const list = ((node as any)._components as Component[] | undefined)?.filter((component) => !isBoundComponent(component) || component.isValid) ?? [];
+    const native = (getNativeComponents.call(node) as Component[]).filter((component) => !list.includes(component));
+    return native.length ? [...list, ...native] : list;
+}
+
 NodeCls._findComponent = function (node, constructor) {
-    const cls = constructor;
-    const comps = node._components;
-    if (cls._sealed) {
-        for (let i = 0; i < comps.length; ++i) {
-            const comp: Component = comps[i];
-            if (comp.constructor === constructor) {
-                return comp;
-            }
-        }
-    } else {
-        for (let i = 0; i < comps.length; ++i) {
-            const comp: Component = comps[i];
-            if (comp instanceof constructor) {
-                return comp;
-            }
-        }
-    }
-    return null;
+    const matches = constructor._sealed
+        ? (component: Component) => component.constructor === constructor
+        : (component: Component) => component instanceof constructor;
+    const local = node._components as Component[] | undefined;
+    return local?.find((component) => matches(component) && (!isBoundComponent(component) || component.isValid))
+        ?? (getNativeComponents.call(node) as Component[]).find(matches)
+        ?? null;
 };
 
 NodeCls._findComponents = function (node, constructor, components) {
     const cls = constructor;
-    const comps = node._components;
+    const comps = queryComponents(node);
     if (cls._sealed) {
         for (let i = 0; i < comps.length; ++i) {
             const comp = comps[i];

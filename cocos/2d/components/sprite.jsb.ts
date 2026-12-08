@@ -73,7 +73,6 @@ proto.changeSpriteFrameFromAtlas = function (name: string): void {
     if (frame) this.spriteFrame = frame;
 };
 proto.changeMaterialForDefine = proto.refreshMaterial;
-proto._setMask = function (mask: { setType (type: number): void } | null): void { mask?.setType(3); };
 Object.assign(Sprite, { Type: SpriteType, FillType, SizeMode, EventType: SpriteEventType, _requireComponent: UITransform });
 registerBoundComponent('cc.Sprite', Sprite, {
     ...uiRendererFields,

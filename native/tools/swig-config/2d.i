@@ -142,6 +142,10 @@
 %ignore cc::Graphics::setUseGeometrySource;
 %ignore cc::Mask::getRenderEntity;
 %ignore cc::Mask::getGraphicsEntity;
+%ignore cc::Mask::ensureStencilSprite;
+%ignore cc::Mask::ensureGraphicsSource;
+%ignore cc::Mask::setGraphics;
+%ignore cc::Mask::invalidateStencil;
 
 %ignore cc::UITransform::getBoundingBox;
 %ignore cc::UITransform::getBoundingBoxToWorld;

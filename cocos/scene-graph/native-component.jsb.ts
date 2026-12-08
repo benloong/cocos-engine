@@ -55,13 +55,20 @@ CCObject._deferredDestroy = function (): void {
     deferredDestroy.call(this);
     for (const [item, owner] of pending) {
         if (item.isValid) continue;
-        pendingRemoval.delete(item);
-        if (owner.isValid) (owner as any)._removeComponent(item);
+        try {
+            if (owner.isValid) (owner as any)._removeComponent(item);
+        } finally {
+            pendingRemoval.delete(item);
+        }
     }
 };
 
 export function isBoundComponent (value: unknown): value is Component {
     return boundComponents.has(value as Component);
+}
+
+export function isPendingBoundComponentRemoval (component: Component): boolean {
+    return pendingRemoval.has(component);
 }
 
 export function boundComponentOwner (value: Component): Node | null {
