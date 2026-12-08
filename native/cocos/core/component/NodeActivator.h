@@ -26,6 +26,7 @@ public:
     std::size_t getActivationDepth() const { return _tasks.size(); }
     static NodeActivator *getRuntime();
     static void setRuntime(NodeActivator *runtime);
+    static NodeActivator &getComponentRuntime();
     void setFrameScheduler(ComponentScheduler *scheduler) { _scheduler = scheduler; }
     ComponentScheduler *getFrameScheduler() const { return _scheduler; }
     bool activateNode(Node *node, bool active);

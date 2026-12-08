@@ -34,6 +34,7 @@
 namespace cc {
 
 class Node;
+class NodeActivator;
 class NodeCloneContext;
 
 /**
@@ -176,8 +177,10 @@ private:
     friend class NodeActivator;
     friend class Node;
     bool cleanComponent(bool legacyHook);
+    NodeActivator *getActivator() const;
     static ccstd::string nextComponentId();
     ccstd::string _componentId;
+    bool _attachedThroughBinding{false};
 };
 
 } // namespace cc

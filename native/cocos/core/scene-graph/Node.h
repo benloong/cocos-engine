@@ -230,6 +230,7 @@ public:
     inline void setActiveInHierarchy(bool v) {
         _activeInHierarchy = (v ? 1 : 0);
     }
+    void setActiveInHierarchyFromScript(bool active);
 
     inline const ccstd::vector<IntrusivePtr<Node>> &getChildren() const { return _children; }
     // Reorder the owning list without publishing indices or notifications yet.
@@ -547,7 +548,9 @@ public:
     // Factory results and queries on Node are borrowed. Retain explicitly
     // before removing a component or traversing across a mutating callback.
     bool attachComponent(Component *component);
+    bool addComponent(Component *component);
     bool removeComponent(Component *component);
+    bool removeComponent(Component *component, bool immediate);
     const ccstd::vector<IntrusivePtr<Component>> &getComponents() const { return _components; }
 #ifndef SWIG
     using ComponentAddedCallback = bool (*)(Node *, Component *);

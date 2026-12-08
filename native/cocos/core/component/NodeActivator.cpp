@@ -63,6 +63,14 @@ bool active(Component *component) {
 NodeActivator *NodeActivator::getRuntime() { return runtimeActivator; }
 void NodeActivator::setRuntime(NodeActivator *runtime) { runtimeActivator = runtime; }
 
+NodeActivator &NodeActivator::getComponentRuntime() {
+    static NodeActivator activator({
+        +[](Component *, bool) { return true; },
+        +[](Node *, bool) { return true; },
+    });
+    return runtimeActivator ? *runtimeActivator : activator;
+}
+
 struct NodeActivator::Transition {
     Transition *&top;
     Transition *previous;

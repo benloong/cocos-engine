@@ -142,18 +142,23 @@ bool Component::isEnabledInHierarchy() const {
     return _enabled && _node && _node->isActiveInHierarchy();
 }
 
+NodeActivator *Component::getActivator() const {
+    return _attachedThroughBinding ? &NodeActivator::getComponentRuntime() : NodeActivator::getRuntime();
+}
+
 bool Component::destroy() {
 #if !defined(CC_NATIVE_COMPONENT_API)
     if (!isManagedComponent()) return false;
 #endif
     if (!isObjectValid(this, true) || deferred::isCommitting(this) || !CCObject::destroy()) return false;
-    if (auto *activator = NodeActivator::getRuntime()) {
+    if (auto *activator = getActivator()) {
 #if !defined(CC_NATIVE_COMPONENT_API)
         if (auto *scheduler = activator->getFrameScheduler()) {
             if (!scheduler->interruptScriptRun()) return false;
         }
 #endif
-        if (deferred::runtime() && _node && _node->isActiveInHierarchy() && _enabled && !activator->setEffectiveEnabled(this, false)) return false;
+        if ((_attachedThroughBinding || deferred::runtime()) && _node && _node->isActiveInHierarchy() &&
+            _enabled && !activator->setEffectiveEnabled(this, false)) return false;
     }
     return true;
 }
@@ -199,7 +204,7 @@ bool Component::preDestroyBase() {
 bool Component::cleanComponent(bool legacyHook) {
     const auto *runtime = deferred::runtime();
     if (runtime && runtime->component && !runtime->component(this, deferred::Cleanup::TIMERS, _node)) return false;
-    if (auto *activator = NodeActivator::getRuntime()) {
+    if (auto *activator = getActivator()) {
         if (!activator->setEffectiveEnabled(this, false)) return false;
     }
     if (!!(_objFlags & Flags::IS_ON_LOAD_CALLED) && (getLifecycleHooks() & DESTROY)) {
@@ -233,7 +238,7 @@ bool Component::setEnabledInternal(bool enabled) {
         return true;
     }
 #endif
-    auto *runtime = NodeActivator::getRuntime();
+    auto *runtime = getActivator();
     return !runtime || !_node->isActiveInHierarchy() || runtime->setEffectiveEnabled(this, enabled);
 }
 

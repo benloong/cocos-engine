@@ -180,6 +180,23 @@ void legacyModel() {
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
     componentQuery();
+    {
+        cc::IntrusivePtr<cc::Node> node(new cc::Node("generated binding host"));
+        Counts counts;
+        cc::IntrusivePtr<Probe> component(new Probe(counts));
+        check(node->addComponent(component.get()), "ordinary constructor can be attached through the binding");
+        check(node->getComponents().size() == 1 && node->getComponents().front() == component.get(), "Node holds the attached instance");
+        check(counts.load == 0, "assembly does not activate the component");
+        node->setActiveInHierarchyFromScript(true);
+        node->setActiveInHierarchyFromScript(true);
+        check(counts.load == 1 && counts.enable == 1, "script hierarchy state advances native activation once");
+        component->setEnabled(false);
+        component->setEnabled(true);
+        check(counts.disable == 1 && counts.enable == 2, "enable changes advance native lifecycle");
+        check(component->destroy() && !component->destroy() && counts.disable == 2, "destroy request disables once");
+        check(cc::CCObject::deferredDestroy() && counts.destroy == 1, "deferred destroy commits native cleanup");
+        check(node->getComponents().empty() && !component->getNode() && !component->isValid(), "cleanup removes the owning array slot");
+    }
     for (unsigned cycle = 0; cycle < 100; ++cycle) {
 #if defined(CC_NATIVE_COMPONENT_API)
         nativeModel();

@@ -642,6 +642,36 @@ bool Node::canAttachComponent() const {
     return !(_objFlags & (Flags::DESTROYING | Flags::DESTROYED | Flags::TO_DESTROY));
 }
 
+bool Node::addComponent(Component *component) {
+    if (!component || component->_node || component->getKind() != Component::Kind::Native) return false;
+    // The generated constructor owns the first reference. Move the instance
+    // into the same owning array used by native factories.
+    const bool needsId = component->_componentId.empty();
+    if (needsId) component->_componentId = Component::nextComponentId();
+    const bool wasBound = component->_attachedThroughBinding;
+    component->_attachedThroughBinding = true;
+    if (!attachComponent(component)) {
+        if (!component->_node) {
+            if (needsId) component->_componentId.clear();
+            component->_attachedThroughBinding = wasBound;
+        }
+        return false;
+    }
+    return true;
+}
+
+void Node::setActiveInHierarchyFromScript(bool active) {
+    setActiveInHierarchy(active);
+    const auto components = _components;
+    auto &activator = NodeActivator::getComponentRuntime();
+    for (const auto &component : components) {
+        if (!component->_attachedThroughBinding || component->getNode() != this) continue;
+        const bool completed = active ? activator.activateComponent(component.get())
+                                      : activator.setEffectiveEnabled(component.get(), false);
+        if (!completed || isActiveInHierarchy() != active) return;
+    }
+}
+
 bool Node::attachComponent(Component *component) {
     if (!canAttachComponent() || !component || !component->getRefCount() ||
         component->_node || deferred::isCommitting(component) || !isObjectValid(component, true) || !!(component->_objFlags & Flags::DESTROYING)) {
@@ -714,7 +744,7 @@ bool Node::removeComponent(Component *component) {
     auto it = std::find(_components.begin(), _components.end(), component);
     if (it == _components.end()) return false;
     IntrusivePtr<Component> lifetime(*it);
-    if (auto *runtime = NodeActivator::getRuntime()) {
+    if (auto *runtime = component->getActivator()) {
         // onDisable can mutate the array, including removing this very entry.
         if (!runtime->componentWillUnmount(component)) return false;
         it = std::find(_components.begin(), _components.end(), component);
@@ -727,6 +757,11 @@ bool Node::removeComponent(Component *component) {
     NodeEventProcessor::markInputOrderDirty();
     if (component->getTypeId() == static_cast<uint32_t>(UIComponentTypeId::UITransform)) notifyUITransformChanged();
     return true;
+}
+
+bool Node::removeComponent(Component *component, bool immediate) {
+    if (!immediate) return removeComponent(component);
+    return component && component->getNode() == this && component->destroyImmediate();
 }
 
 #if defined(CC_NATIVE_COMPONENT_API)
@@ -1561,6 +1596,9 @@ bool Node::destroyImmediate() {
 }
 
 bool Node::onPreDestroy() {
+    // The script cascade emits node-destroyed and destroys children before
+    // removing components. Its call to this hook only prepares the Node.
+    if (!deferred::runtime() && (_scriptListenerMask & 1U)) return onPreDestroyBase();
     const bool destroyByParent = _parent && !!(_parent->_objFlags & Flags::DESTROYING);
     return onPreDestroyResult() && destroyByParent;
 }
