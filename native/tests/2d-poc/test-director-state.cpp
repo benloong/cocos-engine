@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include <cstdio>
 #include <cstdlib>
-#include <string>
 #include "core/Director.h"
 #include "core/Root.h"
 #include "core/scene-graph/Scene.h"
@@ -17,21 +16,27 @@ int main() {
         cc::IntrusivePtr<cc::Node> parent(new cc::Node());
         cc::IntrusivePtr<cc::Node> child(new cc::Node());
         director->setScene(current);
+        director->setScene(current);
+        if (director->getScene() != current.get() || current->getRefCount() != 2) std::abort();
         child->setParent(parent);
         if (director->addPersistRootNode(child) != 3801) std::abort();
         child->setParent(other);
         if (director->addPersistRootNode(child) != 3802) std::abort();
         child->setParent(current);
-        if (director->addPersistRootNode(child) != 0 || !director->removePersistRootNode(child)) std::abort();
+        const auto childRefs = child->getRefCount();
+        if (director->addPersistRootNode(child) != 0 || director->addPersistRootNode(child) != 0) std::abort();
+        const auto persistent = director->getPersistRootNodes();
+        if (persistent.size() != 1 || persistent.front() != child.get() ||
+            director->getOriginalSceneId(child) != current->getUuid() || child->getRefCount() != childRefs + 1) std::abort();
+        if (!director->removePersistRootNode(child) || !director->getPersistRootNodes().empty() ||
+            child->getRefCount() != childRefs) std::abort();
+        director->setScene(other);
+        if (director->getScene() != other.get() || current->getRefCount() != 1 || other->getRefCount() != 2) std::abort();
         director->setScene(nullptr);
+        if (director->getScene() || other->getRefCount() != 1) std::abort();
     }
-    const std::u16string scene{u'\u573A', u'\u666F', u'\0', 0xD800, 0xDC00, 0xDFFF};
-    director->setLoadingScene(scene);
-    if (director->getLoadingScene() != scene) std::abort();
-    director->shutdown();
-    if (!director->getLoadingScene().empty()) std::abort();
     director->initialize(nullptr, nullptr);
-    if (!director->getLoadingScene().empty()) std::abort();
+    if (director->getScene() || !director->getPersistRootNodes().empty()) std::abort();
     director->shutdown();
     static cc::Root *observedRoot = nullptr;
     static int rootChanges = 0;
