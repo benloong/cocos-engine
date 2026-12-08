@@ -656,14 +656,6 @@ using namespace cc;
 
 %attribute(cc::SceneGlobals, bool, bakedWithStationaryMainLight, getBakedWithStationaryMainLight, setBakedWithStationaryMainLight);
 %attribute(cc::SceneGlobals, bool, bakedWithHighpLightmap, getBakedWithHighpLightmap, setBakedWithHighpLightmap);
-%attribute(cc::SceneGlobals, cc::scene::AmbientInfo*, ambient, getAmbientInfo, setAmbientInfo);
-%attribute(cc::SceneGlobals, cc::scene::ShadowsInfo*, shadows, getShadowsInfo, setShadowsInfo);
-%attribute(cc::SceneGlobals, cc::scene::SkyboxInfo*, skybox, getSkyboxInfo, setSkyboxInfo);
-%attribute(cc::SceneGlobals, cc::scene::FogInfo*, fog, getFogInfo, setFogInfo);
-%attribute(cc::SceneGlobals, cc::scene::OctreeInfo*, octree, getOctreeInfo, setOctreeInfo);
-%attribute(cc::SceneGlobals, cc::gi::LightProbeInfo*, lightProbeInfo, getLightProbeInfo, setLightProbeInfo);
-%attribute(cc::SceneGlobals, cc::scene::SkinInfo*, skin, getSkinInfo, setSkinInfo);
-%attribute(cc::SceneGlobals, cc::scene::PostSettingsInfo*, postSettings, getPostSettingsInfo, setPostSettingsInfo);
 
 
 // ----- Import Section ------

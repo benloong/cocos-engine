@@ -22,7 +22,6 @@
 
 import { legacyCC } from '../core/global-exports';
 import { CCFloat, CCInteger } from '../core/data';
-import { setClassAttr } from '../core/data/utils/attribute';
 import { TextureCube } from '../asset/assets/texture-cube';
 import { Enum } from '../core/value-types';
 import { Ambient, EnvironmentLightingType, ToneMappingType } from '../render-scene/scene';
@@ -187,13 +186,131 @@ export const PostSettingsInfo: typeof JsbPostSettingsInfo = jsb.PostSettingsInfo
 export type PostSettingsInfo = JsbPostSettingsInfo;
 legacyCC.PostSettingsInfo = PostSettingsInfo;
 
-// The serialized field name maps to the same Native object as the public property.
-Object.defineProperty(SceneGlobals.prototype, '_skybox', {
-    configurable: true,
-    enumerable: true,
-    get (this: JsbSceneGlobals): JsbSkyboxInfo { return this.skybox; },
-    set (this: JsbSceneGlobals, value: JsbSkyboxInfo) { this.skybox = value; },
-});
+(function () {
+    const sceneGlobalsProto: any = SceneGlobals.prototype;
+
+    sceneGlobalsProto._ctor = function () {
+        this._ambientRef = this.getAmbientInfo();
+        this._shadowsRef = this.getShadowsInfo();
+        this._skyboxRef = this.getSkyboxInfo();
+        this._fogRef = this.getFogInfo();
+        this._octreeRef = this.getOctreeInfo();
+        this._lightProbeRef = this.getLightProbeInfo();
+        this._skinRef = this.getSkinInfo();
+        this._postSettingsRef = this.getPostSettingsInfo();
+    };
+
+    Object.defineProperty(sceneGlobalsProto, 'ambient', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._ambientRef;
+        },
+        set(v) {
+            this._ambientRef = v;
+            this.setAmbientInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'shadows', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._shadowsRef;
+        },
+        set(v) {
+            this._shadowsRef = v;
+            this.setShadowsInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, '_skybox', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._skyboxRef;
+        },
+        set(v) {
+            this._skyboxRef = v;
+            this.setSkyboxInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'skybox', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._skyboxRef;
+        },
+        set(v) {
+            this._skyboxRef = v;
+            this.setSkyboxInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'fog', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._fogRef;
+        },
+        set(v) {
+            this._fogRef = v;
+            this.setFogInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'octree', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._octreeRef;
+        },
+        set(v) {
+            this._octreeRef = v;
+            this.setOctreeInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'lightProbeInfo', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._lightProbeRef;
+        },
+        set(v) {
+            this._lightProbeRef = v;
+            this.setLightProbeInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'skin', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._skinRef;
+        },
+        set(v) {
+            this._skinRef = v;
+            this.setSkinInfo(v);
+        },
+    });
+
+    Object.defineProperty(sceneGlobalsProto, 'postSettings', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            return this._postSettingsRef;
+        },
+        set(v) {
+            this._postSettingsRef = v;
+            this.setPostSettingsInfo(v);
+        },
+    });
+
+})();
+
+
 
 // handle meta data, it is generated automatically
 
@@ -214,8 +331,3 @@ decros.patch_cc_LightProbeInfo({LightProbeInfo, CCFloat, CCInteger});
 decros.patch_cc_SkinInfo({SkinInfo, CCFloat});
 
 decros.patch_cc_PostSettingsInfo({PostSettingsInfo, ToneMappingType});
-
-// SWIG returns copies of these colors. Commit them through the generated
-// setters after dynamic deserialization, as the binary reader does.
-setClassAttr(FogInfo, '_fogColor', 'writeBackValueType', true);
-setClassAttr(ShadowsInfo, '_shadowColor', 'writeBackValueType', true);
