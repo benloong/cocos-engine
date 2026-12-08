@@ -924,7 +924,7 @@ static bool nativePrefabPlanClaim(se::State& s) {
                 cc::Prefab::releaseCache(cache);
                 return false;
             }
-            auto* expected = cc::bindings::retainNativePrefabPlan(function.toObject()->_getJSObject());
+            auto* expected = cc::bindings::retainNativePrefabPlan(function);
             s.rval().setBoolean(cache && cache == expected);
             cc::Prefab::releaseCache(cache);
             cc::Prefab::releaseCache(expected);
@@ -934,7 +934,7 @@ static bool nativePrefabPlanClaim(se::State& s) {
     }
     if (action == "retain" || action == "retainAcrossVM") {
         if (!s.args()[1].isObject()) return false;
-        auto* cache = cc::bindings::retainNativePrefabPlan(s.args()[1].toObject()->_getJSObject());
+        auto* cache = cc::bindings::retainNativePrefabPlan(s.args()[1]);
         if (!cache) return false;
         s.rval().setUint32(static_cast<uint32_t>(cacheClaims.size()));
         cacheClaims.push_back({cache, action == "retainAcrossVM"});
@@ -960,18 +960,9 @@ static bool nativePrefabPlanClaim(se::State& s) {
         return true;
     }
     if (action != "invoke") return false;
-    auto* isolate = v8::Isolate::GetCurrent();
-    v8::TryCatch catcher(isolate);
-    v8::Local<v8::Value> result;
-    if (!cc::bindings::invokeNativePrefabPlan(cache, v8::Undefined(isolate), result)) {
-        if (catcher.HasCaught()) {
-            catcher.ReThrow();
-            return false;
-        }
+    if (!cc::bindings::invokeNativePrefabPlan(cache, se::Value::Undefined, s.rval())) {
         s.rval().setBoolean(false);
-        return true;
     }
-    se::internal::jsToSeValue(isolate, result, &s.rval());
     return true;
 }
 SE_BIND_FUNC(nativePrefabPlanClaim)

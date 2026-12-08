@@ -45,6 +45,7 @@ public:
     static const ScriptRuntime *getScriptRuntime() { return _scriptRuntime; }
     using CacheCleanup = void (*)(void *) noexcept;
     using CacheInstantiate = Node *(*)(Cache *, NodeCloneContext &);
+    using CacheOwnershipChanged = void (*)(void *, bool);
     enum class CacheNativeField { NONE,
                                   NODE_ACTIVE,
                                   NODE_STATIC,
@@ -124,7 +125,8 @@ public:
     Cache *getCache() const { return _nativeCache; }
     void setCache(Cache *cache, bool scriptOwned = false);
     bool isCacheScriptOwned() const { return _scriptCache; }
-    static Cache *createCache(void *metadata, CacheCleanup cleanup, CacheProgram program = {}, CacheInstantiate instantiate = nullptr);
+    static Cache *createCache(void *metadata, CacheCleanup cleanup, CacheProgram program = {},
+                              CacheInstantiate instantiate = nullptr, CacheOwnershipChanged ownershipChanged = nullptr);
     static size_t getCacheOwnerCount(const Cache *cache);
     static Prefab *getCacheOwner(const Cache *cache, size_t index);
     static size_t getCacheExternalReferenceCount(const Cache *cache);
@@ -155,6 +157,7 @@ private:
     void clearNativeCache();
 #ifndef SWIG
     Node *instantiateGraph(NodeCloneContext &context);
+    static Node *finishScriptClone(Node *result, NodeCloneContext &context, bool assemble);
     static bool writeCacheField(const CacheContext &context, uint32_t index, CacheNativeField field, double scalar);
 #endif
     Node *_data{nullptr};

@@ -124,6 +124,9 @@ public:
 
     // Returns one caller-owned reference to an inactive native graph copy.
     static Node *instantiate(Node *source, bool isSyncedNode = false);
+#ifndef SWIG
+    bool hasBaseCloneClass() const { return _exactClass == &Node::CLASS; }
+#endif
     static void setScene(Node *);
 
     /**

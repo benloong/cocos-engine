@@ -6,10 +6,43 @@ ccObjectLifecycleCaseNames = () => [
     'r7-native-math-views', 'r7-native-layout-view-destruction', 'r7-render-pipeline-services', 'r7-renderer-color-view',
     'r7-sprite-cleanup', 'r7-sprite-backend', 'r7-material-slot-destruction', 'r7-explicit-event-errors', 'r7-native-component-class',
     'r7-prefab-default-assembly', 'r7-sprite-atlas-binding', 'r7-native-control-views',
-    'r7-instantiate-reentry', 'r7-prefab-cache-projection', 'r7-node-event-shell', 'r7-native-geometry-values',
+    'r7-instantiate-reentry', 'r7-prefab-cache-projection', 'r7-prefab-cache-se-ownership', 'r7-node-event-shell', 'r7-native-geometry-values',
 ];
 
 runCCObjectLifecycleCase = function (cc, caseName) {
+    if (caseName === 'r7-prefab-cache-se-ownership') {
+        return (async () => {
+            const prefab = new cc.Prefab();
+            prefab.initDefault('cache-se-ownership');
+            prefab.data.name = 'snapshot';
+            prefab.data.addComponent(cc.UIOpacity).opacity = 39;
+            prefab.compileCreateFunction();
+            const weakFactory = new WeakRef(prefab._createFunction);
+            const claim = nativePrefabPlanClaim('retain', prefab._createFunction);
+            const count = nativePrefabPlanClaim('count', claim);
+            Object.defineProperty(prefab, '_createFunction', { configurable: true, get () { throw Error('lookup called a getter'); } });
+            const collect = async () => {
+                for (let i = 0; i < 8; ++i) {
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    jsb.garbageCollect();
+                }
+            };
+            await collect();
+            const detached = nativePrefabPlanClaim('owners', claim) === 0;
+            const held = !!weakFactory.deref() && count === 2;
+            const instance = nativePrefabPlanClaim('invoke', claim);
+            const snapshot = instance.name === 'snapshot' && instance._prefab.asset === prefab;
+            instance._destroyImmediate();
+            nativePrefabPlanClaim('release', claim);
+            await collect();
+            const reclaimed = !weakFactory.deref();
+            prefab.data._destroyImmediate();
+            prefab.destroy();
+            const trace = [detached, held, snapshot, reclaimed];
+            if (!trace.every(Boolean)) throw new Error(JSON.stringify(trace));
+            return { case: caseName, status: 'observed', trace, states: {} };
+        })();
+    }
     if (caseName === 'r7-native-geometry-values') {
         const { AABB, Plane, Sphere, intersect } = cc.geometry;
         const { Mat4, Vec3 } = cc;
@@ -121,6 +154,20 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const layer = getDescriptor(cc.Node.prototype, '_layer');
         const unexpectedQuery = Symbol('cache called a replaced intrinsic');
         const internal = cc.cclegacy.internal;
+        // The se boundary records the original VM value. Match the JSB caller's
+        // error frame while driving the native-only entry through the test probe.
+        function instantiateNative () {
+            const outer = internal.nativeEventErrorFrame;
+            const frame = Object.create(null);
+            internal.nativeEventErrorFrame = frame;
+            try {
+                const node = nativePrefabPlanClaim('instantiatePrefab', prefab);
+                if ('error' in frame) throw frame.error;
+                return node;
+            } finally {
+                internal.nativeEventErrorFrame = outer;
+            }
+        }
         const matchesNativeSetter = internal.matchesPrefabNodeScalarSetter;
         let clone;
         Object.getOwnPropertyDescriptor = (object, name) => {
@@ -167,7 +214,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const retry = cc.instantiate(prefab);
         const retried = retry !== clone && retry.layer === root.layer && retry._prefab.asset === prefab
             && prefab._instantiatedTimes === count + 1;
-        const cachedFromNative = nativePrefabPlanClaim('instantiatePrefab', prefab);
+        const cachedFromNative = instantiateNative();
         const nativeCacheAssembled = cachedFromNative.children.length === 1
             && cachedFromNative.children[0].name === child.name
             && cachedFromNative.getComponent(cc.UIOpacity).opacity === 73
@@ -185,7 +232,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             }
         };
         try {
-            nativePrefabPlanClaim('instantiatePrefab', prefab);
+            instantiateNative();
         } catch (error) {
             cachedOriginal = error === failure;
         } finally {
@@ -193,7 +240,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         }
         const cachedRollback = cachedOriginal && failedResult && !cc.isValid(failedResult)
             && prefab._instantiatedTimes === beforeCachedFailure && cc.cclegacy.game._isCloning === previous;
-        const cachedRetry = nativePrefabPlanClaim('instantiatePrefab', prefab);
+        const cachedRetry = instantiateNative();
         const cachedRecovered = cachedRetry.children.length === 1 && cachedRetry._prefab.root === cachedRetry;
         cachedRetry.destroy();
         const directChild = new cc.Node('direct staged child');
@@ -208,13 +255,13 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const beforeNative = prefab._instantiatedTimes;
         let nativeOriginal = false;
         try {
-            nativePrefabPlanClaim('instantiatePrefab', prefab);
+            instantiateNative();
         } catch (error) {
             nativeOriginal = error === failure;
         }
         const nativeRestored = prefab._instantiatedTimes === beforeNative && cc.cclegacy.game._isCloning === previous;
         Object.defineProperty(failedChildren, '1', { value: directChild, writable: true, configurable: true });
-        const directFromNative = nativePrefabPlanClaim('instantiatePrefab', prefab);
+        const directFromNative = instantiateNative();
         const nativeRetry = directFromNative.children.length === 2
             && directFromNative.children[1].name === directChild.name
             && prefab._instantiatedTimes === beforeNative + 1;

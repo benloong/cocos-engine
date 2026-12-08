@@ -25,6 +25,13 @@ struct Prefab::Cache {
     CacheProgram program;
     CacheInstantiate instantiate{nullptr};
     std::vector<Prefab *> owners;
+    CacheOwnershipChanged ownershipChanged{nullptr};
+    void notifyOwnership() const {
+        if (!ownershipChanged) return;
+        const bool pinned = references - owners.size() > 1 ||
+                            std::any_of(owners.begin(), owners.end(), [](const Prefab *owner) { return !owner->isCacheScriptOwned(); });
+        ownershipChanged(metadata, pinned);
+    }
     ~Cache() {
         if (cleanup) cleanup(metadata);
         if (root) {
@@ -64,15 +71,17 @@ void Prefab::setCache(Cache *cache, bool scriptOwned) {
     if (cache && !isObjectValid(this)) return;
     if (_nativeCache == cache) {
         _scriptCache = cache && scriptOwned;
+        if (cache) cache->notifyOwnership();
         return;
     }
     if (cache) {
         cache->owners.push_back(this);
-        retainCache(cache);
+        ++cache->references;
     }
     auto *previous = _nativeCache;
     _nativeCache = cache;
     _scriptCache = cache && scriptOwned;
+    if (cache) cache->notifyOwnership();
     if (previous) {
         auto &owners = previous->owners;
         owners.erase(std::find(owners.begin(), owners.end(), this));
@@ -80,7 +89,21 @@ void Prefab::setCache(Cache *cache, bool scriptOwned) {
     }
 }
 
-size_t Prefab::getCacheOwnerCount(const Cache *cache) { return cache ? cache->owners.size() : 0; }
+size_t Prefab::getCacheOwnerCount(const Cache *cache) {
+    if (!cache) return 0;
+    if (_cacheAccess && cache->ownershipChanged) {
+        auto *current = const_cast<Cache *>(cache);
+        retainCache(current);
+        PrefabCacheClaim claim{current};
+        for (size_t index = 0; index < cache->owners.size();) {
+            auto *owner = cache->owners[index];
+            _cacheAccess(owner);
+            if (index < cache->owners.size() && cache->owners[index] == owner) ++index;
+        }
+        return cache->owners.size();
+    }
+    return cache->owners.size();
+}
 Prefab *Prefab::getCacheOwner(const Cache *cache, size_t index) { return cache && index < cache->owners.size() ? cache->owners[index] : nullptr; }
 size_t Prefab::getCacheExternalReferenceCount(const Cache *cache) { return cache ? cache->references - cache->owners.size() : 0; }
 void Prefab::clearCacheOwners(Cache *cache) {
@@ -90,9 +113,10 @@ void Prefab::clearCacheOwners(Cache *cache) {
     while (!cache->owners.empty()) cache->owners.back()->setCache(nullptr);
 }
 
-Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program, CacheInstantiate instantiate) {
+Prefab::Cache *Prefab::createCache(void *metadata, CacheCleanup cleanup, CacheProgram program,
+                                  CacheInstantiate instantiate, CacheOwnershipChanged ownershipChanged) {
     PendingMetadata pending{metadata, cleanup};
-    auto *cache = new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program), instantiate};
+    auto *cache = new Cache{nullptr, metadata, cleanup, 1, {}, std::move(program), instantiate, {}, ownershipChanged};
     pending.cleanup = nullptr;
     return cache;
 }
@@ -193,7 +217,10 @@ bool Prefab::executeCache(Cache *cache, const CacheAdapter &adapter, NodeCloneCo
 }
 
 void Prefab::retainCache(Cache *cache) {
-    if (cache) ++cache->references;
+    if (cache) {
+        ++cache->references;
+        cache->notifyOwnership();
+    }
 }
 
 size_t Prefab::getCacheReferenceCount(const Cache *cache) {
@@ -201,7 +228,9 @@ size_t Prefab::getCacheReferenceCount(const Cache *cache) {
 }
 
 void Prefab::releaseCache(Cache *cache) {
-    if (cache && --cache->references == 0) delete cache;
+    if (!cache) return;
+    if (--cache->references == 0) delete cache;
+    else cache->notifyOwnership();
 }
 
 Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect) {
@@ -222,12 +251,15 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *ro
     if (cache->root) return context.cloneGraph(cache->root, false, true, rootToRedirect);
 
     context._used = true;
-    auto *result = cache->instantiate(cache, context);
+    return finishScriptClone(cache->instantiate(cache, context), context, true);
+}
+
+Node *Prefab::finishScriptClone(Node *result, NodeCloneContext &context, bool assemble) {
     if (!result) return nullptr;
     IntrusivePtr<Node> owned;
     if (result->getRefCount()) owned.swap(&result);
     auto *node = owned ? owned.get() : result;
-    if (_scriptRuntime && _scriptRuntime->assemble) {
+    if (assemble && _scriptRuntime && _scriptRuntime->assemble) {
         // Keep the cache result in the rollback set before its shell restores
         // staged links. The adapter may fail before the graph can be traversed.
         if (!owned || !isObjectValid(node, true)) return nullptr;
@@ -321,7 +353,11 @@ Node *Prefab::instantiateGraph(NodeCloneContext &context) {
     if (!context.hasAdapter() && _scriptRuntime && _scriptRuntime->clone) {
         bool handled = false;
         auto *result = _scriptRuntime->clone(_data, context, handled);
-        if (handled) return result;
+        if (handled) {
+            if (context._used) return result;
+            context._used = true;
+            return finishScriptClone(result, context, false);
+        }
     }
     return context.clone(_data);
 }
