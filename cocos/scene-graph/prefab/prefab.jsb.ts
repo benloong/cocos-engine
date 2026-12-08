@@ -9,6 +9,7 @@ import { warnID } from '../../core/platform/debug';
 import * as utils from './utils';
 import { Node } from '../node';
 import { commitNativeNodeAssembly } from '../node.jsb';
+import { Component } from '../component';
 import { recordPrefabUndo, withPrefabAssembly } from './assembly-transaction.native';
 import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 
@@ -43,6 +44,91 @@ function assemblePrefabGraph (root: unknown): void {
 }
 
 legacyCC.internal.commitNativePrefabAssembly = assemblePrefabGraph;
+
+const enum PrefabObjectKind {
+    Construct,
+    Object,
+    NullPrototype,
+    Array,
+}
+
+const enum PrefabValueKind {
+    Constant,
+    Reference,
+    Module,
+}
+
+type CachedValue = [PrefabValueKind, any];
+type CachedAssignment = [PropertyKey, CachedValue];
+type CachedField = [0, PropertyKey, CachedValue] | [1, PropertyKey, CachedAssignment[]];
+type CachedObject = [PrefabObjectKind, CachedValue, unknown[], CachedField[]];
+
+function createPrefabFactory (plan: CachedObject[]): (redirect?: Node) => any {
+    return (redirect?: Node): any => withPrefabAssembly(() => {
+        const objects: any[] = new Array(plan.length);
+        const constructed = new Set<number>();
+        type Frame = { object: number; field: number; member: number; owner: any; assignments?: CachedAssignment[] };
+        const frames: Frame[] = [];
+
+        function valueOf ([kind, value]: CachedValue): any {
+            if (kind === PrefabValueKind.Reference) return objects[value];
+            if (kind === PrefabValueKind.Module) {
+                return (value as string).split('.').reduce((owner, name) => owner[name], globalThis as any);
+            }
+            return value;
+        }
+
+        function create (index: number): void {
+            const [kind, constructor, args] = plan[index];
+            const reused = index === 0 && redirect;
+            let object: any;
+            if (reused) object = redirect;
+            else if (kind === PrefabObjectKind.Object) object = {};
+            else if (kind === PrefabObjectKind.NullPrototype) object = Object.create(null);
+            else if (kind === PrefabObjectKind.Array && !args.length) object = [];
+            else object = Reflect.construct(valueOf(constructor), args);
+            if (!reused && (object instanceof Node || object instanceof Component)) {
+                recordPrefabUndo(() => {
+                    if (legacyCC.isValid(object)) object._destroyImmediate();
+                });
+            }
+            objects[index] = object;
+            constructed.add(index);
+            frames.push({ object: index, field: 0, member: 0, owner: object });
+        }
+
+        create(0);
+        while (frames.length) {
+            const frame = frames[frames.length - 1];
+            const fields = plan[frame.object][3];
+            if (frame.field === fields.length) {
+                frames.pop();
+                continue;
+            }
+            if (!frame.assignments) {
+                const field = fields[frame.field];
+                const object = objects[frame.object];
+                frame.owner = field[0] === 0 ? object : object[field[1]];
+                frame.assignments = field[0] === 0 ? [[field[1], field[2]]] : field[2];
+            }
+            const [key, expression] = frame.assignments[frame.member];
+            if (expression[0] === PrefabValueKind.Reference && !constructed.has(expression[1])) {
+                create(expression[1]);
+                continue;
+            }
+            const owner = frame.owner;
+            Reflect.set(owner == null ? owner : Object(owner), key, valueOf(expression));
+            if (++frame.member === frame.assignments.length) {
+                ++frame.field;
+                frame.member = 0;
+                frame.assignments = undefined;
+            }
+        }
+        return objects[0];
+    });
+}
+
+legacyCC.internal.createPrefabFactory = createPrefabFactory;
 
 Object.defineProperties(type.prototype, {
     constructor: { ...native.constructor, value: Prefab },

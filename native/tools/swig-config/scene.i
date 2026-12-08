@@ -206,6 +206,7 @@ static bool cc_Node__unmountComponent(cc::Node *node, const se::Value &receiver)
 %ignore cc::Node::addScriptComponent;
 %ignore cc::Node::getScriptComponent;
 %ignore cc::Node::getChildren;
+%ignore cc::Node::instantiate;
 %ignore cc::Node::sortChildren;
 %ignore cc::Node::getRuntimeEventProcessor;
 %ignore cc::Node::getScriptTransformState;
@@ -865,12 +866,6 @@ CC_NODE_QUERY(_findChildComponents, findComponentsInChildren)
 %enddef
 CC_PUBLIC_COMPONENT_QUERY(_findComponent, true)
 CC_PUBLIC_COMPONENT_QUERY(_findComponents, false)
-#ifdef CC_SWIG_NATIVE_DIRECTOR
-%exception cc::Node::instantiate {
-    const auto &args = s.args();
-    return cc::bindings::instantiateNode(arg1, args[0], args.size() > 1 && args[1].toBoolean(), s.rval());
-}
-#endif
 // Keep Node ownership alive while conversion runs wrapper constructors. A
 // constructor may reenter the same Node and replace its component array.
 %exception cc::Node::_readComponents {

@@ -656,13 +656,6 @@ bool executeProgram(Array data, Value redirect, Prefab::Cache *cache, Value &res
     }
     return complete;
 }
-void execute(const v8::FunctionCallbackInfo<v8::Value> &arguments) {
-    const auto data = arguments.Data().As<v8::Array>();
-    Value stored, result;
-    if (!data->Get(context(), 1).ToLocal(&stored)) return;
-    auto *cache = static_cast<Prefab::Cache *>(stored.As<v8::External>()->Value());
-    if (executeProgram(data, arguments.Length() ? arguments[0] : undefined(), cache, result, nullptr)) arguments.GetReturnValue().Set(result);
-}
 } // namespace
 bool bindNativePrefabCache(Prefab *prefab, Value function) {
     if (!prefab) return true;
@@ -752,7 +745,12 @@ bool compileNativePrefabPlan(Value source, NativePrefabPlanServices services, Va
     auto *owner = new PlanOwner;
     owner->cache = Prefab::createCache(owner, destroyPlan, std::move(program), instantiatePlan);
     const auto data = list({capture.nodes, v8::External::New(isolate(), owner->cache)});
-    if (data.IsEmpty() || !v8::Function::New(context(), execute, data, 1, v8::ConstructorBehavior::kAllow).ToLocal(&function) ||
+    Value legacy, internal, createFactory, factory;
+    const bool built = get(context()->Global(), "cc", legacy) && get(legacy, "internal", internal) &&
+                       get(internal, "createPrefabFactory", createFactory) &&
+                       call(createFactory, internal, {capture.nodes}, factory) && factory->IsFunction();
+    if (built) function = factory.As<v8::Function>();
+    if (data.IsEmpty() || !built ||
         !function->SetPrivate(context(), cacheKey(), v8::External::New(isolate(), owner->cache)).FromMaybe(false) ||
         !function->SetPrivate(context(), programKey(), data).FromMaybe(false)) {
         Prefab::releaseCache(owner->cache);
@@ -1152,40 +1150,6 @@ bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Compo
     if ((cc::Component::cast<cc::Toggle>(target) || cc::Component::cast<cc::ToggleContainer>(target)) && !nativeCloneMetadata(from, to, "checkEvents", binding)) return false;
     return true;
 }
-bool cloneNativeNode(const se::Value &source, cc::Node *node, bool isSynced, Value &result) {
-    if (source.toObject()->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
-    NativeCloneBinding binding{js(source), {}};
-    v8::TryCatch catcher(isolate());
-    Value thrown;
-    bool ok = false;
-    {
-        cc::NodeCloneContext graph({&binding, nullptr, nullptr, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
-        if (auto *target = graph.clone(node, isSynced)) {
-            ok = nativeCloneValue(target, result);
-            target->release();
-        }
-        // Keep the original user exception across retirement of a partial graph.
-        if (catcher.HasCaught()) {
-            thrown = catcher.Exception();
-            catcher.Reset();
-        }
-    }
-    if (!thrown.IsEmpty()) {
-        catcher.Reset();
-        isolate()->ThrowException(thrown);
-        catcher.ReThrow();
-        return false;
-    }
-    if (catcher.HasCaught()) {
-        catcher.ReThrow();
-        return false;
-    }
-    if (!ok) {
-        fail("Native Node clone failed: unsupported type or invalid graph");
-        if (catcher.HasCaught()) catcher.ReThrow();
-    }
-    return ok;
-}
 bool syncNativeNodeValues(Value receiver) {
     Value method, ignored;
     Value vector;
@@ -1450,17 +1414,6 @@ bool initializePrefabTypes() {
     return true;
 }
 
-} // namespace
-
-bool cc::bindings::instantiateNode(Node *node, const se::Value &source, bool isSynced, se::Value &result) {
-    if (!node || !source.isObject() || !prefab_runtime::initializePrefabTypes()) return false;
-    prefab_runtime::Value clone;
-    if (!prefab_runtime::cloneNativeNode(source, node, isSynced, clone)) return false;
-    prefab_runtime::root(clone, result);
-    return true;
-}
-
-namespace cc::bindings::prefab_runtime {
 bool captureNativePrefab(Value source, Value &function) {
     const cc::bindings::NativePrefabPlanServices services{
         cloneClass, classAttrs, cloneInstance, cloneArrayTest, controlClassName,

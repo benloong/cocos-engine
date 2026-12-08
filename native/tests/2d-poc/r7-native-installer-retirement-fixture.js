@@ -57,7 +57,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
     }
 
     if (caseName === 'r7-instantiate-reentry') {
-        if (typeof jsb.Node.instantiate !== 'function') throw new Error('Missing generated instantiate binding');
+        if ('instantiate' in jsb.Node) throw new Error('Native Node instantiate must stay internal');
         const failure = Symbol('clone field');
         const game = cc.cclegacy.game;
         const previous = game._isCloning;
@@ -120,6 +120,8 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const getPrototype = Object.getPrototypeOf;
         const layer = getDescriptor(cc.Node.prototype, '_layer');
         const unexpectedQuery = Symbol('cache called a replaced intrinsic');
+        const internal = cc.cclegacy.internal;
+        const matchesNativeSetter = internal.matchesPrefabNodeScalarSetter;
         let clone;
         Object.getOwnPropertyDescriptor = (object, name) => {
             if (name === '_layer' || name === '_sharedUint32Arr') throw unexpectedQuery;
@@ -129,12 +131,14 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             if (object instanceof cc.Node) throw unexpectedQuery;
             return getPrototype(object);
         };
+        internal.matchesPrefabNodeScalarSetter = () => { throw unexpectedQuery; };
         try {
             prefab.compileCreateFunction();
             clone = cc.instantiate(prefab);
         } finally {
             Object.getOwnPropertyDescriptor = getDescriptor;
             Object.getPrototypeOf = getPrototype;
+            internal.matchesPrefabNodeScalarSetter = matchesNativeSetter;
         }
         const cached = nativePrefabPlanClaim('prefabCache', prefab);
         const projected = clone.layer === root.layer && clone.position.x === 13
@@ -169,7 +173,6 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             && cachedFromNative.getComponent(cc.UIOpacity).opacity === 73
             && cachedFromNative._prefab.root === cachedFromNative;
         cachedFromNative.destroy();
-        const internal = cc.cclegacy.internal;
         const assemble = internal.commitNativePrefabAssembly;
         const beforeCachedFailure = prefab._instantiatedTimes;
         let failedResult;

@@ -5,6 +5,7 @@ import { cclegacy, CCObjectFlags, editorExtrasTag, getError, isCCObject, misc, w
 import { Node } from '../scene-graph/node';
 import { commitNativeNodeAssembly } from '../scene-graph/node.jsb';
 import { Component } from '../scene-graph/component';
+import { recordPrefabUndo, withPrefabAssembly } from '../scene-graph/prefab/assembly-transaction.native';
 import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 
 declare const jsb: any;
@@ -12,14 +13,25 @@ declare const jsb: any;
 // A native clone supplies the identities allocated by the C++ graph copier.
 // Ordinary script clones retain the explicit root redirect and temporary
 // marker contract, with cleanup local to each invocation.
-function createCloneSession (parent?: Node | Component, nativePairs?: Array<[object, object]>, nativeFields: string[] = []) {
+function createCloneSession (
+    parent?: Node | Component,
+    nativePairs?: Array<[object, object]>,
+    nativeFields: string[] = [],
+    trackBuiltins = false,
+) {
     const identities = new Map(nativePairs);
     const markers: any[] = [];
     const fieldsToSkip = new Set(nativeFields);
+    let redirected: object | undefined;
     const isObject = (value: unknown): value is object => value !== null && typeof value === 'object';
     const classValues = (ctor: any): string[] | undefined => ctor?.hasOwnProperty?.('__values__') ? ctor.__values__ : undefined;
 
     function remember (source: any, target: any, array: boolean): void {
+        if (trackBuiltins && target !== redirected && (target instanceof Node || target instanceof Component)) {
+            recordPrefabUndo(() => {
+                if (cclegacy.isValid(target)) target._destroyImmediate();
+            });
+        }
         if (nativePairs) {
             identities.set(source, target);
         } else {
@@ -63,6 +75,9 @@ function createCloneSession (parent?: Node | Component, nativePairs?: Array<[obj
                     target[name] = value;
                 }
             }
+        }
+        if (trackBuiltins && source instanceof Node) {
+            for (const name of ['_static', '_skewType', '_skewX', '_skewY']) target[name] = (source as any)[name];
         }
         if (source instanceof cclegacy.Object) target._objFlags &= CCObjectFlags.PersistentMask;
     }
@@ -108,7 +123,8 @@ function createCloneSession (parent?: Node | Component, nativePairs?: Array<[obj
         clone (source: any): any {
             let failed = false;
             try {
-                const target = source._iN$t ? source._iN$t : source.constructor ? new source.constructor() : Object.create(null);
+                redirected = source._iN$t ? source._iN$t : undefined;
+                const target = redirected || (source.constructor ? new source.constructor() : Object.create(null));
                 enumerate(source, target);
                 return target;
             } catch (error) {
@@ -140,8 +156,12 @@ function cloneFields (source: object, parent?: Node | Component): any {
     if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
     if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
     if (source === parent && source instanceof Node) {
-        commitNativeNodeAssembly(source);
-        return jsb.Node.instantiate(source);
+        return withPrefabAssembly(() => {
+            commitNativeNodeAssembly(source);
+            const clone = createCloneSession(parent, undefined, [], true).clone(source);
+            commitNativeNodeAssembly(clone);
+            return clone;
+        });
     }
     return createCloneSession(parent).clone(source);
 }
@@ -173,7 +193,7 @@ function instantiateNative (original: any, internalForce?: boolean): any {
 }
 
 instantiateNative._clone = cloneFields;
-const publicInstantiate: typeof sharedInstantiate = typeof jsb !== 'undefined' && typeof jsb.Node.instantiate === 'function'
+const publicInstantiate: typeof sharedInstantiate = typeof jsb !== 'undefined' && typeof jsb.Node.prototype._getChildrenView === 'function'
     ? instantiateNative
     : sharedInstantiate;
 cclegacy.instantiate = publicInstantiate;
