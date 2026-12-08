@@ -126,6 +126,11 @@
 %ignore cc::RenderEntity::getVBColorDirty;
 %ignore cc::RenderEntity::setVBColorDirty;
 %ignore cc::RichText::getLayout;
+%ignore cc::RichText::setUITransform;
+%ignore cc::RichText::updateLayout;
+%ignore cc::RichText::getHitSegments;
+%ignore cc::RichText::getSegmentClickHandler;
+%ignore cc::RichText::getSegmentClickParam;
 %ignore cc::Sprite::prepare;
 %ignore cc::Sprite::setUITransform;
 %ignore cc::Sprite::getUITransform;
@@ -471,7 +476,12 @@ public:
 }
 %include "2d/components/Label.h"
 %clear const cc::Color &getOutlineColor, const cc::Color &getShadowColor;
+%typemap(out) const cc::Color &getFontColor {
+    const auto &value = *$1;
+    UI_COLOR_RESULT
+}
 %include "2d/components/RichText.h"
+%clear const cc::Color &getFontColor;
 %typemap(out) cc::Color getFillColor, cc::Color getStrokeColor {
     const auto &value = $1;
     UI_COLOR_RESULT

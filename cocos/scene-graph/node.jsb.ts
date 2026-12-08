@@ -529,6 +529,49 @@ function queryComponents (node: Node): Component[] {
     return native.length ? [...list, ...native] : list;
 }
 
+function getChildrenForInstantiation (node: Node): readonly Node[] {
+    const children = node.children;
+    const runtimeFlags = CCObjectFlags.DontSave | CCObjectFlags.HideInHierarchy;
+    if (!children.some((child) => (child.hideFlags & runtimeFlags) === runtimeFlags)
+        || !node.getComponent('cc.RichText')) return children;
+
+    const label = getClassByName('cc.Label');
+    const sprite = getClassByName('cc.Sprite');
+    return children.filter((child) => {
+        if ((child.hideFlags & runtimeFlags) !== runtimeFlags) return true;
+        const components = getNativeComponents.call(child) as Component[];
+        const authored = componentLists.get(child);
+        // The segment renderers are attached in C++. Authored Label and Sprite
+        // components are also present in the JSB assembly list.
+        return !components.some((component) => !authored?.includes(component)
+            && (component.constructor === label || component.constructor === sprite));
+    });
+}
+
+// The generic clone and Prefab compiler both read the JSB scene graph.
+// Project its authored children for that synchronous read.
+export function withoutRichTextSegments<T> (root: Node | null, copy: () => T): T {
+    const originals = new Map<Node, readonly Node[]>();
+    const visited = new Set<Node>();
+    const pending = root instanceof Node ? [root] : [];
+    try {
+        while (pending.length) {
+            const node = pending.pop()!;
+            if (visited.has(node)) continue;
+            visited.add(node);
+            const children = getChildrenForInstantiation(node);
+            if (children !== node.children) {
+                originals.set(node, node.children);
+                (node as any)._children = children;
+            }
+            for (const child of children) pending.push(child);
+        }
+        return copy();
+    } finally {
+        for (const [node, children] of originals) (node as any)._children = children;
+    }
+}
+
 NodeCls._findComponent = function (node, constructor) {
     const matches = constructor._sealed
         ? (component: Component) => component.constructor === constructor
@@ -1438,7 +1481,7 @@ nodeProto._onLocalPositionRotationScaleUpdated = function (px, py, pz, rx, ry, r
 
 nodeProto._instantiate = function (cloned: Node, isSyncedNode: boolean) {
     if (!cloned) {
-        cloned = cclegacy.instantiate._clone(this, this);
+        cloned = withoutRichTextSegments(this, () => cclegacy.instantiate._clone(this, this));
     }
 
     // TODO(PP_Pro): after we support editorOnly tag, we could remove this any type assertion.
