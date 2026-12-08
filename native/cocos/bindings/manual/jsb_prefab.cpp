@@ -755,15 +755,15 @@ bool prepareNativeCloneSource(cc::Node* node) {
         [](void* data, cc::Node*, uint32_t index, bool& inside, cc::Node*& node) {
             const auto& pending = *static_cast<se::Value*>(data);
             if (!pending.isObject()) return true;
-            const auto array = js(pending).As<v8::Array>();
-            inside = index < array->Length();
+            auto *array = pending.toObject();
+            uint32_t length = 0;
+            if (!array->isArray() || !array->getArrayLength(&length)) return fail("Invalid staged Node children");
+            inside = index < length;
             if (!inside) return true;
-            Value child;
-            if (!array->Get(context(), index).ToLocal(&child)) return false;
-            auto* wrapper = se::internal::getPrivate(isolate(), child);
-            if (!wrapper || (wrapper->_getClass() != __jsb_cc_Node_class && wrapper->_getClass() != __jsb_cc_Scene_class) || !wrapper->getPrivateData()) return fail("Invalid Node in staged children");
-            node = static_cast<cc::Node*>(wrapper->getPrivateData());
-            return true;
+            se::Value child;
+            if (!array->getArrayElement(index, &child)) return false;
+            node = cc::bindings::boundNode(child);
+            return node || fail("Invalid Node in staged children");
         },
         [](void* data, cc::Node* node) { return cc::bindings::finishNativeNodeChildrenView(node, *static_cast<se::Value*>(data)); },
         [](void*, cc::Node* node) {
@@ -780,20 +780,19 @@ bool prepareNativeCloneSource(cc::Node* node) {
     }
     return false;
 }
-bool cloneNativeNode(Value source, Value& result) {
-    auto* wrapper = se::internal::getPrivate(isolate(), source);
-    if (!wrapper || wrapper->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
+bool cloneNativeNode(const se::Value &source, cc::Node *node, Value &result) {
+    if (source.toObject()->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
     // The deserializer stages JSB references. Import those references once;
     // live native hierarchy mutations remain authoritative over cached views.
-    if (!prepareNativeCloneSource(static_cast<cc::Node*>(wrapper->getPrivateData()))) return false;
-    NativeCloneBinding binding(source);
+    if (!prepareNativeCloneSource(node)) return false;
+    NativeCloneBinding binding(js(source));
     v8::TryCatch catcher(isolate());
     Value thrown;
     bool ok = false;
     {
         cc::NodeCloneContext graph({&binding, nullptr, nullptr, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
         binding.context = &graph;
-        if (auto* target = graph.clone(static_cast<cc::Node*>(wrapper->getPrivateData()))) {
+        if (auto *target = graph.clone(node)) {
             ok = nativeCloneValue(target, result);
             target->release();
         }
@@ -1104,8 +1103,9 @@ bool cc::bindings::instantiate(const se::Value &source, const se::Value &parent,
     se::internal::seToJsValue(isolate(), parent, &arguments[1]);
     v8::Local<v8::Value> clone, failure;
     v8::TryCatch catcher(isolate());
-    const bool nativeNode = arguments[0]->StrictEquals(arguments[1]) && prefabNode(arguments[0]);
-    const bool success = nativeNode ? cloneNativeNode(arguments[0], clone) : cloneDoInstantiate(arguments[0], arguments[1], clone);
+    auto *node = cc::bindings::boundNode(source);
+    const bool nativeNode = node && parent.isObject() && source.toObject()->strictEquals(parent.toObject());
+    const bool success = nativeNode ? cloneNativeNode(source, node, clone) : cloneDoInstantiate(arguments[0], arguments[1], clone);
     if (catcher.HasCaught()) {
         failure = catcher.Exception();
         catcher.Reset();
