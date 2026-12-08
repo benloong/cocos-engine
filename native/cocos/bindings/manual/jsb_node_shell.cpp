@@ -238,9 +238,15 @@ SE_BIND_FUNC(rememberViews)
 bool shellState(se::State& state) {
     if (state.args().empty() || !state.args()[0].isNumber() || state.args().size() > 2) return false;
     auto *owner = state.thisObject();
+    const auto slot = state.args()[0].toUint32();
+    // Serialization and native hierarchy updates share this pending view.
+    if (slot == 2) {
+        return state.args().size() == 1 ? shell.read(owner, "pending", state.rval())
+                                       : shell.write(owner, "pending", state.args()[1]);
+    }
     se::Value stored;
     if (!shell.read(owner, "state", stored)) return false;
-    const auto index = std::to_string(state.args()[0].toUint32());
+    const auto index = std::to_string(slot);
     if (state.args().size() == 1) {
         return !stored.isObject() || shell.reflectGet.toObject()->call({stored, se::Value(index)}, nullptr, &state.rval());
     }

@@ -3,6 +3,7 @@ import { DEV } from 'internal:constants';
 import { instantiate as sharedInstantiate } from './instantiate.legacy';
 import { cclegacy, getError, isCCObject, misc, warn } from '../core';
 import { Node } from '../scene-graph/node';
+import { commitNativeNodeAssembly } from '../scene-graph/node.jsb';
 import { Component } from '../scene-graph/component';
 import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 
@@ -11,6 +12,7 @@ declare const jsb: any;
 function cloneFields (source: object, parent?: Node | Component): any {
     if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
     if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
+    if (source === parent && source instanceof Node) commitNativeNodeAssembly(source);
     return jsb.Node.instantiate(source, parent);
 }
 

@@ -102,7 +102,12 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const root = prefab.data;
         root.layer = 1 << 25;
         root.setPosition(13, 17, 19);
-        root.addComponent(cc.UIOpacity).opacity = 73;
+        const opacity = new cc.UIOpacity();
+        opacity.opacity = 73;
+        root._components = [opacity];
+        const child = new cc.Node('staged child');
+        child._parent = root;
+        root._children = [child];
         prefab.optimizationPolicy = cc.Prefab.OptimizationPolicy.MULTI_INSTANCE;
         const getDescriptor = Object.getOwnPropertyDescriptor;
         const getPrototype = Object.getPrototypeOf;
@@ -127,7 +132,8 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const cached = nativePrefabPlanClaim('prefabCache', prefab);
         const projected = clone.layer === root.layer && clone.position.x === 13
             && clone.getComponent(cc.UIOpacity).opacity === 73 && clone._prefab.root === clone
-            && clone._prefab.asset === prefab;
+            && clone._prefab.asset === prefab && clone.children.length === 1
+            && clone.children[0] !== child && clone.children[0].name === child.name;
 
         const failure = 2n ** 90n + 11n;
         let original = false;
@@ -145,11 +151,19 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const retry = cc.instantiate(prefab);
         const retried = retry !== clone && retry.layer === root.layer && retry._prefab.asset === prefab
             && prefab._instantiatedTimes === count + 1;
+        const directChild = new cc.Node('direct staged child');
+        directChild._parent = root;
+        root._children = [child, directChild];
+        prefab.optimizationPolicy = cc.Prefab.OptimizationPolicy.SINGLE_INSTANCE;
+        const direct = cc.instantiate(prefab);
+        const directAssembled = direct.children.length === 2 && direct.children[1] !== directChild
+            && direct.children[1].name === directChild.name;
+        direct.destroy();
         retry.destroy();
         clone.destroy();
         root.destroy();
         prefab.destroy();
-        const trace = [cached, projected, original, recovered, retried];
+        const trace = [cached, projected, original, recovered, retried, directAssembled];
         if (!trace.every(Boolean)) throw new Error(JSON.stringify(trace));
         return { case: caseName, status: 'observed', trace, states: {} };
     }

@@ -357,6 +357,7 @@ function nodeStateMap<T> (slot: number): { get (node: Node): T | undefined; set 
 const pendingComponents = nodeStateMap<Component[]>(0);
 type ComponentSnapshot = Component[] & { version: number };
 const componentSnapshots = nodeStateMap<ComponentSnapshot>(1);
+const pendingChildren = nodeStateMap<Node[] | null>(2);
 const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
 let restoringNodes: Map<Node, Component[]> | undefined;
 const serializationState: { node: Node | undefined } = { node: undefined };
@@ -425,6 +426,36 @@ function commitComponents (node): void {
         // their captured hooks without running user getters a second time.
         for (const component of previous.slice(prefix)) node._mountComponent(component, -1);
         throw error;
+    }
+}
+
+// Prepare the source graph before handing it to the native clone operation.
+// Native hierarchy edits already invalidate the corresponding staged view.
+export function commitNativeNodeAssembly (root: Node): void {
+    if (!nativeNodeRuntime || !nativeComponentAPI) return;
+    const visited = new Set<Node>();
+    const pending = [root];
+    while (pending.length) {
+        const node = pending.pop()!;
+        if (visited.has(node)) throw new TypeError('Invalid repeated Node in staged hierarchy');
+        visited.add(node);
+        let staged: Node[] | null | undefined;
+        while ((staged = pendingChildren.get(node)) !== undefined) {
+            const children: Node[] = [];
+            const unique = new Set<Node>();
+            for (let i = 0; staged && i < staged.length; ++i) {
+                const child = staged[i];
+                if (!(child instanceof Node)) throw new TypeError('Invalid Node in staged children');
+                if (visited.has(child) || unique.has(child)) throw new TypeError('Invalid repeated Node in staged children');
+                unique.add(child);
+                children.push(child);
+            }
+            (node as any)._setChildren(children);
+            if (pendingChildren.get(node) === staged) pendingChildren.delete(node);
+        }
+        commitComponents(node);
+        const children: Node[] = nodeProto._getChildrenView.call(node) ?? [];
+        for (let i = children.length - 1; i >= 0; --i) pending.push(children[i]);
     }
 }
 

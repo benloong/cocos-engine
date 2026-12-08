@@ -782,9 +782,6 @@ bool prepareNativeCloneSource(cc::Node* node) {
 }
 bool cloneNativeNode(const se::Value &source, cc::Node *node, Value &result) {
     if (source.toObject()->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
-    // The deserializer stages JSB references. Import those references once;
-    // live native hierarchy mutations remain authoritative over cached views.
-    if (!prepareNativeCloneSource(node)) return false;
     NativeCloneBinding binding(js(source));
     v8::TryCatch catcher(isolate());
     Value thrown;

@@ -8,6 +8,7 @@ import { SUPPORT_JIT } from 'internal:constants';
 import { warnID } from '../../core/platform/debug';
 import * as utils from './utils';
 import { Node } from '../node';
+import { commitNativeNodeAssembly } from '../node.jsb';
 import { withPrefabAssembly } from './assembly-transaction.native';
 import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 
@@ -59,6 +60,8 @@ Object.defineProperties(type.prototype, {
         ...descriptors.compileCreateFunction,
         value (this: LegacyPrefab): void {
             if (SUPPORT_JIT) {
+                const root = native.data.get!.call(this);
+                if (root instanceof Node) commitNativeNodeAssembly(root);
                 native.compileCreateFunction.value.call(this);
             }
         },
