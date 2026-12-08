@@ -950,15 +950,15 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 
 最终 Windows Release 通过实例化、缓存命中、原始异常、回滚重试和实窗专项。39 项主表中 36 项与冻结 Web 一致，3 项两端均无夹具入口。正式包加载采用 JSB 工厂，稳态 150 帧和 149 个帧间区间均为零引擎 JS、零 VM API 入口。Scene 的 SWIG 文件独立重生成一致，生成代码无 Node 克隆导出。[手写文件退场验收](acceptance/native-r7-20261207/prefab-binding-retirement.json)
 
-| 剩余直接 V8 路径 | 需要保留的行为 |
+历史投影验收记录了当时仍依赖 V8 的计划捕获、原始异常传递和缓存 GC 边界。[历史验收记录](acceptance/native-r7-20261207/prefab-se-projection.json)
+
+| Prefab 路径 | 最终实现 |
 |---|---|
-| [Native 克隆与脚本元数据交接](../native/cocos/bindings/manual/NativePrefabPlan.cpp) | JSB 复制普通脚本对象及 Native 对象的脚本元数据。Native 图复制仍沿用现有的原始异常边界，在传回异常前完成 Native 图回滚。 |
-| [脚本缓存计划捕获](../native/cocos/bindings/manual/NativePrefabPlan.cpp) | 保留序列化默认值、引用表达式和访问器原始异常。脚本工厂执行已归 JSB，Native 继续处理计划捕获和持有。 |
-| [创建函数弱引用与 GC 前置回调](../native/cocos/bindings/manual/NativePrefabPlan.cpp#L53) | 原生独立持有缓存时保持其创建函数可调用。放开最后一份独立引用后，完整的模板与缓存循环可以回收。现有 se 没有对应的 GC 前回调或等价的弱函数保活转换接口，直接把创建函数长期 root 会改变回收行为。 |
+| 脚本缓存计划与组装 | [Prefab 薄壳](../cocos/scene-graph/prefab/prefab.jsb.ts)捕获序列化字段、默认值和图内引用，创建并运行脚本工厂，经现有 SWIG 绑定提交实例关系。纯 C++ 图仍可走原有复制和缓存。 |
+| Native 缓存持有与回收 | [NativePrefabPlan](../native/cocos/bindings/manual/NativePrefabPlan.cpp)通过 se 管理缓存声明。JSB 用 WeakMap 关联工厂与内部持有对象；Native 独立引用数发生变化时，经 se 同步更新工厂根。释放最后一份独立引用后，VM 可回收工厂和模板循环。 |
+| 原始异常与重入 | 异常值保留在脚本错误记录中。C++ 经 se 读取结果状态，恢复克隆状态和执行回滚，再转交调用方按原值抛出。 |
 
-此批纯内置验收不将上述路径计为退场完成。历史缓存所有权及变换夹具仍注册用户组件，在当前运行时按预期被拒绝。
-
-Windows Release 复跑 39 项纯内置主表，36 项可观测结果与 Web 基线一致，3 项在两端均无夹具入口。Prefab 组装、异常与重入专项通过，默认值专项在两次 VM 中完成 34 次操作。实窗调整及输入通过 14 项检查。正式包 27 个文件与导出产物逐一一致，224 帧和 223 个帧间区间均为零引擎 JS、零 VM API 入口，并确认实际执行了 Native 缓存写入。[验收记录](acceptance/native-r7-20261207/prefab-se-projection.json)
+`57ba9a6bf9` 移除 `NativePrefabPlan.cpp` 的直接 V8 依赖。Windows Release 复验缓存引用与 GC、原始异常与重入、两次 VM 的 34 次默认值操作、Scene／Prefab 专项及实窗 14 项检查。39 项主表中 36 项与冻结 Web 基线一致，另三项在两端均无夹具入口。正式包 27 个文件逐一核对一致，142 个非空帧及 141 个帧间区间均为零引擎 JS、零 VM API 入口。历史独立 C++ 夹具仍引用 `714c24c096` 移除的拓扑导入接口，维持既有编译失败。[验收记录](acceptance/native-r7-20261207/prefab-se-runtime.json)
 
 #### R7 历史检查点
 

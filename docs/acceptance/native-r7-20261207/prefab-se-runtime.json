@@ -1,0 +1,137 @@
+{
+  "status": "checkpoint-passed",
+  "fullDirectV8Retirement": true,
+  "implementation": "57ba9a6bf942ced7353ae8ed714ddcc1f4e24689",
+  "verifiedProductTree": "ee2fbdb41d2550f1a7e76a9ab7af16678c014a51",
+  "verificationCandidate": "54ff0466d6ac0b77c0342101b2c9600b72a89040",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "074daf78015d19713f2568f2e53e1f22f648daf48c7d1d95efe48fce81142c8b",
+  "generatedSwigBindingsUnchanged": true,
+  "deletedTranslationUnit": "jsb_prefab.cpp",
+  "nativeNodeInstantiateExport": false,
+  "nativeScriptPlanExecutorRemoved": true,
+  "reports": {
+    "main39": {
+      "file": "r7-runtime-prefab-se-finalized-main39/results.json",
+      "count": 39,
+      "unavailableOnBoth": [
+        "asset-MaterialInstance",
+        "asset-SimpleTexture",
+        "asset-TextureBase"
+      ],
+      "observedEqual": 36
+    },
+    "prefab": {
+      "file": "r7-runtime-prefab-se-finalized-prefab/results.json",
+      "count": 3
+    },
+    "transition": {
+      "file": "r7-runtime-prefab-se-finalized-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-prefab-se-finalized-vm/results.json",
+      "count": 1
+    },
+    "load": {
+      "file": "r7-runtime-prefab-se-finalized-load/results.json",
+      "count": 7
+    },
+    "r7-prefab-cache-projection": {
+      "file": "r7-runtime-prefab-se-finalized-r7-prefab-cache-projection/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-cache-se-ownership": {
+      "file": "r7-runtime-prefab-se-finalized-r7-prefab-cache-se-ownership/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-instantiate-reentry": {
+      "file": "r7-runtime-prefab-se-finalized-r7-instantiate-reentry/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-default-assembly": {
+      "file": "r7-runtime-prefab-se-finalized-r7-prefab-default-assembly/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 291,
+    "end": 142,
+    "gap": 141,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "858d35ba0246334f50d44b24cd19bad90bcf81305320cf2cb93655a3958fd4d9",
+    "nativeCacheWritesDuringJSBStartup": 0
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "jsbConstructsDirectAndCachedGraphs": true,
+  "nativeInitiatedAssemblyDelegatesToShell": true,
+  "cachedAssemblyFailureRetiresResult": true,
+  "productionInstallMethodReferences": 0,
+  "remainingDirectV8InNativePrefabPlan": [],
+  "nativeCacheOwnershipNotifications": true,
+  "nativeFailurePreservesOriginalScriptValue": true,
+  "legacyStandaloneCoreFixture": {
+    "status": "preexisting-build-failure",
+    "fixture": "native/tests/2d-poc/test-prefab-core.cpp",
+    "reason": "Removed NodeCloneTopology projection and import API",
+    "removedBy": "714c24c096"
+  },
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-prefab-se-finalized-"
+}
