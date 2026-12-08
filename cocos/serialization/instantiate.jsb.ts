@@ -5,7 +5,7 @@ import { cclegacy, CCObjectFlags, editorExtrasTag, getError, isCCObject, misc, w
 import { Node } from '../scene-graph/node';
 import { commitNativeNodeAssembly } from '../scene-graph/node.jsb';
 import { Component } from '../scene-graph/component';
-import { recordPrefabUndo, withPrefabAssembly } from '../scene-graph/prefab/assembly-transaction.native';
+import { recordAssemblyUndo, withNodeAssembly } from '../scene-graph/assembly-transaction.native';
 import { updateChildrenForDeserialize } from '../core/utils/jsb-utils';
 
 declare const jsb: any;
@@ -28,7 +28,7 @@ function createCloneSession (
 
     function remember (source: any, target: any, array: boolean): void {
         if (trackBuiltins && target !== redirected && (target instanceof Node || target instanceof Component)) {
-            recordPrefabUndo(() => {
+            recordAssemblyUndo(() => {
                 if (cclegacy.isValid(target)) target._destroyImmediate();
             });
         }
@@ -156,7 +156,7 @@ function cloneFields (source: object, parent?: Node | Component): any {
     if (DEV && Array.isArray(source)) throw new TypeError(getError(6904));
     if (DEV && misc.isDomNode(source)) throw new TypeError(getError(6905));
     if (source === parent && source instanceof Node) {
-        return withPrefabAssembly(() => {
+        return withNodeAssembly(() => {
             commitNativeNodeAssembly(source);
             const clone = createCloneSession(parent, undefined, [], true).clone(source);
             commitNativeNodeAssembly(clone);
