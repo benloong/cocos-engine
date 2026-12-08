@@ -4,10 +4,9 @@
  http://www.cocos.com
 */
 
-import { disallowMultiple, executeInEditMode, executionOrder, help, menu, requireComponent } from 'cc.decorator';
+import { ccclass, disallowMultiple, executeInEditMode, executionOrder, help, menu, requireComponent } from 'cc.decorator';
 import { Component } from '../../scene-graph/component';
 import { UITransform } from './ui-transform';
-import { registerUIComponent } from './native-ui-component.jsb';
 
 declare const n2d: any;
 
@@ -45,6 +44,5 @@ class RenderRoot2D extends Component {
     }
 }
 
-type PublicRenderRoot2D = RenderRoot2D;
-const PublicRenderRoot2D = registerUIComponent('RenderRoot2D', RenderRoot2D, () => {}, [], { methods: [] });
-export { PublicRenderRoot2D as RenderRoot2D };
+ccclass('cc.RenderRoot2D')(RenderRoot2D);
+export { RenderRoot2D };

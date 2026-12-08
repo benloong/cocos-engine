@@ -22,16 +22,13 @@
  THE SOFTWARE.
 */
 
-import { executeInEditMode, executionOrder, help, menu, serializable } from 'cc.decorator';
+import { ccclass, executeInEditMode, executionOrder, help, menu, serializable } from 'cc.decorator';
 import { Color, warnID } from '../../core';
 import type { Material } from '../../asset/assets';
 import { UIRenderer } from '../framework/ui-renderer';
 import { LineCap, LineJoin } from '../assembler/graphics/types';
 import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots, syncNativeMaterialSlots } from '../framework/native-ui-materials';
 
-import { registerUIRenderer } from '../framework/native-ui-renderer.jsb';
-import { directUIComponents } from '../framework/native-ui-component.jsb';
-import { RenderEntityType } from '../renderer/render-entity';
 
 declare const n2d: any;
 
@@ -106,7 +103,7 @@ class Graphics extends UIRenderer {
         if (this._mask === mask) return;
         this._mask?.setGraphics(null);
         this._mask = mask;
-        this._mask?.setGraphics(directUIComponents ? this : this._native);
+        this._mask?.setGraphics(this._native);
     }
 
     public onLoad (): void {
@@ -117,15 +114,6 @@ class Graphics extends UIRenderer {
         this._syncNativeStyles();
         syncNativeMaterialSlots(this);
         this._mask?.setGraphics(this._native);
-    }
-
-    /** @engineInternal Restore serialized fields before native activation. */
-    public _restoreNativeProperties (): void {
-        this._native.setPriority(this.priority);
-        this._native.setFillColor(this._fillColor);
-        this._native.setStrokeColor(this._strokeColor);
-        this._native.setColorRGBA(this._color.r, this._color.g, this._color.b, this._color.a);
-        bindNativeMaterialSlots(this);
     }
 
     public onRestore (): void {
@@ -169,7 +157,6 @@ class Graphics extends UIRenderer {
         this._pathOverride = null;
         this._setMask(null);
         releaseNativeMaterialSlots(this);
-        if (directUIComponents) this._native = null;
         if (this._native) {
             this._native.setEnabled(false);
             this._native.setNode(null);
@@ -289,17 +276,5 @@ class Graphics extends UIRenderer {
 }
 patchNativeMaterialAPIs(Graphics);
 
-type PublicGraphics = Graphics;
-const PublicGraphics = registerUIRenderer('Graphics', Graphics, RenderEntityType.DYNAMIC, [
-    'lineWidth', 'lineJoin', 'lineCap', 'miterLimit',
-], (instance) => {
-    instance._strokeColor = Color.BLACK.clone();
-    instance._fillColor = Color.WHITE.clone();
-    instance._mask = null;
-    instance._nativeDestroyed = false;
-});
-if (directUIComponents) {
-    PublicGraphics.LineCap = Graphics.LineCap;
-    PublicGraphics.LineJoin = Graphics.LineJoin;
-}
-export { PublicGraphics as Graphics };
+ccclass('cc.Graphics')(Graphics);
+export { Graphics };

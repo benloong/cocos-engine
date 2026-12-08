@@ -28,18 +28,13 @@ import { ccenum, cclegacy, warnID } from '../../core';
 import { SpriteAtlas } from '../assets/sprite-atlas';
 import { Material } from '../../asset/assets';
 import { BlendFactor } from '../../gfx';
-import { assertScriptComponentBase, installBoundState, nativeComponentAPI, nativeDestruction } from '../../scene-graph/component.jsb';
-import { RenderEntity, RenderEntityType } from '../renderer/render-entity';
-import { CACHE_KEY } from '../../core/data/decorators/utils';
 import type { Sprite as TSSprite } from './sprite';
 import { Vec2 } from '../../core/math/vec2';
 import { SpriteFrame } from '../assets/sprite-frame';
 import { UIRenderer } from '../framework/ui-renderer';
-import { nativeBindingDescriptors } from '../framework/native-component-backend.jsb';
 import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots, syncNativeMaterialSlots } from '../framework/native-ui-materials';
 
 declare const n2d: any;
-declare const jsb: any;
 
 export enum SpriteType { SIMPLE = 0, SLICED = 1, TILED = 2, FILLED = 3 }
 enum FillType { HORIZONTAL = 0, VERTICAL = 1, RADIAL = 2 }
@@ -116,7 +111,7 @@ class Sprite extends UIRenderer {
             return;
         }
         this._spriteFrame = value;
-        if (!nativeComponentAPI) this._syncFrame();
+        this._syncFrame();
         if (EDITOR) this.node.emit(SpriteEventType.SPRITE_FRAME_CHANGED, this);
     }
 
@@ -215,27 +210,19 @@ class Sprite extends UIRenderer {
     }
 
     public __preload (): void {
-        // Native lifecycle owns the render entity; avoid the JS assembler path.
-        if (!nativeComponentAPI) this.node._uiProps.uiComp = this;
+        this.node._uiProps.uiComp = this;
     }
 
     public onLoad (): void {
-        if (nativeComponentAPI) {
-            n2d.Component.prototype.onAttach.call(this);
-        } else {
-            // A pre-load fillCenter view still points at the serialized coordinates.
-            const { x, y } = this._fillCenter;
-            this._native = new n2d.Sprite();
-            this._native.setNode(this.node);
-            this._restoreNativeProperties(x, y);
-        }
-        if (nativeComponentAPI) this._renderEntity.enabled = this.enabledInHierarchy;
-        else this._native.setEnabled(this.enabledInHierarchy);
+        const { x, y } = this._fillCenter;
+        this._native = new n2d.Sprite();
+        this._native.setNode(this.node);
+        this._applyNativeProperties(x, y);
+        this._native.setEnabled(this.enabledInHierarchy);
         this._mask?.setType(3);
     }
 
-    /** @engineInternal Apply serialized fields before activation can observe the component. */
-    public _restoreNativeProperties (centerX = this._fillCenter.x, centerY = this._fillCenter.y): void {
+    private _applyNativeProperties (centerX = this._fillCenter.x, centerY = this._fillCenter.y): void {
         this._updateColor();
         bindNativeMaterialSlots(this);
         this._native.setTrim(this._isTrimmedMode);
@@ -254,30 +241,21 @@ class Sprite extends UIRenderer {
     }
 
     public onEnable (): void {
-        if (nativeComponentAPI) {
-            this._renderEntity.enabled = true;
-            n2d.Component.prototype.onEnable.call(this);
-        } else this._native?.setEnabled(true);
+        this._native?.setEnabled(true);
     }
 
     public onDisable (): void {
-        if (nativeComponentAPI) {
-            this._renderEntity.enabled = false;
-            n2d.Component.prototype.onDisable.call(this);
-        } else this._native?.setEnabled(false);
+        this._native?.setEnabled(false);
     }
 
     public onDestroy (): void {
-        if (!nativeComponentAPI && this.node._uiProps.uiComp === this) this.node._uiProps.uiComp = null;
+        if (this.node._uiProps.uiComp === this) this.node._uiProps.uiComp = null;
         this._mask = null;
         releaseNativeMaterialSlots(this);
         this._releaseFillCenterView();
         if (this._native) {
-            if (nativeComponentAPI) n2d.Component.prototype.onDetach.call(this);
-            else {
-                this._native.setEnabled(false);
-                this._native.setNode(null);
-            }
+            this._native.setEnabled(false);
+            this._native.setNode(null);
             this._native = null;
         }
     }
@@ -285,7 +263,6 @@ class Sprite extends UIRenderer {
     public _onPreDestroy (): void {
         try {
             super._onPreDestroy();
-            if (nativeDestruction) releaseNativeMaterialSlots(this);
         } finally {
             this._releaseFillCenterView();
         }
@@ -346,100 +323,8 @@ class Sprite extends UIRenderer {
 
 patchNativeMaterialAPIs(Sprite);
 
-// Save the generated entry points before adapting colliding public material methods.
-// Each call still uses the bound Sprite itself as its receiver.
-function installBoundSprite (): typeof TSSprite {
-    const binding = n2d.Sprite;
-    const proto = binding.prototype;
-    const calls = Object.create(null);
-    const nativeMethods = Object.create(null);
-    const backend = nativeBindingDescriptors(binding);
-    const nativeAtlas = backend.spriteAtlas;
-    for (const name of Object.keys(backend)) {
-        const desc = backend[name];
-        if (name !== 'constructor' && typeof desc.value === 'function' && !(name in calls)) {
-            const method = desc.value;
-            calls[name] = method;
-            nativeMethods[name] = function (...args) { return method.apply(this.receiver, args); };
-        }
-    }
-
-    Object.setPrototypeOf(proto, UIRenderer.prototype);
-    Object.setPrototypeOf(binding, UIRenderer);
-    const descriptors = Object.getOwnPropertyDescriptors(Sprite.prototype);
-    Reflect.deleteProperty(descriptors, 'constructor');
-    Object.defineProperties(proto, descriptors);
-    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
-        proto._onPreDestroy = UIRenderer.prototype._onPreDestroy;
-    }
-    Object.assign(binding, { Type: SpriteType, FillType, SizeMode, EventType: SpriteEventType });
-    binding[CACHE_KEY] = (Sprite as any)[CACHE_KEY];
-    proto.getNode = calls.getNode;
-    const initialized = new WeakSet<object>();
-    proto._ctor = function () {
-        if (initialized.has(this)) return;
-        const info = jsb.Node._componentBindingInfo(this);
-        if (!info) {
-            // Borrowed RichText segments keep the generated backend API.
-            Object.assign(this, calls);
-            return;
-        }
-        initialized.add(this);
-        this._native = Object.create(nativeMethods);
-        this._native.receiver = this;
-        this._id = info.id;
-        this._objFlags = 0;
-        this._name = '';
-        this.__prefab = this._sceneGetter = null;
-        this._materials = [];
-        this._materialInstances = [];
-        this._customMaterial = this._mask = null;
-        this._internalId = this._dirtyVersion = this._instanceMaterialType = this._flagChangedVersion = -1;
-        this._renderData = this._assembler = this._postAssembler = this._lastParent = null;
-        this._renderFlag = true;
-        Object.defineProperty(this, '_atlas', {
-            configurable: true, enumerable: true,
-            get () { return nativeAtlas.get!.call(this); },
-            set (atlas: SpriteAtlas | null) { nativeAtlas.set!.call(this, atlas); },
-        });
-        Object.defineProperty(this, '_spriteFrame', {
-            configurable: true, enumerable: true,
-            get () { return this._native?.getFrame() ?? null; },
-            set (frame: SpriteFrame | null) { this._native?.setFrame(frame); },
-        });
-        this._srcBlendFactor = BlendFactor.SRC_ALPHA;
-        this._dstBlendFactor = BlendFactor.ONE_MINUS_SRC_ALPHA;
-        this._priority = info.priority;
-        this._type = info.type;
-        this._fillType = info.fillType;
-        this._fillStart = info.fillStart;
-        this._fillRange = info.fillRange;
-        this._sizeMode = info.sizeMode;
-        this._isTrimmedMode = true;
-        this._useGrayscale = false;
-        this._fillCenter = new Vec2();
-        this._fillCenterView = null;
-        // Reuse RenderEntity's normal initialization with the already-owned C++ entity.
-        function BoundRenderEntity () {}
-        BoundRenderEntity.prototype = Object.create(RenderEntity.prototype, { _nativeObj: { value: info.entity } });
-        this._renderEntity = Reflect.construct(RenderEntity, [RenderEntityType.STATIC], BoundRenderEntity);
-        this._bindFillCenter();
-        installBoundState(this);
-    };
-    return binding;
-}
-
 type PublicSprite = TSSprite;
-/** @final On native component builds, access Sprite with node.getComponent(Sprite). */
-const PublicSprite: typeof TSSprite = nativeComponentAPI ? installBoundSprite() : Sprite as unknown as typeof TSSprite;
+const PublicSprite: typeof TSSprite = Sprite as unknown as typeof TSSprite;
 export { PublicSprite as Sprite };
 ccclass('cc.Sprite')(PublicSprite);
-if (nativeComponentAPI) {
-    // CCClass assigns $super before publishing the name or class ID.
-    Object.defineProperty(PublicSprite, '$super', {
-        configurable: true,
-        get () { return UIRenderer; },
-        set () { assertScriptComponentBase(this); },
-    });
-}
 cclegacy.Sprite = PublicSprite;

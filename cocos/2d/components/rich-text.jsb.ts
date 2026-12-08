@@ -22,7 +22,7 @@
  THE SOFTWARE.
 */
 
-import { executeInEditMode, executionOrder, help, menu, multiline, requireComponent, serializable, type } from 'cc.decorator';
+import { ccclass, executeInEditMode, executionOrder, help, menu, multiline, requireComponent, serializable, type } from 'cc.decorator';
 import { EDITOR } from 'internal:constants';
 import { Color, cclegacy } from '../../core';
 import { Component } from '../../scene-graph/component';
@@ -34,12 +34,9 @@ import type { TTFFont } from '../assets/ttf-font';
 import { SpriteAtlas } from '../assets/sprite-atlas';
 import { CacheMode, HorizontalTextAlignment, VerticalTextAlignment } from './label';
 
-import { registerUIComponent, directUIComponents } from '../framework/native-ui-component.jsb';
 
 declare const n2d: any;
-declare const jsb: any;
 
-const nativeInput = typeof jsb.Director?.prototype.adoptFrameDriver === 'function';
 
 /** Native owns parsing, measurements, layout and segment renderers. */
 @requireComponent(UITransform)
@@ -128,7 +125,7 @@ class RichText extends Component {
         native.setLineHeight(this._lineHeight); native.setMaxWidth(this._maxWidth);
         native.setHorizontalAlign(this._horizontalAlign); native.setVerticalAlign(this._verticalAlign);
         native.setFontFamily(this._fontFamily);
-        this._restoreNativeProperties();
+        this._applyNativeProperties();
         native.setCacheMode(this._cacheMode);
         native.setHandleTouchEvent(this._handleTouchEvent);
         native.setNode(this.node);
@@ -136,18 +133,10 @@ class RichText extends Component {
         if (transform?._native) native.setUITransform(transform._native);
         native.setEnabled(this.enabledInHierarchy);
     }
-    public _restoreNativeProperties (): void {
+    private _applyNativeProperties (): void {
         this._syncFont();
         this._native.setFontColorRGBA(this._fontColor.r, this._fontColor.g, this._fontColor.b, this._fontColor.a);
-        if (!directUIComponents) this._native.setImageAtlas(this._imageAtlas);
-    }
-    public _onPreDestroy (): void {
-        try { super._onPreDestroy(); } finally {
-            if (directUIComponents) {
-                this._removeEventListeners();
-                this._native = null;
-            }
-        }
+        this._native.setImageAtlas(this._imageAtlas);
     }
     public onEnable (): void {
         this._native?.setEnabled(true);
@@ -157,7 +146,6 @@ class RichText extends Component {
         this._removeEventListeners(); this._native?.setEnabled(false);
     }
     public onRestore (): void {
-        if (directUIComponents) { this._restoreNativeProperties(); return; }
         if (EDITOR) { if (this.enabledInHierarchy) this.onEnable(); else this.onDisable(); }
     }
     public onDestroy (): void {
@@ -171,11 +159,9 @@ class RichText extends Component {
     private _syncFont (): void { this._native?.setFontAsset(this._isSystemFontUsed ? null : this._font); }
     protected _updateRichText (): void { this._native?.updateLayout(); }
     protected _addEventListeners (): void {
-        if (nativeInput) return;
         if (!this._listening) { this.node.on(NodeEventType.TOUCH_END, this._onTouchEnded, this); this._listening = true; }
     }
     protected _removeEventListeners (): void {
-        if (nativeInput) return;
         if (this._listening) { this.node.off(NodeEventType.TOUCH_END, this._onTouchEnded, this); this._listening = false; }
     }
     protected _onTouchEnded (event: EventTouch): void {
@@ -200,18 +186,7 @@ class RichText extends Component {
     }
 }
 
-type PublicRichText = RichText;
-const PublicRichText = registerUIComponent('RichText', RichText, (instance) => {
-    instance._font = instance._native.getFontAsset();
-    instance._userDefinedFont = null;
-    instance._isSystemFontUsed = !instance._font;
-    const color = instance._native.getFontColor();
-    instance._fontColor = new Color(color.r, color.g, color.b, color.a);
-    instance._listening = false;
-}, ['string', 'horizontalAlign', 'verticalAlign', 'fontSize', 'lineHeight', 'maxWidth', 'fontFamily', 'cacheMode', 'imageAtlas', 'handleTouchEvent']);
-if (directUIComponents) {
-    PublicRichText.HorizontalAlign = HorizontalTextAlignment;
-    PublicRichText.VerticalAlign = VerticalTextAlignment;
-}
-cclegacy.RichText = PublicRichText;
-export { PublicRichText as RichText };
+ccclass('cc.RichText')(RichText);
+export { RichText };
+
+cclegacy.RichText = RichText;

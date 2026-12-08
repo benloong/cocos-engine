@@ -1,7 +1,6 @@
 import { legacyCC } from '../core/global-exports';
-import { getClassById } from '../core/utils/js-typed';
+import { getClassById, getClassId } from '../core/utils/js-typed';
 import { isUnsupportedNativeComponent } from '../core/utils/component-class.jsb';
-import { withNativeComponentRestore } from '../scene-graph/node.jsb';
 import { CCON } from './ccon';
 import { Details, deserialize as deserializeObjects, isCompiledJson } from './deserialize';
 
@@ -11,9 +10,16 @@ type ClassFinder = deserializeObjects.ClassFinder;
 const sharedClasses = 3;
 const graphClasses = new Set(['cc.Node', 'cc.Scene', 'cc.SceneAsset', 'cc.Prefab']);
 
+function compiledClass (layout: unknown): unknown {
+    return Array.isArray(layout) ? layout[0] : layout;
+}
+
 function isGraph (data: any): boolean {
     if (isCompiledJson(data)) {
-        return data[sharedClasses].some((layout) => graphClasses.has(Array.isArray(layout) ? layout[0] : layout));
+        return data[sharedClasses].some((layout: unknown) => {
+            const type = compiledClass(layout);
+            return graphClasses.has(typeof type === 'function' ? getClassId(type) : type as string);
+        });
     }
     const root = Array.isArray(data) ? data[0] : data;
     return graphClasses.has(root?.__type__);
@@ -56,10 +62,15 @@ export function prepareNativeSerializedGraph (input: unknown): void {
     if (!isGraph(document)) return;
     if (isCompiledJson(document)) {
         for (const layout of (document as any[])[sharedClasses]) {
-            const id = Array.isArray(layout) ? layout[0] : layout;
-            if (typeof id === 'string') {
-                const ctor = getClassById(id);
-                if (!ctor || isUnsupportedNativeComponent(ctor)) unsupportedType(id);
+            const type = compiledClass(layout);
+            if (typeof type === 'function') {
+                // Packed JSON can already contain resolved constructors or
+                // a deferred constructor for a missing class.
+                const id = getClassId(type);
+                if (!id || isUnsupportedNativeComponent(type)) unsupportedType(id || type.name);
+            } else if (typeof type === 'string') {
+                const ctor = getClassById(type);
+                if (!ctor || isUnsupportedNativeComponent(ctor)) unsupportedType(type);
             }
         }
     } else {
@@ -78,8 +89,7 @@ export const deserialize: typeof deserializeObjects = Object.assign((
     const classFinder = guardClassFinder(find ?? getClassById, graph);
     const borrowed = details ?? Details.pool.get();
     try {
-        const restore = () => deserializeObjects(input, borrowed, { ...options, classFinder });
-        return withNativeComponentRestore(restore);
+        return deserializeObjects(input, borrowed, { ...options, classFinder });
     } finally {
         if (!details && borrowed) Details.pool.put(borrowed);
     }

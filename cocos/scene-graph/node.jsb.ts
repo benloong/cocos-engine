@@ -23,47 +23,35 @@
 import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
-import { Component, nativeComponentAPI, nativeDestruction, clearRestoredNode, assertScriptComponentBase } from './component.jsb';
-import { componentMatchIntrinsics, directUIComponentName, isUnsupportedNativeComponent, registerNativeDeclaration } from '../core/utils/component-class.jsb';
-import { bindCamera } from '../misc/camera-component.jsb';
-import { bindCanvas } from '../2d/framework/canvas.jsb';
-import { bindWidget } from '../ui/widget.jsb';
-import { bindButton } from '../ui/button.jsb';
-import { bindToggle } from '../ui/toggle.jsb';
-import { bindToggleContainer } from '../ui/toggle-container.jsb';
-import { bindUIRenderer, excludedNativeRendererDeclaration } from '../2d/framework/ui-renderer.jsb';
+import { Component } from './component';
+import { isUnsupportedNativeComponent } from '../core/utils/component-class.jsb';
 import { NodeEventType } from './node-event';
-import { createLegacyNodeRuntime } from './node-runtime.legacy';
-import { ValueType } from '../core/value-types/value-type';
+import { initializeNode } from './node-runtime.legacy';
 import { bindNodeEvents } from './node-events.jsb';
-import { CCObject, CCObjectFlags } from '../core/data/object';
-import { NodeUIProperties } from './node-ui-properties';
+import { CCObjectFlags } from '../core/data/object';
 import { MobilityMode, NodeSpace, TransformBit } from './node-enum';
 import { IVec2Like, Mat4, Quat, Size, Vec2, Vec3 } from '../core/math';
 import { Layers } from './layers';
 import { editorExtrasTag, SerializationContext, SerializationOutput, serializeTag } from '../core/data';
 import { _tempFloatArray, fillMat4WithTempFloatArray } from './utils.jsb';
-import { getClassByName, isChildClassOf, _nameToClass } from '../core/utils/js-typed';
+import { getClassByName, isChildClassOf } from '../core/utils/js-typed';
 import { syncNodeValues } from "../core/utils/jsb-utils";
 import { nodePolyfill } from './node-dev';
 import * as js from '../core/utils/js';
 import { patch_cc_Node } from '../native-binding/decorators';
 import type { Node as JsbNode } from './node';
 import { DispatcherEventType } from './node-event-processor';
-import { callNativeEvent } from '../core/event/native-event-bridge.jsb';
 
 const reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSyncablePrefab');
 
 declare const jsb: any;
 declare const EditorExtends: any;
-declare const n2d: any;
 
 export const Node: typeof JsbNode = jsb.Node;
 export type Node = JsbNode;
 cclegacy.Node = Node;
 
 const tempVec3 = new Vec3();
-const nativeNodeRuntime = typeof jsb.Node.prototype._getChildrenView === 'function';
 const NodeCls: any = Node;
 
 NodeCls.reserveContentsForAllSyncablePrefabTag = reserveContentsForAllSyncablePrefabTag;
@@ -98,35 +86,11 @@ const TRANSFORMBIT_TRS = TransformBit.TRS;
 const nodeProto: any = jsb.Node.prototype;
 export const TRANSFORM_ON = 1 << 0;
 const ACTIVE_ON = 1 << 1;
-if (jsb.Node._createUIComponent) {
-    jsb.CameraComponent = n2d.CameraComponent;
-    registerNativeDeclaration('cc.Camera', bindCamera);
-    registerNativeDeclaration('cc.Canvas', bindCanvas);
-    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
-        registerNativeDeclaration('cc.Widget', bindWidget);
-        if (n2d.Button && n2d.Toggle && n2d.ToggleContainer) {
-            registerNativeDeclaration('cc.Button', bindButton);
-            registerNativeDeclaration('cc.Toggle', bindToggle);
-            registerNativeDeclaration('cc.ToggleContainer', bindToggleContainer);
-        }
-    }
-    if (typeof jsb.Director?.prototype.adoptFrameDriver === 'function') {
-        registerNativeDeclaration('cc.UIRenderer', bindUIRenderer);
-        for (const name of ['cc.UIStaticBatch', 'cc.UIMeshRenderer', 'cc.SpriteRenderer', 'cc.ModelRenderer']) {
-            registerNativeDeclaration(name, excludedNativeRendererDeclaration(name));
-        }
-    }
-}
-
 const Destroying = CCObjectFlags.Destroying;
 
 // TODO: `_setTempFloatArray` is only implemented on Native platforms. @dumganhar
 // issue: https://github.com/cocos/cocos-engine/issues/14644
 (Node as any)._setTempFloatArray(_tempFloatArray.buffer);
-
-function rejectComponentInstance (): never {
-    throw new TypeError('Component constructor returned a different type');
-}
 
 function getConstructor<T>(typeOrClassName) {
     if (!typeOrClassName) {
@@ -220,11 +184,8 @@ nodeProto.addComponent = function (typeOrClassName) {
     if (typeof constructor !== 'function') {
         throw TypeError(getError(3809));
     }
-    if (nativeComponentAPI) {
-        assertScriptComponentBase(constructor);
-        if (isUnsupportedNativeComponent(constructor)) {
-            throw new TypeError('User-defined or unsupported components cannot be attached on this native runtime');
-        }
+    if (isUnsupportedNativeComponent(constructor)) {
+        throw new TypeError('User-defined components cannot be attached on this native runtime');
     }
     if (!isChildClassOf(constructor, Component)) {
         throw TypeError(getError(3810));
@@ -257,19 +218,9 @@ nodeProto.addComponent = function (typeOrClassName) {
 
     //
 
-    const directUI = directUIComponentName(constructor);
-    let component: Component;
-    if (directUI) component = jsb.Node._createUIComponent(directUI);
-    else component = new constructor();
-    if (nativeComponentAPI) {
-        if (!(component instanceof constructor)) rejectComponentInstance();
-        commitComponents(this);
-        mountComponent(this, component);
-        if (directUI === 'Canvas') (component as any)._native.ensureRenderRoot();
-    } else {
-        component.node = this;
-        this._components.push(component);
-    }
+    const component = new constructor();
+    component.node = this;
+    this._components.push(component);
     if (EDITOR && EditorExtends.Node && EditorExtends.Component) {
         const node = EditorExtends.Node.getNode(this._id);
         if (node) {
@@ -314,204 +265,8 @@ nodeProto.resumeSystemEvents = function resumeSystemEvents(recursive: boolean): 
     this._eventProcessor.setEnabled(true, recursive);
 };
 
-function nodeStateMap<T> (slot: number): { get (node: Node): T | undefined; set (node: Node, value: T): void; delete (node: Node): void } {
-    if (typeof jsb.Node.prototype._shellState !== 'function') return new WeakMap<Node, T>();
-    return {
-        get (node) { return (node as any)._shellState(slot); },
-        set (node, value) { (node as any)._shellState(slot, value); },
-        delete (node) { (node as any)._shellState(slot, undefined); },
-    };
-}
-const pendingComponents = nodeStateMap<Component[]>(0);
-type ComponentSnapshot = Component[] & { version: number };
-const componentSnapshots = nodeStateMap<ComponentSnapshot>(1);
-const pendingChildren = nodeStateMap<Node[] | null>(2);
-const publicComponentViews = new WeakMap<ComponentSnapshot, readonly Component[]>();
-let restoringNodes: Map<Node, Component[]> | undefined;
-const serializationState: { node: Node | undefined } = { node: undefined };
-
-const nativePreDestroy = nativeDestruction && n2d.Component?.prototype._onPreDestroy;
-
-if (nativeDestruction) {
-    nodeProto.destroy = function () { return this._destroyNode(false); };
-    nodeProto._destroyImmediate = function () { this._destroyNode(true); };
-    CCObject._deferredDestroy = () => { jsb.Node._requestDestruction(); };
-    CCObject.prototype.destroy = function () {
-        if (this._objFlags & (CCObjectFlags.Destroyed | CCObjectFlags.ToDestroy)) return false;
-        this._objFlags |= CCObjectFlags.ToDestroy;
-        jsb.Node._requestDestruction(this, false);
-        (this as any)._destroy();
-        return true;
-    };
-    Component.prototype.destroy = function () { return jsb.Node._requestDestruction(this, false); };
-    Component.prototype._destroyImmediate = function () { jsb.Node._requestDestruction(this, true); };
-    Component.prototype._onPreDestroy = nativePreDestroy || function () {};
-}
-
-function readComponents (node): ComponentSnapshot {
-    const cached = componentSnapshots.get(node);
-    const fresh = node._readComponents(cached?.version);
-    if (!fresh) return cached!;
-    componentSnapshots.set(node, fresh);
-    return fresh;
-}
-
-
-function mountComponent (node, component: Component): void {
-    assertScriptComponentBase(component.constructor);
-    const type = component.constructor;
-    if (type === n2d.Sprite || type === n2d.Label || type === n2d.Graphics || type === n2d.RichText || type === jsb.CameraComponent
-        || (type === n2d.UIRenderer && directUIComponentName(type))) {
-        type.prototype._restoreNativeProperties.call(component);
-    }
-    if (!node._mountComponent(component, 0)) throw new Error('Cannot mount component on ' + node.name);
-    clearRestoredNode(component);
-}
-
-function commitComponents (node): void {
-    const staged = pendingComponents.get(node);
-    if (!staged) return;
-    const previous: Component[] = node._readComponents();
-    const unique = new Set(staged);
-    if (unique.size !== staged.length || staged.some(comp => !(comp instanceof Component) || (comp.node && comp.node !== node))) {
-        pendingComponents.delete(node);
-        throw new Error('Invalid restored components on ' + node.name);
-    }
-    pendingComponents.delete(node);
-    // Keep the common prefix. Prefab overrides can remove, insert or reorder entries.
-    let prefix = 0;
-    while (prefix < previous.length && previous[prefix] === staged[prefix]) ++prefix;
-    for (const component of previous.slice(prefix)) node._unmountComponent(component);
-    let i = prefix;
-    try {
-        for (; i < staged.length; ++i) mountComponent(node, staged[i]);
-        for (const component of staged) {
-            if (component.constructor === n2d.Canvas) (component as any)._native.ensureRenderRoot();
-        }
-    } catch (error) {
-        while (i > prefix) node._unmountComponent(staged[--i]);
-        // Existing receivers have already been initialized. Reattach them with
-        // their captured hooks without running user getters a second time.
-        for (const component of previous.slice(prefix)) node._mountComponent(component, -1);
-        throw error;
-    }
-}
-
-// Prepare the source graph before handing it to the native clone operation.
-// Native hierarchy edits already invalidate the corresponding staged view.
-export function commitNativeNodeAssembly (root: Node): void {
-    if (!nativeNodeRuntime || !nativeComponentAPI) return;
-    const visited = new Set<Node>();
-    const pending = [root];
-    while (pending.length) {
-        const node = pending.pop()!;
-        if (visited.has(node)) throw new TypeError('Invalid repeated Node in staged hierarchy');
-        visited.add(node);
-        let staged: Node[] | null | undefined;
-        while ((staged = pendingChildren.get(node)) !== undefined) {
-            const children: Node[] = [];
-            const unique = new Set<Node>();
-            for (let i = 0; staged && i < staged.length; ++i) {
-                const child = staged[i];
-                if (!(child instanceof Node)) throw new TypeError('Invalid Node in staged children');
-                if (visited.has(child) || unique.has(child)) throw new TypeError('Invalid repeated Node in staged children');
-                unique.add(child);
-                children.push(child);
-            }
-            (node as any)._setChildren(children);
-            if (pendingChildren.get(node) === staged) pendingChildren.delete(node);
-        }
-        commitComponents(node);
-        const children: Node[] = nodeProto._getChildrenView.call(node) ?? [];
-        for (let i = children.length - 1; i >= 0; --i) pending.push(children[i]);
-    }
-}
-
-// Each deserialize call owns its scope, including reentrant asset loads.
-export function withNativeComponentRestore<T> (restore: () => T): T {
-    if (!nativeComponentAPI) return restore();
-    const outer = restoringNodes;
-    const scope = new Map<Node, Component[]>();
-    const wasCloning = cclegacy.game._isCloning;
-    restoringNodes = scope;
-    try {
-        const result = restore();
-        for (const node of scope.keys()) commitComponents(node);
-        return result;
-    } catch (error) {
-        for (const [node, previous] of scope) {
-            pendingComponents.delete(node);
-            const binding = node as any;
-            const current: Component[] = binding._readComponents();
-            if (current.length === previous.length && current.every((component, i) => component === previous[i])) continue;
-            for (const component of current) binding._unmountComponent(component);
-            for (const component of previous) binding._mountComponent(component, -1);
-        }
-        throw error;
-    } finally {
-        restoringNodes = outer;
-        cclegacy.game._isCloning = wasCloning;
-    }
-}
-
-if (nativeComponentAPI) {
-    Object.defineProperty(nodeProto, '_components', {
-        configurable: true,
-        get () {
-            const staged = pendingComponents.get(this);
-            if (staged && (restoringNodes?.has(this) || cclegacy.game?._isCloning)) return staged;
-            commitComponents(this);
-            const components = readComponents(this);
-            if (this === serializationState.node || cclegacy.game?._isCloning) {
-                return components.filter(c => c.constructor !== n2d.RenderRoot2D || !(c as any)._native.isCanvasDependency());
-            }
-            return components;
-        },
-        set (components: Component[]) {
-            pendingComponents.set(this, components);
-            if (restoringNodes && !restoringNodes.has(this)) restoringNodes.set(this, this._readComponents());
-        },
-    });
-    for (const method of ['setParent', 'removeChild', 'removeAllChildren', 'removeFromParent']) {
-        const invoke = nodeProto[method];
-        if (typeof invoke === 'function') {
-            nodeProto[method] = function (...args): void {
-                callNativeEvent(() => invoke.apply(this, args));
-            };
-        }
-    }
-    if (typeof nodeProto._destructShell !== 'function') {
-        const destruct = nodeProto._destruct;
-        nodeProto._destruct = function (): void {
-            destruct.call(this);
-            // The live list is inherited. After default field cleanup the wrapper
-            // exposes the same own null field as a destroyed Web Node.
-            if (!Object.prototype.hasOwnProperty.call(this, '_components')) {
-                Reflect.defineProperty(this, '_components', { value: null, writable: true, configurable: true, enumerable: true });
-            }
-        };
-    }
-}
-
 nodeProto.getWritableComponents = function () {
-    if (!nativeComponentAPI) return this._components;
-    const staged = pendingComponents.get(this);
-    if (staged) return staged;
-    // The Prefab override and activator callers use push/splice. Commit their
-    // edits synchronously so a native query in the same call sees the new list.
-    const node = this;
-    const view: Component[] = this._readComponents();
-    for (const method of ['push', 'splice'] as const) {
-        Object.defineProperty(view, method, { value (...args) {
-            const next: Component[] = node._readComponents();
-            const result = Reflect.apply(Array.prototype[method], next, args);
-            pendingComponents.set(node, next);
-            commitComponents(node);
-            Array.prototype.splice.call(view, 0, view.length, ...next);
-            return result;
-        } });
-    }
-    return view;
+    return this._components;
 };
 
 nodeProto._setActiveInHierarchy = function (this: JsbNode, v: boolean) { return this._activeInHierarchy = v; };
@@ -525,8 +280,7 @@ nodeProto._removeComponent = function (component: Component) {
     if (!(this._objFlags & Destroying)) {
         const i = this._components.indexOf(component);
         if (i !== -1) {
-            if (nativeComponentAPI) this._unmountComponent(component);
-            else this._components.splice(i, 1);
+            this._components.splice(i, 1);
             if (EDITOR && EditorExtends.Component) {
                 EditorExtends.Component.remove(component._id);
             }
@@ -590,7 +344,7 @@ nodeProto._onRemovePersistRootNode = function () {
     cclegacy.game.removePersistRootNode(this);
 };
 
-if (!nativeDestruction) nodeProto._onDestroyComponents = function () {
+nodeProto._onDestroyComponents = function () {
     // Destroy node event processor
     this._eventProcessor.destroy();
     const comps = this._components;
@@ -630,16 +384,7 @@ nodeProto._onChildAdded = function (child) {
 };
 
 const oldPreDestroy = nodeProto._onPreDestroy;
-if (!nativeDestruction) nodeProto._onPreDestroy = function _onPreDestroy() {
-    // Native clears the owning list during base teardown. Keep the receivers and
-    // their node visible until the existing JS destruction callbacks finish.
-    const mounted = nativeComponentAPI ? this._components : null;
-    if (mounted) {
-        for (const component of mounted) {
-            component.node = this;
-            this._unmountComponent(component);
-        }
-    }
+nodeProto._onPreDestroy = function _onPreDestroy() {
     const ret = oldPreDestroy.call(this);
 
     // emit node destroy event (this should before event processor destroy)
@@ -656,16 +401,13 @@ if (!nativeDestruction) nodeProto._onPreDestroy = function _onPreDestroy() {
     }
 
     // destroy self components
-    const comps = mounted || this._components;
+    const comps = this._components;
     for (let i = 0; i < comps.length; ++i) {
         // destroy immediate so its _onPreDestroy can be called
         // TO DO
         comps[i]._destroyImmediate();
     }
 
-    if (mounted) {
-        for (const component of mounted) clearRestoredNode(component);
-    }
     return ret;
 };
 
@@ -685,7 +427,7 @@ nodeProto._onActivateNode = function (shouldActiveNow) {
 };
 
 nodeProto._onPostActivated = function (active: boolean) {
-    if (!jsb.Node._nativeActivationSignals && (this._eventMask & ACTIVE_ON)) {
+    if (this._eventMask & ACTIVE_ON) {
         this.emit(NodeEventType.ACTIVE_CHANGED, this, active);
     }
     
@@ -714,7 +456,6 @@ nodeProto._onLightProbeBakingChanged = function () {
 
 // Static functions.
 
-const generatedFirstComponent = NodeCls._findComponent;
 NodeCls._findComponent = function (node, constructor) {
     const cls = constructor;
     const comps = node._components;
@@ -736,38 +477,7 @@ NodeCls._findComponent = function (node, constructor) {
     return null;
 };
 
-const generatedFindComponents = NodeCls._findComponents;
-const hasGeneratedFindComponents = typeof generatedFindComponents === 'function';
-// Keep Symbol keys and arbitrary script values inside the VM. The generated
-// binding owns the traversal. These intrinsics also work with user proxies.
-const queryIntrinsics = {
-    ...componentMatchIntrinsics, box: Object, rejectComponentInstance,
-    sprite: n2d.Sprite, describe: Object.getOwnPropertyDescriptor,
-    hasOwn: Function.prototype.call.bind(Object.prototype.hasOwnProperty),
-    inside: (view, index) => index < view.length,
-    exactPrimitive: (slot, type) => slot[0].constructor === type,
-    otherMatcher: (method, type, slot) => {
-        if (method[0] != null) return !!Reflect.apply(method[0], type, slot);
-        if (typeof type !== 'function') throw new TypeError('Component constructor must be callable');
-        return Function.prototype[Symbol.hasInstance].call(type, slot[0]);
-    },
-};
-function bindListQuery (
-    generated: (intrinsics: object, input: unknown, type: unknown, output: Component[]) => void, intrinsics: object,
-): (input: unknown, type: unknown, output: Component[]) => void {
-    const query = generated.bind(null, intrinsics);
-    Object.defineProperties(query, { name: { value: '' }, length: { value: 3 } });
-    return query;
-}
-const findComponentSlot = typeof generatedFirstComponent === 'function' ? generatedFirstComponent.bind(null, queryIntrinsics)
-    : hasGeneratedFindComponents && generatedFindComponents.bind(null, { ...queryIntrinsics, first: true });
-if (findComponentSlot) {
-    NodeCls._findComponent = function (node, type) {
-        const slot = findComponentSlot(node, type);
-        return slot === null ? null : slot[0];
-    };
-}
-NodeCls._findComponents = hasGeneratedFindComponents ? bindListQuery(generatedFindComponents, queryIntrinsics) : function (node, constructor, components) {
+NodeCls._findComponents = function (node, constructor, components) {
     const cls = constructor;
     const comps = node._components;
     if (cls._sealed) {
@@ -787,19 +497,7 @@ NodeCls._findComponents = hasGeneratedFindComponents ? bindListQuery(generatedFi
     }
 };
 
-const generatedChildQuery = NodeCls._findChildComponents;
-const generatedFirstChild = NodeCls._findChildComponent;
-const childQueryIntrinsics = {
-    ...queryIntrinsics, owner: NodeCls, boolean: Boolean,
-    childSlot: (args) => [args[0]._children],
-    hasChildren: (slot) => slot[0].length > 0,
-};
-const findChildSlot = typeof generatedFirstChild === 'function' ? generatedFirstChild.bind(null, childQueryIntrinsics)
-    : typeof generatedChildQuery === 'function' && generatedChildQuery.bind(null, { ...childQueryIntrinsics, first: true });
-NodeCls._findChildComponent = findChildSlot ? function (children, type) {
-    const slot = findChildSlot(children, type);
-    return slot === null ? null : slot[0];
-} : function (children, constructor) {
+NodeCls._findChildComponent = function (children, constructor) {
     for (let i = 0; i < children.length; ++i) {
         const node = children[i];
         let comp: Component = NodeCls._findComponent(node, constructor);
@@ -817,7 +515,7 @@ NodeCls._findChildComponent = findChildSlot ? function (children, type) {
     return null;
 };
 
-NodeCls._findChildComponents = findChildSlot ? bindListQuery(generatedChildQuery, childQueryIntrinsics) : function (children, constructor, components) {
+NodeCls._findChildComponents = function (children, constructor, components) {
     for (let i = 0; i < children.length; ++i) {
         const node = children[i];
         NodeCls._findComponents(node, constructor, components);
@@ -827,61 +525,6 @@ NodeCls._findChildComponents = findChildSlot ? bindListQuery(generatedChildQuery
         }
     }
 };
-
-// apply receives the actual receiver even when the public method is borrowed.
-// The generated handler returns the same array passed to the static helpers.
-const generatedListAPI = typeof generatedFirstChild === 'function' && hasGeneratedFindComponents;
-let publicComponentSlot;
-let publicChildSlot;
-if (generatedListAPI) {
-    const listQuery = { ...childQueryIntrinsics, registry: _nameToClass, descriptor: Object.getOwnPropertyDescriptor, define: Object.defineProperty };
-    nodeProto.getComponents = new Proxy(nodeProto.getComponents, { apply: generatedFindComponents.bind(null, listQuery, false) });
-    nodeProto.getComponentsInChildren = new Proxy(nodeProto.getComponentsInChildren, { apply: generatedFindComponents.bind(null, listQuery, true) });
-    if (typeof generatedFirstComponent === 'function') {
-        publicComponentSlot = new Proxy(nodeProto.getComponent, { apply: generatedFirstComponent.bind(null, listQuery, false) });
-        publicChildSlot = new Proxy(nodeProto.getComponentInChildren, { apply: generatedFirstComponent.bind(null, listQuery, true) });
-        const unpack = (query) => function (type) {
-            const slot = Reflect.apply(query, this, [type]);
-            return slot === null ? null : slot[0];
-        };
-        nodeProto.getComponent = unpack(publicComponentSlot);
-        nodeProto.getComponentInChildren = unpack(publicChildSlot);
-    }
-}
-
-// Installed once per VM when the player recognizes the four-argument SWIG
-// overload. Both steps invoke a [function, receiver, arguments] record. The
-// second call returns slot[0] directly to script, including opaque values.
-function installFirstQueries (): boolean {
-    if (!publicComponentSlot || !publicChildSlot || !findComponentSlot || !findChildSlot) return false;
-    const invokeRecord = Reflect.apply.bind(undefined, Reflect.apply, undefined);
-    const steps = Object.defineProperties(Reflect.get.bind(undefined), {
-        length: { value: 2 }, 0: { value: 0 }, 1: { value: 1 },
-    });
-    const handler = Object.defineProperty(invokeRecord.bind(undefined), 'apply', {
-        value: new Proxy(steps, { apply: Function.prototype.call.bind(Array.prototype.reduce) }),
-    });
-    const operations = { apply: Reflect.apply, get: Reflect.get, descriptor: Object.getOwnPropertyDescriptor,
-        define: Object.defineProperty, box: Object, miss: [Reflect.get, undefined, [[null], '0']] };
-    const install = (owner, key, query, arity, expected): void => {
-        const descriptor = Object.getOwnPropertyDescriptor(owner, key);
-        if (!descriptor?.configurable || descriptor.value !== expected) return;
-        const prepare = generatedFirstComponent.bind(undefined, { ...operations, query, arity });
-        // The component-only player's static finder has no [[Construct]].
-        const target = !nativeNodeRuntime && key === '_findComponent'
-            ? Object.defineProperty(Reflect.get.bind(undefined), 'name', { value: '' }) : expected;
-        const apply = new Proxy(prepare, handler);
-        Object.defineProperty(owner, key, { ...descriptor, value: new Proxy(target, { apply }) });
-    };
-    install(nodeProto, 'getComponent', publicComponentSlot, 1, firstQueries.getComponent);
-    install(nodeProto, 'getComponentInChildren', publicChildSlot, 1, firstQueries.getComponentInChildren);
-    install(NodeCls, '_findComponent', findComponentSlot, 2, firstQueries.find);
-    install(NodeCls, '_findChildComponent', findChildSlot, 2, firstQueries.findChild);
-    return true;
-}
-const firstQueries = { getComponent: nodeProto.getComponent, getComponentInChildren: nodeProto.getComponentInChildren,
-    find: NodeCls._findComponent, findChild: NodeCls._findChildComponent };
-installFirstQueries();
 
 /**
  * @en Determine whether the given object is a normal Node. Will return false if [[Scene]] given.
@@ -1517,14 +1160,7 @@ Object.defineProperty(nodeProto, 'components', {
     configurable: true,
     enumerable: true,
     get(): ReadonlyArray<Component> {
-        const snapshot = this._components;
-        if (!nativeComponentAPI || snapshot === null) return snapshot;
-        let view = publicComponentViews.get(snapshot);
-        if (!view) {
-            view = Object.freeze(snapshot.slice()) as readonly Component[];
-            publicComponentViews.set(snapshot, view);
-        }
-        return view;
+        return this._components;
     },
 });
 
@@ -1608,14 +1244,8 @@ nodeProto.insertChild = function (child: Node, siblingIndex: number) {
     child.setSiblingIndex(siblingIndex);
 };
 
-function writeNodeProperties (node: Node, output: SerializationOutput): void {
-    const previous = serializationState.node;
-    serializationState.node = node;
-    try { output.writeThis(); } finally { serializationState.node = previous; }
-}
-
 nodeProto[serializeTag] = function (serializationOutput: SerializationOutput, context: SerializationContext) {
-    if (!EDITOR) return writeNodeProperties(this, serializationOutput);
+    if (!EDITOR) return serializationOutput.writeThis();
 
     // Detects if this node is mounted node of `PrefabInstance`
     // TODO: optimize
@@ -1659,17 +1289,15 @@ nodeProto[serializeTag] = function (serializationOutput: SerializationOutput, co
             // should not serialize child node of synchronizable prefab
         }
     } else {
-        writeNodeProperties(this, serializationOutput);
+        serializationOutput.writeThis();
     }
 };
 
 nodeProto._onActiveNode = function (shouldActiveNow: boolean) {
-    if (jsb.Node._componentActivation) this.emit(NodeEventType.ACTIVE_IN_HIERARCHY_CHANGED, this);
-    else cclegacy.director._nodeActivator.activateNode(this, shouldActiveNow);
+    cclegacy.director._nodeActivator.activateNode(this, shouldActiveNow);
 };
 
 function beginBatchNode (node: any): { node: any; children: any[]; length: number; next: number } {
-    if (nativeComponentAPI) commitComponents(node);
     if ((node._eventMask & ACTIVE_ON) && !node._activeInHierarchy) {
         node.emit(NodeEventType.ACTIVE_CHANGED, node, false);
     }
@@ -1828,7 +1456,7 @@ nodeProto._setFinalOpacity = function (v: number): void {
     this._sharedFloat32Arr[3] = v;
 }
 
-nodeProto._ctor = createLegacyNodeRuntime().ctor;
+nodeProto._ctor = initializeNode;
 
 nodePolyfill(Node);
 
@@ -1840,12 +1468,3 @@ patch_cc_Node({
     MobilityMode,
     Layers
 });
-
-if (typeof nodeProto._getChildrenView === 'function') {
-    if (typeof nodeProto._destructShell === 'function') nodeProto._destruct = nodeProto._destructShell;
-    Object.defineProperty(nodeProto, '_children', {
-        configurable: true, enumerable: true,
-        get () { return this._getChildrenView(); },
-        set (value) { this._setChildrenView(value); },
-    });
-}

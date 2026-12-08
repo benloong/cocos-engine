@@ -22,10 +22,9 @@
  THE SOFTWARE.
 */
 
-import { disallowMultiple, editable, executeInEditMode, executionOrder, help, menu, serializable, tooltip } from 'cc.decorator';
+import { ccclass, disallowMultiple, editable, executeInEditMode, executionOrder, help, menu, serializable, tooltip } from 'cc.decorator';
 import { EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { Component } from '../../scene-graph/component';
-import { registerUIComponent } from '../framework/native-ui-component.jsb';
 import { clamp } from '../../core';
 
 declare const n2d: any;
@@ -86,13 +85,5 @@ class UIOpacity extends Component {
     }
 }
 
-type PublicUIOpacity = UIOpacity;
-const PublicUIOpacity = registerUIComponent('UIOpacity', UIOpacity, (instance) => {
-    // Both deserialization and public writes go straight to the same native value.
-    Object.defineProperty(instance, '_opacity', {
-        configurable: true, enumerable: true,
-        get () { return this.getOpacity(); },
-        set (value: number) { this.setOpacity(value); },
-    });
-});
-export { PublicUIOpacity as UIOpacity };
+ccclass('cc.UIOpacity')(UIOpacity);
+export { UIOpacity };

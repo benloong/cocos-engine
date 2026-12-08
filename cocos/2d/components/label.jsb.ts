@@ -22,7 +22,7 @@
  THE SOFTWARE.
 */
 
-import { displayOrder, executionOrder, help, menu, multiline, requireComponent, serializable, type } from 'cc.decorator';
+import { ccclass, displayOrder, executionOrder, help, menu, multiline, requireComponent, serializable, type } from 'cc.decorator';
 import type { Material } from '../../asset/assets';
 import { EDITOR } from 'internal:constants';
 import { Color, Vec2 } from '../../core';
@@ -36,9 +36,6 @@ import type { SpriteFrame } from '../assets/sprite-frame';
 import { CanvasPool } from '../utils/label-canvas-pool';
 import { LetterRenderTexture } from '../assets/letter-render-texture';
 
-import { registerUIRenderer } from '../framework/native-ui-renderer.jsb';
-import { directUIComponents } from '../framework/native-ui-component.jsb';
-import { RenderEntityType } from '../renderer/render-entity';
 
 declare const n2d: any;
 
@@ -206,35 +203,6 @@ class Label extends UIRenderer {
         this._native.setPriority(this.priority);
         bindNativeMaterialSlots(this);
         this._syncAll();
-    }
-
-    /** @engineInternal Restore serialized fields before native activation. */
-    public _restoreNativeProperties (): void {
-        if (!this._font) this._isSystemFontUsed = true;
-        if (this._isSystemFontUsed && !this._fontFamily) this._fontFamily = 'Arial';
-        this._native.setTTFContentWidth(this._contentWidth);
-        this._native.setPriority(this.priority);
-        bindNativeMaterialSlots(this);
-        this._native.setFontAsset(this._isSystemFontUsed ? null : this._font);
-        this._native.setActualFontSize(this._actualFontSize);
-        this._updateColor();
-        this._native.setOutlineColor(this._outlineColor);
-        this._native.setShadowColor(this._shadowColor);
-        this._native.setShadowOffset(this._shadowOffset.x, this._shadowOffset.y);
-        this._native.setCacheMode(this._cacheMode);
-        this._acquireLetterTexture();
-    }
-
-    public _onPreDestroy (): void {
-        try {
-            super._onPreDestroy();
-        } finally {
-            if (directUIComponents) {
-                this._releaseLetterTexture();
-                releaseNativeMaterialSlots(this);
-                this._native = null;
-            }
-        }
     }
 
     public updateRenderData (force = false): void {
@@ -573,25 +541,5 @@ class Label extends UIRenderer {
 
 patchNativeMaterialAPIs(Label);
 
-type PublicLabel = Label;
-const PublicLabel = registerUIRenderer('Label', Label, RenderEntityType.STATIC, [
-    'string', 'fontFamily', 'fontSize', 'lineHeight', 'enableWrapText', 'horizontalAlign', 'verticalAlign', 'overflow',
-    'isBold', 'isItalic', 'isUnderline', 'underlineHeight', 'spacingX', 'enableOutline', 'outlineWidth', 'enableShadow', 'shadowBlur',
-], (instance, info) => {
-    instance._font = instance._native.getFontAsset();
-    instance._isSystemFontUsed = !instance._font;
-    instance._userDefinedFont = instance._fontAtlas = instance._letterTexture = null;
-    instance._cacheMode = info.cacheMode;
-    instance._actualFontSize = instance._contentWidth = 0;
-    instance._outlineColor = Color.BLACK.clone();
-    instance._shadowColor = Color.BLACK.clone();
-    instance._shadowOffset = new Vec2(2, 2);
-});
-if (directUIComponents) {
-    PublicLabel._canvasPool = Label._canvasPool;
-    PublicLabel.HorizontalAlign = Label.HorizontalAlign;
-    PublicLabel.VerticalAlign = Label.VerticalAlign;
-    PublicLabel.Overflow = Label.Overflow;
-    PublicLabel.CacheMode = Label.CacheMode;
-}
-export { PublicLabel as Label };
+ccclass('cc.Label')(Label);
+export { Label };
