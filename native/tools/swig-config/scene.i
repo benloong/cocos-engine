@@ -152,10 +152,8 @@ using namespace cc;
 %ignore cc::Node::getUIComponent;
 %ignore cc::Node::setComponentUnmountedCallback;
 %ignore cc::Node::attachComponent;
-%ignore cc::Node::removeComponent;
-%ignore cc::Node::addComponent;
 %ignore cc::Node::getComponent;
-%ignore cc::Node::getComponents;
+%ignore cc::Node::setActiveInHierarchyFromScript;
 %ignore cc::Node::getComponentVersion;
 %ignore cc::Node::isSceneRoot;
 %ignore cc::Node::addScriptComponent;
@@ -349,7 +347,7 @@ using namespace cc;
 %attribute(cc::PassInstance, cc::scene::Pass*, parent, getParent);
 
 %attribute(cc::Node, ccstd::string &, uuid, getUuid);
-%attribute(cc::Node, bool, activeInHierarchy, isActiveInHierarchy, setActiveInHierarchy);
+%attribute(cc::Node, bool, activeInHierarchy, isActiveInHierarchy, setActiveInHierarchyFromScript);
 %attribute(cc::Node, float, angle, getAngle, setAngle);
 %attribute_writeonly(cc::Node, Mat4&, matrix, setMatrix);
 %attribute(cc::Node, uint32_t, hasChangedFlags, getChangedFlags, setChangedFlags);
@@ -717,6 +715,7 @@ using namespace cc;
 // Brief: Include header files in which classes and methods will be bound
 %include "core/scene-graph/NodeEnum.h"
 %include "core/scene-graph/Layers.h"
+%import "core/component/Component.h"
 %include "core/scene-graph/Node.h"
 %include "core/scene-graph/Scene.h"
 %include "core/scene-graph/SceneGlobals.h"

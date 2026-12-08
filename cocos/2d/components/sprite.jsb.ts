@@ -22,309 +22,69 @@
  THE SOFTWARE.
 */
 
-import { ccclass, displayOrder, executionOrder, help, menu, serializable, type } from 'cc.decorator';
 import { EDITOR } from 'internal:constants';
-import { ccenum, cclegacy, warnID } from '../../core';
-import { SpriteAtlas } from '../assets/sprite-atlas';
-import { Material } from '../../asset/assets';
-import { BlendFactor } from '../../gfx';
+import { Vec2, ccenum, cclegacy, warnID } from '../../core';
+import { uiRendererFields } from '../framework/ui-renderer.jsb';
+import { UITransform } from '../framework/ui-transform';
+import { nativeProperty, registerBoundComponent } from '../../scene-graph/native-component.jsb';
+import type { SpriteAtlas } from '../assets/sprite-atlas';
+import type { SpriteFrame } from '../assets/sprite-frame';
 import type { Sprite as TSSprite } from './sprite';
-import { Vec2 } from '../../core/math/vec2';
-import { SpriteFrame } from '../assets/sprite-frame';
-import { UIRenderer } from '../framework/ui-renderer';
-import { bindNativeMaterialSlots, patchNativeMaterialAPIs, releaseNativeMaterialSlots, syncNativeMaterialSlots } from '../framework/native-ui-materials';
 
 declare const n2d: any;
 
 export enum SpriteType { SIMPLE = 0, SLICED = 1, TILED = 2, FILLED = 3 }
 enum FillType { HORIZONTAL = 0, VERTICAL = 1, RADIAL = 2 }
 enum SizeMode { CUSTOM = 0, TRIMMED = 1, RAW = 2 }
-ccenum(SpriteType); ccenum(FillType); ccenum(SizeMode);
 export enum SpriteEventType { SPRITE_FRAME_CHANGED = 'spriteframe-changed' }
+ccenum(SpriteType);
+ccenum(FillType);
+ccenum(SizeMode);
 
-/** Serialization and public API bridges; native owns geometry and materials. */
-@help('i18n:cc.Sprite')
-@executionOrder(110)
-@menu('2D/Sprite')
-class Sprite extends UIRenderer {
-    public static FillType = FillType;
-    public static Type = SpriteType;
-    public static SizeMode = SizeMode;
-    public static EventType = SpriteEventType;
+export type Sprite = TSSprite;
+export const Sprite: typeof TSSprite = n2d.Sprite;
+const proto = n2d.Sprite.prototype;
+const fillCenters = new WeakMap<Sprite, Vec2>();
+const atlas = Object.getOwnPropertyDescriptor(proto, 'spriteAtlas')!;
 
-    @serializable
-    protected _spriteFrame: SpriteFrame | null = null;
-    @serializable
-    protected _type = 0;
-    @serializable
-    protected _fillType = 0;
-    @serializable
-    protected _sizeMode = 1;
-    @serializable
-    protected _fillCenter: Vec2 = new Vec2(0, 0);
-    @serializable
-    protected _fillStart = 0;
-    @serializable
-    protected _fillRange = 0;
-    @serializable
-    protected _isTrimmedMode = true;
-    @serializable
-    protected _useGrayscale = false;
-    @serializable
-    protected _atlas: SpriteAtlas | null = null;
-
-    private _native: any = null;
-    private _fillCenterView: Vec2 | null = null;
-
-    get priority (): number { return super.priority; }
-    set priority (value: number) {
-        super.priority = value;
-        this._native?.setPriority(value);
-    }
-
-    @type(SpriteAtlas)
-    get spriteAtlas (): SpriteAtlas | null { return this._atlas; }
-    set spriteAtlas (value: SpriteAtlas | null) { this._atlas = value; }
-
-    get trim (): boolean { return this._isTrimmedMode; }
-    set trim (value: boolean) { this._isTrimmedMode = value; this._native?.setTrim(value); }
-
-    get grayscale (): boolean { return this._useGrayscale; }
-    set grayscale (value: boolean) { this._useGrayscale = value; this._native?.setGrayscale(value); }
-
-    public changeSpriteFrameFromAtlas (name: string): void {
-        if (!this._atlas) { warnID(16377); return; }
-        this.spriteFrame = this._atlas.getSpriteFrame(name);
-    }
-
-    /** @deprecated since v3.7.0. Native chooses the texture-dependent variant. */
-    public changeMaterialForDefine (): void { this._native?.refreshMaterial(); }
-
-    @type(SpriteFrame)
-    @displayOrder(5)
-    get spriteFrame (): SpriteFrame | null {
-        return this._spriteFrame;
-    }
-
-    set spriteFrame (value: SpriteFrame | null) {
-        if (this._spriteFrame === value) {
-            return;
-        }
-        this._spriteFrame = value;
-        this._syncFrame();
-        if (EDITOR) this.node.emit(SpriteEventType.SPRITE_FRAME_CHANGED, this);
-    }
-
-    @type(SpriteType)
-    @displayOrder(6)
-    get type (): number {
-        return this._type;
-    }
-
-    set type (value: number) {
-        this._type = value;
-        this._native?.setType(value);
-    }
-
-    @type(FillType)
-    get fillType (): number {
-        return this._fillType;
-    }
-
-    set fillType (value: number) {
-        this._fillType = value;
-        this._native?.setFillType(value);
-    }
-
-    get fillStart (): number {
-        return this._fillStart;
-    }
-
-    set fillStart (value: number) {
-        this._fillStart = Math.min(1, Math.max(0, value));
-        this._native?.setFillStart(this._fillStart);
-    }
-
-    get fillRange (): number {
-        return this._fillRange;
-    }
-
-    set fillRange (value: number) {
-        this._fillRange = Math.min(1, Math.max(-1, value));
-        this._native?.setFillRange(this._fillRange);
-    }
-
-    @type(SizeMode)
-    get sizeMode (): number {
-        return this._sizeMode;
-    }
-
-    set sizeMode (value: number) {
-        this._sizeMode = value;
-        this._native?.setSizeMode(value);
-    }
-
-    get srcBlendFactor (): BlendFactor {
-        return this._srcBlendFactor;
-    }
-
-    set srcBlendFactor (value: BlendFactor) {
-        this._srcBlendFactor = value;
-        this._native?.setSrcBlendFactor(value);
-    }
-
-    get dstBlendFactor (): BlendFactor {
-        return this._dstBlendFactor;
-    }
-
-    set dstBlendFactor (value: BlendFactor) {
-        this._dstBlendFactor = value;
-        this._native?.setDstBlendFactor(value);
-    }
-
-    get fillCenter (): Vec2 {
-        return this._bindFillCenter();
-    }
-
-    set fillCenter (value: Vec2) {
-        if (this._native) this._native.setFillCenter(value.x, value.y);
-        else this._fillCenter.set(value);
-    }
-
-    get customMaterial (): Material | null {
-        return this._customMaterial;
-    }
-
-    set customMaterial (value: Material | null) {
-        this._customMaterial = value;
-        this._syncMaterial();
-    }
-
-    private _mask: { setType (type: number): void } | null = null;
-
-    /** @engineInternal */
-    public _setMask (mask: { setType (type: number): void } | null): void {
-        if (this._mask === mask) return;
-        this._mask = mask;
-        if (this._native) this._mask?.setType(3);
-    }
-
-    public __preload (): void {
-        this.node._uiProps.uiComp = this;
-    }
-
-    public onLoad (): void {
-        const { x, y } = this._fillCenter;
-        this._native = new n2d.Sprite();
-        this._native.setNode(this.node);
-        this._applyNativeProperties(x, y);
-        this._native.setEnabled(this.enabledInHierarchy);
-        this._mask?.setType(3);
-    }
-
-    private _applyNativeProperties (centerX = this._fillCenter.x, centerY = this._fillCenter.y): void {
-        this._updateColor();
-        bindNativeMaterialSlots(this);
-        this._native.setTrim(this._isTrimmedMode);
-        this._native.setGrayscale(this._useGrayscale);
-        this._native.setType(this._type);
-        this._native.setFillType(this._fillType);
-        this._native.setFillStart(this._fillStart);
-        this._native.setFillRange(this._fillRange);
-        this._native.setFillCenter(centerX, centerY);
-        this._bindFillCenter();
-        this._native.setSizeMode(this._sizeMode);
-        this._native.setSrcBlendFactor(this._srcBlendFactor);
-        this._native.setDstBlendFactor(this._dstBlendFactor);
-        this._native.setPriority(this.priority);
-        this._syncFrame();
-    }
-
-    public onEnable (): void {
-        this._native?.setEnabled(true);
-    }
-
-    public onDisable (): void {
-        this._native?.setEnabled(false);
-    }
-
-    public onDestroy (): void {
-        if (this.node._uiProps.uiComp === this) this.node._uiProps.uiComp = null;
-        this._mask = null;
-        releaseNativeMaterialSlots(this);
-        this._releaseFillCenterView();
-        if (this._native) {
-            this._native.setEnabled(false);
-            this._native.setNode(null);
-            this._native = null;
-        }
-    }
-
-    public _onPreDestroy (): void {
-        try {
-            super._onPreDestroy();
-        } finally {
-            this._releaseFillCenterView();
-        }
-    }
-
-    private _releaseFillCenterView (): void {
-        const center = this._fillCenterView;
-        if (center) {
-            Object.defineProperties(center, { x: { value: center.x, writable: true }, y: { value: center.y, writable: true } });
-            this._fillCenterView = null;
-        }
-    }
-
-    private _bindFillCenter (): Vec2 {
-        const center = this._fillCenter;
-        if (this._fillCenterView !== center) {
-            this._releaseFillCenterView();
-            let x = center.x, y = center.y;
-            Object.defineProperties(center, {
-                x: { configurable: true, enumerable: true,
-                    get: () => this._native ? this._native.getFillCenterX() : x,
-                    set: (value: number) => { x = value; this._native?.setFillCenter(value, center.y); } },
-                y: { configurable: true, enumerable: true,
-                    get: () => this._native ? this._native.getFillCenterY() : y,
-                    set: (value: number) => { y = value; this._native?.setFillCenter(center.x, value); } },
-            });
-            this._fillCenterView = center;
-        }
-        return center;
-    }
-
-    protected _updateColor (): void {
-        if (this._native) {
-            this._native.setColorRGBA(this._color.r, this._color.g, this._color.b, this._color.a);
-        }
-    }
-
-    private _syncMaterial (): void {
-        if (this._native) {
-            this._native.setMaterial(this._customMaterial);
-            if (!this._customMaterial) this._mask?.setType(3);
-            syncNativeMaterialSlots(this);
-        }
-    }
-
-    private _syncFrame (): void {
-        if (!this._native) {
-            return;
-        }
-        const frame = this._spriteFrame;
-        if (!frame) {
-            this._native.clearFrame();
-            return;
-        }
-        this._native.setFrame(frame);
-    }
+Object.defineProperties(proto, {
+    spriteFrame: nativeProperty(function () { return this.getFrame(); }, function (value: SpriteFrame | null) {
+        if (this.getFrame() === value) return;
+        this.setFrame(value);
+        if (EDITOR) this.node?.emit(SpriteEventType.SPRITE_FRAME_CHANGED, this);
+    }),
+    fillStart: nativeProperty(function () { return this.getFillStart(); }, function (value: number) { this.setFillStart(value); }),
+    fillRange: nativeProperty(function () { return this.getFillRange(); }, function (value: number) { this.setFillRange(value); }),
+    sizeMode: nativeProperty(function () { return this.getSizeMode(); }, function (value: number) { this.setSizeMode(value); }),
+    fillCenter: nativeProperty(function () { return fillCenters.get(this); }, function (value: Vec2) { this.setFillCenter(value.x, value.y); }),
+    _atlas: atlas,
+});
+for (const [key, property] of Object.entries({
+    _spriteFrame: 'spriteFrame', _type: 'type', _fillType: 'fillType', _sizeMode: 'sizeMode',
+    _fillCenter: 'fillCenter', _fillStart: 'fillStart', _fillRange: 'fillRange',
+    _isTrimmedMode: 'trim', _useGrayscale: 'grayscale',
+})) {
+    Object.defineProperty(proto, key, nativeProperty(function () { return this[property]; }, function (value) { this[property] = value; }));
 }
-
-patchNativeMaterialAPIs(Sprite);
-
-type PublicSprite = TSSprite;
-const PublicSprite: typeof TSSprite = Sprite as unknown as typeof TSSprite;
-export { PublicSprite as Sprite };
-ccclass('cc.Sprite')(PublicSprite);
-cclegacy.Sprite = PublicSprite;
+proto.changeSpriteFrameFromAtlas = function (name: string): void {
+    const atlas = this.spriteAtlas as SpriteAtlas | null;
+    if (!atlas) { warnID(2600); return; }
+    const frame = atlas.getSpriteFrame(name);
+    if (frame) this.spriteFrame = frame;
+};
+proto.changeMaterialForDefine = proto.refreshMaterial;
+proto._setMask = function (mask: { setType (type: number): void } | null): void { mask?.setType(3); };
+Object.assign(Sprite, { Type: SpriteType, FillType, SizeMode, EventType: SpriteEventType, _requireComponent: UITransform });
+registerBoundComponent('cc.Sprite', Sprite, {
+    ...uiRendererFields,
+    _spriteFrame: null, _type: 0, _fillType: 0, _sizeMode: 1, _fillCenter: new Vec2(),
+    _fillStart: 0, _fillRange: 0, _isTrimmedMode: true, _useGrayscale: false, _atlas: null,
+}, (instance) => {
+    const center = new Vec2();
+    Object.defineProperties(center, {
+        x: nativeProperty(() => instance.getFillCenterX(), (x: number) => instance.setFillCenter(x, instance.getFillCenterY())),
+        y: nativeProperty(() => instance.getFillCenterY(), (y: number) => instance.setFillCenter(instance.getFillCenterX(), y)),
+    });
+    fillCenters.set(instance, center);
+});
+cclegacy.Sprite = Sprite;

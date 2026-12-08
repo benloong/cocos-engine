@@ -24,6 +24,7 @@ import { EDITOR, EDITOR_NOT_IN_PREVIEW } from 'internal:constants';
 import { cclegacy } from '../core/global-exports';
 import { errorID, getError } from '../core/platform/debug';
 import { Component } from './component';
+import { boundComponentOwner, isBoundComponent } from './native-component.jsb';
 import { isUnsupportedNativeComponent } from '../core/utils/component-class.jsb';
 import { NodeEventType } from './node-event';
 import { initializeNode } from './node-runtime.legacy';
@@ -84,6 +85,9 @@ NodeCls.TransformBit = TransformBit;
 const TRANSFORMBIT_TRS = TransformBit.TRS;
 
 const nodeProto: any = jsb.Node.prototype;
+const attachNativeComponent = nodeProto.addComponent;
+const unmountNativeComponent = nodeProto.removeComponent;
+const getNativeComponents = nodeProto.getComponents;
 export const TRANSFORM_ON = 1 << 0;
 const ACTIVE_ON = 1 << 1;
 const Destroying = CCObjectFlags.Destroying;
@@ -219,7 +223,11 @@ nodeProto.addComponent = function (typeOrClassName) {
     //
 
     const component = new constructor();
-    component.node = this;
+    if (isBoundComponent(component)) {
+        if (!attachNativeComponent.call(this, component)) throw new Error(`Cannot attach component to ${this.name}`);
+    } else {
+        component.node = this;
+    }
     this._components.push(component);
     if (EDITOR && EditorExtends.Node && EditorExtends.Component) {
         const node = EditorExtends.Node.getNode(this._id);
@@ -229,7 +237,8 @@ nodeProto.addComponent = function (typeOrClassName) {
     }
     this.emit(NodeEventType.COMPONENT_ADDED, component);
     if (this._activeInHierarchy) {
-        cclegacy.director._nodeActivator.activateComp(component);
+        if (isBoundComponent(component)) this._setActiveInHierarchy(true);
+        else cclegacy.director._nodeActivator.activateComp(component);
     }
     if (EDITOR_NOT_IN_PREVIEW) {
         component.resetInEditor?.();
@@ -269,7 +278,51 @@ nodeProto.getWritableComponents = function () {
     return this._components;
 };
 
-nodeProto._setActiveInHierarchy = function (this: JsbNode, v: boolean) { return this._activeInHierarchy = v; };
+const componentLists = new WeakMap<Node, Component[]>();
+
+function synchronizeNativeComponents (node: Node, list: Component[]): void {
+    const requested = list.filter(isBoundComponent);
+    const previous = (getNativeComponents.call(node) as Component[]).filter(isBoundComponent);
+    if (new Set(requested).size !== requested.length || requested.some((item) => {
+        const owner = boundComponentOwner(item);
+        return !item.isValid || (owner && owner !== node);
+    })) throw new TypeError(`Invalid components on ${node.name}`);
+
+    let prefix = 0;
+    while (prefix < previous.length && previous[prefix] === requested[prefix]) ++prefix;
+    const detached: Component[] = [];
+    const attached: Component[] = [];
+    try {
+        for (let i = prefix; i < previous.length; ++i) {
+            if (!unmountNativeComponent.call(node, previous[i])) throw new Error(`Cannot detach component from ${node.name}`);
+            detached.push(previous[i]);
+        }
+        for (let i = prefix; i < requested.length; ++i) {
+            if (!attachNativeComponent.call(node, requested[i])) throw new Error(`Cannot attach component to ${node.name}`);
+            attached.push(requested[i]);
+        }
+    } catch (error) {
+        for (const item of attached.reverse()) unmountNativeComponent.call(node, item);
+        for (const item of detached) attachNativeComponent.call(node, item);
+        throw error;
+    }
+    for (const item of requested) item.node = null!;
+}
+
+Object.defineProperty(nodeProto, '_components', {
+    configurable: true,
+    enumerable: true,
+    get (this: Node) { return componentLists.get(this); },
+    set (this: Node, list: Component[]) {
+        if (list) synchronizeNativeComponents(this, list);
+        componentLists.set(this, list);
+    },
+});
+
+nodeProto._setActiveInHierarchy = function (this: JsbNode, v: boolean) {
+    synchronizeNativeComponents(this, (this as any)._components);
+    return this._activeInHierarchy = v;
+};
 
 nodeProto._removeComponent = function (component: Component) {
     if (!component) {
@@ -347,11 +400,11 @@ nodeProto._onRemovePersistRootNode = function () {
 nodeProto._onDestroyComponents = function () {
     // Destroy node event processor
     this._eventProcessor.destroy();
-    const comps = this._components;
+    const comps = this._components.slice();
     for (let i = 0; i < comps.length; ++i) {
-        // destroy immediate so its _onPreDestroy can be called
-        // TO DO
-        comps[i]._destroyImmediate();
+        const component = comps[i];
+        if (!isBoundComponent(component)) component._destroyImmediate();
+        else if (boundComponentOwner(component) === this) unmountNativeComponent.call(this, component, true);
     }
 };
 
@@ -401,13 +454,14 @@ nodeProto._onPreDestroy = function _onPreDestroy() {
     }
 
     // destroy self components
-    const comps = this._components;
+    const comps = this._components.slice();
     for (let i = 0; i < comps.length; ++i) {
-        // destroy immediate so its _onPreDestroy can be called
-        // TO DO
-        comps[i]._destroyImmediate();
+        const component = comps[i];
+        if (!isBoundComponent(component)) component._destroyImmediate();
+        else if (boundComponentOwner(component) === this) unmountNativeComponent.call(this, component, true);
     }
 
+    componentLists.delete(this);
     return ret;
 };
 
@@ -1298,6 +1352,7 @@ nodeProto._onActiveNode = function (shouldActiveNow: boolean) {
 };
 
 function beginBatchNode (node: any): { node: any; children: any[]; length: number; next: number } {
+    synchronizeNativeComponents(node, node._components);
     if ((node._eventMask & ACTIVE_ON) && !node._activeInHierarchy) {
         node.emit(NodeEventType.ACTIVE_CHANGED, node, false);
     }

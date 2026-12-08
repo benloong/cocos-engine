@@ -67,6 +67,7 @@ public:
     uint32_t getTypeId() const override { return TYPE_ID; }
 
     virtual void setColor(const Color &color);
+    const Color &getColor() const { return _color; }
     void setColorRGBA(float red, float green, float blue, float alpha);
     uint32_t getColorBits() const { return static_cast<uint32_t>(_color.r) | (static_cast<uint32_t>(_color.g) << 8U) | (static_cast<uint32_t>(_color.b) << 16U) | (static_cast<uint32_t>(_color.a) << 24U); }
 

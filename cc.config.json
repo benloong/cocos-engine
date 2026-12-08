@@ -361,6 +361,7 @@
                 "cocos/2d/assembler/graphics/index.ts": "cocos/2d/assembler/graphics/index.jsb.ts",
                 "cocos/2d/components/mask.ts": "cocos/2d/components/mask.jsb.ts",
                 "cocos/2d/framework/ui-transform.ts": "cocos/2d/framework/ui-transform.jsb.ts",
+                "exports/2d.ts": "exports/2d.jsb.ts",
                 "pal/input/native/mouse-input.js": "cocos/input/native/mouse-input.js",
                 "pal/input/native/touch-input.js": "cocos/input/native/touch-input.js",
                 "pal/input/native/keyboard-input.js": "cocos/input/native/keyboard-input.js",

@@ -22,13 +22,14 @@
  THE SOFTWARE.
 */
 
-import { ccclass, help, executeInEditMode, executionOrder, menu, tooltip, displayOrder, serializable, disallowMultiple } from 'cc.decorator';
 import { EDITOR } from 'internal:constants';
+import { disallowMultiple, displayOrder, executeInEditMode, executionOrder, help, menu, tooltip } from 'cc.decorator';
 import { Component } from '../../scene-graph/component';
+import { nativeProperty, registerBoundComponent } from '../../scene-graph/native-component.jsb';
 import { Rect, Size, Vec2, Vec3, geometry, Mat4, visibleRect, warnID } from '../../core';
 import { director } from '../../game/director';
 import { NodeEventType } from '../../scene-graph/node-event';
-import { queueUITransformParentChange, queueUITransformSiblingOrder } from './ui-transform-sibling-order';
+import { queueUITransformSiblingOrder } from './ui-transform-sibling-order';
 
 declare const n2d: any;
 declare const jsb: any;
@@ -44,10 +45,8 @@ const _isHitMat4 = new Mat4();
 class UITransform extends Component {
     public static EventType = NodeEventType;
 
-    @serializable
     protected _contentSize = new Size(100, 100);
 
-    @serializable
     protected _anchorPoint = new Vec2(0.5, 0.5);
 
     protected _priority = 0;
@@ -97,8 +96,7 @@ class UITransform extends Component {
         if (this._anchorPoint.equals(value)) {
             return;
         }
-        this._anchorPoint.set(value);
-        this._native?.setAnchorPointXY(this._anchorPoint.x, this._anchorPoint.y);
+        this._native.setAnchorPointXY(value.x, value.y);
         this.node?.emit(NodeEventType.ANCHOR_CHANGED, this._anchorPoint);
     }
 
@@ -131,7 +129,6 @@ class UITransform extends Component {
             return;
         }
         this._priority = value;
-        this._native?.setPriority(value);
         queueUITransformSiblingOrder(this.node?.parent);
     }
 
@@ -143,40 +140,6 @@ class UITransform extends Component {
     get cameraPriority (): number {
         const camera = director.root!.batcher2D.getFirstRenderCamera(this.node);
         return camera ? camera.priority : 0;
-    }
-
-    public __preload (): void {
-        this.node._uiProps.uiTransformComp = this as unknown as typeof this.node._uiProps.uiTransformComp;
-    }
-
-    public onLoad (): void {
-        queueUITransformSiblingOrder(this.node.parent);
-        this._native = new n2d.UITransform(this.node);
-        this._native.setContentSizeXY(this._contentSize.width, this._contentSize.height);
-        this._native.setAnchorPointXY(this._anchorPoint.x, this._anchorPoint.y);
-        this._native.setPriority(this._priority);
-        this._native.setSizeChangedCallback((width: number, height: number) => {
-            const previous = EDITOR ? this._contentSize.clone() : undefined;
-            this._contentSize.set(width, height);
-            this.node.emit(NodeEventType.SIZE_CHANGED, previous);
-        });
-    }
-
-    public onEnable (): void {
-        this.node.on(NodeEventType.PARENT_CHANGED, queueUITransformParentChange, this);
-    }
-
-    public onDisable (): void {
-        this.node.off(NodeEventType.PARENT_CHANGED, queueUITransformParentChange, this);
-    }
-
-    public onDestroy (): void {
-        this._native?.detach();
-        this._native = null;
-        const uiProps = this.node._uiProps;
-        if ((uiProps?.uiTransformComp as unknown) === this) {
-            uiProps.uiTransformComp = null;
-        }
     }
 
     public setContentSize (size: Size): void;
@@ -318,5 +281,35 @@ class UITransform extends Component {
     }
 }
 
-ccclass('cc.UITransform')(UITransform);
-export { UITransform };
+type BoundUITransform = UITransform;
+const BoundUITransform: typeof UITransform = n2d.UITransform;
+const bound = n2d.UITransform.prototype;
+const properties = Object.getOwnPropertyDescriptors(UITransform.prototype);
+for (const key of ['constructor', 'cameraPriority', 'hitTest']) Reflect.deleteProperty(properties, key);
+Object.defineProperties(bound, properties);
+Object.defineProperties(bound, {
+    _native: { get () { return this; } },
+    _priority: nativeProperty(function () { return this.getPriority(); }, function (value: number) { this.setPriority(value); }),
+});
+Object.assign(BoundUITransform, { EventType: NodeEventType, _sortSiblings: UITransform._sortSiblings, _cleanChangeMap: UITransform._cleanChangeMap });
+function emitSizeChanged (this: UITransform): void {
+    this.node?.emit(NodeEventType.SIZE_CHANGED);
+}
+registerBoundComponent('cc.UITransform', BoundUITransform, { _contentSize: new Size(100, 100), _anchorPoint: new Vec2(0.5, 0.5) }, (instance) => {
+    const size = new Size();
+    const anchor = new Vec2();
+    Object.defineProperties(size, {
+        width: nativeProperty(() => instance.getWidth(), (width: number) => instance.setWidth(width)),
+        height: nativeProperty(() => instance.getHeight(), (height: number) => instance.setHeight(height)),
+    });
+    Object.defineProperties(anchor, {
+        x: nativeProperty(() => instance.getAnchorX(), (x: number) => instance.setAnchorX(x)),
+        y: nativeProperty(() => instance.getAnchorY(), (y: number) => instance.setAnchorY(y)),
+    });
+    Object.defineProperties(instance, {
+        _contentSize: nativeProperty(() => size, (value: Size) => instance.setContentSizeXY(value.width, value.height)),
+        _anchorPoint: nativeProperty(() => anchor, (value: Vec2) => instance.setAnchorPointXY(value.x, value.y)),
+    });
+    instance.setSizeChangedCallback(emitSizeChanged);
+});
+export { BoundUITransform as UITransform };

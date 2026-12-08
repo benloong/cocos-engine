@@ -129,8 +129,6 @@
 %ignore cc::Sprite::prepare;
 %ignore cc::Sprite::setUITransform;
 %ignore cc::Sprite::getUITransform;
-%ignore cc::Sprite::getFillStart;
-%ignore cc::Sprite::getFillRange;
 %ignore cc::UIRenderer::getRenderEntity;
 %ignore cc::Sprite::getRenderEntity;
 %ignore cc::Label::setUITransform;
@@ -145,7 +143,6 @@
 %ignore cc::Graphics::setUseGeometrySource;
 %ignore cc::Mask::getRenderEntity;
 %ignore cc::Mask::getGraphicsEntity;
-%ignore cc::Sprite::getSizeMode;
 
 %ignore cc::UITransform::getBoundingBox;
 %ignore cc::UITransform::getBoundingBoxToWorld;
@@ -232,6 +229,11 @@
 %attribute(cc::RenderEntity, uint32_t, stencilStage, getStencilStage, setStencilStage);
 %attribute(cc::UITransform, uint32_t, cameraPriority, getCameraPriority);
 %attribute(cc::Sprite, cc::SpriteAtlas*, spriteAtlas, getAtlas, setAtlas);
+%attribute(cc::Sprite, int32_t, type, getType, setType);
+%attribute(cc::Sprite, int32_t, fillType, getFillType, setFillType);
+%attribute(cc::Sprite, bool, trim, isTrimmed, setTrim);
+%attribute(cc::Sprite, bool, grayscale, isGrayscale, setGrayscale);
+%attribute(cc::UIRenderer, cc::Material*, customMaterial, getMaterial, setMaterial);
 %attribute(cc::Button, cc::Color, normalColor, getNormalColor, setNormalColor);
 %attribute(cc::Button, cc::Color, hoverColor, getHoverColor, setHoverColor);
 %attribute(cc::Button, cc::Color, pressedColor, getPressedColor, setPressedColor);
@@ -280,11 +282,9 @@
 %ignore cc::Component::create;
 %ignore cc::Component::getComponentId;
 %ignore cc::Component::isManagedComponent;
-%ignore cc::Component::isEnabledInHierarchy;
 %ignore cc::Component::getKind;
 %ignore cc::Component::getLifecycleHooks;
 %ignore cc::Component::getExecutionOrder;
-%ignore cc::Component::destroy;
 %ignore cc::Component::destroyImmediate;
 %ignore cc::Component::preDestroyBase;
 %ignore cc::Component::onUITransformChanged;
@@ -377,7 +377,16 @@ public:
 %extend cc::UIRendererManager {
     UIRendererManager() { return &cc::UIRendererManager::getInstance(); }
 }
+%typemap(out) const cc::Color &getColor {
+    se::HandleObject color(se::Object::createPlainObject());
+    color->setProperty("r", se::Value($1->r));
+    color->setProperty("g", se::Value($1->g));
+    color->setProperty("b", se::Value($1->b));
+    color->setProperty("a", se::Value($1->a));
+    s.rval().setObject(color);
+}
 %include "2d/framework/UIRenderer.h"
+%clear const cc::Color &getColor;
 %import "scene/Camera.h"
 %import "core/assets/RenderTexture.h"
 %ignore cc::Canvas::ensureRenderRoot;
