@@ -25,20 +25,9 @@
 import { Label } from '../../components/label';
 import type { IAssembler, IAssemblerManager } from '../../renderer/base';
 
-interface NativeLabel {
-    _native: {
-        updateRenderData(): void;
-        setColorRGBA(r: number, g: number, b: number, a: number): void;
-    } | null;
-    color: { r: number; g: number; b: number; a: number };
-}
-
 const label: IAssembler = {
-    updateRenderData (comp): void { (comp as unknown as NativeLabel)._native?.updateRenderData(); },
-    updateColor (comp): void {
-        const { _native, color } = comp as unknown as NativeLabel;
-        _native?.setColorRGBA(color.r, color.g, color.b, color.a);
-    },
+    updateRenderData (comp): void { (comp as Label).updateRenderData(); },
+    updateColor (comp): void { comp.updateRenderData(true); },
 };
 
 export const labelAssembler: IAssemblerManager = { getAssembler: () => label };

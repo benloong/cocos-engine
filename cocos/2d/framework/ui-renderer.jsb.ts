@@ -11,12 +11,45 @@ export type UIRenderer = ScriptUIRenderer;
 export const UIRenderer: typeof ScriptUIRenderer = n2d.UIRenderer;
 const proto = n2d.UIRenderer.prototype;
 const customMaterial = Object.getOwnPropertyDescriptor(proto, 'customMaterial')!;
+const colorChannels = ['r', 'g', 'b', 'a'] as const;
+
+// Scene decoding and Prefab copying also write individual ValueType fields.
+export function nativeColorProperty (
+    read: (this: any) => Pick<Color, 'r' | 'g' | 'b' | 'a'>,
+    write: (this: any, value: Pick<Color, 'r' | 'g' | 'b' | 'a'>) => void,
+): PropertyDescriptor {
+    function assign (this: any, value: Color): void {
+        const { r, g, b, a } = value;
+        write.call(this, { r, g, b, a });
+    }
+    return nativeProperty(function () {
+        const owner = this;
+        const { r, g, b, a } = read.call(owner);
+        const color = new Color(r, g, b, a);
+        for (const channel of colorChannels) {
+            const { get, set } = Object.getOwnPropertyDescriptor(Color.prototype, channel)!;
+            Object.defineProperty(color, channel, {
+                get,
+                set (value: number): void {
+                    set!.call(color, value);
+                    const next = read.call(owner);
+                    next[channel] = get!.call(color);
+                    write.call(owner, next);
+                },
+            });
+        }
+        color.set = function (r?: number | Readonly<Color>, g?: number, b?: number, a?: number): Color {
+            if (typeof r === 'object') Color.prototype.set.call(color, r.r, r.g, r.b, r.a);
+            else Color.prototype.set.call(color, r, g, b, a);
+            assign.call(owner, color);
+            return color;
+        };
+        return color;
+    }, assign);
+}
 
 Object.defineProperties(proto, {
-    color: nativeProperty(function () {
-        const { r, g, b, a } = this.getColor();
-        return new Color(r, g, b, a);
-    }, function (color: Color) {
+    color: nativeColorProperty(proto.getColor, function (color) {
         this.setColorRGBA(color.r, color.g, color.b, color.a);
     }),
     priority: nativeProperty(function () { return this.getPriority(); }, function (value: number) { this.setPriority(value); }),

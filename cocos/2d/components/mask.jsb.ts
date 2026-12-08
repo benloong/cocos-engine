@@ -136,9 +136,9 @@ class Mask extends Component {
     private _destroyNative (): void {
         if (this._nativeDestroyed) return;
         this._nativeDestroyed = true;
-        this._graphics?._setMask(null);
         if (this._sprite) this._setSpriteMask(this._sprite, false);
         if (this._native) {
+            this._native.setGraphics(null);
             this._native.setEnabled(false);
             this._native.setNode(null);
             this._native = null;
@@ -260,7 +260,7 @@ class Mask extends Component {
                 ?? this._graphicsNode.addComponent(Graphics);
             this._graphics.enabled = false;
         }
-        this._graphics._setMask(this._native);
+        this._native?.setGraphics(this._graphics);
         return this._graphics;
     }
 
