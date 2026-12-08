@@ -697,7 +697,7 @@ JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提�
 
 | 当前内部入口 | 最终职责 |
 | --- | --- |
-| `_commitPreparedScene` | JSB 通过现行公开场景入口提交组装好的 Scene。C++ 在该入口内部完成提交与激活，并保持重入、失败回滚和旧场景保留语义。 |
+| `_commitPreparedScene` | 已退场。JSB 通过公开的 `runSceneImmediate` 完成组装后调用 SWIG 生成绑定。Native Director 执行场景提交、常驻节点交接和激活。 |
 | `_registerSystems`、`_addSystem`、`_unregisterSystem`、`_getSystems`、`_registerScheduler`、`_bindScheduler` | 系统登记、顺序、查询视图和 Scheduler 绑定由 Native Director 与 Scheduler 管理。既有公开操作通过对应公开 API 交付。 |
 | `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot`、`_trySetRenderRoot` | 默认管线选择、构图和 Root 管理由 Native 管理。既有公开渲染扩展仍走正式公开 API。 |
 | `_enableNativeUIQueue`、`_addUIRenderer`、`_removeUIRenderer`、`_markUIRendererDirty`、`_flushUIRenderers` | Native UI 渲染器和队列管理器直接完成启用、登记、脏标记、移除与提交。 |
@@ -969,6 +969,10 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 `3bc99ac639` 收口正式包的 Scene／Prefab 调用链。Scene 仍经 JSB 组装后交给 Native Director 提交。Prefab 的缓存编译现在直接在 `prefab.jsb.ts` 捕获模板并创建工厂，现有 `compileCreateFunction` 的 SWIG 入口只接收成品工厂并登记 Native 缓存持有。移除了 `NativePrefabPlan` 发起的脚本克隆、工厂执行及组装回调。`Prefab::instantiate` 仅保留 C++ 图复制路径，JSB 持有的缓存工厂不会从该路径执行。
 
 Windows Release 复验 Scene／Prefab 加载、重入、原始异常、缓存持有与回收、VM 重建及实窗 14 项检查。独立 C++ 夹具覆盖 3 种 Native 缓存策略共 150 轮，未创建脚本 VM。39 项主表中 36 项与冻结 Web 基线一致，3 项两端均缺夹具入口。正式包的 102 个非空帧及 101 个帧间区间均为零引擎 JS、零 VM API 入口。Asset SWIG 生成文件独立重生成后逐字节一致。[分层收口验收](acceptance/native-r7-20261207/prefab-jsb-boundary.json)
+
+**Scene 组装与提交收口。** `6b8db982ed` 删除 `Scene::load`、Scene 自己的 `onBatchCreated` 和对应生成导出，移除 `_commitPreparedScene` 与被薄壳覆盖的 Native `_activate` 导出。Scene 薄壳继续处理嵌套展开、覆盖和未激活图的遍历。Native 在 Scene 创建时初始化根的场景归属，写入单组子节点时同步直接子节点的归属。公开 `runSceneImmediate` 在 JSB 完成组装后经 SWIG 提交。Native Director 保留常驻节点交接、激活、`tick` 和 Native `SceneLoad` 通知，该通知在提交入口处理。
+
+Windows Release 通过 11 项场景切换、7 项加载与恢复、嵌套组装及公开入口专项，纯 Native 指针夹具在无 VM 时通过。39 项主表中 36 项与冻结 Web 基线一致，3 项两端均缺夹具入口。实窗 14 项通过，正式包 166 个非空帧和 165 个帧间区间均为零引擎 JS、零 VM API 入口。Scene 的 SWIG 文件独立重生成一致。另试跑的历史 Director 状态夹具仍引用此前删除的加载状态接口，未能编译。[Scene 分层验收](acceptance/native-r7-20261207/scene-jsb-boundary.json)
 
 #### R7 历史检查点
 

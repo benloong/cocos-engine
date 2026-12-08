@@ -34,7 +34,7 @@ Scene 和 Prefab 路径需要联查 `serialization/index.jsb.ts`、`deserialize.
 
 | 类型 | 当前实现 | 剩余接线 |
 |---|---|---|
-| Scene | `scene.jsb.ts` 在事务中展开嵌套 Prefab、应用覆盖并同步子节点。`scene.i` 生成 `_finishAssembly`。 | Scene 构造和包装视图仍调用 `_installNativeShell`。 |
+| Scene | `scene.jsb.ts` 在事务中展开嵌套 Prefab、应用覆盖并同步未激活图。 | Scene 持有运行时对象。公开 `runSceneImmediate` 在 JSB 组装完成后经 SWIG 交给 Native Director 提交和激活。 |
 | SceneGlobals | 八个配置子对象属性都由 `scene.i` 生成。C++ 持有配置，`scene-globals.jsb.ts` 保留序列化元数据和 `_skybox` 序列化字段。 | 独立配置类仍按组核对序列化字段和公开面。 |
 | Director | `director.jsb.ts` 调用 Scene 组装，再调用 SWIG 生成的 `_commitPreparedScene`。C++ 提交和激活场景。 | 系统和资产服务仍有手写接线。 |
 | Asset | `assets.i` 直接导出 `addRef` 和 `refCount`。`asset.jsb.ts` 解析资源 URL、保存下载文件及调用 AssetManager 的自动回收。 | 资产管理器及纹理、图集等派生资源的手写接线分别清理。 |

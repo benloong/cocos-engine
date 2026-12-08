@@ -1,0 +1,151 @@
+{
+  "status": "checkpoint-passed",
+  "fullDirectV8Retirement": true,
+  "implementation": "6b8db982ed9dd0399f91ed1a67071471fa40be86",
+  "verifiedProductTree": "95b5c4ed5faf1072b9a39ee58166a943aa79239a",
+  "verificationCandidate": "191c7fd4c13b8aa25d72e9917b772fe10ab394c3",
+  "originalBaseline": "d0a2554f5",
+  "profile": "Windows x64 Release",
+  "playerSHA256": "cbd0882fe535d17763bda0555fa683baa368c534d5420a73ec387e8f02bc69e8",
+  "generatedSceneBindingsReproduced": true,
+  "generatedSceneBindingSHA256": "a14826699ce1b1d93c18d6cd308a6e6690373744fc4007108234e82ca9689cd7",
+  "otherGeneratedBindingsUnchanged": true,
+  "preexistingIndependentFixtureFailure": {
+    "fixture": "native/tests/2d-poc/test-director-state.cpp",
+    "reason": "Retired Director setLoadingScene/getLoadingScene APIs"
+  },
+  "deletedTranslationUnit": "jsb_prefab.cpp",
+  "nativeNodeInstantiateExport": false,
+  "nativeScriptPlanExecutorRemoved": true,
+  "reports": {
+    "main39": {
+      "file": "r7-runtime-scene-jsb-boundary-main39/results.json",
+      "count": 39,
+      "unavailableOnBoth": [
+        "asset-MaterialInstance",
+        "asset-SimpleTexture",
+        "asset-TextureBase"
+      ],
+      "observedEqual": 36
+    },
+    "prefab": {
+      "file": "r7-runtime-scene-jsb-boundary-prefab/results.json",
+      "count": 3
+    },
+    "transition": {
+      "file": "r7-runtime-scene-jsb-boundary-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-scene-jsb-boundary-vm/results.json",
+      "count": 1
+    },
+    "load": {
+      "file": "r7-runtime-scene-jsb-boundary-load/results.json",
+      "count": 7
+    },
+    "r7-scene-jsb-assembly": {
+      "file": "r7-runtime-scene-jsb-boundary-r7-scene-jsb-assembly/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-cache-projection": {
+      "file": "r7-runtime-scene-jsb-boundary-r7-prefab-cache-projection/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-cache-se-ownership": {
+      "file": "r7-runtime-scene-jsb-boundary-r7-prefab-cache-se-ownership/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-instantiate-reentry": {
+      "file": "r7-runtime-scene-jsb-boundary-r7-instantiate-reentry/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "r7-prefab-default-assembly": {
+      "file": "r7-runtime-scene-jsb-boundary-r7-prefab-default-assembly/results.json",
+      "count": 1,
+      "trace": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "prefabDefaults": {
+    "operations": 34,
+    "vmRuns": 2
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 315,
+    "end": 166,
+    "gap": 165,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "115c8a1d6fbb15c6f5adfc7126c55cf92df9e50f63e7b2db874b360e62764f46",
+    "nativeCacheWritesDuringJSBStartup": 0
+  },
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "sceneAssemblyInJSB": true,
+  "directorPublicRunSceneImmediate": true,
+  "removedNativeSceneAssemblyExports": [
+    "_finishAssembly",
+    "onBatchCreated",
+    "_activate",
+    "_commitPreparedScene"
+  ],
+  "nativeCore": {
+    "log": "r7-runtime-scene-jsb-boundary-core/run.log"
+  },
+  "remainingDirectV8InNativePrefabPlan": [],
+  "nativeCacheOwnershipNotifications": true,
+  "jsbAssemblyPreservesOriginalScriptValue": true,
+  "artifactPrefix": "native/tests/2d-poc/build/r7-runtime-scene-jsb-boundary-"
+}
