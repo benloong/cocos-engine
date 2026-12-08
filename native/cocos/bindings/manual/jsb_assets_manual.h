@@ -30,10 +30,4 @@ namespace se {
 class Object;
 }
 
-namespace cc {
-namespace bindings {
-bool clearTextureMipmapSlots(se::Object *texture);
-}
-}
-
 bool register_all_assets_manual(se::Object *obj); // NOLINT(readability-identifier-naming)

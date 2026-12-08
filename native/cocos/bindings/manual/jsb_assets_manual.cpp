@@ -37,17 +37,6 @@
     #define JSB_FREE(ptr) delete ptr
 #endif
 
-bool cc::bindings::clearTextureMipmapSlots(se::Object *texture) {
-    const auto *type = texture->_getClass();
-    if (type != __jsb_cc_Texture2D_class && type != __jsb_cc_TextureCube_class) return true;
-    se::HandleObject empty(se::Object::createArrayObject(0));
-    if (!empty || !texture->setProperty("_mipmaps", se::Value(empty))) return false;
-    if (type != __jsb_cc_TextureCube_class) return true;
-    se::Value atlas;
-    return texture->getProperty("_mipmapAtlas", &atlas) &&
-           (!atlas.isObject() || atlas.toObject()->setProperty("layout", se::Value(empty)));
-}
-
 static bool js_assets_SimpleTexture_registerListeners(se::State &s) // NOLINT(readability-identifier-naming)
 {
     auto *cobj = SE_THIS_OBJECT<cc::SimpleTexture>(s);

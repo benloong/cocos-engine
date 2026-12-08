@@ -37,7 +37,6 @@
 #include "bindings/auto/jsb_cocos_auto.h"
 #include "bindings/auto/jsb_gfx_auto.h"
 #include "bindings/auto/jsb_scene_auto.h"
-#include "bindings/manual/jsb_assets_manual.h"
 #include "renderer/core/PassUtils.h"
 #include "renderer/gfx-base/GFXDef-common.h"
 #include "renderer/pipeline/Define.h"
@@ -279,13 +278,6 @@
     void addRef();
 }
 %include "core/assets/Asset.h"
-%exception cc::TextureBase::_destroy {
-    if (!cc::bindings::clearTextureMipmapSlots(s.thisObject())) return false;
-    result = arg1->destroy();
-}
-%extend cc::TextureBase {
-    bool _destroy();
-}
 %include "core/assets/TextureBase.h"
 %include "core/assets/SimpleTexture.h"
 %include "core/assets/Texture2D.h"

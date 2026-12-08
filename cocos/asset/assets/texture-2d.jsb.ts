@@ -56,6 +56,15 @@ texture2DProto._ctor = function () {
     this._mipmaps = [];
 };
 
+const nativeDestroy = texture2DProto._destroy;
+texture2DProto._destroy = function (): boolean {
+    const destroyed = nativeDestroy.call(this);
+    if (destroyed) {
+        this._mipmaps = [];
+    }
+    return destroyed;
+};
+
 const oldInitDefault = texture2DProto.initDefault;
 texture2DProto.initDefault = function (uuid: string) {
     oldInitDefault.call(this, uuid);

@@ -82,6 +82,16 @@ textureCubeProto._ctor = function () {
     this._mipmapAtlas = null;
 };
 
+const nativeDestroy = textureCubeProto._destroy;
+textureCubeProto._destroy = function (): boolean {
+    const destroyed = nativeDestroy.call(this);
+    if (destroyed) {
+        this._mipmaps = [];
+        this._mipmapAtlas = null;
+    }
+    return destroyed;
+};
+
 Object.defineProperty(textureCubeProto, 'mipmaps', {
     get () {
         return this._mipmaps;
