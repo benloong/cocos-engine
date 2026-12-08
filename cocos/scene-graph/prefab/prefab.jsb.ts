@@ -9,7 +9,7 @@ import { warnID } from '../../core/platform/debug';
 import * as utils from './utils';
 import { Node } from '../node';
 import { commitNativeNodeAssembly } from '../node.jsb';
-import { withPrefabAssembly } from './assembly-transaction.native';
+import { recordPrefabUndo, withPrefabAssembly } from './assembly-transaction.native';
 import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 
 declare const jsb: any;
@@ -38,10 +38,11 @@ type PrefabAssemblyState = Pick<LegacyPrefab, 'data' | 'optimizationPolicy' | '_
 };
 type PrefabWithTemplate = LegacyPrefab & { _templateData?: unknown };
 
-// Native clone and cache callers delegate pending script graph assembly here.
-legacyCC.internal.commitNativePrefabAssembly = (root: unknown): void => {
+function assemblePrefabGraph (root: unknown): void {
     if (root instanceof Node) commitNativeNodeAssembly(root);
-};
+}
+
+legacyCC.internal.commitNativePrefabAssembly = assemblePrefabGraph;
 
 Object.defineProperties(type.prototype, {
     constructor: { ...native.constructor, value: Prefab },
@@ -78,7 +79,16 @@ Object.defineProperties(type.prototype, {
             if (!this._createFunction) {
                 this.compileCreateFunction();
             }
-            return this._createFunction!(rootToRedirect);
+            return withPrefabAssembly(() => {
+                const root = this._createFunction!(rootToRedirect);
+                // The caller assembling a redirected root still has to expand
+                // nested instances and apply overrides to that placeholder.
+                if (!rootToRedirect && root instanceof Node) {
+                    recordPrefabUndo(() => root._destroyImmediate());
+                    assemblePrefabGraph(root);
+                }
+                return root;
+            });
         },
     },
     initDefault: {
@@ -137,6 +147,7 @@ type.prototype.onLoaded = function onLoaded (this: LegacyPrefab): void {
         const root = this.data;
         utils.expandNestedPrefabInstanceNode(root);
         utils.applyTargetOverrides(root);
+        assemblePrefabGraph(root);
         updateChildrenForDeserialize(root);
         root.walk((node) => { void node.components; });
     });

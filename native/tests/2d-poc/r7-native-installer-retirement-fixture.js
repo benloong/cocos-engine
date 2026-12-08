@@ -134,6 +134,11 @@ runCCObjectLifecycleCase = function (cc, caseName) {
             && clone.getComponent(cc.UIOpacity).opacity === 73 && clone._prefab.root === clone
             && clone._prefab.asset === prefab && clone.children.length === 1
             && clone.children[0] !== child && clone.children[0].name === child.name;
+        const assembledByShell = prefab._doInstantiate();
+        const shellResultReady = assembledByShell._readComponents().length === 1
+            && assembledByShell.children.length === 1
+            && assembledByShell.children[0].parent === assembledByShell;
+        assembledByShell.destroy();
 
         const failure = 2n ** 90n + 11n;
         let original = false;
@@ -215,7 +220,7 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         clone.destroy();
         root.destroy();
         prefab.destroy();
-        const trace = [cached, projected, original, recovered, retried, nativeCacheAssembled,
+        const trace = [cached, projected, shellResultReady, original, recovered, retried, nativeCacheAssembled,
             cachedRollback, cachedRecovered, nativeOriginal, nativeRestored, nativeRetry, directAssembled];
         if (!trace.every(Boolean)) throw new Error(JSON.stringify(trace));
         return { case: caseName, status: 'observed', trace, states: {} };
