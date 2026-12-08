@@ -39,7 +39,7 @@ struct NativePrefabPlanServices {
     bool (*equals)(Value, Value, Value, Value &);
     CCObject *(*nativeObject)(Value);
     bool (*nativeField)(Value, Value, Prefab::CacheNativeField, CCObject *);
-    Node *(*prepareNode)(Value);
+    Node *(*retainNode)(Value);
 };
 // Cached instructions are private callback data. Native Cache claims keep
 // their creating function reachable only while a native caller requires it.

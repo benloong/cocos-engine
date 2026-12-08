@@ -675,7 +675,7 @@ Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &graph) {
     v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
     Value result;
     if (!invokeNativePrefabPlan(cache, undefined(), result, &graph)) return nullptr;
-    return operations.prepareNode(result);
+    return operations.retainNode(result);
 }
 Prefab::Cache *retainNativePrefabPlan(Value function) {
     if (!function->IsFunction() || function->IsProxy()) return nullptr;

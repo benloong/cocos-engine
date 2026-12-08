@@ -227,6 +227,15 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *ro
     IntrusivePtr<Node> owned;
     if (result->getRefCount()) owned.swap(&result);
     auto *node = owned ? owned.get() : result;
+    if (_scriptRuntime && _scriptRuntime->assemble) {
+        // Keep the cache result in the rollback set before its shell restores
+        // staged links. The adapter may fail before the graph can be traversed.
+        if (!owned || !isObjectValid(node, true)) return nullptr;
+        if (!context.containsInstance(node) && !context.bindInstance(context.reserveInstances(1), node, true)) return nullptr;
+        context._preparedNodes.push_back(node);
+        if (!_scriptRuntime->assemble(node)) return nullptr;
+        context._preparedNodes.pop_back();
+    }
     if (!context.prepareResult(node, _scriptRuntime ? _scriptRuntime->prepare : nullptr)) return nullptr;
     node->onBatchCreated(false);
     context._committed = true;

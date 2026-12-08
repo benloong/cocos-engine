@@ -839,10 +839,9 @@ cc::CCObject* prefabNativeObject(Value value) {
     if (wrapper->_getClass() == __jsb_cc_Node_class || wrapper->_getClass() == __jsb_cc_Scene_class) return static_cast<cc::Node*>(wrapper->getPrivateData());
     return cc::bindings::boundComponent(se::Value(wrapper));
 }
-cc::Node* prepareNativePrefabNode(Value value) {
+cc::Node* retainNativePrefabNode(Value value) {
     auto* node = prefabNode(value);
     if (!node) return nullptr;
-    if (!commitPrefabAssembly(value)) return nullptr;
     node->addRef();
     return node;
 }
@@ -1089,7 +1088,7 @@ bool captureNativePrefab(Value source, Value &function) {
     const cc::bindings::NativePrefabPlanServices services{
         cloneClass, classAttrs, cloneInstance, cloneArrayTest, controlClassName,
         cloneConstruct, cloneForIn, cloneDefaultValue, cloneMathEquals,
-        prefabNativeObject, prefabNativeField, prepareNativePrefabNode,
+        prefabNativeObject, prefabNativeField, retainNativePrefabNode,
     };
     return cc::bindings::compileNativePrefabPlan(source, services, function);
 }
@@ -1173,6 +1172,12 @@ const cc::Prefab::ScriptRuntime nativePrefabRuntime{
         return handled ? cloneNativeGraph(source, graph) : nullptr;
     },
     [](cc::Node *node) { return !prefabRuntimeReady(node) || synchronizeCloneFields(node); },
+    [](cc::Node *node) {
+        if (!prefabRuntimeReady(node)) return true;
+        v8::HandleScope handles(isolate());
+        v8::Context::Scope entered(se::ScriptEngine::getInstance()->_getContext());
+        return commitPrefabAssembly(nativeCloneSource(node));
+    },
 };
 } // namespace
 

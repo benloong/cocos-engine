@@ -39,6 +39,7 @@ public:
         bool (*compile)(Prefab *, bool &handled);
         Node *(*clone)(Node *, NodeCloneContext &, bool &handled);
         bool (*prepare)(Node *){nullptr};
+        bool (*assemble)(Node *){nullptr};
     };
     static void setScriptRuntime(const ScriptRuntime *runtime) { _scriptRuntime = runtime; }
     static const ScriptRuntime *getScriptRuntime() { return _scriptRuntime; }
