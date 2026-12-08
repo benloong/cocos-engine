@@ -642,7 +642,6 @@ protected:
 private:
     friend class NodeCloneContext;
     friend class Canvas;
-    friend class Prefab;
     static index_t getIdxOfChild(const ccstd::vector<IntrusivePtr<Node>> &, Node *);
 
     virtual void onBatchCreated(bool dontChildPrefab);

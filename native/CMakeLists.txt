@@ -2237,8 +2237,6 @@ cocos_source_files(
     cocos/core/assets/RenderingSubMesh.h
     cocos/core/assets/SceneAsset.cpp
     cocos/core/assets/SceneAsset.h
-    cocos/core/assets/Prefab.cpp
-    cocos/core/assets/Prefab.h
     cocos/core/assets/SimpleTexture.cpp
     cocos/core/assets/SimpleTexture.h
     cocos/core/assets/TextAsset.h

@@ -9,7 +9,7 @@
 #include "2d/framework/UIOpacity.h"
 #include "2d/framework/UITransform.h"
 #include "bindings/jswrapper/SeApi.h"
-#include "core/assets/Prefab.h"
+#include "core/assets/TextAsset.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
 #include "core/scene-graph/Node.h"
@@ -76,14 +76,14 @@ void componentQuery() {
     auto *sprite = host.addComponent<cc::Sprite>();
     auto *script = host.addScriptComponent("User");
     cc::CCObject plain;
-    cc::Prefab prefab;
+    cc::TextAsset text;
     cc::Scene scene;
     const cc::CCObject *sceneObject = &scene;
     check(cc::CCObject::cast<const cc::Node>(sceneObject) == &scene && cc::CCObject::cast<const cc::Scene>(sceneObject) == &scene,
           "an erased const scene retains its node ancestry");
-    check(!cc::CCObject::cast<cc::Scene>(&host) && !cc::CCObject::cast<cc::Node>(&plain) && !cc::CCObject::cast<cc::Component>(&prefab),
+    check(!cc::CCObject::cast<cc::Scene>(&host) && !cc::CCObject::cast<cc::Node>(&plain) && !cc::CCObject::cast<cc::Component>(&text),
           "unrelated object families never resolve as nodes or components");
-    check(cc::CCObject::cast<cc::Asset>(&prefab) == &prefab && cc::CCObject::cast<cc::Prefab>(&prefab) == &prefab &&
+    check(cc::CCObject::cast<cc::Asset>(&text) == &text &&
               cc::CCObject::cast<Extension>(extension) == extension && !cc::CCObject::cast<cc::Asset>(script),
           "erased native objects resolve through their registered ancestors");
     check(!cc::Component::cast<cc::Canvas>(nullptr) && !cc::Component::cast<cc::Sprite>(script), "nullable and wrong-kind binding receivers return no component");

@@ -706,7 +706,6 @@ using namespace cc;
 %import "core/assets/EffectAsset.h"
 %import "core/assets/ImageAsset.h"
 %import "core/assets/SceneAsset.h"
-%import "core/assets/Prefab.h"
 %import "core/assets/TextAsset.h"
 %import "core/assets/Material.h"
 %import "core/assets/RenderingSubMesh.h"

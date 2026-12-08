@@ -1,4 +1,5 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include "2d/assets/SpriteAtlas.h"
@@ -20,12 +21,13 @@
 #include "bindings/jswrapper/SeApi.h"
 #include "core/Root.h"
 #include "core/assets/Material.h"
-#include "core/assets/Prefab.h"
 #include "core/assets/Texture2D.h"
 #include "core/builtin/BuiltinResMgr.h"
 #include "core/component/NodeActivator.h"
 #include "core/component/ScriptComponent.h"
 #include "core/scene-graph/NodeCloneContext.h"
+#include "core/scene-graph/NodeCloneProgram.h"
+#include "core/scene-graph/NodeCloneTopology.h"
 #include "platform/FileUtils.h"
 #include "renderer/GFXDeviceManager.h"
 
@@ -187,26 +189,6 @@ void exactCloneClasses() {
     };
     cc::NodeCloneContext wrong(adapter);
     check(!wrong.clone(&source) && wrong.getError() == Error::UNSUPPORTED_NODE, "reject wrong adapter result before copying node state");
-
-    cc::Prefab prefab;
-    cc::IntrusivePtr<CloneableNode> prefabSource(new CloneableNode());
-    prefabSource->setName("registered prefab");
-    prefab.setData(prefabSource.get());
-    check(prefab.compileCreateFunction(), "capture registered native node");
-    auto *cache = prefab.retainCache();
-    cc::IntrusivePtr<CloneableNode> redirect(new CloneableNode());
-    cc::NodeCloneContext sameRoot;
-    auto *reused = cc::Prefab::instantiateCache(cache, sameRoot, redirect.get());
-    check(reused == redirect.get() && reused->getName() == prefabSource->getName(), "redirect preserves exact registered node identity");
-    reused->release();
-    cc::IntrusivePtr<Unregistered> otherRoot(new Unregistered());
-    otherRoot->setName("untouched");
-    cc::NodeCloneContext wrongRoot;
-    check(!cc::Prefab::instantiateCache(cache, wrongRoot, otherRoot.get()) && wrongRoot.getError() == Error::INVALID_REDIRECT_ROOT,
-          "registered source rejects an unregistered derived redirect");
-    check(otherRoot->getName() == "untouched" && otherRoot->getRefCount() == 1, "wrong redirect remains intact");
-    cc::Prefab::releaseCache(cache);
-    prefab.destruct();
 
     cc::Node host;
     auto *component = host.addComponent<WrongCloneComponent>();
@@ -432,6 +414,241 @@ void constructorOrderAndRetiredSource() {
     check(!cc::isObjectValid(script) && retiring.getComponents().empty() && script->getRefCount() == 1, "source retirement remains balanced after rollback");
     script->release();
 }
+void precollectedConstructionOrder() {
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        cc::Node earlier("earlier"), requested("requested");
+        std::vector<ccstd::string> order;
+        cc::NodeCloneContext::Adapter adapter;
+        adapter.data = &order;
+        adapter.createNode = [](void *data, const cc::Node *source, cc::NodeCloneContext &, bool &handled) {
+            static_cast<std::vector<ccstd::string> *>(data)->push_back(source->getName());
+            handled = true;
+            auto *node = new cc::Node();
+            node->addRef();
+            return node;
+        };
+        cc::NodeCloneContext graph(adapter);
+        check(graph.includeNode(&earlier), "precollect independent native root");
+        auto *node = graph.clone(&requested);
+        if (order != std::vector<ccstd::string>{"earlier", "requested"}) {
+            for (const auto &name : order) std::fprintf(stderr, "PRECOLLECT_CONSTRUCT %s\n", name.c_str());
+        }
+        check(node && order == std::vector<ccstd::string>{"earlier", "requested"}, "precollected roots preserve source discovery constructor order");
+        node->destroyImmediate();
+        node->release();
+    }
+}
+struct DiscoveryDependency final : cc::Component {
+    CC_DECLARE_COMPONENT_CLASS(DiscoveryDependency)
+    std::vector<const cc::Node *> references;
+    ccstd::string label;
+    inline static std::vector<ccstd::string> *constructionOrder{nullptr};
+    cc::Component *createCloneInstance() const override {
+        if (constructionOrder) constructionOrder->push_back(label);
+        return cc::Component::create<DiscoveryDependency>();
+    }
+    bool collectCloneDependencies(std::vector<const cc::Node *> &nodes) const override {
+        nodes.insert(nodes.end(), references.begin(), references.end());
+        return true;
+    }
+    bool copyCloneState(cc::Component &component, cc::NodeCloneContext &graph) const override {
+        if (!cc::Component::copyCloneState(component, graph)) return false;
+        auto &target = static_cast<DiscoveryDependency &>(component);
+        target.label = label;
+        for (const auto *node : references) target.references.push_back(graph.resolve(node));
+        return true;
+    }
+};
+CC_DEFINE_COMPONENT_CLASS(DiscoveryDependency, cc::Component);
+void sourceDiscovery() {
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        auto *root = new cc::Node("root");
+        root->addRef();
+        auto *a = new cc::Node("a"), *b = new cc::Node("b");
+        root->addChild(a);
+        root->addChild(b);
+        auto *rootData = root->addComponent<DiscoveryDependency>();
+        auto *aData = a->addComponent<DiscoveryDependency>();
+        auto *bData = b->addComponent<DiscoveryDependency>();
+        rootData->label = "root";
+        aData->label = "a";
+        bData->label = "b";
+        rootData->references = {a, b};
+        aData->references = {b, root};
+        bData->references = {a};
+        std::vector<ccstd::string> order;
+        DiscoveryDependency::constructionOrder = &order;
+        {
+            cc::NodeCloneContext graph;
+            auto *node = graph.clone(root);
+            check(node && order == std::vector<ccstd::string>{"b", "a", "root"}, "helper phases preserve component postorder with cyclic aliases");
+            check(node->getChildren().size() == 2 && node->getChildren()[0]->getName() == "a" && node->getChildren()[1]->getName() == "b", "helper-first discovery preserves visible child edges");
+            auto *aClone = node->getChildren()[0].get(), *bClone = node->getChildren()[1].get();
+            check(aClone->getComponent<DiscoveryDependency>()->references == std::vector<const cc::Node *>{bClone, node} && bClone->getComponent<DiscoveryDependency>()->references[0] == aClone, "helper aliases resolve to the one actual native instance");
+            node->destroyImmediate();
+            node->release();
+        }
+        DiscoveryDependency::constructionOrder = nullptr;
+        check(root->getRefCount() == 1 && a->getRefCount() == 1 && b->getRefCount() == 1, "discovery releases all source claims");
+        root->destroyImmediate();
+        root->release();
+        auto *cycleRoot = new cc::Node();
+        cycleRoot->addRef();
+        auto *cycleChild = new cc::Node();
+        cycleChild->addRef();
+        cycleRoot->_setChildren(&cycleChild, 1);
+        cycleChild->_setChildren(&cycleRoot, 1);
+        {
+            cc::NodeCloneContext graph;
+            check(!graph.clone(cycleRoot) && graph.getError() == cc::NodeCloneContext::Error::INVALID_SOURCE, "visible hierarchy cycles fail during discovery");
+        }
+        cycleRoot->_setChildren(nullptr, 0);
+        cycleChild->_setChildren(nullptr, 0);
+        check(cycleRoot->getRefCount() == 1 && cycleChild->getRefCount() == 1, "cyclic hierarchy rejection balances borrowed sources");
+        cycleRoot->destroyImmediate();
+        cycleChild->destroyImmediate();
+        cycleRoot->release();
+        cycleChild->release();
+    }
+    constexpr size_t DEPTH = 20000;
+    std::vector<cc::Node *> nodes;
+    for (size_t index = 0; index < DEPTH; ++index) {
+        auto *node = new cc::Node();
+        node->addRef();
+        if (!nodes.empty()) nodes.back()->_setChildren(&node, 1);
+        nodes.push_back(node);
+    }
+    {
+        cc::NodeCloneContext graph;
+        check(graph.includeNode(nodes[0]) && graph.getInstanceCount() == DEPTH, "deep source discovery does not consume the native call stack");
+    }
+    for (auto *node : nodes) node->_setChildren(nullptr, 0);
+    for (auto *node : nodes) {
+        check(node->getRefCount() == 1, "deep discovery claims balance");
+        node->destroyImmediate();
+        node->release();
+    }
+}
+void componentTopologyTransaction() {
+    using Topology = cc::NodeCloneTopology;
+    struct State {
+        cc::Node *node;
+        std::vector<cc::Component *> previous, next;
+        bool pending{true};
+        int failure{0};
+        int rollback{0};
+        bool restored{false};
+    };
+    for (int cycle = 0; cycle < 50; ++cycle)
+        for (int failure = 0; failure < 4; ++failure) {
+            cc::Node node;
+            std::vector<cc::Component *> components;
+            for (int index = 0; index < 5; ++index) components.push_back(cc::Component::create<cc::UIOpacity>());
+            State state{&node, {components[0], components[1], components[2]}, {components[0], components[3], components[4]}};
+            state.failure = failure;
+            for (auto *component : state.previous) check(node.attachComponent(component), "attach previous topology");
+            const Topology::Components projection{
+                &state,
+                [](void *data, bool &pending) { pending = static_cast<State *>(data)->pending; return true; },
+                [](void *data, uint32_t index, bool &inside, bool &equal) {
+                    const auto &state = *static_cast<State *>(data);
+                    inside = index < state.previous.size();
+                    equal = inside && index < state.next.size() && state.previous[index] == state.next[index];
+                    return true;
+                },
+                [](void *data, uint32_t prefix) {
+                    auto &state = *static_cast<State *>(data);
+                    for (size_t index = prefix; index < state.previous.size(); ++index)
+                        if (!state.node->removeComponent(state.previous[index])) return false;
+                    return true;
+                },
+                [](void *data, uint32_t index, bool &inside) {
+                    auto &state = *static_cast<State *>(data);
+                    inside = index < state.next.size();
+                    if (!inside) return true;
+                    if (index == 2 && state.failure == 1) return false;
+                    if (index == 1 && state.failure == 2) return false;
+                    return state.node->attachComponent(state.next[index]);
+                },
+                [](void *data) { return static_cast<State *>(data)->failure != 3; },
+                [](void *data) { ++static_cast<State *>(data)->rollback; },
+                [](void *data, uint32_t index) {
+                    auto &state = *static_cast<State *>(data);
+                    return state.node->removeComponent(state.next[index]);
+                },
+                [](void *data, uint32_t prefix) {
+                    auto &state = *static_cast<State *>(data);
+                    for (size_t index = prefix; index < state.previous.size(); ++index)
+                        if (!state.node->attachComponent(state.previous[index])) return false;
+                    return true;
+                },
+                [](void *data, bool restored) { static_cast<State *>(data)->restored = restored; }};
+            check(Topology::replaceComponents(projection) == (failure == 0), "component transaction completion follows projection results");
+            const auto &expected = failure ? state.previous : state.next;
+            check(std::equal(node.getComponents().begin(), node.getComponents().end(), expected.begin(), expected.end()) && components[0]->getNode() == &node, "prefix retained and failed suffix fully restored");
+            check(state.rollback == (failure ? 1 : 0) && state.restored == (failure != 0), "rollback executes once after mount or completion failure");
+            state.pending = false;
+            check(Topology::replaceComponents(projection) && std::equal(node.getComponents().begin(), node.getComponents().end(), expected.begin(), expected.end()), "no pending list leaves native topology unchanged");
+            for (auto *component : components) {
+                if (component->getNode()) node.removeComponent(component);
+                check(component->getRefCount() == 1, "component transaction balances native owners");
+                component->destroyImmediate();
+                component->release();
+            }
+        }
+}
+void sharedGraphKernel() {
+    using Program = cc::NodeCloneProgram;
+    struct State {
+        std::vector<int> trace;
+        bool invalidReference{false};
+        bool emptyMembers{false};
+        bool rejectAssignment{false};
+    } state;
+    const Program::Schema schema{
+        &state, 3,
+        [](void *, uint32_t object) -> size_t { return object == 2 ? 2 : object == 0 ? 1
+                                                                                     : 0; },
+        [](void *data, uint32_t object, uint32_t field) -> size_t {
+            if (static_cast<State *>(data)->emptyMembers) return 0;
+            return object == 2 && field == 0 ? 2 : 1;
+        },
+        [](void *data, uint32_t object, uint32_t field, uint32_t) -> uint32_t {
+            if (static_cast<State *>(data)->invalidReference && object == 2 && field == 1) return 99;
+            return object == 0 ? 2 : field == 0 ? 0
+                                                : 1;
+        }};
+    const Program::Adapter adapter{
+        &state,
+        [](void *data, uint32_t object) { static_cast<State *>(data)->trace.push_back(100 + object); return true; },
+        [](void *data, uint32_t object, uint32_t field) { static_cast<State *>(data)->trace.push_back(200 + object * 10 + field); return true; },
+        [](void *data, uint32_t object, uint32_t field, uint32_t member) {
+            auto &state = *static_cast<State *>(data);
+            state.trace.push_back(300 + object * 100 + field * 10 + member);
+            return !state.rejectAssignment;
+        }};
+    const std::vector<int> expected{102, 220, 100, 200, 300, 500, 501, 221, 101, 510};
+    for (int cycle = 0; cycle < 50; ++cycle) {
+        state.trace.clear();
+        check(Program::execute(schema, adapter, 2) && state.trace == expected, "shared kernel preserves nonzero root, cycles, repeated references and prepared receiver");
+    }
+    state.trace.clear();
+    state.invalidReference = true;
+    check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>(expected.begin(), expected.begin() + 8), "invalid dependency stops after earlier observable assignments");
+    state.invalidReference = false;
+    state.emptyMembers = true;
+    state.trace.clear();
+    check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>{102, 220}, "empty field is rejected after preparation and before dependencies");
+    state.emptyMembers = false;
+    state.rejectAssignment = true;
+    state.trace.clear();
+    check(!Program::execute(schema, adapter, 2) && state.trace == std::vector<int>(expected.begin(), expected.begin() + 5),
+          "first failed assignment stops the shared kernel at the failing member");
+    auto invalid = schema;
+    invalid.objects = 0;
+    state.trace.clear();
+    check(!Program::execute(invalid, adapter) && !Program::execute(schema, adapter, 3) && state.trace.empty(), "invalid schema and root never construct");
+}
 } // namespace
 int main() {
     check(!se::ScriptEngine::getInstance()->isValid(), "no VM");
@@ -456,6 +673,10 @@ int main() {
         adapterConstruction();
         constructorOrderAndRetiredSource();
     }
+    precollectedConstructionOrder();
+    sourceDiscovery();
+    componentTopologyTransaction();
+    sharedGraphKernel();
     check(frame->getRefCount() == 1 && material->getRefCount() == 1 && atlas->getRefCount() == 1, "all graph references released");
     atlas->release();
     material->release();

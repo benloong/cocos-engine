@@ -16,7 +16,6 @@
 #include "core/assets/BufferAsset.h"
 #include "core/assets/EffectAsset.h"
 #include "core/assets/ImageAsset.h"
-#include "core/assets/Prefab.h"
 #include "2d/assets/SpriteFrame.h"
 #include "2d/assets/SpriteAtlas.h"
 #include "2d/assets/Font.h"
@@ -160,9 +159,6 @@
 %attribute(cc::Asset, bool, isDefault, isDefault);
 %attribute(cc::Asset, uint32_t, refCount, getAssetRefCount);
 %rename(getAssetRefCount) cc::Asset::getAssetRefCount() const;
-%attribute(cc::Prefab, cc::Node*, data, getData, setData);
-%attribute(cc::Prefab, cc::Prefab::OptimizationPolicy, optimizationPolicy, getOptimizationPolicy, setOptimizationPolicy);
-%attribute(cc::Prefab, bool, persistent, isPersistent, setPersistent);
 
 %attribute(cc::ImageAsset, cc::PixelFormat, format, getFormat, setFormat);
 %attribute(cc::ImageAsset, ccstd::string&, url, getUrl, setUrl);
@@ -295,8 +291,6 @@
 }
 %include "core/assets/SceneAsset.h"
 %clear cc::Scene *;
-%ignore cc::Prefab::compileCreateFunction;
-%include "core/assets/Prefab.h"
 %include "core/assets/TextAsset.h"
 %ignore cc::SpriteFrame::getRevision;
 %include "2d/assets/SpriteFrame.h"

@@ -252,27 +252,6 @@ bool NodeCloneContext::clearTargetTopology(const NodePair &pair) {
     return true;
 }
 
-bool NodeCloneContext::prepareResult(Node *root) {
-    std::vector<Node *> pending{root};
-    std::unordered_set<Node *> visited;
-    while (!pending.empty()) {
-        auto *node = pending.back();
-        pending.pop_back();
-        if (!node || !node->getRefCount() || !isObjectValid(node, true) || !visited.insert(node).second) {
-            _error = Error::COPY_FAILED;
-            return false;
-        }
-        if (!containsInstance(node) && !bindInstance(reserveInstances(1), node, true)) return false;
-        for (Component *component : node->getComponents()) {
-            if (!containsInstance(component) && !bindInstance(reserveInstances(1), component, true)) return false;
-        }
-        _preparedNodes.push_back(node);
-        const auto &children = node->getChildren();
-        for (auto child = children.rbegin(); child != children.rend(); ++child) pending.push_back(child->get());
-    }
-    return true;
-}
-
 Node *NodeCloneContext::cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize, Node *rootToRedirect) {
     if (_used) return nullptr;
     _used = true;
