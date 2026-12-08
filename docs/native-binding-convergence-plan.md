@@ -966,6 +966,10 @@ Windows Release 复跑 39 项主表。36 项与冻结 Web 基线一致，3 项�
 
 独立 C++ 夹具已移除废弃的子节点拓扑导入用例，保留现行组件列表事务及其回滚。Windows Release 的 Native 启用和回退配置均完成纯 C++ 图复制与三种 Native 缓存策略共 150 轮验收，两端均未创建脚本 VM。历史脚本适配夹具只在回退配置运行。Prefab 的脚本实例化和组装仍由 JSB 负责。[独立夹具验收](acceptance/native-r7-20261207/prefab-core-fixture.json)
 
+`3bc99ac639` 收口正式包的 Scene／Prefab 调用链。Scene 仍经 JSB 组装后交给 Native Director 提交。Prefab 的缓存编译现在直接在 `prefab.jsb.ts` 捕获模板并创建工厂，现有 `compileCreateFunction` 的 SWIG 入口只接收成品工厂并登记 Native 缓存持有。移除了 `NativePrefabPlan` 发起的脚本克隆、工厂执行及组装回调。`Prefab::instantiate` 仅保留 C++ 图复制路径，JSB 持有的缓存工厂不会从该路径执行。
+
+Windows Release 复验 Scene／Prefab 加载、重入、原始异常、缓存持有与回收、VM 重建及实窗 14 项检查。独立 C++ 夹具覆盖 3 种 Native 缓存策略共 150 轮，未创建脚本 VM。39 项主表中 36 项与冻结 Web 基线一致，3 项两端均缺夹具入口。正式包的 102 个非空帧及 101 个帧间区间均为零引擎 JS、零 VM API 入口。Asset SWIG 生成文件独立重生成后逐字节一致。[分层收口验收](acceptance/native-r7-20261207/prefab-jsb-boundary.json)
+
 #### R7 历史检查点
 
 以下日期段记录此前批次的做法和证据。提及的旧包入口、兼容分派和旧播放器验证均不进入现行发布合同。
