@@ -372,26 +372,6 @@ bool describeRuntimeViews(const std::vector<se::Value> &getters, se::Value &desc
 bool hasNativeNodeShell() { return !runtimeGetters.empty(); }
 bool hasNativeNodeCleanup() { return hasNativeNodeShell(); }
 
-bool getPendingNativeNodeChildrenView(Node* node, se::Value& value) {
-    value.setUndefined();
-    auto* owner = wrapper(node);
-    if (!owner) return true;
-    se::Value pending;
-    if (!shell.read(owner, "pending", pending)) return false;
-    value = pending.isObject() ? se::Value(pending.toObject(), true) : pending;
-    return true;
-}
-
-bool finishNativeNodeChildrenView(Node* node, const se::Value& value) {
-    auto* owner = wrapper(node);
-    if (!owner) return true;
-    se::Value pending;
-    if (!shell.read(owner, "pending", pending)) return false;
-    const bool same = pending.isObject() ? value.isObject() && pending.toObject()->strictEquals(value.toObject())
-                                        : pending.getType() == value.getType();
-    return !same || shell.write(owner, "pending", se::Value::Undefined);
-}
-
 bool getNativeNodeProcessor(Node* node, se::Value& value) {
     value.setUndefined();
     auto *owner = wrapper(node);
@@ -600,8 +580,6 @@ bool hasNativeNodeShell() { return false; }
 bool hasNativeNodeCleanup() { return false; }
 bool registerNativeNodeShell(se::Object*, void (*)(Node*)) { return false; }
 bool synchronizeNativeChildren(Node*) { return true; }
-bool getPendingNativeNodeChildrenView(Node*, se::Value&) { return false; }
-bool finishNativeNodeChildrenView(Node*, const se::Value&) { return false; }
 bool getNativeNodeProcessor(Node*, se::Value&) { return false; }
 void synchronizeNativeParent(Node*) {}
 void synchronizeNativeScene(Node*) {}

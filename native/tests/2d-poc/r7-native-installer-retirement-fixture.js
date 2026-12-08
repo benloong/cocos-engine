@@ -151,19 +151,72 @@ runCCObjectLifecycleCase = function (cc, caseName) {
         const retry = cc.instantiate(prefab);
         const retried = retry !== clone && retry.layer === root.layer && retry._prefab.asset === prefab
             && prefab._instantiatedTimes === count + 1;
+        const cachedFromNative = nativePrefabPlanClaim('instantiatePrefab', prefab);
+        const nativeCacheAssembled = cachedFromNative.children.length === 1
+            && cachedFromNative.children[0].name === child.name
+            && cachedFromNative.getComponent(cc.UIOpacity).opacity === 73
+            && cachedFromNative._prefab.root === cachedFromNative;
+        cachedFromNative.destroy();
+        const internal = cc.cclegacy.internal;
+        const assemble = internal.commitNativePrefabAssembly;
+        const beforeCachedFailure = prefab._instantiatedTimes;
+        let failedResult;
+        let cachedOriginal = false;
+        internal.commitNativePrefabAssembly = (node) => {
+            assemble(node);
+            if (node !== root) {
+                failedResult = node;
+                throw failure;
+            }
+        };
+        try {
+            nativePrefabPlanClaim('instantiatePrefab', prefab);
+        } catch (error) {
+            cachedOriginal = error === failure;
+        } finally {
+            internal.commitNativePrefabAssembly = assemble;
+        }
+        const cachedRollback = cachedOriginal && failedResult && !cc.isValid(failedResult)
+            && prefab._instantiatedTimes === beforeCachedFailure && cc.cclegacy.game._isCloning === previous;
+        const cachedRetry = nativePrefabPlanClaim('instantiatePrefab', prefab);
+        const cachedRecovered = cachedRetry.children.length === 1 && cachedRetry._prefab.root === cachedRetry;
+        cachedRetry.destroy();
         const directChild = new cc.Node('direct staged child');
         directChild._parent = root;
-        root._children = [child, directChild];
         prefab.optimizationPolicy = cc.Prefab.OptimizationPolicy.SINGLE_INSTANCE;
+        const failedChildren = [child, directChild];
+        Object.defineProperty(failedChildren, '1', {
+            configurable: true,
+            get () { throw failure; },
+        });
+        root._children = failedChildren;
+        const beforeNative = prefab._instantiatedTimes;
+        let nativeOriginal = false;
+        try {
+            nativePrefabPlanClaim('instantiatePrefab', prefab);
+        } catch (error) {
+            nativeOriginal = error === failure;
+        }
+        const nativeRestored = prefab._instantiatedTimes === beforeNative && cc.cclegacy.game._isCloning === previous;
+        Object.defineProperty(failedChildren, '1', { value: directChild, writable: true, configurable: true });
+        const directFromNative = nativePrefabPlanClaim('instantiatePrefab', prefab);
+        const nativeRetry = directFromNative.children.length === 2
+            && directFromNative.children[1].name === directChild.name
+            && prefab._instantiatedTimes === beforeNative + 1;
+        directFromNative.destroy();
+        const third = new cc.Node('script staged child');
+        third._parent = root;
+        root._children = [child, directChild, third];
         const direct = cc.instantiate(prefab);
-        const directAssembled = direct.children.length === 2 && direct.children[1] !== directChild
-            && direct.children[1].name === directChild.name;
+        const directAssembled = direct.children.length === 3 && direct.children[2] !== third
+            && direct.children[2].name === third.name;
         direct.destroy();
         retry.destroy();
         clone.destroy();
         root.destroy();
         prefab.destroy();
-        const trace = [cached, projected, original, recovered, retried, directAssembled];
+        const trace = [cached, projected, original, recovered, retried, nativeCacheAssembled,
+            cachedRollback, cachedRecovered, nativeOriginal, nativeRestored, nativeRetry, directAssembled];
         if (!trace.every(Boolean)) throw new Error(JSON.stringify(trace));
         return { case: caseName, status: 'observed', trace, states: {} };
     }

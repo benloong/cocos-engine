@@ -460,7 +460,6 @@ export function commitNativeNodeAssembly (root: Node): void {
 }
 
 if (nativeComponentAPI) {
-    cclegacy.internal.commitNativeComponentAssembly = commitComponents;
     // Each deserialize call owns its scope, including reentrant asset loads.
     NodeCls._withComponentRestore = function (restore) {
         const outer = restoringNodes;

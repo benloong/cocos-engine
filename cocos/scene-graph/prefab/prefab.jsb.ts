@@ -38,6 +38,11 @@ type PrefabAssemblyState = Pick<LegacyPrefab, 'data' | 'optimizationPolicy' | '_
 };
 type PrefabWithTemplate = LegacyPrefab & { _templateData?: unknown };
 
+// Native clone and cache callers delegate pending script graph assembly here.
+legacyCC.internal.commitNativePrefabAssembly = (root: unknown): void => {
+    if (root instanceof Node) commitNativeNodeAssembly(root);
+};
+
 Object.defineProperties(type.prototype, {
     constructor: { ...native.constructor, value: Prefab },
     data: {
@@ -60,8 +65,6 @@ Object.defineProperties(type.prototype, {
         ...descriptors.compileCreateFunction,
         value (this: LegacyPrefab): void {
             if (SUPPORT_JIT) {
-                const root = native.data.get!.call(this);
-                if (root instanceof Node) commitNativeNodeAssembly(root);
                 native.compileCreateFunction.value.call(this);
             }
         },

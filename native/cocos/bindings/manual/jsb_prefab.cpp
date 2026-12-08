@@ -38,7 +38,6 @@
     #include "core/data/Object.h"
     #include "core/scene-graph/Node.h"
     #include "core/scene-graph/NodeCloneContext.h"
-    #include "core/scene-graph/NodeCloneTopology.h"
     #include "core/scene-graph/NodeScriptTransformState.h"
     #include "bindings/jswrapper/MappingUtils.h"
     #include "core/assets/PrefabCacheClaim.h"
@@ -229,10 +228,10 @@ bool colorValue(const Arguments &arguments, Value &result) {
     return legacy.isObject() && get(js(legacy), "Color", type) && construct(type, arguments, type, result);
 }
 bool loopLength(Value list, uint32_t index, bool& inside);
-bool restoreCommit(Value node) {
+bool commitPrefabAssembly(Value node) {
     Value internal, commit, ignored;
     return legacy.isObject() && get(js(legacy), "internal", internal) &&
-           get(internal, "commitNativeComponentAssembly", commit) && call(commit, undefined(), {node}, ignored);
+           get(internal, "commitNativePrefabAssembly", commit) && call(commit, undefined(), {node}, ignored);
 }
 bool loopLength(Value list, uint32_t index, bool& inside) {
     Value length;
@@ -742,44 +741,6 @@ bool copyNativeCloneComponent(void* data, const cc::Component* source, cc::Compo
     if ((cc::Component::cast<cc::Toggle>(target) || cc::Component::cast<cc::ToggleContainer>(target)) && !nativeCloneMetadata(from, to, "checkEvents", binding)) return false;
     return true;
 }
-bool prepareNativeCloneSource(cc::Node* node) {
-    se::Value pending;
-    const cc::NodeCloneTopology::Projection projection{
-        &pending,
-        [](void* data, cc::Node* node, bool& staged) {
-            auto& pending = *static_cast<se::Value*>(data);
-            if (!cc::bindings::getPendingNativeNodeChildrenView(node, pending)) return false;
-            staged = !pending.isUndefined();
-            return true;
-        },
-        [](void* data, cc::Node*, uint32_t index, bool& inside, cc::Node*& node) {
-            const auto& pending = *static_cast<se::Value*>(data);
-            if (!pending.isObject()) return true;
-            auto *array = pending.toObject();
-            uint32_t length = 0;
-            if (!array->isArray() || !array->getArrayLength(&length)) return fail("Invalid staged Node children");
-            inside = index < length;
-            if (!inside) return true;
-            se::Value child;
-            if (!array->getArrayElement(index, &child)) return false;
-            node = cc::bindings::boundNode(child);
-            return node || fail("Invalid Node in staged children");
-        },
-        [](void* data, cc::Node* node) { return cc::bindings::finishNativeNodeChildrenView(node, *static_cast<se::Value*>(data)); },
-        [](void*, cc::Node* node) {
-            const auto source = nativeCloneSource(node);
-            return !source->IsObject() || restoreCommit(source);
-        }};
-    using Error = cc::NodeCloneTopology::Error;
-    switch (cc::NodeCloneTopology::import(node, projection)) {
-        case Error::NONE: return true;
-        case Error::REPEATED_NODE: return fail("Invalid repeated Node in staged hierarchy");
-        case Error::REPEATED_CHILD: return fail("Invalid repeated Node in staged children");
-        case Error::INVALID_NODE: return fail("Invalid Node in staged children");
-        case Error::PROJECTION_FAILED: return false;
-    }
-    return false;
-}
 bool cloneNativeNode(const se::Value &source, cc::Node *node, Value &result) {
     if (source.toObject()->_getClass() != __jsb_cc_Node_class) return fail("Invalid native Node clone source");
     NativeCloneBinding binding(js(source));
@@ -881,7 +842,7 @@ cc::CCObject* prefabNativeObject(Value value) {
 cc::Node* prepareNativePrefabNode(Value value) {
     auto* node = prefabNode(value);
     if (!node) return nullptr;
-    if (!prepareNativeCloneSource(node)) return nullptr;
+    if (!commitPrefabAssembly(value)) return nullptr;
     node->addRef();
     return node;
 }
@@ -1002,8 +963,9 @@ cc::Node* runScopedCloneOperation(cc::Prefab* prefab, cc::NodeCloneContext& grap
     return result;
 }
 cc::Node* cloneNativeGraph(cc::Node* source, cc::NodeCloneContext& graph) {
-    if (!prepareNativeCloneSource(source)) return nullptr;
-    NativeCloneBinding binding(nativeCloneSource(source));
+    const auto wrapper = nativeCloneSource(source);
+    if (!commitPrefabAssembly(wrapper)) return nullptr;
+    NativeCloneBinding binding(wrapper);
     binding.context = &graph;
     v8::TryCatch catcher(isolate());
     auto* result = graph.cloneWithAdapter(source, {&binding, nullptr, nullptr, prepareNativeClone, copyNativeCloneNode, copyNativeCloneComponent, createNativeCloneNode});
@@ -1167,7 +1129,7 @@ bool compileNativePrefab(cc::Prefab *prefab, bool &handled) {
     if (wrapper) {
         se::Value source;
         if (!wrapper->getProperty("data", &source) || !source.isObject() ||
-            !captureNativePrefab(js(source), function)) return false;
+            !commitPrefabAssembly(js(source)) || !captureNativePrefab(js(source), function)) return false;
         se::Value creation;
         root(function, creation);
         if (!wrapper->setProperty("_createFunction", creation)) return false;
@@ -1176,7 +1138,8 @@ bool compileNativePrefab(cc::Prefab *prefab, bool &handled) {
         cc::bindings::synchronizeNativePrefabCache(prefab);
         return prefab->getCache() != nullptr;
     }
-    if (!captureNativePrefab(nativeCloneSource(prefab->getData()), function)) return false;
+    const auto source = nativeCloneSource(prefab->getData());
+    if (!commitPrefabAssembly(source) || !captureNativePrefab(source, function)) return false;
     // A C++-only Asset has no script property retaining its function. Its
     // cache claim is an external native root until the Asset retires it.
     {
