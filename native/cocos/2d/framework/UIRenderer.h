@@ -90,8 +90,8 @@ public:
     void setPriority(int32_t priority);
     int32_t getPriority() const { return _priority; }
 
-    void setSrcBlendFactor(uint32_t factor) { _srcBlendFactor = factor; }
-    void setDstBlendFactor(uint32_t factor) { _dstBlendFactor = factor; }
+    void setSrcBlendFactor(uint32_t factor);
+    void setDstBlendFactor(uint32_t factor);
     uint32_t getSrcBlendFactor() const { return _srcBlendFactor; }
     uint32_t getDstBlendFactor() const { return _dstBlendFactor; }
     void markForUpdateRenderData(bool enabled = true) {
@@ -134,6 +134,7 @@ protected:
     bool copyCloneState(Component &target, NodeCloneContext &context) const override;
 
 private:
+    void applyBlendFactors();
     mutable RenderEntity *_baseEntity{nullptr}; // Allocated only by the base implementation.
     friend class UIRendererManager;
     int32_t _internalId{-1};

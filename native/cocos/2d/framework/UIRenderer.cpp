@@ -70,6 +70,7 @@ void UIRenderer::updateRenderer() {
 }
 
 void UIRenderer::onEnable() {
+    applyBlendFactors();
     if (_baseEntity) _baseEntity->setEnabled(true);
     auto &manager = UIRendererManager::getInstance();
     manager.addRenderer(this);
@@ -101,6 +102,7 @@ void UIRenderer::setColorRGBA(float red, float green, float blue, float alpha) {
 void UIRenderer::setMaterial(Material *material) {
     setSharedMaterial(material, 0);
     _useBuiltinMaterial = !material;
+    if (isEnabledInHierarchy()) applyBlendFactors();
     onMaterialChanged();
 }
 
@@ -120,8 +122,45 @@ void UIRenderer::setSharedMaterial(Material *material, uint32_t index, bool forc
     _materials[index] = retained;
     if (index == 0) {
         _material = retained;
+        if (isEnabledInHierarchy()) applyBlendFactors();
     }
     onMaterialChanged();
+}
+
+void UIRenderer::setSrcBlendFactor(uint32_t factor) {
+    if (_srcBlendFactor == factor) return;
+    _srcBlendFactor = factor;
+    if (isEnabledInHierarchy()) applyBlendFactors();
+}
+
+void UIRenderer::setDstBlendFactor(uint32_t factor) {
+    if (_dstBlendFactor == factor) return;
+    _dstBlendFactor = factor;
+    if (isEnabledInHierarchy()) applyBlendFactors();
+}
+
+void UIRenderer::applyBlendFactors() {
+    auto *material = getRenderMaterial();
+    if (!material || material->getPasses()->empty()) return;
+    const auto *blendState = material->getPasses()->front()->getBlendState();
+    if (blendState->targets.empty()) return;
+    const auto src = static_cast<gfx::BlendFactor>(_srcBlendFactor);
+    const auto dst = static_cast<gfx::BlendFactor>(_dstBlendFactor);
+    const auto &target = blendState->targets.front();
+    if (target.blendSrc == src && target.blendDst == dst) return;
+
+    auto *instance = getMaterialInstance();
+    if (!instance) return;
+    BlendStateInfo state;
+    state.fromGFXBlendState(*blendState);
+    auto &overrideTarget = state.targets->front();
+    overrideTarget.blend = true;
+    overrideTarget.blendSrc = src;
+    overrideTarget.blendDst = dst;
+    overrideTarget.blendDstAlpha = gfx::BlendFactor::ONE_MINUS_SRC_ALPHA;
+    PassOverrides overrides;
+    overrides.blendState = state;
+    instance->overridePipelineStates(overrides, 0);
 }
 
 Material *UIRenderer::getSharedMaterial(uint32_t index) const {

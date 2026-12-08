@@ -133,7 +133,6 @@
 %ignore cc::Sprite::getRenderEntity;
 %ignore cc::Label::setUITransform;
 %ignore cc::Label::getRenderEntity;
-%ignore cc::Label::getCacheMode;
 %ignore cc::Label::getContentWidth;
 %ignore cc::Label::getContentHeight;
 %ignore cc::Label::measureUnwrappedText;
@@ -445,7 +444,25 @@ public:
 %import "2d/assets/TTFFont.h"
 %import "2d/assets/BitmapFont.h"
 %include "2d/components/Sprite.h"
+%define UI_COLOR_RESULT
+    se::HandleObject color(se::Object::createPlainObject());
+    color->setProperty("r", se::Value(value.r));
+    color->setProperty("g", se::Value(value.g));
+    color->setProperty("b", se::Value(value.b));
+    color->setProperty("a", se::Value(value.a));
+    s.rval().setObject(color);
+%enddef
+%typemap(out) const cc::Color &getOutlineColor, const cc::Color &getShadowColor {
+    const auto &value = *$1;
+    UI_COLOR_RESULT
+}
 %include "2d/components/Label.h"
+%clear const cc::Color &getOutlineColor, const cc::Color &getShadowColor;
 %include "2d/components/RichText.h"
+%typemap(out) cc::Color getFillColor, cc::Color getStrokeColor {
+    const auto &value = $1;
+    UI_COLOR_RESULT
+}
 %include "2d/components/Graphics.h"
+%clear cc::Color getFillColor, cc::Color getStrokeColor;
 %include "2d/components/Mask.h"

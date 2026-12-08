@@ -74,6 +74,8 @@ public:
     const std::string &getFontFamily() const { return _fontFamily; }
     void setFontFamily(const std::string &family);
     FontAsset *getFontAsset() const { return _fontAsset.get(); }
+    bool isUsingSystemFont() const { return _useSystemFont; }
+    void setUseSystemFont(bool enabled);
     float getFontSize() const { return _fontSize; }
     float getLineHeight() const { return _lineHeight; }
     bool getEnableWrapText() const { return _wrap; }
@@ -136,13 +138,10 @@ public:
     void setShadowColor(const Color &color);
     void setShadowBlur(float blur);
     void setShadowOffset(float x, float y);
-#ifndef SWIG
-    // Native binding views read the authoritative style after graph copying.
     const Color &getOutlineColor() const { return _outlineColor; }
     const Color &getShadowColor() const { return _shadowColor; }
     float getShadowOffsetX() const { return _shadowOffsetX; }
     float getShadowOffsetY() const { return _shadowOffsetY; }
-#endif
     SpriteFrame *getTTFSpriteFrame() const { return _ttfFrame.get(); }
     Texture2D *getLetterTexture();
     void setLetterTexture(Texture2D *texture);
@@ -234,6 +233,7 @@ private:
     std::string _string{"label"};
     std::string _font{"40px Arial"};
     std::string _fontFamily{"Arial"};
+    bool _useSystemFont{true};
     bool _isBold{false};
     bool _isItalic{false};
     bool _isUnderline{false};

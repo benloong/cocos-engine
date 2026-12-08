@@ -42,7 +42,7 @@ public:
     }
     void circle(double x, double y, double r) { _geometry.circle(x, y, r); }
     void ellipse(double x, double y, double rx, double ry) { _geometry.ellipse(x, y, rx, ry); }
-    void arc(double x, double y, double r, double start, double end, bool ccw) { _geometry.arc(x, y, r, start, end, ccw); }
+    void arc(double x, double y, double r, double start = 0, double end = 6.283185307, bool ccw = false) { _geometry.arc(x, y, r, start, end, ccw); }
     void roundRect(double x, double y, double w, double h, double r) { _geometry.roundRect(x, y, w, h, r); }
     void bezierCurveTo(double a, double b, double c, double d, double x, double y) { _geometry.bezierCurveTo(a, b, c, d, x, y); }
     void quadraticCurveTo(double a, double b, double x, double y) { _geometry.quadraticCurveTo(a, b, x, y); }
@@ -62,6 +62,8 @@ public:
     void setLineJoin(int value) { _geometry.lineJoin = static_cast<GraphicsGeometry::LineJoin>(value); }
     void setLineCap(int value) { _geometry.lineCap = static_cast<GraphicsGeometry::LineCap>(value); }
     void setMiterLimit(double value) { _geometry.miterLimit = value; }
+    Color getFillColor() const;
+    Color getStrokeColor() const;
     void setFillColor(const Color &color);
     void setStrokeColor(const Color &color);
     RenderEntity *getRenderEntity() const override { return _mesh.getEntity(); }

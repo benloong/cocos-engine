@@ -42,6 +42,7 @@
 #include "core/assets/AssetEnum.h"
 #include "core/assets/Texture2D.h"
 #include "core/scene-graph/Node.h"
+#include "gfx-base/GFXDevice.h"
 #include "platform/interfaces/modules/canvas/CanvasRenderingContext2D.h"
 #if CC_PLATFORM == CC_PLATFORM_WINDOWS
 #include <charconv>
@@ -239,7 +240,13 @@ LetterAtlas &Label::acquireLetterAtlas() {
 }
 
 Texture2D *Label::getLetterTexture() {
-    return _cacheMode == 2 ? acquireLetterAtlas().getTexture() : nullptr;
+    if (_cacheMode != 2 || _bitmapFont) return nullptr;
+    auto &atlas = acquireLetterAtlas();
+    if (!atlas.getTexture() && gfx::Device::getInstance()) {
+        auto texture = IntrusivePtr<Texture2D>(ccnew Texture2D());
+        atlas.setTexture(texture.get());
+    }
+    return atlas.getTexture();
 }
 
 void Label::setLetterTexture(Texture2D *texture) {
@@ -265,6 +272,8 @@ void Label::invokeOnLoad() {
 }
 
 void Label::onEnable() {
+    if (!_fontAsset) _useSystemFont = true;
+    if (_useSystemFont && _fontFamily.empty()) setFontFamily("Arial");
     _entity->setEnabled(true);
     if (!_bitmapFont && !_bitmapAtlas && _cacheMode != 2) ensureTTFFrame();
     UIRenderer::onEnable();
@@ -321,12 +330,21 @@ void Label::setString(const std::string &text) {
 }
 
 void Label::setFontAsset(FontAsset *font) {
+    _useSystemFont = font == nullptr;
     if (_fontAsset == font) return;
     if (_fontAsset) _fontAsset->off(_fontChanged);
     _fontAsset = font;
     if (font) _fontChanged = font->on<FontAsset::FontChanged>([this](FontAsset *) { markRenderDirty(); });
     _fontAssetRevision = font ? font->getRevision() : 0;
     applyFontAsset();
+}
+
+void Label::setUseSystemFont(bool enabled) {
+    if (enabled) {
+        setFontAsset(nullptr);
+    } else {
+        _useSystemFont = false;
+    }
 }
 void Label::syncFontAsset() {
     if (_fontAsset && _fontAssetRevision != _fontAsset->getRevision()) {
@@ -1316,6 +1334,7 @@ bool Label::copyCloneState(Component &value, NodeCloneContext &context) const {
     target._shadowOffsetX = _shadowOffsetX;
     target._shadowOffsetY = _shadowOffsetY;
     target.setFontAsset(_fontAsset.get());
+    target._useSystemFont = _useSystemFont;
     target.setColor(_color);
     target.setPriority(_priority);
     return true;

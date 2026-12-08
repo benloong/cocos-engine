@@ -70,6 +70,14 @@ Material *Graphics::getBuiltinMaterial() const {
     auto *resources = BuiltinResMgr::getInstance();
     return resources ? resources->get<Material>(ccstd::string("ui-graphics-material")) : nullptr;
 }
+Color Graphics::getFillColor() const {
+    const auto &color = _geometry.fillColor;
+    return Color(color[0] * 255.F, color[1] * 255.F, color[2] * 255.F, color[3] * 255.F);
+}
+Color Graphics::getStrokeColor() const {
+    const auto &color = _geometry.strokeColor;
+    return Color(color[0] * 255.F, color[1] * 255.F, color[2] * 255.F, color[3] * 255.F);
+}
 void Graphics::setFillColor(const Color &color) { _geometry.fillColor = {color.r / 255.F, color.g / 255.F, color.b / 255.F, color.a / 255.F}; }
 void Graphics::setStrokeColor(const Color &color) { _geometry.strokeColor = {color.r / 255.F, color.g / 255.F, color.b / 255.F, color.a / 255.F}; }
 void Graphics::geometryChanged() {
