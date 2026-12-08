@@ -11,7 +11,7 @@ namespace cc::bindings {
 
 // Internal callers can retain a factory-backed Native cache without a JS root.
 Prefab::Cache *retainNativePrefabPlan(const se::Value &factory);
-bool invokeNativePrefabPlan(Prefab::Cache *cache, const se::Value &redirect, se::Value &result);
-bool registerNativePrefabRuntime();
+bool retainPrefabFactory(Prefab *prefab, const se::Value &factory);
+bool registerNativePrefabCache();
 
 } // namespace cc::bindings

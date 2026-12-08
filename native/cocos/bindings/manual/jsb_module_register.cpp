@@ -196,9 +196,7 @@ bool jsb_register_all_modules() {
 #if defined(CC_NATIVE_DIRECTOR) && SCRIPT_ENGINE_TYPE == SCRIPT_ENGINE_V8
     se->addRegisterCallback(remember_native_pointer_transform_methods);
 #endif
-#if defined(CC_NATIVE_DIRECTOR)
-    se->addRegisterCallback([](se::Object *) { return cc::bindings::registerNativePrefabRuntime(); });
-#endif
+    se->addRegisterCallback([](se::Object *) { return cc::bindings::registerNativePrefabCache(); });
 #if defined(CC_NATIVE_COMPONENT_API)
     se->addRegisterCallback(cc::bindings::registerSpriteConstructor);
 #endif

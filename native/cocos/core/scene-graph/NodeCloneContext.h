@@ -140,7 +140,7 @@ private:
     bool bindInstance(size_t index, CCObject *object, bool retain);
     Node *cloneGraph(const Node *source, bool dontSyncChildPrefab, bool initialize, Node *rootToRedirect = nullptr);
     bool clearTargetTopology(const NodePair &pair);
-    bool prepareResult(Node *root, bool (*prepare)(Node *));
+    bool prepareResult(Node *root);
     CCObject *mapped(const CCObject *source) const;
     Adapter _adapter;
     void *_snapshotMetadata{nullptr};

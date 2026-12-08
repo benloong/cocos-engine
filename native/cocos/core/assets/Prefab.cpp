@@ -251,24 +251,12 @@ Node *Prefab::instantiateCache(Cache *cache, NodeCloneContext &context, Node *ro
     if (cache->root) return context.cloneGraph(cache->root, false, true, rootToRedirect);
 
     context._used = true;
-    return finishScriptClone(cache->instantiate(cache, context), context, true);
-}
-
-Node *Prefab::finishScriptClone(Node *result, NodeCloneContext &context, bool assemble) {
+    auto *result = cache->instantiate(cache, context);
     if (!result) return nullptr;
     IntrusivePtr<Node> owned;
     if (result->getRefCount()) owned.swap(&result);
     auto *node = owned ? owned.get() : result;
-    if (assemble && _scriptRuntime && _scriptRuntime->assemble) {
-        // Keep the cache result in the rollback set before its shell restores
-        // staged links. The adapter may fail before the graph can be traversed.
-        if (!owned || !isObjectValid(node, true)) return nullptr;
-        if (!context.containsInstance(node) && !context.bindInstance(context.reserveInstances(1), node, true)) return nullptr;
-        context._preparedNodes.push_back(node);
-        if (!_scriptRuntime->assemble(node)) return nullptr;
-        context._preparedNodes.pop_back();
-    }
-    if (!context.prepareResult(node, _scriptRuntime ? _scriptRuntime->prepare : nullptr)) return nullptr;
+    if (!context.prepareResult(node)) return nullptr;
     node->onBatchCreated(false);
     context._committed = true;
     if (owned) owned.swap(&result);
@@ -277,14 +265,6 @@ Node *Prefab::finishScriptClone(Node *result, NodeCloneContext &context, bool as
 
 bool Prefab::compileCreateFunction() {
     if (!isObjectValid(this)) return false;
-    if (_scriptRuntime && _scriptRuntime->compile) {
-        IntrusivePtr<Prefab> owner(getRefCount() ? this : nullptr);
-        bool handled = false;
-        const bool compiled = _scriptRuntime->compile(this, handled) && isObjectValid(this);
-        if (handled) return compiled;
-        NodeCloneContext capture;
-        return compileCreateFunction(capture, nullptr, nullptr);
-    }
     NodeCloneContext capture;
     return compileCreateFunction(capture, nullptr, nullptr);
 }
@@ -335,30 +315,21 @@ Node *Prefab::instantiate(NodeCloneContext &context) {
     // Native callers may use a stack Asset. Retain only an existing heap
     // ownership claim across script constructors and reentrant callbacks.
     IntrusivePtr<Prefab> owner(getRefCount() ? this : nullptr);
-    const auto operation = [](Prefab *prefab, NodeCloneContext &graph) { return prefab->instantiateGraph(graph); };
-    auto *result = _scriptRuntime && _scriptRuntime->run && !context.hasAdapter() ? _scriptRuntime->run(this, context, operation) : operation(this, context);
+    auto *result = instantiateGraph(context);
     if (result) ++_instantiatedTimes;
     return result;
 }
 
 Node *Prefab::instantiateGraph(NodeCloneContext &context) {
-    if (_cacheAccess) _cacheAccess(this);
     const bool cached = _optimizationPolicy == OptimizationPolicy::MULTI_INSTANCE ||
                         (_optimizationPolicy != OptimizationPolicy::SINGLE_INSTANCE && _instantiatedTimes + 1 >= 3);
     if (!_data || !isObjectValid(_data)) return nullptr;
+    // A JSB cache owns a script factory. Native graph copies never use it.
+    if (_scriptCache) return context.clone(_data);
     const bool ready = !cached || _nativeCache || context.hasAdapter() || compileCreateFunction();
     if (!ready) return nullptr;
     const bool adapted = context.hasAdapter() && _nativeCache && !_nativeCache->root;
     if (cached && _nativeCache && !adapted) return instantiateCache(_nativeCache, context);
-    if (!context.hasAdapter() && _scriptRuntime && _scriptRuntime->clone) {
-        bool handled = false;
-        auto *result = _scriptRuntime->clone(_data, context, handled);
-        if (handled) {
-            if (context._used) return result;
-            context._used = true;
-            return finishScriptClone(result, context, false);
-        }
-    }
     return context.clone(_data);
 }
 

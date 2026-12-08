@@ -1,15 +1,12 @@
 /* Copyright (c) 2026 Xiamen Yaji Software Co., Ltd. */
 #include "bindings/manual/NativePrefabPlan.h"
 
-#if defined(CC_NATIVE_DIRECTOR)
-    #include <unordered_map>
-    #include <utility>
-    #include "bindings/jswrapper/MappingUtils.h"
-    #include "bindings/jswrapper/SeApi.h"
-    #include "bindings/manual/jsb_scene_manual.h"
-    #include "core/assets/PrefabCacheClaim.h"
-    #include "core/scene-graph/Node.h"
-    #include "core/scene-graph/NodeCloneContext.h"
+#include <unordered_map>
+#include <utility>
+#include "bindings/jswrapper/MappingUtils.h"
+#include "bindings/jswrapper/SeApi.h"
+#include "core/assets/PrefabCacheClaim.h"
+#include "core/scene-graph/Node.h"
 
 namespace cc::bindings {
 namespace {
@@ -27,7 +24,6 @@ std::unordered_map<Prefab::Cache *, PlanOwner *> plans;
 se::Class *holderClass{nullptr};
 Value holderNamespace;
 Value binding;
-Value *pendingError{nullptr};
 
 bool canAccessScript() {
     auto *engine = se::ScriptEngine::getInstance();
@@ -44,55 +40,19 @@ bool runtimeAvailable() {
            internal.toObject()->getProperty("prefabBinding", &binding) && binding.isObject();
 }
 
-// The operation returns an error record, so se never converts the thrown value.
-bool callOperation(const char *name, const ValueArray &args, Value &reply) {
-    Value method;
-    return binding.isObject() && binding.toObject()->getProperty(name, &method) && method.isObject() &&
-           method.toObject()->call(args, binding.toObject(), &reply) && reply.isObject();
+bool cacheOperation(const char *name, const ValueArray &args, Value *result = nullptr) {
+    Value method, reply;
+    if (!binding.toObject()->getProperty(name, &method) || !method.isObject() ||
+        !method.toObject()->call(args, binding.toObject(), &reply)) return false;
+    if (result) *result = std::move(reply);
+    return true;
 }
-
-void forwardError(const Value &error) {
-    if (!error.isObject()) return;
-    if (pendingError) {
-        if (!pendingError->isObject()) *pendingError = error;
-        return;
-    }
-    Value ignored;
-    callOperation("report", {error}, ignored);
-}
-
-bool operation(const char *name, const ValueArray &args, Value *result = nullptr) {
-    Value reply, status, payload;
-    if (!callOperation(name, args, reply) ||
-        !reply.toObject()->getArrayElement(0, &status) || !status.isBoolean()) return false;
-    if (!status.toBoolean()) {
-        if (reply.toObject()->getArrayElement(1, &payload)) forwardError(payload);
-        return false;
-    }
-    return !result || reply.toObject()->getArrayElement(1, result);
-}
-
-struct ScriptErrors {
-    Value first;
-    Value *previous{pendingError};
-    ScriptErrors() { pendingError = &first; }
-    ~ScriptErrors() {
-        pendingError = previous;
-        forwardError(first);
-    }
-};
 
 Value nativeView(const CCObject *object) {
     if (object) {
         if (auto *wrapper = se::NativePtrToObjectMap::findFirst(const_cast<CCObject *>(object))) return Value(wrapper, true);
     }
     return Value::Undefined;
-}
-
-Node *takeNode(const Value &value) {
-    auto *node = boundNode(value);
-    if (node) node->addRef();
-    return node;
 }
 
 void updatePin(void *data, bool pinned) {
@@ -132,30 +92,24 @@ void synchronizeCache(Prefab *prefab) {
     if (!runtimeAvailable()) return;
     const auto wrapper = nativeView(prefab);
     Value factory;
-    if (wrapper.isObject() && !operation("factory", {wrapper}, &factory)) return;
+    if (wrapper.isObject() && !cacheOperation("factory", {wrapper}, &factory)) return;
     PrefabCacheClaim claim{retainNativePrefabPlan(factory)};
     prefab->setCache(claim.cache, true);
 }
 
-Node *instantiatePlan(Prefab::Cache *cache, NodeCloneContext &) {
-    if (!canAccessScript()) return nullptr;
-    se::AutoHandleScope scope;
-    Value instance;
-    if (!invokeNativePrefabPlan(cache, Value::Undefined, instance)) return nullptr;
-    return takeNode(instance);
-}
-
 bool registerFactory(const Value &factory) {
     if (!factory.isObject() || !factory.toObject()->isFunction()) return false;
+    PrefabCacheClaim existing{retainNativePrefabPlan(factory)};
+    if (existing.cache) return true;
     auto *holder = se::Object::createObjectWithClass(holderClass);
     if (!holder) return false;
     const Value held(holder, true);
     auto *owner = new PlanOwner;
     owner->factory = Value(factory.toObject());
-    owner->cache = Prefab::createCache(owner, destroyPlan, {}, instantiatePlan, updatePin);
+    owner->cache = Prefab::createCache(owner, destroyPlan, {}, nullptr, updatePin);
     owner->holder = holder;
     holder->setRawPrivateData(owner);
-    if (!operation("setHolder", {factory, held})) {
+    if (!cacheOperation("setHolder", {factory, held})) {
         holder->clearPrivateData();
         releaseHolder(*owner);
         return false;
@@ -175,94 +129,27 @@ void refreshPrefabTemplate(Prefab *prefab) {
     }
 }
 
-bool compilePrefab(Prefab *prefab, bool &handled) {
-    handled = false;
-    if (!canAccessScript()) return false;
-    se::AutoHandleScope scope;
-    if (!runtimeAvailable()) return false;
-    const auto wrapper = nativeView(prefab);
-    Value source = nativeView(prefab->getData());
-    handled = wrapper.isObject() || source.isObject();
-    if (!handled || (wrapper.isObject() && !operation("read", {wrapper, Value("data")}, &source))) return false;
-    Value factory;
-    if (!operation("capture", {source}, &factory) || !registerFactory(factory)) return false;
-    if (wrapper.isObject() && !operation("write", {wrapper, Value("_createFunction"), factory})) return false;
-    PrefabCacheClaim claim{retainNativePrefabPlan(factory)};
-    prefab->setCache(claim.cache, wrapper.isObject());
-    return prefab->getCache() != nullptr;
-}
-
-Node *runPrefab(Prefab *prefab, NodeCloneContext &graph, Prefab::InstantiateOperation instantiate) {
-    if (!canAccessScript()) return instantiate(prefab, graph);
-    se::AutoHandleScope scope;
-    if (!runtimeAvailable() || !nativeView(prefab->getData()).isObject()) return instantiate(prefab, graph);
-
-    ScriptErrors errors;
-    const auto wrapper = nativeView(prefab);
-    Value count, state;
-    if (wrapper.isObject()) {
-        if (!operation("read", {wrapper, Value("_instantiatedTimes")}, &count)) return nullptr;
-        if (count.isNumber()) prefab->setInstantiationCount(count.toNumber());
-    }
-    if (!operation("beginClone", {}, &state)) return nullptr;
-    auto *result = instantiate(prefab, graph);
-    const bool restored = operation("endClone", {state});
-    if (!result || !restored || errors.first.isObject()) {
-        graph.rollback();
-        if (result) result->release();
-        return nullptr;
-    }
-    if (wrapper.isObject()) operation("write", {wrapper, Value("_instantiatedTimes"), Value(prefab->getInstantiationCount() + 1)});
-    return result;
-}
-
-bool prepareNode(const char *name, Node *node) {
-    if (!canAccessScript()) return true;
-    se::AutoHandleScope scope;
-    if (!runtimeAvailable()) return true;
-    const auto wrapper = nativeView(node);
-    return !wrapper.isObject() || operation(name, {wrapper});
-}
-
-const Prefab::ScriptRuntime runtime{
-    runPrefab,
-    compilePrefab,
-    [](Node *source, NodeCloneContext &, bool &handled) -> Node * {
-        handled = false;
-        if (!source->hasBaseCloneClass() || !canAccessScript()) return nullptr;
-        se::AutoHandleScope scope;
-        if (!runtimeAvailable()) return nullptr;
-        const auto wrapper = nativeView(source);
-        if (!wrapper.isObject()) return nullptr;
-        handled = true;
-        Value clone;
-        return operation("clone", {wrapper}, &clone) ? takeNode(clone) : nullptr;
-    },
-    [](Node *node) { return prepareNode("prepare", node); },
-    [](Node *node) { return prepareNode("assemble", node); },
-};
 } // namespace
 
 Prefab::Cache *retainNativePrefabPlan(const Value &factory) {
-    if (!factory.isObject() || !factory.toObject()->isFunction()) return nullptr;
+    if (!runtimeAvailable() || !factory.isObject() || !factory.toObject()->isFunction()) return nullptr;
     Value holder;
-    if (!operation("getHolder", {factory}, &holder) || !holder.isObject()) return nullptr;
+    if (!cacheOperation("getHolder", {factory}, &holder) || !holder.isObject()) return nullptr;
     auto *owner = holder.toObject()->getTypedPrivateData<PlanOwner>();
     if (!owner || owner->holder != holder.toObject()) return nullptr;
     Prefab::retainCache(owner->cache);
     return owner->cache;
 }
 
-bool invokeNativePrefabPlan(Prefab::Cache *cache, const Value &redirect, Value &result) {
-    if (!runtimeAvailable()) return false;
-    const auto found = plans.find(cache);
-    if (found == plans.end() || !found->second->holder) return false;
-    Prefab::retainCache(cache);
-    PrefabCacheClaim claim{cache};
-    return operation("invoke", {found->second->factory, redirect}, &result);
+bool retainPrefabFactory(Prefab *prefab, const Value &factory) {
+    if (!runtimeAvailable() || !isObjectValid(prefab) || !registerFactory(factory)) return false;
+    PrefabCacheClaim claim{retainNativePrefabPlan(factory)};
+    if (!claim.cache) return false;
+    prefab->setCache(claim.cache, true);
+    return prefab->getCache() == claim.cache;
 }
 
-bool registerNativePrefabRuntime() {
+bool registerNativePrefabCache() {
     auto *engine = se::ScriptEngine::getInstance();
     se::HandleObject scope(se::Object::createPlainObject());
     if (!scope) return false;
@@ -272,11 +159,9 @@ bool registerNativePrefabRuntime() {
     if (!holderClass->install()) return false;
 
     Prefab::setDataChangedCallback(refreshPrefabTemplate);
-    Prefab::setScriptRuntime(&runtime);
     Prefab::setCacheAccessCallback(synchronizeCache);
     engine->addBeforeCleanupHook([] {
         Prefab::setDataChangedCallback(nullptr);
-        Prefab::setScriptRuntime(nullptr);
         Prefab::setCacheAccessCallback(nullptr);
         const auto previous = std::move(plans);
         plans.clear();
@@ -293,4 +178,3 @@ bool registerNativePrefabRuntime() {
     return true;
 }
 } // namespace cc::bindings
-#endif

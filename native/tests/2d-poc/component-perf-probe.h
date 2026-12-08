@@ -959,11 +959,7 @@ static bool nativePrefabPlanClaim(se::State& s) {
         cc::Prefab::releaseCache(cache);
         return true;
     }
-    if (action != "invoke") return false;
-    if (!cc::bindings::invokeNativePrefabPlan(cache, se::Value::Undefined, s.rval())) {
-        s.rval().setBoolean(false);
-    }
-    return true;
+    return false;
 }
 SE_BIND_FUNC(nativePrefabPlanClaim)
 // Raw native claims only: this probe must never hold a se::Value or JS root.

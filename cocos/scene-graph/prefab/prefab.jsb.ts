@@ -12,8 +12,7 @@ import { Node } from '../node';
 import { commitNativeNodeAssembly } from '../node.jsb';
 import { Component } from '../component';
 import { recordPrefabUndo, withPrefabAssembly } from './assembly-transaction.native';
-import { syncNodeValues, updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
-import { callNativeEvent } from '../../core/event/native-event-bridge.jsb';
+import { updateChildrenForDeserialize } from '../../core/utils/jsb-utils';
 
 declare const jsb: any;
 export type Prefab = LegacyPrefab;
@@ -44,8 +43,6 @@ type PrefabWithTemplate = LegacyPrefab & { _templateData?: unknown };
 function assemblePrefabGraph (root: unknown): void {
     if (root instanceof Node) commitNativeNodeAssembly(root);
 }
-
-legacyCC.internal.commitNativePrefabAssembly = assemblePrefabGraph;
 
 const enum PrefabObjectKind {
     Construct,
@@ -273,14 +270,6 @@ function createPrefabFactory (plan: CachedObject[]): (redirect?: Node) => any {
     });
 }
 
-// Keep exception values in the VM. Native reads the status and the error
-// record, so Symbol, wide BigInt and object identity survive graph rollback.
-function protectPrefabOperation (operation: (...args: any[]) => unknown): (...args: any[]) => unknown[] {
-    return (...args) => {
-        try { return [true, operation(...args)]; } catch (error) { return [false, { error }]; }
-    };
-}
-
 const cacheHolders = new WeakMap<Function, object>();
 const readCacheHolder = Function.prototype.call.bind(WeakMap.prototype.get, cacheHolders);
 const writeCacheHolder = Function.prototype.call.bind(WeakMap.prototype.set, cacheHolders);
@@ -289,9 +278,7 @@ const getDescriptor = Object.getOwnPropertyDescriptor;
 const prefabPrototypes = new Set<object>();
 for (let prototype = type.prototype; prototype; prototype = getPrototype(prototype)) prefabPrototypes.add(prototype);
 legacyCC.internal.prefabBinding = {
-    read: protectPrefabOperation((owner, name) => owner[name]),
-    write: protectPrefabOperation((owner, name, value) => { owner[name] = value; }),
-    factory: protectPrefabOperation((wrapper) => {
+    factory (wrapper: object): unknown {
         let owner = wrapper;
         do {
             const descriptor = getDescriptor(owner, '_createFunction');
@@ -299,29 +286,9 @@ legacyCC.internal.prefabBinding = {
             owner = getPrototype(owner);
         } while (prefabPrototypes.has(owner));
         return undefined;
-    }),
-    invoke: protectPrefabOperation((factory, redirect) => factory(redirect)),
-    capture: protectPrefabOperation((source: object) => {
-        assemblePrefabGraph(source);
-        return createPrefabFactory(capturePrefabPlan(source));
-    }),
-    getHolder: protectPrefabOperation((factory: Function) => readCacheHolder(factory)),
-    setHolder: protectPrefabOperation((factory: Function, holder: object) => writeCacheHolder(factory, holder)),
-    beginClone: protectPrefabOperation(() => {
-        const game = legacyCC.game;
-        const previous = game._isCloning;
-        game._isCloning = true;
-        return [game, previous];
-    }),
-    endClone: protectPrefabOperation(([game, previous]) => { game._isCloning = previous; }),
-    clone: protectPrefabOperation((source: Node) => legacyCC.instantiate._clone(source, source)),
-    assemble: protectPrefabOperation((root: Node) => legacyCC.internal.commitNativePrefabAssembly(root)),
-    prepare: protectPrefabOperation((node: Node) => syncNodeValues(node)),
-    report: protectPrefabOperation((record: { error: unknown }) => {
-        const frame = legacyCC.internal.nativeEventErrorFrame;
-        if (frame) frame.error = record.error;
-        else legacyCC._throw(record.error);
-    }),
+    },
+    getHolder: readCacheHolder,
+    setHolder: writeCacheHolder,
 };
 
 Object.defineProperties(type.prototype, {
@@ -344,9 +311,15 @@ Object.defineProperties(type.prototype, {
     validate: descriptors.validate,
     compileCreateFunction: {
         ...descriptors.compileCreateFunction,
-        value (this: LegacyPrefab): void {
-            if (SUPPORT_JIT) {
-                callNativeEvent(() => native.compileCreateFunction.value.call(this));
+        value (this: PrefabAssemblyState): void {
+            if (SUPPORT_JIT && legacyCC.isValid(this)) {
+                withPrefabAssembly(() => {
+                    const source = this.data;
+                    assemblePrefabGraph(source);
+                    const factory = createPrefabFactory(capturePrefabPlan(source));
+                    this._createFunction = factory;
+                    native.compileCreateFunction.value.call(this, factory);
+                });
             }
         },
     },

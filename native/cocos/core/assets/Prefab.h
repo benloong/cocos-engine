@@ -33,16 +33,6 @@ public:
 
 #ifndef SWIG
     struct Cache;
-    using InstantiateOperation = Node *(*)(Prefab *, NodeCloneContext &);
-    struct ScriptRuntime {
-        Node *(*run)(Prefab *, NodeCloneContext &, InstantiateOperation);
-        bool (*compile)(Prefab *, bool &handled);
-        Node *(*clone)(Node *, NodeCloneContext &, bool &handled);
-        bool (*prepare)(Node *){nullptr};
-        bool (*assemble)(Node *){nullptr};
-    };
-    static void setScriptRuntime(const ScriptRuntime *runtime) { _scriptRuntime = runtime; }
-    static const ScriptRuntime *getScriptRuntime() { return _scriptRuntime; }
     using CacheCleanup = void (*)(void *) noexcept;
     using CacheInstantiate = Node *(*)(Cache *, NodeCloneContext &);
     using CacheOwnershipChanged = void (*)(void *, bool);
@@ -142,7 +132,6 @@ public:
     // A reused root remains caller-owned and must be inactive in hierarchy.
     static Node *instantiateCache(Cache *cache, NodeCloneContext &context, Node *rootToRedirect = nullptr);
     double getInstantiationCount() const { return _instantiatedTimes; }
-    void setInstantiationCount(double value) { _instantiatedTimes = value; }
     using DataChangedCallback = void (*)(Prefab *);
     static void setDataChangedCallback(DataChangedCallback callback) { _dataChanged = callback; }
 #endif
@@ -157,14 +146,12 @@ private:
     void clearNativeCache();
 #ifndef SWIG
     Node *instantiateGraph(NodeCloneContext &context);
-    static Node *finishScriptClone(Node *result, NodeCloneContext &context, bool assemble);
     static bool writeCacheField(const CacheContext &context, uint32_t index, CacheNativeField field, double scalar);
 #endif
     Node *_data{nullptr};
 #ifndef SWIG
     Cache *_nativeCache{nullptr};
     bool _scriptCache{false};
-    inline static const ScriptRuntime *_scriptRuntime{nullptr};
 #endif
     OptimizationPolicy _optimizationPolicy{OptimizationPolicy::AUTO};
     bool _persistent{false};

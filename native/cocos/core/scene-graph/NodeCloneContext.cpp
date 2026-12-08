@@ -252,19 +252,13 @@ bool NodeCloneContext::clearTargetTopology(const NodePair &pair) {
     return true;
 }
 
-bool NodeCloneContext::prepareResult(Node *root, bool (*prepare)(Node *)) {
-    std::vector<std::pair<Node *, bool>> pending{{root, false}};
-    std::vector<Node *> ordered;
-    std::unordered_map<Node *, bool> visited;
+bool NodeCloneContext::prepareResult(Node *root) {
+    std::vector<Node *> pending{root};
+    std::unordered_set<Node *> visited;
     while (!pending.empty()) {
-        const auto current = pending.back();
+        auto *node = pending.back();
         pending.pop_back();
-        auto *node = current.first;
-        if (current.second) {
-            ordered.push_back(node);
-            continue;
-        }
-        if (!node || !node->getRefCount() || !isObjectValid(node, true) || !visited.emplace(node, true).second) {
+        if (!node || !node->getRefCount() || !isObjectValid(node, true) || !visited.insert(node).second) {
             _error = Error::COPY_FAILED;
             return false;
         }
@@ -273,15 +267,8 @@ bool NodeCloneContext::prepareResult(Node *root, bool (*prepare)(Node *)) {
             if (!containsInstance(component) && !bindInstance(reserveInstances(1), component, true)) return false;
         }
         _preparedNodes.push_back(node);
-        pending.emplace_back(node, true);
         const auto &children = node->getChildren();
-        for (auto child = children.rbegin(); child != children.rend(); ++child) pending.emplace_back(child->get(), false);
-    }
-    for (auto *node : ordered) {
-        if (!isObjectValid(node, true) || (prepare && !prepare(node)) || !isObjectValid(node, true)) {
-            _error = Error::COPY_FAILED;
-            return false;
-        }
+        for (auto child = children.rbegin(); child != children.rend(); ++child) pending.push_back(child->get());
     }
     return true;
 }
