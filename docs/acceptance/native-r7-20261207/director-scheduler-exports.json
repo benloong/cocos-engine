@@ -1,0 +1,96 @@
+{
+  "status": "passed",
+  "implementation": "00e6a906fce683b29e2885f5ca04a5c51eace606",
+  "verifiedProductTree": "35338a81531db8d32129433da4b2b55545d6fbb4",
+  "verificationCandidate": "fc2f534c233e900556f3aeb5cf04579dda13723e",
+  "profile": "Windows x64 Release",
+  "baseline": "6b0eef038f",
+  "playerSHA256": "1d727edd85c5360860e0d2f08c7278550721379277e80c6b1eec98a0aa336a49",
+  "removedDirectorExports": [
+    "_registerSystems",
+    "_registerScheduler",
+    "_bindScheduler",
+    "_addSystem",
+    "_unregisterSystem",
+    "_getSystems"
+  ],
+  "generatedSceneBindingSHA256": "31cf12b228d220ec12c4ea1542de4eb8950992c48ea835427e54266c8dcf13ae",
+  "generatedSceneBindingsReproduced": true,
+  "nativeDirectorCore": "r7-runtime-director-scheduler-core/run.log",
+  "reports": {
+    "main39": {
+      "file": "r7-runtime-director-scheduler-main39/results.json",
+      "count": 39,
+      "observedEqual": 36,
+      "unavailableOnBoth": [
+        "asset-MaterialInstance",
+        "asset-SimpleTexture",
+        "asset-TextureBase"
+      ]
+    },
+    "transition": {
+      "file": "r7-runtime-director-scheduler-transition/results.json",
+      "count": 11
+    },
+    "vm": {
+      "file": "r7-runtime-director-scheduler-vm/results.json",
+      "count": 1
+    },
+    "r7-director-bootstrap": {
+      "file": "r7-runtime-director-scheduler-r7-director-bootstrap/results.json",
+      "count": 1
+    }
+  },
+  "scheduler": {
+    "file": "r7-runtime-director-scheduler-scheduler.json",
+    "replacement": true,
+    "entries": {
+      "initialized": 0,
+      "waiting": 0,
+      "due": 1,
+      "paused": 0,
+      "removed": 0
+    },
+    "gcCycle": true
+  },
+  "systems": {
+    "file": "r7-runtime-director-scheduler-systems.json",
+    "entries": {
+      "noops": 0,
+      "subscribed": 6,
+      "removed": 0
+    },
+    "rawCallbackAndGetterExceptions": true
+  },
+  "builtInComponentTimerCoverage": "Scheduler replacement during reentrant System registration, pause/resume and destruction",
+  "desktop": {
+    "native": true,
+    "press": true,
+    "release": true,
+    "window": true,
+    "domWindowProjection": true,
+    "widget": true,
+    "noInputErrors": true,
+    "bindingSurface": true,
+    "nativeInputExecution": true,
+    "zeroResizeFrameVM": true,
+    "zeroResizeGapVM": true,
+    "zeroSettledVM": true,
+    "nativeTouch": true,
+    "nativeKeyboard": true
+  },
+  "officialPackage": {
+    "files": 27,
+    "firstFrame": 150,
+    "lastFrame": 352,
+    "end": 203,
+    "gap": 202,
+    "engineJS": 0,
+    "vmAPI": 0,
+    "packageSHA256": "8bd91951fd19807e18e9c224160772872d30473a18fefa869063ef81951bda0f"
+  },
+  "remainingBackendSpecificCallbacks": [
+    "Dynamic System method lookup and error forwarding",
+    "Explicit Scheduler timer callback storage and invocation"
+  ]
+}

@@ -698,7 +698,7 @@ JSB 将准备完成的 Scene 交给 Native Director。Director 负责场景提�
 | 当前内部入口 | 最终职责 |
 | --- | --- |
 | `_commitPreparedScene` | 已退场。JSB 通过公开的 `runSceneImmediate` 完成组装后调用 SWIG 生成绑定。Native Director 执行场景提交、常驻节点交接和激活。 |
-| `_registerSystems`、`_addSystem`、`_unregisterSystem`、`_getSystems`、`_registerScheduler`、`_bindScheduler` | 系统登记、顺序、查询视图和 Scheduler 绑定由 Native Director 与 Scheduler 管理。既有公开操作通过对应公开 API 交付。 |
+| `_registerSystems`、`_addSystem`、`_unregisterSystem`、`_getSystems`、`_registerScheduler`、`_bindScheduler` | 已退场。系统登记、移除和 Scheduler 替换经公开 SWIG 入口交给 Native Director。JSB 保留公开对象身份和排序后的查询视图，帧中的队列、顺序和默认调度由 C++ 管理。 |
 | `_registerRenderPipeline`、`_selectBuiltinPipeline`、`_getRenderRoot`、`_trySetRenderRoot` | 默认管线选择、构图和 Root 管理由 Native 管理。既有公开渲染扩展仍走正式公开 API。 |
 | `_enableNativeUIQueue`、`_addUIRenderer`、`_removeUIRenderer`、`_markUIRendererDirty`、`_flushUIRenderers` | Native UI 渲染器和队列管理器直接完成启用、登记、脏标记、移除与提交。 |
 
@@ -975,6 +975,10 @@ Windows Release 复验 Scene／Prefab 加载、重入、原始异常、缓存持
 Windows Release 通过 11 项场景切换、7 项加载与恢复、嵌套组装及公开入口专项，纯 Native 指针夹具在无 VM 时通过。39 项主表中 36 项与冻结 Web 基线一致，3 项两端均缺夹具入口。实窗 14 项通过，正式包 166 个非空帧和 165 个帧间区间均为零引擎 JS、零 VM API 入口。Scene 的 SWIG 文件独立重生成一致。另试跑的历史 Director 状态夹具仍引用此前删除的加载状态接口，未能编译。[Scene 分层验收](acceptance/native-r7-20261207/scene-jsb-boundary.json)
 
 `18a0d81fd8` 清理独立 C++ Director 夹具对已退场加载状态接口的断言。夹具验证当前场景的强引用、替换与清空、常驻节点登记与移除、Root 引用及单例交接。加载状态继续由脚本侧持有。Windows Release 独立夹具、Director 公开入口、11 项场景切换、7 项加载与恢复、VM 重建和实窗 14 项检查均通过，实窗调整的帧内及帧间均为零入口。[Director 夹具验收](acceptance/native-r7-20261207/director-state-fixture.json)
+
+**Director 系统与 Scheduler 导出收口。** `00e6a906fc` 删除上述六个内部导出。公开 `registerSystem`、`unregisterSystem` 和 `setScheduler` 沿用现有 se 和 SWIG。原生系统队列仍负责优先级、重复登记及帧内重入，JSB 在登记完成时接收查询快照。JSB 首次公开登记时提供默认方法身份，原先为此使用的启动注册入口退出。现有显式脚本回调的动态属性读取、原值上报及定时器回调存储仍有直接 V8 接点。
+
+Windows Release 的 Director、System 和 Scheduler 专项通过，包括 Scheduler 替换时的重入登记、内置组件计时器暂停和清理、原始异常及包装回收。11 项场景切换、VM 重建、实窗 14 项和 39 项主表复验通过，主表有 36 项与冻结 Web 一致，3 项在两端均缺夹具入口。正式包 203 个非空帧及 202 个帧间区间均为零引擎 JS、零 VM API 入口。Scene SWIG 产物独立重生成一致。[Director 与 Scheduler 验收](acceptance/native-r7-20261207/director-scheduler-exports.json)
 
 #### R7 历史检查点
 
